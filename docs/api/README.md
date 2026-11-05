@@ -17,7 +17,7 @@
 | [data.md](tools/data.md) | 数据 | 13 |
 | [system.md](tools/system.md) | 系统 | 8 |
 | [network.md](tools/network.md) | 网络 | 11 |
-| [documents.md](tools/documents.md) | 文档 | 4 |
+| [documents.md](tools/documents.md) | 文档 | 3 |
 
 错误码见 [errors.md](errors.md)，管理与运维接口见 [admin.md](admin.md)。
 
@@ -206,7 +206,7 @@ RFC3339 字符串，或 Unix 秒 / 毫秒整数（自动识别位数）。
 | `light` | 30 rps / burst 60 | 1 MB | 5 s | base64、json-format、timestamp、cidr-calc、chmod-calc |
 | `standard` | 10 rps / burst 20 | 4 MB | 15 s | symmetric-crypt、cert-parse、pfx-pack、eml-parser |
 | `heavy` | 2 rps / burst 4 | 20 MB | 30 s | keygen、cert-gen、crl-gen、pfx-pack |
-| `file` | 1 并发 / 1 rps | 100 MB | 180 s | sm4-file-crypt、pdf-sign-verify |
+| `file` | 1 并发 / 1 rps | 100 MB | 180 s | sm4-file-crypt |
 | `network` | 1 rps / burst 2 | 256 KB | 20 s | ssl-check、dns-lookup、ct-search、domain-verify |
 
 **输出上限**：JSON 响应 8 MB；文件响应 400 MB（输入上限 100 MB）。

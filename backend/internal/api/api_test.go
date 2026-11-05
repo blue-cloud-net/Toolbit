@@ -35,6 +35,24 @@ func newTestServerWithLimit(t *testing.T, maxBodyBytes int64) http.Handler {
 func newTestServerWithGuard(t *testing.T, guard *netguard.Guard, maxBodyBytes int64) http.Handler {
 	t.Helper()
 
+	cat, err := catalog.Load()
+	if err != nil {
+		t.Fatalf("加载目录失败: %v", err)
+	}
+	return newTestServerWithCatalog(t, guard, maxBodyBytes, cat)
+}
+
+// newTestServerWithCatalog 用指定目录构造测试服务器。
+//
+// 供需要**合成目录**的用例使用（如「已启用但未实现」的工具）。
+func newTestServerWithCatalog(
+	t *testing.T,
+	guard *netguard.Guard,
+	maxBodyBytes int64,
+	cat *catalog.Catalog,
+) http.Handler {
+	t.Helper()
+
 	cfg := &config.Config{
 		Addr:             config.DefaultAddr,
 		WebRoot:          config.DefaultWebRoot,
@@ -47,11 +65,6 @@ func newTestServerWithGuard(t *testing.T, guard *netguard.Guard, maxBodyBytes in
 		RequestTimeout:   config.DefaultRequestTimeout,
 		MaxBodyBytes:     maxBodyBytes,
 		ShutdownTimeout:  config.DefaultShutdownTimeout,
-	}
-
-	cat, err := catalog.Load()
-	if err != nil {
-		t.Fatalf("加载目录失败: %v", err)
 	}
 
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -122,7 +135,7 @@ func decode(t *testing.T, rec *httptest.ResponseRecorder) envelope {
 	return env
 }
 
-func TestCatalogEndpointReturns105Tools(t *testing.T) {
+func TestCatalogEndpointReturns104Tools(t *testing.T) {
 	h := newTestServer(t)
 	rec := get(t, h, "/api/v1/tools")
 
@@ -148,8 +161,8 @@ func TestCatalogEndpointReturns105Tools(t *testing.T) {
 	if err := json.Unmarshal(env.Data, &data); err != nil {
 		t.Fatalf("解析 data 失败: %v", err)
 	}
-	if len(data.Tools) != 105 {
-		t.Errorf("工具数量 = %d，期望 105", len(data.Tools))
+	if len(data.Tools) != 104 {
+		t.Errorf("工具数量 = %d，期望 104", len(data.Tools))
 	}
 	if len(data.Categories) != 10 {
 		t.Errorf("分类数量 = %d，期望 10", len(data.Categories))
@@ -385,11 +398,11 @@ func TestHealthEndpoints(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &health); err != nil {
 		t.Fatalf("解析健康信息失败: %v", err)
 	}
-	if health.Tools.Total != 105 {
-		t.Errorf("工具总数 = %d，期望 105", health.Tools.Total)
+	if health.Tools.Total != 104 {
+		t.Errorf("工具总数 = %d，期望 104", health.Tools.Total)
 	}
-	if health.Tools.Enabled != 105 {
-		t.Errorf("启用工具数 = %d，期望 105", health.Tools.Enabled)
+	if health.Tools.Enabled != 104 {
+		t.Errorf("启用工具数 = %d，期望 104", health.Tools.Enabled)
 	}
 }
 

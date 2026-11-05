@@ -2,51 +2,15 @@
 
 > 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-10-29
 
-覆盖 **4** 个文档类工具。端点均为 `POST /api/v1/tools/{slug}`。
+覆盖 **3** 个文档类工具。端点均为 `POST /api/v1/tools/{slug}`。
 
 | slug | 名称 | 传输 | 档位 |
 | --- | --- | --- | --- |
-| [pdf-sign-verify](#pdf-sign-verify) | PDF 签名校验 | multipart | file |
 | [markdown-preview](#markdown-preview) | Markdown 预览 | JSON | light |
 | [eml-parser](#eml-parser) | EML 邮件解析 | JSON | light |
 | [markdown-convert](#markdown-convert) | Markdown 转换 | JSON | light |
 
-> `pdf-sign-verify` 本版**未实现**，端点返回 `NOT_IMPLEMENTED`（501）。
 > `eml-parser` 本版**只**支持 JSON 输入（`input.text`），**不**支持 multipart 上传。
-
----
-
-## pdf-sign-verify
-
-校验 PDF 文档中的数字签名（需出网与否取决于是否拉取信任根）。
-
-### 请求（multipart）
-
-| 字段 | 类型 | 必填 | 说明 |
-| --- | --- | --- | --- |
-| `file` | file | 是 | PDF 文件（单文件） |
-| `trustedRoots` | string | 否 | 受信任根证书 PEM（JSON 数组串） |
-| `checkRevocation` | bool | 否 | 是否检查吊销状态（默认 `false`） |
-
-### 响应
-
-| 字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `signatures` | array | `[{ field, subFilter, valid, reason, signer, chain[], time }]` |
-| `fileInfo` | object | `{ name, size, pages?, version?, encrypted }` |
-
-`signer` 结构：`{ subject, issuer, serial, notBefore, notAfter, algorithm }`；
-`chain` 结构：`[{ subject, issuer, valid, reason }]`。
-
-### 错误
-
-`INVALID_FIELD`、`TOO_LARGE`、`INVALID_CERT`、`MISSING_FIELD`。
-
-### 警告
-
-`EXPIRED_CERT`、`NOT_YET_VALID`、`SELF_SIGNED_CERT`、`UNTRUSTED_CHAIN`。
-
-> PDF 签名验证依赖底层库；**若**运行环境缺少该能力，端点**必须**返回 `NOT_IMPLEMENTED`（501）而**不是**静默返回空结果。
 
 ---
 

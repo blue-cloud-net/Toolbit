@@ -165,7 +165,6 @@ export const TOOL_TONES: Record<string, Tone> = {
   'common-ports': 'rose',
 
   // ── 文档 / Documents ──
-  'pdf-sign-verify': 'rose',
   'markdown-preview': 'indigo',
   'eml-parser': 'cyan',
   'markdown-convert': 'lime',

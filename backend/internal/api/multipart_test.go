@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/catalog"
+	"github.com/blue-cloud-net/Toolbit/backend/internal/config"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/cryptosvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 )
@@ -333,11 +334,32 @@ func TestSM4FileCryptStoresChunkSize(t *testing.T) {
 }
 
 // 未实现的工具仍然返回 501。
+//
+// catalog 里已没有「已启用但未实现」的 multipart 工具，
+// 因此这里用**合成目录**补一个，保证该分支始终有覆盖。
 func TestMultipartUnimplementedToolReturns501(t *testing.T) {
-	h := newTestServer(t)
-	// slug 从 catalog 派生：已启用但尚未实现的 multipart 工具。
-	slug := unimplementedSlug(t, catalog.TransportMultipart)
-	rec := postMultipart(t, h, "/api/v1/tools/"+slug, multipartBody{
+	cat, err := catalog.Load()
+	if err != nil {
+		t.Fatalf("加载目录失败: %v", err)
+	}
+
+	synthetic := *cat
+	synthetic.Tools = append(append([]catalog.Tool{}, cat.Tools...), catalog.Tool{
+		Slug:         "multipart-not-implemented",
+		Category:     "documents",
+		Order:        99,
+		Name:         "未实现的 multipart 工具",
+		NameEn:       "Unimplemented Multipart Tool",
+		Enabled:      true,
+		Transport:    catalog.TransportMultipart,
+		RateClass:    catalog.RateFile,
+		MaxBodyBytes: 1 << 20,
+		TimeoutMs:    1000,
+		I18nKey:      "tools.multipart-not-implemented",
+	})
+
+	h := newTestServerWithCatalog(t, testGuard(), config.DefaultMaxBodyBytes, &synthetic)
+	rec := postMultipart(t, h, "/api/v1/tools/multipart-not-implemented", multipartBody{
 		FileName:    "a.txt",
 		FileContent: []byte("x"),
 	})

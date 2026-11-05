@@ -2,7 +2,7 @@
 
 > 状态：Stable ｜ 适用版本：v0.7.0 ｜ 最后更新：2026-11-05
 
-本文面向**最终用户**，介绍 105 个工具的用途、输入输出、默认行为与注意事项。
+本文面向**最终用户**，介绍 104 个工具的用途、输入输出、默认行为与注意事项。
 
 工具的技术契约见 [api/](api/)，工具元数据的事实来源是 [`backend/catalog/tools.yaml`](../backend/catalog/tools.yaml)。
 
@@ -21,7 +21,7 @@
 | [数据](#数据data) | 14 | 时间戳、时间格式速查、UUID、日期计算、国家代码、行政区划、二维码、号码校验、CSV 转换、JSON 转类型、模拟数据、归档查看、文件识别、ID 生成 |
 | [系统](#系统system) | 8 | cURL、Crontab、权限计算、Nginx 配置生成、防火墙规则生成、Compose 配置生成、Docker run 互转、退出码查询 |
 | [网络](#网络network) | 13 | CIDR、SSL 检测、DNS 查询、DNS 服务器大全、WHOIS 查询、DNSSEC 检测、PTR 反向解析、常用端口查询、WebSocket 测试、MIME 类型、HTTP 状态码、UA 头解析、UA 头生成 |
-| [文档](#文档documents) | 4 | PDF 签名校验、Markdown 预览、EML 解析、Markdown 转换 |
+| [文档](#文档documents) | 3 | Markdown 预览、EML 解析、Markdown 转换 |
 
 ---
 
@@ -1205,23 +1205,9 @@
 
 | 工具 | slug | 一句话用途 |
 | --- | --- | --- |
-| PDF 签名校验 | `pdf-sign-verify` | 校验 PDF 数字签名 |
 | Markdown 预览 | `markdown-preview` | 渲染 Markdown 并生成目录 |
 | EML 邮件解析 | `eml-parser` | 查看邮件头与附件 |
 | Markdown 转换 | `markdown-convert` | Markdown 与 HTML 互转 |
-
-### PDF 签名校验（PDF Signature Verifier）
-
-- **用途**：校验 PDF 上的数字签名是否有效。
-- **输入**：PDF 文件、可选受信任根、是否检查吊销。
-- **输出**：签名列表、签名者信息、证书链结论、文件信息。
-- **默认**：不检查吊销状态。
-- **安全提示**：默认**不**联网检查吊销。
-
-**常见问题**
-
-- **Q：显示 `valid: false` 是因为 PDF 被改过吗？** A：常见原因是签名后内容被修改，或签发者证书已过期 / 不受信任。
-- **Q：支持哪些签名类型？** A：常见的 PKCS#7 / CMS 签名。
 
 ### Markdown 预览（Markdown Preview）
 

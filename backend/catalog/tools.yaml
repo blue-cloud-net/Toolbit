@@ -1694,25 +1694,9 @@ tools:
     wide: false
     i18nKey: tools.ua-header-gen
 
-  - slug: pdf-sign-verify
-    category: documents
-    order: 1
-    name: PDF 签名校验
-    nameEn: PDF Signature Verifier
-    enabled: true
-    transport: multipart
-    rateClass: file
-    maxBodyBytes: 52428800
-    timeoutMs: 60000
-    sensitive: false
-    requiresNetwork: false
-    autoRun: false
-    wide: true
-    i18nKey: tools.pdf-sign-verify
-
   - slug: markdown-preview
     category: documents
-    order: 2
+    order: 1
     name: Markdown 预览
     nameEn: Markdown Preview
     enabled: true
@@ -1728,7 +1712,7 @@ tools:
 
   - slug: eml-parser
     category: documents
-    order: 3
+    order: 2
     name: EML 邮件解析
     nameEn: EML Parser
     enabled: true
@@ -1744,7 +1728,7 @@ tools:
 
   - slug: markdown-convert
     category: documents
-    order: 4
+    order: 3
     name: Markdown 转换
     nameEn: Markdown Converter
     enabled: true

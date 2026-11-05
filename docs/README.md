@@ -35,7 +35,7 @@
 | 文档 | 说明 |
 | --- | --- |
 | [architecture.md](architecture.md) | 系统上下文、分层、关键决策 D1–D11 |
-| [tools.md](tools.md) | 105 个工具的产品规格与使用说明 |
+| [tools.md](tools.md) | 104 个工具的产品规格与使用说明 |
 | [tool-candidates.md](tool-candidates.md) | 候选工具清单、边界与落地状态 |
 | [roadmap.md](roadmap.md) | 阶段计划、v1.1 展望、风险对策 |
 | [glossary.md](glossary.md) | 术语表 |
@@ -78,7 +78,7 @@
 | [api/tools/data.md](api/tools/data.md) | 数据（13） |
 | [api/tools/system.md](api/tools/system.md) | 系统（8） |
 | [api/tools/network.md](api/tools/network.md) | 网络（11） |
-| [api/tools/documents.md](api/tools/documents.md) | 文档（4） |
+| [api/tools/documents.md](api/tools/documents.md) | 文档（3） |
 
 ### 2.5 政策与运维
 
