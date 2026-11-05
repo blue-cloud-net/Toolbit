@@ -9,9 +9,6 @@ import (
 // Definitions 返回文档类工具的实现列表。
 //
 // 登记是**显式**的：**禁止**用 init() 副作用注册。
-//
-// `pdf-sign-verify` **不在**本列表里：它依赖 multipart 上传与
-// PDF 签名能力，本版未启用，端点返回 NOT_IMPLEMENTED。
 func Definitions() []tools.Definition {
 	return []tools.Definition{
 		{
