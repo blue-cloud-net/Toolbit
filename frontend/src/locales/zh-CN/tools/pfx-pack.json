@@ -1,6 +1,5 @@
 {
   "name": "PKCS#12 打包",
-  "description": "把证书、私钥与 CA 链打包成一个 PKCS#12 容器（.pfx / .p12）。",
   "category": "证书",
   "actions": {
     "pack": "打包"

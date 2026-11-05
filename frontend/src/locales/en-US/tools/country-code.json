@@ -1,6 +1,5 @@
 {
   "name": "Country Codes",
-  "description": "Look up ISO 3166-1 country and territory codes.",
   "category": "Data",
   "actions": {
     "search": "Search"

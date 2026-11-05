@@ -1,6 +1,5 @@
 {
   "name": "TOTP Generator",
-  "description": "Generate and verify TOTP codes with SHA1, SHA256 and SHA512.",
   "category": "Cryptography",
   "actions": {
     "run": "Generate"

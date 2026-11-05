@@ -139,8 +139,8 @@ const verdict = computed(() => {
     return null
   }
   return result.valid
-    ? { level: 'success' as const, label: t('tool.verdict.pass') }
-    : { level: 'danger' as const, label: t('tool.verdict.fail') }
+    ? { level: 'success' as const, label: t('tools.common.verdict.pass') }
+    : { level: 'danger' as const, label: t('tools.common.verdict.fail') }
 })
 
 /** 运行当前输入。 */

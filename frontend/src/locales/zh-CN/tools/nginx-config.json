@@ -1,6 +1,5 @@
 {
   "name": "Nginx 配置生成",
-  "description": "按站点或全局模式生成 Nginx 配置片段，覆盖反向代理、负载均衡、SSL、Gzip 与 CORS。",
   "category": "系统",
   "actions": {
     "run": "生成"

@@ -1,6 +1,5 @@
 {
   "name": "HMAC Generator",
-  "description": "Compute message authentication codes with HMAC-SM3 or the HMAC-SHA family.",
   "category": "Cryptography",
   "actions": {
     "calculate": "Compute MAC"

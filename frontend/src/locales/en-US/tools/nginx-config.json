@@ -1,6 +1,5 @@
 {
   "name": "Nginx Config Generator",
-  "description": "Generate Nginx configuration snippets for sites or globals, covering proxying, load balancing, SSL, gzip and CORS.",
   "category": "System",
   "actions": {
     "run": "Generate"

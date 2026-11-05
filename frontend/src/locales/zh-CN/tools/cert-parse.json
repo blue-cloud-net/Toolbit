@@ -1,6 +1,5 @@
 {
   "name": "证书解析",
-  "description": "解析 X.509 证书的主体、签发者、有效期、扩展、公钥与指纹。",
   "category": "证书",
   "actions": {
     "parse": "解析"

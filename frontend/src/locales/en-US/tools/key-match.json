@@ -1,6 +1,5 @@
 {
   "name": "Key Pair Matcher",
-  "description": "Check whether a private key pairs with a public key or a certificate by comparing public key fingerprints.",
   "category": "Keys",
   "actions": {
     "check": "Check"

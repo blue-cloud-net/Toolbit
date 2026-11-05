@@ -1,6 +1,5 @@
 {
   "name": "CSR Parser",
-  "description": "Parse a PKCS#10 certificate signing request: subject, public key, extensions and signature.",
   "category": "Certificates",
   "actions": {
     "parse": "Parse"

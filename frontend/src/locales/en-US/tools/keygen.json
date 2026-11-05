@@ -1,6 +1,5 @@
 {
   "name": "Key Generator",
-  "description": "Generate RSA / SM2 / EC / Ed25519 / Ed448 / X25519 / X448 key pairs, optionally encrypting the private key with a passphrase.",
   "category": "Keys",
   "actions": {
     "generate": "Generate keys"

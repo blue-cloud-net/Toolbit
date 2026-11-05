@@ -1,6 +1,5 @@
 {
   "name": "EML 邮件解析",
-  "description": "解析 EML 邮件的头字段、正文分部与附件。",
   "category": "文档",
   "actions": {
     "parse": "解析"

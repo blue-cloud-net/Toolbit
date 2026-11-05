@@ -1,6 +1,5 @@
 {
   "name": "Key Operations",
-  "description": "Encrypt, decrypt, extract the public key from, or change the passphrase of a private key.",
   "category": "Keys",
   "actions": {
     "run": "Run"

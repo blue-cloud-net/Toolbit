@@ -1,6 +1,5 @@
 {
   "name": "动态口令生成校验",
-  "description": "生成与校验 TOTP 动态口令，支持 SHA1、SHA256 与 SHA512。",
   "category": "加密",
   "actions": {
     "run": "生成"

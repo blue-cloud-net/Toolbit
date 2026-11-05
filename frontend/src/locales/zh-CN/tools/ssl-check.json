@@ -1,6 +1,5 @@
 {
   "name": "SSL 证书检测",
-  "description": "对目标主机做 TLS 握手，流式展示各阶段进度与协商结果、证书链与验证结论。",
   "category": "网络",
   "actions": {
     "probe": "开始检测"

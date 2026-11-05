@@ -1,6 +1,5 @@
 {
   "name": "SQL Formatter",
-  "description": "Pretty-print, minify or validate SQL statements.",
   "category": "Formatting",
   "actions": {
     "format": "Format",

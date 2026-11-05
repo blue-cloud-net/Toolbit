@@ -1,6 +1,5 @@
 {
   "name": "QR Code Generator",
-  "description": "Render a QR code, or read the content of a QR code from an image.",
   "category": "Data",
   "actions": {
     "generate": "Generate QR code",

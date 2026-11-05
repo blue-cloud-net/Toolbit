@@ -32,13 +32,13 @@ const error = ref('')
 async function readFile(file: File): Promise<void> {
   error.value = ''
   if (file.size > props.maxBytes) {
-    error.value = t('tool.file.tooLarge', { size: Math.round(props.maxBytes / 1024) })
+    error.value = t('tools.common.file.tooLarge', { size: Math.round(props.maxBytes / 1024) })
     return
   }
   try {
     model.value = await file.text()
   } catch {
-    error.value = t('tool.file.readFailed')
+    error.value = t('tools.common.file.readFailed')
   }
 }
 
@@ -61,7 +61,7 @@ function onChange(upload: UploadFile): void {
       :accept="accept"
       :on-change="onChange"
     >
-      <span class="file-text__hint">{{ t('tool.file.dropHint') }}</span>
+      <span class="file-text__hint">{{ t('tools.common.file.dropHint') }}</span>
     </ElUpload>
 
     <p

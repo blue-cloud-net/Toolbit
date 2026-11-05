@@ -1,6 +1,5 @@
 {
   "name": "Regex Validator",
-  "description": "Validate the syntax of a regular expression and report errors and suggestions.",
   "category": "Text",
   "actions": {
     "run": "Validate"

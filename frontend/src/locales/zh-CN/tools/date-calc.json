@@ -1,6 +1,5 @@
 {
   "name": "日期计算",
-  "description": "计算日期差、日期增减与区间工作日数。",
   "category": "数据",
   "actions": {
     "diff": "计算相差天数",

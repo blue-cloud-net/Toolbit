@@ -1,6 +1,5 @@
 {
   "name": "WebSocket 测试",
-  "description": "在浏览器内直连 WebSocket 服务，展示握手耗时、子协议与收发内容。",
   "category": "网络",
   "actions": {
     "connect": "连接",

@@ -1,6 +1,5 @@
 {
   "name": "CRL Generator",
-  "description": "Sign a certificate revocation list with a CA certificate and key, with an explicit revocation reason.",
   "category": "Certificates",
   "actions": {
     "generate": "Generate"

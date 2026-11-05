@@ -121,7 +121,7 @@ function onLoaded(file: LoadedFile): void {
     input.value = new TextDecoder('utf-8').decode(bytes)
     fileError.value = ''
   } catch {
-    fileError.value = t('tool.dropzone.readFailed')
+    fileError.value = t('tools.common.dropzone.readFailed')
   }
   resetRun()
 }

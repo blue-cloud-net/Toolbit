@@ -1,6 +1,5 @@
 {
   "name": "密钥配对检测",
-  "description": "检测私钥与公钥（或证书）是否配对，比对两者的公钥指纹。",
   "category": "密钥",
   "actions": {
     "check": "检测"

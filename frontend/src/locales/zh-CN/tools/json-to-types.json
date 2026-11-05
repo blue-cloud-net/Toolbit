@@ -1,6 +1,5 @@
 {
   "name": "JSON 转类型定义",
-  "description": "由 JSON 样本生成 TypeScript、Go、Rust 或 Java 的类型定义。",
   "category": "数据",
   "actions": {
     "run": "生成"

@@ -1,6 +1,5 @@
 {
   "name": "Date Calculator",
-  "description": "Compute date differences, shift dates by days or months, and count working days in a range.",
   "category": "Data",
   "actions": {
     "diff": "Difference in days",

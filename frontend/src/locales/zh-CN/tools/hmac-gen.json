@@ -1,6 +1,5 @@
 {
   "name": "HMAC 计算",
-  "description": "用 HMAC-SM3 或 HMAC-SHA 系列算法计算消息认证码。",
   "category": "加密",
   "actions": {
     "calculate": "计算认证码"

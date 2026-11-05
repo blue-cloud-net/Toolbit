@@ -1,6 +1,5 @@
 {
   "name": "SSL Checker",
-  "description": "Perform a TLS handshake against a host and stream the negotiated parameters, certificate chain and verification result.",
   "category": "Network",
   "actions": {
     "probe": "Run check"

@@ -1,6 +1,5 @@
 {
   "name": "Protobuf 解码器",
-  "description": "解析 protobuf 二进制数据：按线格式列出字段，或按 .proto 描述还原成 JSON。",
   "category": "编码",
   "actions": {
     "decode": "解码"

@@ -1,6 +1,5 @@
 {
   "name": "CAA Generator",
-  "description": "Generate CAA records that restrict which CAs may issue certificates for your domain.",
   "category": "Certificates",
   "actions": {
     "generate": "Generate"

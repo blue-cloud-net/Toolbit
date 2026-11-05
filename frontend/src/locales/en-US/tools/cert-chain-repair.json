@@ -1,6 +1,5 @@
 {
   "name": "Certificate Chain Repairer",
-  "description": "Pick the missing links from the given intermediates and trusted roots to complete a certificate chain.",
   "category": "Certificates",
   "actions": {
     "repair": "Repair"

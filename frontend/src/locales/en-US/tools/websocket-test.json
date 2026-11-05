@@ -1,6 +1,5 @@
 {
   "name": "WebSocket Tester",
-  "description": "Connect to a WebSocket endpoint straight from the browser and inspect handshake timing, subprotocol and messages.",
   "category": "Network",
   "actions": {
     "connect": "Connect",

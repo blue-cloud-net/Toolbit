@@ -1,6 +1,5 @@
 {
   "name": "密钥解析",
-  "description": "解析密钥内容，展示算法、类型、位数、曲线、公钥指纹与 RSA 私钥参数。",
   "category": "密钥",
   "actions": {
     "parse": "解析"

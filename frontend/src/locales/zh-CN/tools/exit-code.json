@@ -1,6 +1,5 @@
 {
   "name": "退出码查询",
-  "description": "查询 Linux 与 Unix 命令退出码的含义。",
   "category": "系统",
   "actions": {
     "lookup": "查询退出码"

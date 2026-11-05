@@ -365,7 +365,7 @@ function fillExample(index: number): void {
 
     <template #reference>
       <QuickReference
-        :title="t('tool.sections.reference')"
+        :title="t('tools.common.sections.reference')"
         :items="quickRefItems"
         :insert="applyQuickRef"
       />

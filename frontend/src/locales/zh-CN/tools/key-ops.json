@@ -1,6 +1,5 @@
 {
   "name": "密钥运算",
-  "description": "对私钥执行加密、解密、提取公钥与修改口令等操作。",
   "category": "密钥",
   "actions": {
     "run": "执行"

@@ -1,6 +1,5 @@
 {
   "name": "cURL 命令生成",
-  "description": "按方法、请求头、认证与请求体拼装 cURL 命令，口令与 Token 只以占位符出现。",
   "category": "系统",
   "actions": {
     "addHeader": "添加请求头",

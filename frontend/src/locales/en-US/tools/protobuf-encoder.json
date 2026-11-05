@@ -1,6 +1,5 @@
 {
   "name": "Protobuf Encoder",
-  "description": "Encode field specs or protojson into protobuf binary data, output as hex or Base64.",
   "category": "Encoding",
   "actions": {
     "encode": "Encode",

@@ -102,9 +102,9 @@ const running = computed(() => state.value === 'loading')
 
 /** 结果视图页签。 */
 const resultViews = computed<ResultView[]>(() => {
-  const views: ResultView[] = [{ id: 'text', label: t('tool.result.viewText') }]
+  const views: ResultView[] = [{ id: 'text', label: t('tools.common.result.viewText') }]
   if (jsonNodes.value.length > 0) {
-    views.push({ id: 'tree', label: t('tool.result.viewTree') })
+    views.push({ id: 'tree', label: t('tools.common.result.viewTree') })
   }
   return views
 })
@@ -308,7 +308,7 @@ function fillExample(index: number): void {
             v-else
             class="result__placeholder"
           >
-            {{ t('tool.result.emptyOutput') }}
+            {{ t('tools.common.result.emptyOutput') }}
           </p>
         </template>
         <template

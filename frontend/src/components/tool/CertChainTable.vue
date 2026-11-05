@@ -96,7 +96,7 @@ function sha256Of(cert: ChainCertificate): string {
             <span
               class="chain__role"
               :class="`chain__role--${roleTone(cert.role)}`"
-            >{{ t(`tool.cert.role.${chainRoleKey(cert.role)}`) }}</span>
+            >{{ t(`tools.common.cert.role.${chainRoleKey(cert.role)}`) }}</span>
             <span class="chain__subject">{{ cert.info.subjectText }}</span>
             <CopyButton
               :text="cert.info.subjectText"
@@ -106,43 +106,43 @@ function sha256Of(cert: ChainCertificate): string {
 
           <dl class="chain__fields">
             <div class="chain__field">
-              <dt>{{ t('tool.cert.fields.issuer') }}</dt>
+              <dt>{{ t('tools.common.cert.fields.issuer') }}</dt>
               <dd>{{ cert.info.issuerText }}</dd>
             </div>
             <div class="chain__field">
-              <dt>{{ t('tool.cert.fields.validity') }}</dt>
+              <dt>{{ t('tools.common.cert.fields.validity') }}</dt>
               <dd>
                 {{ formatTime(cert.info.notBefore) }} → {{ formatTime(cert.info.notAfter) }}
               </dd>
             </div>
             <div class="chain__field">
-              <dt>{{ t('tool.cert.fields.daysRemaining') }}</dt>
+              <dt>{{ t('tools.common.cert.fields.daysRemaining') }}</dt>
               <dd>
                 <span
                   class="chain__days"
                   :class="`chain__days--${daysTone(cert.validity.daysRemaining)}`"
                 >
-                  {{ formatDays(cert.validity.daysRemaining) }} {{ t('tool.cert.units.days') }}
+                  {{ formatDays(cert.validity.daysRemaining) }} {{ t('tools.common.cert.units.days') }}
                 </span>
               </dd>
             </div>
             <div class="chain__field">
-              <dt>{{ t('tool.cert.fields.fingerprint') }}</dt>
+              <dt>{{ t('tools.common.cert.fields.fingerprint') }}</dt>
               <dd class="chain__mono">
                 {{ sha256Of(cert) || '-' }}
               </dd>
             </div>
             <div class="chain__field">
-              <dt>{{ t('tool.cert.fields.link') }}</dt>
+              <dt>{{ t('tools.common.cert.fields.link') }}</dt>
               <dd>
                 <span
                   class="chain__link"
                   :class="cert.link.ok ? 'chain__link--ok' : 'chain__link--broken'"
-                >{{ t(`tool.cert.link.${linkMethodKey(cert.link.method)}`) }}</span>
+                >{{ t(`tools.common.cert.link.${linkMethodKey(cert.link.method)}`) }}</span>
                 <span
                   v-if="!cert.link.ok"
                   class="chain__reason"
-                >{{ t(`tool.cert.link.${linkReasonKey(cert.link.reason)}`) }}</span>
+                >{{ t(`tools.common.cert.link.${linkReasonKey(cert.link.reason)}`) }}</span>
               </dd>
             </div>
           </dl>
@@ -153,13 +153,13 @@ function sha256Of(cert: ChainCertificate): string {
               class="chain__action"
               @click="emit('detail', cert)"
             >
-              {{ t('tool.cert.actions.detail') }}
+              {{ t('tools.common.cert.actions.detail') }}
             </button>
-            <span class="chain__action-label">{{ t('tool.cert.actions.copyPem') }}</span>
+            <span class="chain__action-label">{{ t('tools.common.cert.actions.copyPem') }}</span>
             <CopyButton
               :text="cert.pem"
               size="small"
-              :label="t('tool.cert.actions.copyPem')"
+              :label="t('tools.common.cert.actions.copyPem')"
             />
           </div>
         </div>
@@ -170,7 +170,7 @@ function sha256Of(cert: ChainCertificate): string {
       v-if="missingRoot"
       class="chain__notice"
     >
-      {{ t('tool.cert.link.missing_root') }}
+      {{ t('tools.common.cert.link.missing_root') }}
     </p>
   </div>
 </template>

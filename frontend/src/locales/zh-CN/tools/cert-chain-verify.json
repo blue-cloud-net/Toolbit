@@ -1,6 +1,5 @@
 {
   "name": "证书链验证",
-  "description": "验证证书链是否可信、是否过期，并可校验主机名匹配。",
   "category": "证书",
   "actions": {
     "verify": "验证"

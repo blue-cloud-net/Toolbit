@@ -1,6 +1,5 @@
 {
   "name": "数字签名",
-  "description": "用 SM2 / RSA / ECDSA / Ed25519 / Ed448 对消息签名，或用公钥验签。",
   "category": "加密",
   "actions": {
     "sign": "签名",

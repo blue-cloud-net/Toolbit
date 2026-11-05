@@ -124,17 +124,17 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const root = ref<HTMLElement | null>(null)
 
-const heading = computed(() => props.title ?? t('tool.sections.result'))
+const heading = computed(() => props.title ?? t('tools.common.sections.result'))
 
 /** 状态摘要，供 `aria-live` 播报。 */
 const announcement = computed(() => {
   switch (props.state) {
     case 'loading':
-      return t('tool.result.loading')
+      return t('tools.common.result.loading')
     case 'success':
-      return t('tool.result.success')
+      return t('tools.common.result.success')
     case 'error':
-      return t('tool.result.error')
+      return t('tools.common.result.error')
     default:
       return ''
   }
@@ -146,7 +146,7 @@ const warnings = computed(() =>
 
 const durationText = computed(() => {
   const ms = props.meta?.durationMs
-  return typeof ms === 'number' ? t('tool.result.duration', { ms }) : ''
+  return typeof ms === 'number' ? t('tools.common.result.duration', { ms }) : ''
 })
 
 /** 把结果回填到输入区。 */
@@ -189,10 +189,10 @@ watch(
         <ElButton
           v-if="useAsInput && state === 'success' && text !== ''"
           size="small"
-          :title="t('tool.result.useAsInput')"
+          :title="t('tools.common.result.useAsInput')"
           @click="onUseAsInput"
         >
-          {{ t('tool.result.useAsInput') }}
+          {{ t('tools.common.result.useAsInput') }}
         </ElButton>
         <CopyButton
           v-if="state === 'success' && text !== ''"
@@ -230,8 +230,8 @@ watch(
 
     <EmptyState
       v-if="state === 'idle'"
-      :title="t('tool.result.idle')"
-      :hint="t('tool.result.idleHint')"
+      :title="t('tools.common.result.idle')"
+      :hint="t('tools.common.result.idleHint')"
       icon="document"
     />
 
@@ -293,7 +293,7 @@ watch(
           v-else-if="!hideText"
           class="result__placeholder"
         >
-          {{ t('tool.result.emptyOutput') }}
+          {{ t('tools.common.result.emptyOutput') }}
         </p>
       </template>
 

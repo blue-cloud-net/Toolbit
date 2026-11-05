@@ -40,7 +40,7 @@ const { t } = useI18n()
     show-icon
   >
     <template #title>
-      <span class="error-alert__title">{{ t('tool.error.title') }}</span>
+      <span class="error-alert__title">{{ t('tools.common.error.title') }}</span>
       <code class="error-alert__code">{{ error.code }}</code>
     </template>
 
@@ -53,14 +53,14 @@ const { t } = useI18n()
         v-if="error.requestId"
         class="error-alert__request-id"
       >
-        {{ t('tool.error.requestId') }}: <code>{{ error.requestId }}</code>
+        {{ t('tools.common.error.requestId') }}: <code>{{ error.requestId }}</code>
       </span>
       <ElButton
         v-if="retryable"
         size="small"
         @click="emit('retry')"
       >
-        {{ t('tool.error.retry') }}
+        {{ t('tools.common.error.retry') }}
       </ElButton>
     </div>
   </ElAlert>

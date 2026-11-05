@@ -1,6 +1,5 @@
 {
   "name": "吊销状态检查",
-  "description": "用 CRL 判断证书是否被吊销；提供签发者证书时会先验证 CRL 签名。",
   "category": "证书",
   "actions": {
     "check": "检查"

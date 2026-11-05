@@ -1,6 +1,5 @@
 {
   "name": "OCSP 请求生成",
-  "description": "生成 RFC 6960 的 OCSP 请求（DER），可交给 CA 的 OCSP 服务查询吊销状态。",
   "category": "证书",
   "actions": {
     "build": "生成"

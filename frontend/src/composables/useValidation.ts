@@ -49,27 +49,27 @@ export function useValidation(
       case 'json': {
         try {
           JSON.parse(text)
-          return { level: 'success', message: t('tool.validation.jsonOk') }
+          return { level: 'success', message: t('tools.common.validation.jsonOk') }
         } catch (err) {
           const message = err instanceof Error ? err.message : ''
           const pos = /position (\d+)/i.exec(message)?.[1]
           if (pos) {
             const offset = Number.parseInt(pos, 10)
             const line = text.slice(0, offset).split('\n').length
-            return { level: 'error', message: t('tool.validation.jsonInvalidAt', { line }) }
+            return { level: 'error', message: t('tools.common.validation.jsonInvalidAt', { line }) }
           }
-          return { level: 'error', message: t('tool.validation.jsonInvalid') }
+          return { level: 'error', message: t('tools.common.validation.jsonInvalid') }
         }
       }
       case 'hex': {
         if (!/^[0-9a-fA-F\s]*$/.test(text)) {
-          return { level: 'error', message: t('tool.validation.hexInvalid') }
+          return { level: 'error', message: t('tools.common.validation.hexInvalid') }
         }
         const compact = text.replace(/\s+/g, '')
         if (compact.length % 2 !== 0) {
-          return { level: 'error', message: t('tool.validation.hexOddLength') }
+          return { level: 'error', message: t('tools.common.validation.hexOddLength') }
         }
-        return { level: 'success', message: t('tool.validation.hexOk') }
+        return { level: 'success', message: t('tools.common.validation.hexOk') }
       }
       case 'base64': {
         const compact = text.replace(/\s+/g, '')
@@ -77,15 +77,15 @@ export function useValidation(
           return null
         }
         if (!/^[A-Za-z0-9+/=_-]*$/.test(compact)) {
-          return { level: 'error', message: t('tool.validation.base64Invalid') }
+          return { level: 'error', message: t('tools.common.validation.base64Invalid') }
         }
-        return { level: 'success', message: t('tool.validation.base64Ok') }
+        return { level: 'success', message: t('tools.common.validation.base64Ok') }
       }
       case 'uuid': {
         if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(text.trim())) {
-          return { level: 'error', message: t('tool.validation.uuidInvalid') }
+          return { level: 'error', message: t('tools.common.validation.uuidInvalid') }
         }
-        return { level: 'success', message: t('tool.validation.uuidOk') }
+        return { level: 'success', message: t('tools.common.validation.uuidOk') }
       }
       default:
         return null

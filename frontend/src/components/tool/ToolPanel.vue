@@ -24,7 +24,7 @@ withDefaults(
     <div class="tool-panel__body">
       <div class="tool-panel__input">
         <h2 class="tool-panel__title">
-          {{ inputTitle ?? t('tool.sections.input') }}
+          {{ inputTitle ?? t('tools.common.sections.input') }}
         </h2>
         <slot name="input" />
       </div>
@@ -34,7 +34,7 @@ withDefaults(
         class="tool-panel__options"
       >
         <h2 class="tool-panel__title">
-          {{ optionsTitle ?? t('tool.sections.options') }}
+          {{ optionsTitle ?? t('tools.common.sections.options') }}
         </h2>
         <slot name="options" />
       </div>

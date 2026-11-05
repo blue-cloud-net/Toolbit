@@ -1,6 +1,5 @@
 {
   "name": "SM4 文件加解密",
-  "description": "对整个文件做分块加密，支持大文件；产物是自定义容器格式。",
   "category": "加密",
   "actions": {
     "encrypt": "加密",

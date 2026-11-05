@@ -1,6 +1,5 @@
 {
   "name": "Crontab 表达式生成",
-  "description": "生成五段式 crontab 表达式，并预览接下来的触发时刻。",
   "category": "系统",
   "actions": {
     "generate": "生成表达式"

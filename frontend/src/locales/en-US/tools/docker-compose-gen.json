@@ -1,6 +1,5 @@
 {
   "name": "Docker Compose Generator",
-  "description": "Generate a Docker Compose configuration from service definitions, with ports, environment, volumes and dependencies.",
   "category": "System",
   "actions": {
     "run": "Generate"

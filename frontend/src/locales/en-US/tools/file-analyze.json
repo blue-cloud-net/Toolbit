@@ -1,6 +1,5 @@
 {
   "name": "File Analyzer",
-  "description": "Identify the file type, extract magic bytes and a digest to verify a downloaded file.",
   "category": "Data",
   "actions": {
     "run": "Analyse"

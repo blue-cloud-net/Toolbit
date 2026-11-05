@@ -104,7 +104,7 @@ const stats = computed<StatGridItem[]>(() => {
     { label: t('tools.csr-parse.results.signatureAlgorithm'), value: result.signatureAlgorithm },
     {
       label: t('tools.csr-parse.results.signatureValid'),
-      value: result.signatureValid ? t('tool.verdict.pass') : t('tool.verdict.fail'),
+      value: result.signatureValid ? t('tools.common.verdict.pass') : t('tools.common.verdict.fail'),
       level: result.signatureValid ? ('success' as const) : ('danger' as const),
     },
     { label: t('tools.csr-parse.results.fingerprint'), value: result.fingerprintSha256 },

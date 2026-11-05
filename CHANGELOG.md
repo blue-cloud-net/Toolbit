@@ -11,6 +11,18 @@
 
 ### Changed
 
+- **工具描述上提为静态 i18n 词条，卡片与折叠菜单的文案统一**
+  - 新增 `frontend/src/locales/<lang>/toolDescriptions.json`（命名空间 `tools.<slug>.description`），
+    描述从 per-tool 词条（`tools/<slug>.json`，运行期随工具 chunk 登记）**上提**到静态文件
+  - 工具卡片此前在首页取不到描述（per-tool 词条尚未登记），第二行**回退显示英文名**；
+    现在显示**当前语言的描述**
+  - 工具卡片、折叠侧栏的悬浮子菜单、工具页标题下的描述**共用同一个 key**
+    → 三处文案**逐字一致**
+  - `tools/<slug>.json` 中的 `description` 字段**移除**，描述的**唯一来源**是
+    `toolDescriptions.json`
+- **i18n 命名空间重整**（**Breaking**：仅影响前端内部 key，不影响 HTTP 契约）
+  - `tool.json` → `toolCommon.json`，命名空间 `tool.*` → **`tools.common.*`**
+  - `tools/<slug>.json` 的命名空间仍是 `tools.<slug>.*`，但其中的 `description` 字段已移除
 - **工具拆分：速查表与 DNS 综合检测各拆成独立工具**（**Breaking**：API 路径变更）
   - `lookup-table` 拆成 **`common-ports`**（常用端口查询）、**`exit-code`**（退出码查询）、
     **`time-format`**（时间格式速查）：三个工具各带自己的数据集与契约测试，

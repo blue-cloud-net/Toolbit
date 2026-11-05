@@ -1,6 +1,5 @@
 {
   "name": "域名验证",
-  "description": "通过 DNS TXT / CNAME 记录或站点文件校验域名所有权。",
   "category": "证书",
   "actions": {
     "verify": "验证"

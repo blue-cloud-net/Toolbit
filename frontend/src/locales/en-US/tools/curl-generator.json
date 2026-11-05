@@ -1,6 +1,5 @@
 {
   "name": "cURL Generator",
-  "description": "Assemble a cURL command from method, headers, authentication and body; passwords and tokens appear as placeholders only.",
   "category": "System",
   "actions": {
     "addHeader": "Add header",

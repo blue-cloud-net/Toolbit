@@ -1,6 +1,5 @@
 {
   "name": "MIME 类型查询",
-  "description": "按文件扩展名查 MIME 媒体类型，或按媒体类型反查常用扩展名。",
   "category": "网络",
   "actions": {
     "lookup": "查询类型"

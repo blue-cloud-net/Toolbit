@@ -1,6 +1,5 @@
 {
   "name": "PKCS#12 Parser",
-  "description": "Read the certificate, private key and CA chain out of a PKCS#12 container.",
   "category": "Certificates",
   "actions": {
     "parse": "Parse"

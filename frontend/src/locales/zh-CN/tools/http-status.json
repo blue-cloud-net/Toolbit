@@ -1,6 +1,5 @@
 {
   "name": "HTTP 状态码查询",
-  "description": "按状态码查原因短语与含义，或按关键字检索状态码。",
   "category": "网络",
   "actions": {
     "lookup": "查询状态码"

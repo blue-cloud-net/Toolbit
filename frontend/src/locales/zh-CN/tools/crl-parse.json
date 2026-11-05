@@ -1,6 +1,5 @@
 {
   "name": "吊销列表解析",
-  "description": "查看 CRL 的签发者、有效期、签名算法与被吊销的证书序列号。",
   "category": "证书",
   "actions": {
     "parse": "解析"

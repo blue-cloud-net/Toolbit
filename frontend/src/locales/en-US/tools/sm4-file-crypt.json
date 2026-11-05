@@ -1,6 +1,5 @@
 {
   "name": "SM4 File Encryption",
-  "description": "Encrypt a whole file in chunks, suitable for large files; the output uses a custom container format.",
   "category": "Cryptography",
   "actions": {
     "encrypt": "Encrypt",

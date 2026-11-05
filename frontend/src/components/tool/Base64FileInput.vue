@@ -55,7 +55,7 @@ function onChange(upload: UploadFile): void {
 /** 读入文件并转 base64。 */
 async function readFile(file: File): Promise<void> {
   if (file.size > props.maxBytes) {
-    emit('error', t('tool.dropzone.tooLarge', { max: props.maxBytes }))
+    emit('error', t('tools.common.dropzone.tooLarge', { max: props.maxBytes }))
     return
   }
 
@@ -76,7 +76,7 @@ async function readFile(file: File): Promise<void> {
       base64: btoa(binary),
     })
   } catch {
-    emit('error', t('tool.dropzone.readFailed'))
+    emit('error', t('tools.common.dropzone.readFailed'))
   }
 }
 </script>
@@ -92,7 +92,7 @@ async function readFile(file: File): Promise<void> {
     :disabled="disabled"
     :on-change="onChange"
   >
-    <span class="dropzone__text">{{ t('tool.dropzone.hint') }}</span>
+    <span class="dropzone__text">{{ t('tools.common.dropzone.hint') }}</span>
   </ElUpload>
 </template>
 

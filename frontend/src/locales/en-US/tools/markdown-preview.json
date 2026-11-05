@@ -1,6 +1,5 @@
 {
   "name": "Markdown Preview",
-  "description": "Render Markdown into sanitized HTML and build a heading table of contents.",
   "category": "Documents",
   "actions": {
     "render": "Render"

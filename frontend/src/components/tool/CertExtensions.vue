@@ -28,10 +28,10 @@ const { t } = useI18n()
 
 /** 全部扩展表格的列。 */
 const extensionColumns = computed<DataTableColumn[]>(() => [
-  { key: 'name', label: t('tool.cert.fields.extensionName') },
-  { key: 'oid', label: t('tool.cert.fields.oid'), mono: true },
-  { key: 'critical', label: t('tool.cert.fields.critical'), align: 'center' },
-  { key: 'value', label: t('tool.cert.fields.extensionValue'), mono: true },
+  { key: 'name', label: t('tools.common.cert.fields.extensionName') },
+  { key: 'oid', label: t('tools.common.cert.fields.oid'), mono: true },
+  { key: 'critical', label: t('tools.common.cert.fields.critical'), align: 'center' },
+  { key: 'value', label: t('tools.common.cert.fields.extensionValue'), mono: true },
 ])
 
 /** 全部扩展表格的行。 */
@@ -55,7 +55,7 @@ const extensionRows = computed<DataTableRow[]>(() =>
       class="cert-extensions__section"
     >
       <h3 class="cert-extensions__title">
-        {{ t('tool.cert.sections.allExtensions') }}
+        {{ t('tools.common.cert.sections.allExtensions') }}
       </h3>
       <DataTable
         :columns="extensionColumns"

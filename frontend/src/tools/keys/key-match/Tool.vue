@@ -74,7 +74,7 @@ const stats = computed<StatGridItem[]>(() => {
   return [
     {
       label: t('tools.key-match.results.match'),
-      value: result.match ? t('tool.verdict.pass') : t('tool.verdict.fail'),
+      value: result.match ? t('tools.common.verdict.pass') : t('tools.common.verdict.fail'),
       level: result.match ? ('success' as const) : ('danger' as const),
     },
     {
@@ -93,8 +93,8 @@ const verdict = computed(() => {
     return null
   }
   return result.match
-    ? { level: 'success' as const, label: t('tool.verdict.pass') }
-    : { level: 'danger' as const, label: t('tool.verdict.fail') }
+    ? { level: 'success' as const, label: t('tools.common.verdict.pass') }
+    : { level: 'danger' as const, label: t('tools.common.verdict.fail') }
 })
 
 /** 运行当前输入。 */

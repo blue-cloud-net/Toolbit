@@ -1,6 +1,5 @@
 {
   "name": "PKCS#12 解析",
-  "description": "读取 PKCS#12 容器里的证书、私钥与 CA 链。",
   "category": "证书",
   "actions": {
     "parse": "解析"

@@ -1,6 +1,5 @@
 {
   "name": "Timestamp Converter",
-  "description": "Convert between timestamps and dates, with second, millisecond, microsecond, nanosecond units and IANA time zones.",
   "category": "Data",
   "actions": {
     "toDate": "Convert to date",

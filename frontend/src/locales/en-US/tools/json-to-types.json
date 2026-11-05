@@ -1,6 +1,5 @@
 {
   "name": "JSON to Types",
-  "description": "Generate TypeScript, Go, Rust or Java type definitions from a JSON sample.",
   "category": "Data",
   "actions": {
     "run": "Generate"

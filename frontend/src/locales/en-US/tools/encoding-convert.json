@@ -1,6 +1,5 @@
 {
   "name": "Encoding Converter",
-  "description": "Convert text between common character sets.",
   "category": "Encoding",
   "actions": {
     "convert": "Convert"

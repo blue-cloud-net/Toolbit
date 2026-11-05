@@ -1,6 +1,5 @@
 {
   "name": "JSON 格式化",
-  "description": "美化、压缩或校验 JSON 文本。",
   "category": "格式化",
   "actions": {
     "format": "美化",

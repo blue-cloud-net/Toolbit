@@ -104,7 +104,7 @@ const stats = computed<StatGridItem[]>(() => {
     },
     {
       label: t('tools.cert-chain-fetch.results.chainValid'),
-      value: summary.chainValid ? t('tool.verdict.pass') : t('tool.verdict.fail'),
+      value: summary.chainValid ? t('tools.common.verdict.pass') : t('tools.common.verdict.fail'),
       level: summary.chainValid ? ('success' as const) : ('danger' as const),
     },
     {
@@ -130,12 +130,12 @@ const verdict = computed(() => {
     return null
   }
   if (!result.chainSummary.chainValid) {
-    return { level: 'danger' as const, label: t('tool.verdict.fail') }
+    return { level: 'danger' as const, label: t('tools.common.verdict.fail') }
   }
   if (!result.chainSummary.verified) {
-    return { level: 'warning' as const, label: t('tool.verdict.warn') }
+    return { level: 'warning' as const, label: t('tools.common.verdict.warn') }
   }
-  return { level: 'success' as const, label: t('tool.verdict.pass') }
+  return { level: 'success' as const, label: t('tools.common.verdict.pass') }
 })
 
 function run(): void {

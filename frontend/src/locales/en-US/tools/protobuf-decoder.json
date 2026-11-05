@@ -1,6 +1,5 @@
 {
   "name": "Protobuf Decoder",
-  "description": "Decode protobuf binary data: list the fields from the wire format, or restore JSON with a .proto descriptor.",
   "category": "Encoding",
   "actions": {
     "decode": "Decode"

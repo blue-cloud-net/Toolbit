@@ -1,6 +1,5 @@
 {
   "name": "Exit Code Lookup",
-  "description": "Look up what Linux and Unix command exit codes mean.",
   "category": "System",
   "actions": {
     "lookup": "Look up exit code"

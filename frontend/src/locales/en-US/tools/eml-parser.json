@@ -1,6 +1,5 @@
 {
   "name": "EML Parser",
-  "description": "Parse the headers, body parts and attachments of an EML message.",
   "category": "Documents",
   "actions": {
     "parse": "Parse"

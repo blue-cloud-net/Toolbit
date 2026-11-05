@@ -1,6 +1,5 @@
 {
   "name": "ECDH 密钥协商",
-  "description": "双方各自持有私钥，协商出同一份共享密钥，可选再经 HKDF 派生。",
   "category": "加密",
   "actions": {
     "derive": "协商并派生"

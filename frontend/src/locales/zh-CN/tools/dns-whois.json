@@ -1,6 +1,5 @@
 {
   "name": "WHOIS 查询",
-  "description": "查询域名或 IP 的注册信息。",
   "category": "网络",
   "actions": {
     "lookup": "查询注册信息"

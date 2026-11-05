@@ -1,6 +1,5 @@
 {
   "name": "XML Formatter",
-  "description": "Pretty-print, minify or validate XML text.",
   "category": "Formatting",
   "actions": {
     "format": "Format",

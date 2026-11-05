@@ -1,6 +1,5 @@
 {
   "name": "正则测试",
-  "description": "用 RE2 语法测试正则表达式，列出每条匹配的位置与捕获组。",
   "category": "文本",
   "actions": {
     "test": "测试"

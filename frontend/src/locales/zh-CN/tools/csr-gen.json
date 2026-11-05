@@ -1,6 +1,5 @@
 {
   "name": "CSR 生成",
-  "description": "生成 PKCS#10 证书签名请求，可按证书类型自动套用密钥用途与扩展用途。",
   "category": "证书",
   "actions": {
     "generate": "生成"

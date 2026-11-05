@@ -1,6 +1,5 @@
 {
   "name": "Regex Builder",
-  "description": "Assemble a regular expression from structured options with per-part explanations.",
   "category": "Text",
   "actions": {
     "run": "Build"

@@ -1,6 +1,5 @@
 {
   "name": "权限计算",
-  "description": "在符号权限与八进制权限之间互转，并列出三类权限的含义。",
   "category": "系统",
   "actions": {
     "calculate": "计算权限"

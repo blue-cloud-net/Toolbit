@@ -1,6 +1,5 @@
 {
   "name": "SSH 密钥生成",
-  "description": "生成 OpenSSH 格式的密钥对，输出私钥、authorized_keys 公钥行与 SHA256 指纹。",
   "category": "密钥",
   "actions": {
     "run": "生成"
