@@ -1,6 +1,5 @@
 {
   "name": "Mock Data Generator",
-  "description": "Generate mock data by field type, covering strings, numbers, emails, phone numbers, names and more.",
   "category": "Data",
   "actions": {
     "run": "Generate"

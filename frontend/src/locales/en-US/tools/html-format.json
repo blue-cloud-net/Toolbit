@@ -1,6 +1,5 @@
 {
   "name": "HTML Formatter",
-  "description": "Pretty-print, minify or validate an HTML fragment.",
   "category": "Formatting",
   "actions": {
     "format": "Format",

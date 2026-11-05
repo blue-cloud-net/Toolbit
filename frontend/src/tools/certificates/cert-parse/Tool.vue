@@ -89,12 +89,12 @@ const verdict = computed<Verdict | null>(() => {
     return null
   }
   if (result.validity.status === 'expired') {
-    return { level: 'danger', label: t('tool.verdict.fail') }
+    return { level: 'danger', label: t('tools.common.verdict.fail') }
   }
   if (result.validity.status === 'not_yet_valid') {
-    return { level: 'warning', label: t('tool.verdict.warn') }
+    return { level: 'warning', label: t('tools.common.verdict.warn') }
   }
-  return { level: 'success', label: t('tool.verdict.pass') }
+  return { level: 'success', label: t('tools.common.verdict.pass') }
 })
 
 /** 结果文本：结构化摘要（复制 / 下载的数据源）。 */
@@ -300,7 +300,7 @@ function fillExample(): void {
               <div class="product-wrap__actions">
                 <CopyButton
                   :text="data.pem"
-                  :label="t('tool.cert.actions.copyPem')"
+                  :label="t('tools.common.cert.actions.copyPem')"
                 />
                 <DownloadButton
                   filename="certificate.pem"

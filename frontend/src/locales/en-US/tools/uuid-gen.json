@@ -1,6 +1,5 @@
 {
   "name": "UUID Generator",
-  "description": "Generate UUID v1, v4 and v7 in batches, with configurable formatting.",
   "category": "Data",
   "actions": {
     "generate": "Generate"

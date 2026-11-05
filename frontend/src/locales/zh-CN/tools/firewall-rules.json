@@ -1,6 +1,5 @@
 {
   "name": "防火墙规则生成",
-  "description": "按场景生成 ufw、firewalld、iptables 与 nftables 的放行规则。",
   "category": "系统",
   "actions": {
     "run": "生成"

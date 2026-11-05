@@ -103,9 +103,9 @@ const verdict = computed<Verdict | null>(() => {
   }
   const broken = result.chain.some((cert) => !cert.link.ok)
   if (broken || result.missingRoot) {
-    return { level: 'warning', label: t('tool.verdict.warn') }
+    return { level: 'warning', label: t('tools.common.verdict.warn') }
   }
-  return { level: 'success', label: t('tool.verdict.pass') }
+  return { level: 'success', label: t('tools.common.verdict.pass') }
 })
 
 /** 摘要统计卡片。 */
@@ -297,7 +297,7 @@ function fillExample(): void {
               <div class="chain-pem__actions">
                 <CopyButton
                   :text="chainPem"
-                  :label="t('tool.cert.actions.copyPem')"
+                  :label="t('tools.common.cert.actions.copyPem')"
                 />
                 <DownloadButton
                   filename="chain.pem"

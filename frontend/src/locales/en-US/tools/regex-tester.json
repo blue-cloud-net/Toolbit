@@ -1,6 +1,5 @@
 {
   "name": "Regex Tester",
-  "description": "Test regular expressions with RE2 syntax and inspect every match, its position and capture groups.",
   "category": "Text",
   "actions": {
     "test": "Test"

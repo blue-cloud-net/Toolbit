@@ -1,6 +1,5 @@
 {
   "name": "PKCS#7 Packer",
-  "description": "Bundle several certificates into one PKCS#7 certificate bag (.p7b) for distribution.",
   "category": "Certificates",
   "actions": {
     "pack": "Pack"

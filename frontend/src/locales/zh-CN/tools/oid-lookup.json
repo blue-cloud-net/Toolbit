@@ -1,6 +1,5 @@
 {
   "name": "OID 查询",
-  "description": "按对象标识符浏览 OID 树，查看官方名称、说明与来源，并按名称或中文关键词检索。",
   "category": "证书",
   "actions": {
     "lookup": "查询"

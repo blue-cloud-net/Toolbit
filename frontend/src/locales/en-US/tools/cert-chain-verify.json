@@ -1,6 +1,5 @@
 {
   "name": "Certificate Chain Verifier",
-  "description": "Verify whether a certificate chain is trusted and unexpired, with optional hostname matching.",
   "category": "Certificates",
   "actions": {
     "verify": "Verify"

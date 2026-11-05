@@ -1,6 +1,5 @@
 {
   "name": "Docker Run / Compose Converter",
-  "description": "Convert between a docker run command and a Compose file, covering ports, environment variables, volumes, networks and the start command.",
   "category": "System",
   "actions": {
     "run": "Convert"

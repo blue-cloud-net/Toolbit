@@ -1,6 +1,5 @@
 {
   "name": "Nginx 配置生成",
-  "description": "按场景生成 Nginx 配置：简单模式覆盖常用站点预设，高级模式按上下文编辑官方指令；默认输出多文件配置包。",
   "category": "系统",
   "actions": {
     "run": "生成",

@@ -1,6 +1,5 @@
 {
   "name": "Certificate Chain Parser",
-  "description": "Sort scattered certificates into the correct leaf → intermediate → root order and report whether the root is missing.",
   "category": "Certificates",
   "actions": {
     "parse": "Parse"

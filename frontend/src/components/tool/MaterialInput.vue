@@ -122,11 +122,11 @@ const dragActive = ref(false)
 const textInput = ref<InstanceType<typeof ElInput> | null>(null)
 
 const FORMAT_LABELS: Record<string, string> = {
-  auto: 'tool.key.format.auto',
-  pem: 'tool.key.format.pem',
-  der: 'tool.key.format.der',
-  base64: 'tool.key.format.base64',
-  hex: 'tool.key.format.hex',
+  auto: 'tools.common.key.format.auto',
+  pem: 'tools.common.key.format.pem',
+  der: 'tools.common.key.format.der',
+  base64: 'tools.common.key.format.base64',
+  hex: 'tools.common.key.format.hex',
 }
 
 /** 格式名优先取词条，缺失时显示原值。 */
@@ -150,9 +150,9 @@ const blockCount = computed(() => {
 /** 块数提示；没有块时给出格式识别提示。 */
 const hint = computed(() => {
   if (blockCount.value > 0) {
-    return t('tool.material.blocks', { count: blockCount.value })
+    return t('tools.common.material.blocks', { count: blockCount.value })
   }
-  return t('tool.material.hint')
+  return t('tools.common.material.hint')
 })
 
 /**
@@ -163,11 +163,11 @@ const hint = computed(() => {
  */
 const dropTitle = computed(() => {
   if (dragActive.value) {
-    return t('tool.material.import.dropActive')
+    return t('tools.common.material.import.dropActive')
   }
   return props.label
-    ? t('tool.material.import.dropNamed', { material: props.label })
-    : t('tool.material.import.drop')
+    ? t('tools.common.material.import.dropNamed', { material: props.label })
+    : t('tools.common.material.import.drop')
 })
 
 /**
@@ -295,7 +295,7 @@ async function importFiles(files: File[]): Promise<void> {
     try {
       sniffed.push(await sniff(file))
     } catch {
-      error.value = t('tool.material.import.notMaterial')
+      error.value = t('tools.common.material.import.notMaterial')
       return
     }
   }
@@ -305,7 +305,7 @@ async function importFiles(files: File[]): Promise<void> {
   const next = props.append ? [...imported.value, ...sniffed] : sniffed
   const bodyBytes = next.reduce((sum, item) => sum + item.content.length, 0)
   if (bodyBytes > effectiveMaxBytes.value) {
-    error.value = t('tool.material.import.tooLarge', {
+    error.value = t('tools.common.material.import.tooLarge', {
       max: Math.round(effectiveMaxBytes.value / 1024),
     })
     return
@@ -426,7 +426,7 @@ function onClear(): void {
     @drop="onDrop"
   >
     <div class="material-input__head">
-      <span class="field__label">{{ label ?? t('tool.material.fields.material') }}</span>
+      <span class="field__label">{{ label ?? t('tools.common.material.fields.material') }}</span>
       <ElRadioGroup
         :model-value="panel"
         size="small"
@@ -435,16 +435,16 @@ function onClear(): void {
         @update:model-value="onPanelChange"
       >
         <ElRadioButton value="upload">
-          {{ t('tool.material.panel.upload') }}
+          {{ t('tools.common.material.panel.upload') }}
         </ElRadioButton>
         <ElRadioButton value="text">
-          {{ t('tool.material.panel.text') }}
+          {{ t('tools.common.material.panel.text') }}
         </ElRadioButton>
       </ElRadioGroup>
       <ElSelect
         v-model="format"
         class="material-input__format"
-        :aria-label="t('tool.material.fields.format')"
+        :aria-label="t('tools.common.material.fields.format')"
         :disabled="props.disabled"
       >
         <ElOption
@@ -482,7 +482,7 @@ function onClear(): void {
           {{ dropTitle }}
         </p>
         <p class="material-input__drop-sub">
-          {{ props.append ? t('tool.material.import.acceptMulti') : t('tool.material.import.accept') }}
+          {{ props.append ? t('tools.common.material.import.acceptMulti') : t('tools.common.material.import.accept') }}
         </p>
         <ElButton
           size="small"
@@ -490,7 +490,7 @@ function onClear(): void {
           plain
           :disabled="props.disabled"
         >
-          {{ t('tool.file.choose') }}
+          {{ t('tools.common.file.choose') }}
         </ElButton>
       </ElUpload>
     </div>
@@ -519,7 +519,7 @@ function onClear(): void {
           <button
             type="button"
             class="material-input__file-remove"
-            :aria-label="`${t('tool.material.import.remove')} ${item.name}`"
+            :aria-label="`${t('tools.common.material.import.remove')} ${item.name}`"
             :disabled="props.disabled"
             @click="removeFile(index)"
           >
@@ -537,10 +537,10 @@ function onClear(): void {
         type="textarea"
         class="tb-mono"
         :rows="props.rows"
-        :placeholder="props.placeholder ?? t('tool.material.import.placeholder')"
+        :placeholder="props.placeholder ?? t('tools.common.material.import.placeholder')"
         spellcheck="false"
         autocomplete="off"
-        :aria-label="label ?? t('tool.material.fields.material')"
+        :aria-label="label ?? t('tools.common.material.fields.material')"
         :disabled="props.disabled"
         clearable
         @focus="focused = true"

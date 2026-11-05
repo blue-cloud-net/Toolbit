@@ -1,6 +1,5 @@
 {
   "name": "OCSP 响应解析",
-  "description": "解析 OCSP 响应，读出证书状态；提供信任根时可校验响应签名。",
   "category": "证书",
   "actions": {
     "parse": "解析"

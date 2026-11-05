@@ -1,6 +1,5 @@
 {
   "name": "Revocation Checker",
-  "description": "Decide from a CRL whether a certificate is revoked; the CRL signature is verified when the issuer certificate is supplied.",
   "category": "Certificates",
   "actions": {
     "check": "Check"

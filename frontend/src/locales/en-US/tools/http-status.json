@@ -1,6 +1,5 @@
 {
   "name": "HTTP Status Code Lookup",
-  "description": "Look up the reason phrase and meaning of a status code, or search status codes by keyword.",
   "category": "Network",
   "actions": {
     "lookup": "Look up"

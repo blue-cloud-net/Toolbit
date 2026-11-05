@@ -1,6 +1,5 @@
 {
   "name": "Digital Signature",
-  "description": "Sign messages with SM2 / RSA / ECDSA / Ed25519 / Ed448, or verify with a public key.",
   "category": "Cryptography",
   "actions": {
     "sign": "Sign",

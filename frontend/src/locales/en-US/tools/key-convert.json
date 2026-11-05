@@ -1,6 +1,5 @@
 {
   "name": "Key Format Converter",
-  "description": "Convert keys between PKCS#1 / PKCS#8 / SPKI / DER / PEM and report the detected algorithm and format.",
   "category": "Keys",
   "actions": {
     "convert": "Convert"

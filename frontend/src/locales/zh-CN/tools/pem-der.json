@@ -1,6 +1,5 @@
 {
   "name": "PEM/DER 转换",
-  "description": "在 PEM 文本与 DER 二进制之间转换，并识别输入里的 PEM 标签。",
   "category": "证书",
   "actions": {
     "convert": "转换"

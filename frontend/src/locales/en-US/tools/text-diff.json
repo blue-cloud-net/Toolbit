@@ -1,6 +1,5 @@
 {
   "name": "Text Diff",
-  "description": "Compare two texts: line-level diff for text, structured path diff for JSON.",
   "category": "Text",
   "actions": {
     "run": "Compare"

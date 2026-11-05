@@ -1,6 +1,5 @@
 {
   "name": "docker run 与 Compose 互转",
-  "description": "在 docker run 命令与 Compose 配置之间双向转换，覆盖端口、环境变量、卷、网络与启动命令。",
   "category": "系统",
   "actions": {
     "run": "转换"

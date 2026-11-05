@@ -1,6 +1,5 @@
 {
   "name": "PTR Reverse Lookup",
-  "description": "Turn an IP address into its host name and check that forward and reverse records agree.",
   "category": "Network",
   "actions": {
     "lookup": "Reverse lookup"

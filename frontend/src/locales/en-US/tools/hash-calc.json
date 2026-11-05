@@ -1,6 +1,5 @@
 {
   "name": "Hash Calculator",
-  "description": "Compute MD5 / SHA / SM3 digests of text or files, with multiple algorithms at once.",
   "category": "Cryptography",
   "actions": {
     "calculate": "Compute digests"

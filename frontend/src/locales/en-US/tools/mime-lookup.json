@@ -1,6 +1,5 @@
 {
   "name": "MIME Type Lookup",
-  "description": "Find the MIME media type of a file extension, or find the usual extensions of a media type.",
   "category": "Network",
   "actions": {
     "lookup": "Look up"

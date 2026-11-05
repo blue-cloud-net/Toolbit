@@ -182,11 +182,11 @@ function fillExample(): void {
                 :aria-label="t('tools.sm4-file-crypt.fields.keyEncoding')"
               >
                 <ElOption
-                  :label="t('tool.encoding.hex')"
+                  :label="t('tools.common.encoding.hex')"
                   value="hex"
                 />
                 <ElOption
-                  :label="t('tool.encoding.base64')"
+                  :label="t('tools.common.encoding.base64')"
                   value="base64"
                 />
               </ElSelect>
@@ -212,11 +212,11 @@ function fillExample(): void {
                 :aria-label="t('tools.sm4-file-crypt.fields.nonceEncoding')"
               >
                 <ElOption
-                  :label="t('tool.encoding.hex')"
+                  :label="t('tools.common.encoding.hex')"
                   value="hex"
                 />
                 <ElOption
-                  :label="t('tool.encoding.base64')"
+                  :label="t('tools.common.encoding.base64')"
                   value="base64"
                 />
               </ElSelect>
@@ -265,31 +265,31 @@ function fillExample(): void {
     <template #result>
       <section
         class="result"
-        :aria-label="t('tool.sections.result')"
+        :aria-label="t('tools.common.sections.result')"
       >
         <header class="result__head">
           <h2 class="result__title">
-            {{ t('tool.sections.result') }}
+            {{ t('tools.common.sections.result') }}
           </h2>
           <span
             v-if="meta?.durationMs"
             class="result__duration"
-          >{{ t('tool.result.duration', { ms: meta.durationMs }) }}</span>
+          >{{ t('tools.common.result.duration', { ms: meta.durationMs }) }}</span>
         </header>
 
         <p
           v-if="state === 'idle'"
           class="result__placeholder"
         >
-          {{ t('tool.result.idle') }}
-          <span class="result__hint">{{ t('tool.result.idleHint') }}</span>
+          {{ t('tools.common.result.idle') }}
+          <span class="result__hint">{{ t('tools.common.result.idleHint') }}</span>
         </p>
 
         <p
           v-else-if="state === 'loading'"
           class="result__placeholder"
         >
-          {{ progressText || t('tool.result.loading') }}
+          {{ progressText || t('tools.common.result.loading') }}
         </p>
 
         <ErrorAlert

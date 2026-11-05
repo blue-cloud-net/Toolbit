@@ -1,6 +1,5 @@
 {
   "name": "CRL 生成",
-  "description": "用 CA 证书与私钥签发吊销列表，可指定吊销原因。",
   "category": "证书",
   "actions": {
     "generate": "生成"

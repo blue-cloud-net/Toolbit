@@ -1,6 +1,5 @@
 {
   "name": "常用端口查询",
-  "description": "按端口号或服务名查询常用端口的协议与用途。",
   "category": "网络",
   "actions": {
     "lookup": "查询端口"

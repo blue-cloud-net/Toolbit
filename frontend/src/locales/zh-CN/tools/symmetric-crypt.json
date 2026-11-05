@@ -1,6 +1,5 @@
 {
   "name": "对称加解密",
-  "description": "用 SM4 或 AES 在 ECB / CBC / CTR / OFB / CFB / GCM 模式下加解密。",
   "category": "加密",
   "actions": {
     "encrypt": "加密",

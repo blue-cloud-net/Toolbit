@@ -1,6 +1,5 @@
 {
   "name": "时间格式速查",
-  "description": "速查常见日期时间格式的定义与示例值。",
   "category": "数据",
   "actions": {
     "lookup": "查询格式"

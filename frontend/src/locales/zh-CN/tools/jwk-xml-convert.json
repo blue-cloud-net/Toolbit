@@ -1,6 +1,5 @@
 {
   "name": "JWK / XML 转换",
-  "description": "在 JWK（RFC 7517）、PEM 与 .NET RSAKeyValue XML 之间转换密钥。",
   "category": "密钥",
   "actions": {
     "convert": "转换"

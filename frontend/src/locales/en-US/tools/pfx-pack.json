@@ -1,6 +1,5 @@
 {
   "name": "PKCS#12 Packer",
-  "description": "Pack a certificate, its private key and the CA chain into a single PKCS#12 container (.pfx / .p12).",
   "category": "Certificates",
   "actions": {
     "pack": "Pack"

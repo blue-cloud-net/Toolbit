@@ -1,6 +1,5 @@
 {
   "name": "CRL Parser",
-  "description": "Inspect a CRL's issuer, validity window, signature algorithm and revoked serial numbers, plus an OpenSSL-style text view.",
   "category": "Certificates",
   "actions": {
     "parse": "Parse"

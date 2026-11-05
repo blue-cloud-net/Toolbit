@@ -117,7 +117,7 @@ const colorValidation = computed<ValidationState | null>(() => {
   const invalid = [fg.value, bg.value].some(
     (value) => value !== '' && !HEX_COLOR.test(value),
   )
-  return invalid ? { level: 'error', message: t('tool.validation.colorInvalid') } : null
+  return invalid ? { level: 'error', message: t('tools.common.validation.colorInvalid') } : null
 })
 
 /** 内容的校验结论。 */

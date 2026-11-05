@@ -51,16 +51,19 @@ function prefetch(): void {
   })
 }
 const displayName = computed(() => (locale.value === 'en-US' ? props.tool.nameEn : props.tool.name))
+
+/**
+ * 工具描述。
+ *
+ * 取自 `tools.<slug>.description` —— 该词条由 `toolDescriptions.json` **静态**装配，
+ * 因此首页（尚未加载任何工具 chunk）也能直接读到；折叠侧栏的悬浮菜单与工具页
+ * 用的是同一个 key，三处文案逐字一致。
+ */
 const displayDesc = computed(() => {
   const key = `tools.${props.tool.slug}.description`
   const translated = t(key)
   return translated === key ? '' : translated
 })
-
-/** 无词条时用英文名兜底，但避免与标题重复。 */
-const fallbackText = computed(() =>
-  props.tool.nameEn === displayName.value ? '' : props.tool.nameEn,
-)
 </script>
 
 <template>
@@ -97,12 +100,6 @@ const fallbackText = computed(() =>
         class="tool-card__desc"
       >
         {{ displayDesc }}
-      </p>
-      <p
-        v-else-if="fallbackText"
-        class="tool-card__desc tool-card__desc--muted"
-      >
-        {{ fallbackText }}
       </p>
     </div>
   </RouterLink>
@@ -190,9 +187,5 @@ const fallbackText = computed(() =>
   font-size: var(--tb-font-xs);
   line-height: 1.5;
   color: var(--tb-text-secondary);
-}
-
-.tool-card__desc--muted {
-  color: var(--tb-text-tertiary);
 }
 </style>

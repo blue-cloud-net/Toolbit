@@ -1,6 +1,5 @@
 {
   "name": "Markdown Converter",
-  "description": "Convert between Markdown and HTML and count headings, links and code blocks.",
   "category": "Documents",
   "actions": {
     "run": "Convert"

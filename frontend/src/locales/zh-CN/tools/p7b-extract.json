@@ -1,6 +1,5 @@
 {
   "name": "PKCS#7 提取",
-  "description": "从 PKCS#7 证书袋里取出全部证书。",
   "category": "证书",
   "actions": {
     "extract": "提取"

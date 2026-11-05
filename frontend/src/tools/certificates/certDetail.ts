@@ -250,7 +250,7 @@ export function hexUpper(text: string | undefined): string {
 /**
  * 链上角色 → 词条键后缀。
  *
- * 词条在共享命名空间 `tool.cert.role.*` 下。
+ * 词条在共享命名空间 `tools.common.cert.role.*` 下。
  */
 export function chainRoleKey(role: string): string {
   switch (role) {
@@ -268,7 +268,7 @@ export function chainRoleKey(role: string): string {
 /**
  * 断链原因 → 词条键后缀。
  *
- * 词条在共享命名空间 `tool.cert.link.*` 下。
+ * 词条在共享命名空间 `tools.common.cert.link.*` 下。
  */
 export function linkReasonKey(reason: string): string {
   switch (reason) {

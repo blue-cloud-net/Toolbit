@@ -1,6 +1,5 @@
 {
   "name": "二维码生成",
-  "description": "生成二维码图片，或识别图片中的二维码内容。",
   "category": "数据",
   "actions": {
     "generate": "生成二维码",

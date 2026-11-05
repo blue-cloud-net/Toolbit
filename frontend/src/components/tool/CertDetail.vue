@@ -18,7 +18,7 @@
  * 证书链的详情弹窗用 `CertDetailTabs`），本组件只管内容。
  *
  * 只依赖 `CertificateInfo` 这类共享类型，不认识任何具体工具；
- * 文案走共享命名空间 `tool.cert.*`。
+ * 文案走共享命名空间 `tools.common.cert.*`。
  */
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -83,7 +83,7 @@ const publicKeyExpanded = ref(false)
 
 /** 本地化标签；缺词条时回落到原始短名。 */
 function label(namespace: string, name: string): string {
-  const key = `tool.cert.${namespace}.${name}`
+  const key = `tools.common.cert.${namespace}.${name}`
   return te(key) ? t(key) : name
 }
 
@@ -116,7 +116,7 @@ const publicKeySummary = computed(() => {
   }
   const parts = [detail.algorithm]
   if (detail.bits > 0) {
-    parts.push(`${detail.bits} ${t('tool.cert.fields.bits')}`)
+    parts.push(`${detail.bits} ${t('tools.common.cert.fields.bits')}`)
   }
   if (detail.curve) {
     parts.push(detail.curve)
@@ -129,32 +129,32 @@ const summaryCards = computed<StatGridItem[]>(() => {
   const info = props.info
   return [
     {
-      label: t('tool.cert.fields.status'),
+      label: t('tools.common.cert.fields.status'),
       value: label('status', props.validity.status),
       level: validityTone.value,
     },
     {
-      label: t('tool.cert.fields.daysRemaining'),
-      value: `${formatDays(props.validity.daysRemaining)} ${t('tool.cert.units.days')}`,
+      label: t('tools.common.cert.fields.daysRemaining'),
+      value: `${formatDays(props.validity.daysRemaining)} ${t('tools.common.cert.units.days')}`,
       level: safetyLevelColor(safety.value),
     },
     {
-      label: t('tool.cert.fields.publicKey'),
+      label: t('tools.common.cert.fields.publicKey'),
       value: publicKeySummary.value,
     },
     {
-      label: t('tool.cert.fields.signatureAlgorithm'),
+      label: t('tools.common.cert.fields.signatureAlgorithm'),
       value: info.signatureAlgorithm,
     },
     {
-      label: t('tool.cert.fields.isCa'),
+      label: t('tools.common.cert.fields.isCa'),
       value: info.isCa
-        ? t('tool.cert.status.ca')
-        : t('tool.cert.status.notCa'),
+        ? t('tools.common.cert.status.ca')
+        : t('tools.common.cert.status.notCa'),
       level: info.isCa ? ('warning' as const) : undefined,
     },
     {
-      label: t('tool.cert.fields.selfSigned'),
+      label: t('tools.common.cert.fields.selfSigned'),
       value: info.selfSigned
         ? t('common.states.yes')
         : t('common.states.no'),
@@ -167,17 +167,17 @@ const summaryCards = computed<StatGridItem[]>(() => {
 const summaryRows = computed<KeyValueRow[]>(() => {
   const info = props.info
   const rows: KeyValueRow[] = [
-    { label: t('tool.cert.fields.subject'), value: info.subjectText },
-    { label: t('tool.cert.fields.issuer'), value: info.issuerText },
+    { label: t('tools.common.cert.fields.subject'), value: info.subjectText },
+    { label: t('tools.common.cert.fields.issuer'), value: info.issuerText },
     {
-      label: t('tool.cert.fields.validityPeriod'),
+      label: t('tools.common.cert.fields.validityPeriod'),
       value: `${formatTime(info.notBefore)} → ${formatTime(info.notAfter)}`,
-      hint: `${formatDays(durationDays(info.notBefore, info.notAfter))} ${t('tool.cert.units.days')}`,
+      hint: `${formatDays(durationDays(info.notBefore, info.notAfter))} ${t('tools.common.cert.units.days')}`,
     },
   ]
   if (sha256Fingerprint.value !== '') {
     rows.push({
-      label: t('tool.cert.fields.sha256Fingerprint'),
+      label: t('tools.common.cert.fields.sha256Fingerprint'),
       value: sha256Fingerprint.value,
     })
   }
@@ -188,15 +188,15 @@ const summaryRows = computed<KeyValueRow[]>(() => {
 const identityRows = computed<KeyValueRow[]>(() => {
   const info = props.info
   const rows: KeyValueRow[] = [
-    { label: t('tool.cert.fields.version'), value: displayVersion(info.version) },
-    { label: t('tool.cert.fields.serial'), value: info.serial },
-    { label: t('tool.cert.fields.signatureAlgorithmOid'), value: info.signatureAlgorithmOid },
-    { label: t('tool.cert.fields.subjectHash'), value: info.subjectHash },
-    { label: t('tool.cert.fields.issuerHash'), value: info.issuerHash },
+    { label: t('tools.common.cert.fields.version'), value: displayVersion(info.version) },
+    { label: t('tools.common.cert.fields.serial'), value: info.serial },
+    { label: t('tools.common.cert.fields.signatureAlgorithmOid'), value: info.signatureAlgorithmOid },
+    { label: t('tools.common.cert.fields.subjectHash'), value: info.subjectHash },
+    { label: t('tools.common.cert.fields.issuerHash'), value: info.issuerHash },
   ]
   if (info.isCa && info.pathLen >= 0) {
     rows.push({
-      label: t('tool.cert.fields.pathLen'),
+      label: t('tools.common.cert.fields.pathLen'),
       value: String(info.pathLen),
     })
   }
@@ -220,16 +220,16 @@ const publicKeyRows = computed<KeyValueRow[]>(() => {
     return []
   }
   const rows: KeyValueRow[] = [
-    { label: t('tool.cert.fields.algorithm'), value: detail.algorithm },
+    { label: t('tools.common.cert.fields.algorithm'), value: detail.algorithm },
   ]
   if (detail.bits > 0) {
-    rows.push({ label: t('tool.cert.fields.bits'), value: String(detail.bits) })
+    rows.push({ label: t('tools.common.cert.fields.bits'), value: String(detail.bits) })
   }
   if (detail.curve) {
-    rows.push({ label: t('tool.cert.fields.curve'), value: detail.curve })
+    rows.push({ label: t('tools.common.cert.fields.curve'), value: detail.curve })
   }
   rows.push({
-    label: t('tool.cert.fields.publicKeyFingerprint'),
+    label: t('tools.common.cert.fields.publicKeyFingerprint'),
     value: detail.fingerprint,
   })
   return rows
@@ -243,27 +243,27 @@ const publicKeyDetailRows = computed<KeyValueRow[]>(() => {
   }
   const rows: KeyValueRow[] = []
   if (detail.modulus) {
-    rows.push({ label: t('tool.cert.fields.modulus'), value: detail.modulus })
+    rows.push({ label: t('tools.common.cert.fields.modulus'), value: detail.modulus })
   }
   if (detail.exponent) {
-    rows.push({ label: t('tool.cert.fields.exponent'), value: detail.exponent })
+    rows.push({ label: t('tools.common.cert.fields.exponent'), value: detail.exponent })
   }
   if (detail.x) {
-    rows.push({ label: t('tool.cert.fields.pointX'), value: detail.x })
+    rows.push({ label: t('tools.common.cert.fields.pointX'), value: detail.x })
   }
   if (detail.y) {
-    rows.push({ label: t('tool.cert.fields.pointY'), value: detail.y })
+    rows.push({ label: t('tools.common.cert.fields.pointY'), value: detail.y })
   }
   if (detail.spkiHex) {
-    rows.push({ label: t('tool.cert.fields.spki'), value: detail.spkiHex })
+    rows.push({ label: t('tools.common.cert.fields.spki'), value: detail.spkiHex })
   }
   return rows
 })
 
 /** 主体备用名表格列。 */
 const sanColumns = computed<DataTableColumn[]>(() => [
-  { key: 'type', label: t('tool.cert.fields.sanType') },
-  { key: 'value', label: t('tool.cert.fields.sanValue'), mono: true },
+  { key: 'type', label: t('tools.common.cert.fields.sanType') },
+  { key: 'value', label: t('tools.common.cert.fields.sanValue'), mono: true },
 ])
 
 /** 主体备用名表格行。 */
@@ -287,7 +287,7 @@ const sanRows = computed<DataTableRow[]>(() =>
  * 拆成两列反而要来回对照。
  */
 const kuColumns = computed<DataTableColumn[]>(() => [
-  { key: 'usage', label: t('tool.cert.fields.keyUsage') },
+  { key: 'usage', label: t('tools.common.cert.fields.keyUsage') },
 ])
 
 /** 密钥用途表格行。 */
@@ -304,8 +304,8 @@ const kuRows = computed<DataTableRow[]>(() =>
 
 /** 扩展密钥用途表格列。 */
 const ekuColumns = computed<DataTableColumn[]>(() => [
-  { key: 'name', label: t('tool.cert.fields.extKeyUsage') },
-  { key: 'value', label: t('tool.cert.fields.oid'), mono: true },
+  { key: 'name', label: t('tools.common.cert.fields.extKeyUsage') },
+  { key: 'value', label: t('tools.common.cert.fields.oid'), mono: true },
 ])
 
 /**
@@ -331,13 +331,13 @@ const identifierRows = computed<KeyValueRow[]>(() => {
   const rows: KeyValueRow[] = []
   if (props.info.subjectKeyId) {
     rows.push({
-      label: t('tool.cert.fields.subjectKeyId'),
+      label: t('tools.common.cert.fields.subjectKeyId'),
       value: props.info.subjectKeyId,
     })
   }
   if (props.info.authorityKeyId) {
     rows.push({
-      label: t('tool.cert.fields.authorityKeyId'),
+      label: t('tools.common.cert.fields.authorityKeyId'),
       value: props.info.authorityKeyId,
     })
   }
@@ -346,8 +346,8 @@ const identifierRows = computed<KeyValueRow[]>(() => {
 
 /** 指纹表格列。 */
 const fingerprintColumns = computed<DataTableColumn[]>(() => [
-  { key: 'algorithm', label: t('tool.cert.fields.algorithm'), mono: true },
-  { key: 'value', label: t('tool.cert.fields.fingerprint'), mono: true },
+  { key: 'algorithm', label: t('tools.common.cert.fields.algorithm'), mono: true },
+  { key: 'value', label: t('tools.common.cert.fields.fingerprint'), mono: true },
 ])
 
 /** 指纹表格行。 */
@@ -379,12 +379,12 @@ const fingerprintRows = computed<DataTableRow[]>(() =>
     <template v-else-if="section === 'names'">
       <section class="cert-detail__section">
         <h3 class="cert-detail__title">
-          {{ t('tool.cert.sections.names') }}
+          {{ t('tools.common.cert.sections.names') }}
         </h3>
         <div class="cert-detail__names">
           <div class="cert-detail__name">
             <h4 class="cert-detail__subtitle">
-              {{ t('tool.cert.fields.subject') }}
+              {{ t('tools.common.cert.fields.subject') }}
             </h4>
             <p class="cert-detail__dn">
               {{ info.subjectText }}
@@ -393,7 +393,7 @@ const fingerprintRows = computed<DataTableRow[]>(() =>
           </div>
           <div class="cert-detail__name">
             <h4 class="cert-detail__subtitle">
-              {{ t('tool.cert.fields.issuer') }}
+              {{ t('tools.common.cert.fields.issuer') }}
             </h4>
             <p class="cert-detail__dn">
               {{ info.issuerText }}
@@ -408,7 +408,7 @@ const fingerprintRows = computed<DataTableRow[]>(() =>
         class="cert-detail__section"
       >
         <h3 class="cert-detail__title">
-          {{ t('tool.cert.sections.usages') }}
+          {{ t('tools.common.cert.sections.usages') }}
         </h3>
         <DataTable
           v-if="sanRows.length > 0"
@@ -438,7 +438,7 @@ const fingerprintRows = computed<DataTableRow[]>(() =>
     <template v-else-if="section === 'identifiers'">
       <section class="cert-detail__section">
         <h3 class="cert-detail__title">
-          {{ t('tool.cert.sections.identity') }}
+          {{ t('tools.common.cert.sections.identity') }}
         </h3>
         <KeyValueTable :rows="identityRows" />
       </section>
@@ -448,7 +448,7 @@ const fingerprintRows = computed<DataTableRow[]>(() =>
         class="cert-detail__section"
       >
         <h3 class="cert-detail__title">
-          {{ t('tool.cert.sections.identifiers') }}
+          {{ t('tools.common.cert.sections.identifiers') }}
         </h3>
         <KeyValueTable :rows="identifierRows" />
         <DataTable
@@ -474,7 +474,7 @@ const fingerprintRows = computed<DataTableRow[]>(() =>
           :aria-expanded="publicKeyExpanded"
           @click="publicKeyExpanded = !publicKeyExpanded"
         >
-          {{ publicKeyExpanded ? t('tool.cert.actions.collapse') : t('tool.cert.actions.expand') }}
+          {{ publicKeyExpanded ? t('tools.common.cert.actions.collapse') : t('tools.common.cert.actions.expand') }}
         </button>
         <template v-if="publicKeyExpanded">
           <KeyValueTable
@@ -504,7 +504,7 @@ const fingerprintRows = computed<DataTableRow[]>(() =>
           <span class="cert-detail__pem-label">PEM</span>
           <CopyButton
             :text="pem"
-            :label="t('tool.cert.actions.copyPem')"
+            :label="t('tools.common.cert.actions.copyPem')"
           />
         </div>
         <pre class="cert-detail__pem-body"><code>{{ pem }}</code></pre>

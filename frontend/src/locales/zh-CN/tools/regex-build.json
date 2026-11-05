@@ -1,6 +1,5 @@
 {
   "name": "正则表达式生成",
-  "description": "由结构化选项拼装正则表达式，并给出逐段释义。",
   "category": "文本",
   "actions": {
     "run": "生成"

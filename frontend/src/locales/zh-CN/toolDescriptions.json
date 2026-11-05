@@ -1,0 +1,314 @@
+{
+  "signature": {
+    "description": "用 SM2 / RSA / ECDSA / Ed25519 / Ed448 对消息签名，或用公钥验签。"
+  },
+  "asymmetric-crypt": {
+    "description": "用 SM2 或 RSA 的公钥加密、用私钥解密。"
+  },
+  "symmetric-crypt": {
+    "description": "用 SM4 或 AES 在 ECB / CBC / CTR / OFB / CFB / GCM 模式下加解密。"
+  },
+  "ecdh": {
+    "description": "双方各自持有私钥，协商出同一份共享密钥，可选再经 HKDF 派生。"
+  },
+  "sm4-file-crypt": {
+    "description": "对整个文件做分块加密，支持大文件；产物是自定义容器格式。"
+  },
+  "hmac-gen": {
+    "description": "用 HMAC-SM3 或 HMAC-SHA 系列算法计算消息认证码。"
+  },
+  "password-gen": {
+    "description": "用密码学安全随机源生成高强度随机密码。"
+  },
+  "hash-calc": {
+    "description": "计算文本或文件的 MD5 / SHA / SM3 摘要，可一次选择多个算法。"
+  },
+  "password-policy": {
+    "description": "检查口令是否满足长度、字符类与弱口令要求，并给出改进建议。"
+  },
+  "totp": {
+    "description": "生成与校验 TOTP 动态口令，支持 SHA1、SHA256 与 SHA512。"
+  },
+  "keygen": {
+    "description": "生成 RSA / SM2 / EC / Ed25519 / Ed448 / X25519 / X448 密钥对，可选用口令加密私钥。"
+  },
+  "key-convert": {
+    "description": "在 PKCS#1 / PKCS#8 / SPKI / DER / PEM 之间转换密钥，并识别源密钥的算法与格式。"
+  },
+  "key-parse": {
+    "description": "解析密钥内容，展示算法、类型、位数、曲线、公钥指纹与 RSA 私钥参数，并给出 OpenSSL 风格文本视图。"
+  },
+  "key-ops": {
+    "description": "对私钥执行加密、解密、提取公钥与修改口令等操作。"
+  },
+  "key-match": {
+    "description": "检测私钥与公钥（或证书）是否配对，比对两者的公钥指纹。"
+  },
+  "jwk-xml-convert": {
+    "description": "在 JWK（RFC 7517）、PEM 与 .NET RSAKeyValue XML 之间转换密钥。"
+  },
+  "ssh-keygen": {
+    "description": "生成 OpenSSH 格式的密钥对，输出私钥、authorized_keys 公钥行与 SHA256 指纹。"
+  },
+  "cert-parse": {
+    "description": "解析 X.509 证书的主体、签发者、有效期、扩展、公钥与指纹。"
+  },
+  "csr-gen": {
+    "description": "生成 PKCS#10 证书签名请求，可按证书类型自动套用密钥用途与扩展用途。"
+  },
+  "csr-parse": {
+    "description": "解析 PKCS#10 证书签名请求的主体、公钥、扩展与签名，并给出 OpenSSL 风格文本视图。"
+  },
+  "pem-der": {
+    "description": "在 PEM 文本与 DER 二进制之间转换，并识别输入里的 PEM 标签。"
+  },
+  "asn1-view": {
+    "description": "把 DER 字节展开成结构树，便于排查证书、密钥与签名问题。"
+  },
+  "cert-chain-parse": {
+    "description": "把散乱的证书整理成叶 → 中间 → 根的正确顺序，并报告是否缺根。"
+  },
+  "cert-chain-verify": {
+    "description": "验证证书链是否可信、是否过期，并可校验主机名匹配。"
+  },
+  "cert-chain-repair": {
+    "description": "从给定的中间证书与受信任根里挑出缺失的环节，补全证书链。"
+  },
+  "revocation-check": {
+    "description": "用 CRL 判断证书是否被吊销；提供签发者证书时会先验证 CRL 签名。"
+  },
+  "crl-parse": {
+    "description": "查看 CRL 的签发者、有效期、签名算法与被吊销的证书序列号，并给出 OpenSSL 风格文本视图。"
+  },
+  "crl-gen": {
+    "description": "用 CA 证书与私钥签发吊销列表，可指定吊销原因。"
+  },
+  "ocsp-request": {
+    "description": "生成 RFC 6960 的 OCSP 请求（DER），可交给 CA 的 OCSP 服务查询吊销状态。"
+  },
+  "ocsp-response": {
+    "description": "解析 OCSP 响应，读出证书状态；提供信任根时可校验响应签名。"
+  },
+  "cert-gen": {
+    "description": "自签一张证书，或由 CA 用私钥（可配合 CSR）签发叶证书。"
+  },
+  "pfx-pack": {
+    "description": "把证书、私钥与 CA 链打包成一个 PKCS#12 容器（.pfx / .p12）。"
+  },
+  "pfx-parse": {
+    "description": "读取 PKCS#12 容器里的证书、私钥与 CA 链。"
+  },
+  "pfx-change-password": {
+    "description": "修改 PKCS#12 容器的口令，内容保持不变。"
+  },
+  "p7b-pack": {
+    "description": "把多张证书打包成一个 PKCS#7 证书袋（.p7b），便于成套分发。"
+  },
+  "p7b-extract": {
+    "description": "从 PKCS#7 证书袋里取出全部证书。"
+  },
+  "caa-gen": {
+    "description": "生成 CAA 记录，限定哪些 CA 可以为你的域名签发证书。"
+  },
+  "cert-chain-fetch": {
+    "description": "从目标主机抓取它实际发送的证书链，并给出链摘要与验证结论。"
+  },
+  "ct-search": {
+    "description": "查询证书透明度日志中为该域名签发的证书。当前版本尚未开放。"
+  },
+  "domain-verify": {
+    "description": "通过 DNS TXT / CNAME 记录或站点文件校验域名所有权。"
+  },
+  "oid-lookup": {
+    "description": "按对象标识符浏览 OID 树，查看官方名称、说明与来源，并按名称或中文关键词检索。"
+  },
+  "base64": {
+    "description": "在文本与 Base64 之间互转，支持标准与 URL 安全变体互转。"
+  },
+  "url-codec": {
+    "description": "URL 百分号编解码与结构解析。"
+  },
+  "jwt-codec": {
+    "description": "解析、生成与校验 JWT 令牌。"
+  },
+  "number-base": {
+    "description": "在 2–36 进制之间转换整数，支持任意精度与进制前缀。"
+  },
+  "encoding-convert": {
+    "description": "在常见字符集之间转换文本。"
+  },
+  "gzip-deflate": {
+    "description": "压缩与解压 gzip、zlib 与裸 deflate 数据。"
+  },
+  "html-escape": {
+    "description": "在文本与 HTML 实体之间转换，支持命名实体与数字实体。"
+  },
+  "protobuf-decoder": {
+    "description": "解析 protobuf 二进制数据：按线格式列出字段，或按 .proto 描述还原成 JSON。"
+  },
+  "protobuf-encoder": {
+    "description": "把字段规格或 protojson 编码成 protobuf 二进制数据，输出十六进制或 Base64。"
+  },
+  "json-format": {
+    "description": "美化、压缩或校验 JSON 文本。"
+  },
+  "js-format": {
+    "description": "美化、压缩或校验 JavaScript 源码。"
+  },
+  "sql-format": {
+    "description": "美化、压缩或校验 SQL 语句。"
+  },
+  "html-format": {
+    "description": "美化、压缩或校验 HTML 片段。"
+  },
+  "xml-format": {
+    "description": "美化、压缩或校验 XML 文本。"
+  },
+  "toml-format": {
+    "description": "美化、压缩或校验 TOML 文本。"
+  },
+  "yaml-format": {
+    "description": "美化、压缩或校验 YAML 文本。"
+  },
+  "format-convert": {
+    "description": "在 JSON、YAML、TOML 与 XML 之间转换。"
+  },
+  "color-convert": {
+    "description": "在 HEX、RGB、HSL 与 OKLCH 之间转换颜色，并计算对比度。"
+  },
+  "regex-tester": {
+    "description": "用 RE2 语法测试正则表达式，列出每条匹配的位置与捕获组。"
+  },
+  "text-convert": {
+    "description": "在大小写与命名风格之间转换文本。"
+  },
+  "text-diff": {
+    "description": "对比两段文本的差异：文本模式按行标注增删，JSON 模式按结构化路径标注。"
+  },
+  "regex-validate": {
+    "description": "只校验正则表达式的语法，输出是否合法、错误位置与改进建议。"
+  },
+  "regex-build": {
+    "description": "由结构化选项拼装正则表达式，并给出逐段释义。"
+  },
+  "data-mask": {
+    "description": "识别文本中的手机号、身份证、银行卡、邮箱等敏感信息并脱敏。"
+  },
+  "text-stats": {
+    "description": "统计文本的字数、行数、段落数与字符构成，中英文分别计数。"
+  },
+  "timestamp": {
+    "description": "时间戳与日期互转，支持秒、毫秒、微秒、纳秒与 IANA 时区。"
+  },
+  "time-format": {
+    "description": "速查常见日期时间格式的定义与示例值。"
+  },
+  "uuid-gen": {
+    "description": "生成 UUID v1、v4、v7，可批量生成并自定义排版。"
+  },
+  "date-calc": {
+    "description": "计算日期差、日期增减与区间工作日数。"
+  },
+  "country-code": {
+    "description": "查询 ISO 3166-1 国家与地区代码。"
+  },
+  "cn-regions": {
+    "description": "查询中国省、地级与县级行政区划代码。"
+  },
+  "qr-code": {
+    "description": "生成二维码图片，或识别图片中的二维码内容。"
+  },
+  "id-validator": {
+    "description": "校验身份证号、统一社会信用代码、手机号、银行卡号与邮政编码，并给出规范化结果。"
+  },
+  "csv-convert": {
+    "description": "在 CSV 与 JSON 之间互转，支持自定义分隔符、表头识别与合法性校验。"
+  },
+  "json-to-types": {
+    "description": "由 JSON 样本生成 TypeScript、Go、Rust 或 Java 的类型定义。"
+  },
+  "mock-data": {
+    "description": "按字段类型生成假数据，覆盖字符串、数字、邮箱、手机号、姓名等常见类型。"
+  },
+  "archive-inspect": {
+    "description": "查看 ZIP、TAR、TAR.GZ 与 GZIP 归档的条目清单与内容预览。"
+  },
+  "file-analyze": {
+    "description": "识别文件类型、提取魔数与摘要，用于核对下载到的文件是否与预期一致。"
+  },
+  "id-generator": {
+    "description": "统一生成 UUID、ULID、雪花 ID 与 NanoID。"
+  },
+  "curl-generator": {
+    "description": "按方法、请求头、认证与请求体拼装 cURL 命令，口令与 Token 只以占位符出现。"
+  },
+  "crontab-generator": {
+    "description": "生成五段式 crontab 表达式，并预览接下来的触发时刻。"
+  },
+  "chmod-calc": {
+    "description": "在符号权限与八进制权限之间互转，并列出三类权限的含义。"
+  },
+  "nginx-config": {
+    "description": "按场景生成 Nginx 配置：简单模式覆盖常用站点预设，高级模式按上下文编辑官方指令；默认输出多文件配置包。"
+  },
+  "firewall-rules": {
+    "description": "按场景生成 ufw、firewalld、iptables 与 nftables 的放行规则。"
+  },
+  "docker-compose-gen": {
+    "description": "由服务定义生成 Docker Compose 配置，包含端口、环境变量、卷与依赖。"
+  },
+  "docker-run-convert": {
+    "description": "在 docker run 命令与 Compose 配置之间双向转换，覆盖端口、环境变量、卷、网络与启动命令。"
+  },
+  "exit-code": {
+    "description": "查询 Linux 与 Unix 命令退出码的含义。"
+  },
+  "cidr-calc": {
+    "description": "计算网段地址、掩码、可用主机数与拆分结果，也可由地址范围反推 CIDR，还能把网段逐个展开成地址列表。"
+  },
+  "ssl-check": {
+    "description": "对目标主机做多轮 TLS 握手：枚举协议版本与密码套件、模拟各主流客户端握手、解析完整证书链并检查吊销状态，最后给出四象限评级。"
+  },
+  "dns-lookup": {
+    "description": "查询指定记录类型，可逐台对比自定义 DNS 服务器的响应与耗时。"
+  },
+  "dns-servers": {
+    "description": "列出常用公共 DNS 的 UDP / TCP / DoT / DoH 端点，可搜索并按地区、协议、地址族筛选。"
+  },
+  "dns-whois": {
+    "description": "查询域名或 IP 的注册信息。"
+  },
+  "dnssec-check": {
+    "description": "检查域名的 DNSSEC 部署情况与信任链。"
+  },
+  "dns-ptr": {
+    "description": "把 IP 反查成主机名，并校验反向与正向是否一致。"
+  },
+  "websocket-test": {
+    "description": "在浏览器内直连 WebSocket 服务，展示握手耗时、子协议与收发内容。"
+  },
+  "mime-lookup": {
+    "description": "按文件扩展名查 MIME 媒体类型，或按媒体类型反查常用扩展名。"
+  },
+  "http-status": {
+    "description": "按状态码查原因短语与含义，或按关键字检索状态码。"
+  },
+  "common-ports": {
+    "description": "按端口号或服务名查询常用端口的协议与用途。"
+  },
+  "ua-header-parse": {
+    "description": "把 User-Agent 请求头拆成浏览器、操作系统、设备类型与渲染引擎。"
+  },
+  "ua-header-gen": {
+    "description": "以 User-Agent 为核心，按平台与版本生成一组客户端请求头，可追加自定义请求头。"
+  },
+  "markdown-preview": {
+    "description": "把 Markdown 渲染成净化后的 HTML，并生成标题目录。"
+  },
+  "eml-parser": {
+    "description": "解析 EML 邮件的头字段、正文分部与附件。"
+  },
+  "markdown-convert": {
+    "description": "在 Markdown 与 HTML 之间互转，并统计标题、链接与代码块数量。"
+  }
+}

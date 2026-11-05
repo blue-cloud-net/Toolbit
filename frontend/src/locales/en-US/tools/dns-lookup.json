@@ -1,6 +1,5 @@
 {
   "name": "DNS Lookup",
-  "description": "Look up records and compare responses and latency across custom DNS servers.",
   "category": "Network",
   "actions": {
     "lookup": "Look up",

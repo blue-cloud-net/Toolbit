@@ -1,6 +1,5 @@
 {
   "name": "证书链修复",
-  "description": "从给定的中间证书与受信任根里挑出缺失的环节，补全证书链。",
   "category": "证书",
   "actions": {
     "repair": "修复"

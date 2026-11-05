@@ -1,6 +1,5 @@
 {
   "name": "GZip & Deflate",
-  "description": "Compress and decompress gzip, zlib and raw deflate data.",
   "category": "Encoding",
   "actions": {
     "compress": "Compress",

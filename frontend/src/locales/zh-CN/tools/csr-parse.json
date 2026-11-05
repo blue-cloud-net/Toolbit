@@ -1,6 +1,5 @@
 {
   "name": "CSR 解析",
-  "description": "解析 PKCS#10 证书签名请求的主体、公钥、扩展与签名，并给出 OpenSSL 风格文本视图。",
   "category": "证书",
   "actions": {
     "parse": "解析"

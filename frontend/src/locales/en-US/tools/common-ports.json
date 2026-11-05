@@ -1,6 +1,5 @@
 {
   "name": "Common Port Lookup",
-  "description": "Look up the protocol and purpose of common ports by number or service name.",
   "category": "Network",
   "actions": {
     "lookup": "Look up port"

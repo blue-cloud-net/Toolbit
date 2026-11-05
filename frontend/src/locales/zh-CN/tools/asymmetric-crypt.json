@@ -1,6 +1,5 @@
 {
   "name": "非对称加解密",
-  "description": "用 SM2 或 RSA 的公钥加密、用私钥解密。",
   "category": "加密",
   "actions": {
     "encrypt": "加密",

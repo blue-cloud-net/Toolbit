@@ -109,7 +109,7 @@ const stats = computed<StatGridItem[]>(() => {
     { label: t('tools.domain-verify.results.expected'), value: result.expected },
     {
       label: t('tools.domain-verify.results.matched'),
-      value: result.matched ? t('tool.verdict.pass') : t('tool.verdict.fail'),
+      value: result.matched ? t('tools.common.verdict.pass') : t('tools.common.verdict.fail'),
       level: result.matched ? ('success' as const) : ('danger' as const),
     },
     {
@@ -174,8 +174,8 @@ const verdict = computed(() => {
     return null
   }
   return result.matched
-    ? { level: 'success' as const, label: t('tool.verdict.pass') }
-    : { level: 'danger' as const, label: t('tool.verdict.fail') }
+    ? { level: 'success' as const, label: t('tools.common.verdict.pass') }
+    : { level: 'danger' as const, label: t('tools.common.verdict.fail') }
 })
 
 const canRun = computed(
@@ -298,8 +298,8 @@ function reset(): void {
           v-if="summary"
           #summary
         >
-          <span>{{ t('tool.result.summary.succeeded') }} {{ summary.succeeded }} / {{ summary.total }}</span>
-          <span v-if="summary.failed > 0">{{ t('tool.result.summary.failed') }} {{ summary.failed }}</span>
+          <span>{{ t('tools.common.result.summary.succeeded') }} {{ summary.succeeded }} / {{ summary.total }}</span>
+          <span v-if="summary.failed > 0">{{ t('tools.common.result.summary.failed') }} {{ summary.failed }}</span>
         </template>
 
         <template #view="{ viewId }">

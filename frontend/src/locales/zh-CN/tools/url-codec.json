@@ -1,6 +1,5 @@
 {
   "name": "URL 编解码",
-  "description": "URL 百分号编解码与结构解析。",
   "category": "编码",
   "actions": {
     "encode": "编码",

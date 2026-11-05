@@ -108,7 +108,7 @@ const stats = computed<StatGridItem[]>(() => {
   const items: StatGridItem[] = [
     {
       label: t('tools.cert-chain-verify.results.valid'),
-      value: result.valid ? t('tool.verdict.pass') : t('tool.verdict.fail'),
+      value: result.valid ? t('tools.common.verdict.pass') : t('tools.common.verdict.fail'),
       level: result.valid ? ('success' as const) : ('danger' as const),
     },
     {
@@ -172,7 +172,7 @@ const detailRows = computed<DataTableRow[]>(() =>
     cells: {
       subject: item.subject,
       issuer: item.issuer,
-      valid: item.valid ? t('tool.verdict.pass') : t('tool.verdict.fail'),
+      valid: item.valid ? t('tools.common.verdict.pass') : t('tools.common.verdict.fail'),
       reason: item.reason || '-',
     },
   })),
@@ -185,12 +185,12 @@ const verdict = computed(() => {
     return null
   }
   if (!result.valid) {
-    return { level: 'danger' as const, label: t('tool.verdict.fail') }
+    return { level: 'danger' as const, label: t('tools.common.verdict.fail') }
   }
   if (!result.hostnameMatch) {
-    return { level: 'warning' as const, label: t('tool.verdict.warn') }
+    return { level: 'warning' as const, label: t('tools.common.verdict.warn') }
   }
-  return { level: 'success' as const, label: t('tool.verdict.pass') }
+  return { level: 'success' as const, label: t('tools.common.verdict.pass') }
 })
 
 /** 运行当前输入。 */

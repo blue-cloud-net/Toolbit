@@ -1,6 +1,5 @@
 {
   "name": "Symmetric Encryption",
-  "description": "Encrypt and decrypt with SM4 or AES in ECB / CBC / CTR / OFB / CFB / GCM mode.",
   "category": "Cryptography",
   "actions": {
     "encrypt": "Encrypt",

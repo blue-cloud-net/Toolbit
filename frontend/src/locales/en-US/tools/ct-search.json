@@ -1,6 +1,5 @@
 {
   "name": "Certificate Transparency Search",
-  "description": "Search certificate transparency logs for certificates issued to a domain. Not available in this version.",
   "category": "Certificates",
   "actions": {
     "search": "Search"

@@ -1,6 +1,5 @@
 {
   "name": "编码转换",
-  "description": "在常见字符集之间转换文本。",
   "category": "编码",
   "actions": {
     "convert": "转换"

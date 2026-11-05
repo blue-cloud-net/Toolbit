@@ -260,14 +260,14 @@ const summaryStats = computed<StatGridItem[]>(() => {
   const items: StatGridItem[] = [
     { label: t('tools.dns-lookup.results.servers'), value: String(value.total) },
     {
-      label: t('tool.result.summary.succeeded'),
+      label: t('tools.common.result.summary.succeeded'),
       value: String(value.succeeded),
       level: 'success',
     },
   ]
   if (value.failed > 0) {
     items.push({
-      label: t('tool.result.summary.failed'),
+      label: t('tools.common.result.summary.failed'),
       value: String(value.failed),
       level: 'danger',
     })
@@ -276,7 +276,7 @@ const summaryStats = computed<StatGridItem[]>(() => {
     items.push({ label: t('tools.dns-lookup.results.fastest'), value: value.fastest })
   }
   if (value.slowest) {
-    items.push({ label: t('tool.result.summary.slowest'), value: value.slowest })
+    items.push({ label: t('tools.common.result.summary.slowest'), value: value.slowest })
   }
   if (value.ttlMin !== null && value.ttlMax !== null) {
     items.push({

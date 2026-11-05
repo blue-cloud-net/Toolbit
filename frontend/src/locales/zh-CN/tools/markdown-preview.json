@@ -1,6 +1,5 @@
 {
   "name": "Markdown 预览",
-  "description": "把 Markdown 渲染成净化后的 HTML，并生成标题目录。",
   "category": "文档",
   "actions": {
     "render": "渲染"

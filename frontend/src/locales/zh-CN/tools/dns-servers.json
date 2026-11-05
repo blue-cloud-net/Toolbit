@@ -1,6 +1,5 @@
 {
   "name": "DNS 服务器大全",
-  "description": "列出常用公共 DNS 的 UDP / TCP / DoT / DoH 端点，可搜索并按地区、协议、地址族筛选。",
   "category": "网络",
   "actions": {
     "lookup": "实测"

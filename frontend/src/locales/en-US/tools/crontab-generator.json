@@ -1,6 +1,5 @@
 {
   "name": "Crontab Generator",
-  "description": "Build a five-field crontab expression and preview the next trigger times.",
   "category": "System",
   "actions": {
     "generate": "Generate expression"

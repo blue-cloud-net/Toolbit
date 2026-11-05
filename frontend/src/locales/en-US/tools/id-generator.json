@@ -1,6 +1,5 @@
 {
   "name": "ID Generator",
-  "description": "Generate UUID, ULID, snowflake IDs and NanoID in one place.",
   "category": "Data",
   "actions": {
     "run": "Generate"

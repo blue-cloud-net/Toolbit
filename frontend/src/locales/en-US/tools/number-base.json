@@ -1,6 +1,5 @@
 {
   "name": "Number Base Converter",
-  "description": "Convert integers between bases 2 and 36 with arbitrary precision and optional prefixes.",
   "category": "Encoding",
   "actions": {
     "convert": "Convert"

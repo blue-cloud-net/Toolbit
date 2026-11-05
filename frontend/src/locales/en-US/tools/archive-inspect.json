@@ -1,6 +1,5 @@
 {
   "name": "Archive Inspector",
-  "description": "Inspect the entry list and content preview of ZIP, TAR, TAR.GZ and GZIP archives.",
   "category": "Data",
   "actions": {
     "run": "Inspect"

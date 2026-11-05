@@ -1,6 +1,5 @@
 {
   "name": "CSR Generator",
-  "description": "Generate a PKCS#10 certificate signing request, with key usage presets per certificate type.",
   "category": "Certificates",
   "actions": {
     "generate": "Generate"

@@ -1,6 +1,5 @@
 {
   "name": "WHOIS Lookup",
-  "description": "Look up the registration details of a domain name or IP address.",
   "category": "Network",
   "actions": {
     "lookup": "Look up registration"

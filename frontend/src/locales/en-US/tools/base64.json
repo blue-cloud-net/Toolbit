@@ -1,6 +1,5 @@
 {
   "name": "Base64 Codec",
-  "description": "Convert between text and Base64, and switch between the standard and URL-safe variants.",
   "category": "Encoding",
   "actions": {
     "encode": "Encode",

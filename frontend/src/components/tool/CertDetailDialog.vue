@@ -45,7 +45,7 @@ const { t } = useI18n()
 <template>
   <ElDialog
     :model-value="detail !== null"
-    :title="t('tool.cert.detail')"
+    :title="t('tools.common.cert.detail')"
     width="min(1100px, 92vw)"
     append-to-body
     destroy-on-close

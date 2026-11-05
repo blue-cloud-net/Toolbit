@@ -1,6 +1,5 @@
 {
   "name": "PEM & DER Converter",
-  "description": "Convert between PEM text and DER binary, and report the PEM labels found in the input.",
   "category": "Certificates",
   "actions": {
     "convert": "Convert"

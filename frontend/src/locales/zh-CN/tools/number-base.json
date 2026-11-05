@@ -1,6 +1,5 @@
 {
   "name": "进制转换",
-  "description": "在 2–36 进制之间转换整数，支持任意精度与进制前缀。",
   "category": "编码",
   "actions": {
     "convert": "转换"

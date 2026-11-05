@@ -51,7 +51,7 @@ function download(): void {
         : new Blob([props.content], { type: props.mime })
   } catch {
     ElMessage({
-      message: t('tool.download.failed'),
+      message: t('tools.common.download.failed'),
       type: 'error',
       duration: 1800,
       grouping: true,

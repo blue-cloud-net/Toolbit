@@ -1,6 +1,5 @@
 {
   "name": "CAA 生成",
-  "description": "生成 CAA 记录，限定哪些 CA 可以为你的域名签发证书。",
   "category": "证书",
   "actions": {
     "generate": "生成"

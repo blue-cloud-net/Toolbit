@@ -1,6 +1,5 @@
 {
   "name": "Date & Time Format Reference",
-  "description": "Look up the definition and sample value of common date and time formats.",
   "category": "Data",
   "actions": {
     "lookup": "Look up format"

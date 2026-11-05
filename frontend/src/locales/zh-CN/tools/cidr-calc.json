@@ -1,6 +1,5 @@
 {
   "name": "CIDR 计算",
-  "description": "计算网段地址、掩码、可用主机数与拆分结果，也可由地址范围反推 CIDR，还能把网段逐个展开成地址列表。",
   "category": "网络",
   "actions": {
     "calculate": "计算",

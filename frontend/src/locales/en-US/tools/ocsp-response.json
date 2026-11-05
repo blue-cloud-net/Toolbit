@@ -1,6 +1,5 @@
 {
   "name": "OCSP Response Parser",
-  "description": "Parse an OCSP response to read the certificate status; the response signature is verified when trust roots are supplied.",
   "category": "Certificates",
   "actions": {
     "parse": "Parse"

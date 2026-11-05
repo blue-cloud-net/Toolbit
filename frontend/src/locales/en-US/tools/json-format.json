@@ -1,6 +1,5 @@
 {
   "name": "JSON Formatter",
-  "description": "Pretty-print, minify or validate JSON text.",
   "category": "Formatting",
   "actions": {
     "format": "Format",

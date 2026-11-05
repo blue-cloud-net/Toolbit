@@ -39,11 +39,11 @@ const props = withDefaults(
 const { t } = useI18n()
 
 const FORMAT_LABELS: Record<string, string> = {
-  auto: 'tool.key.format.auto',
-  pem: 'tool.key.format.pem',
-  der: 'tool.key.format.der',
-  base64: 'tool.key.format.base64',
-  hex: 'tool.key.format.hex',
+  auto: 'tools.common.key.format.auto',
+  pem: 'tools.common.key.format.pem',
+  der: 'tools.common.key.format.der',
+  base64: 'tools.common.key.format.base64',
+  hex: 'tools.common.key.format.hex',
 }
 
 /** 格式名优先取词条，缺失时显示原值。 */
@@ -60,7 +60,7 @@ function formatLabel(value: string): string {
 <template>
   <div class="key-input">
     <label class="field">
-      <span class="field__label">{{ label ?? t('tool.key.fields.key') }}</span>
+      <span class="field__label">{{ label ?? t('tools.common.key.fields.key') }}</span>
       <ElInput
         v-model="value"
         type="textarea"
@@ -68,17 +68,17 @@ function formatLabel(value: string): string {
         :rows="5"
         spellcheck="false"
         autocomplete="off"
-        :aria-label="label ?? t('tool.key.fields.key')"
+        :aria-label="label ?? t('tools.common.key.fields.key')"
         :disabled="props.disabled"
       />
     </label>
 
     <label class="field">
-      <span class="field__label">{{ t('tool.key.fields.format') }}</span>
+      <span class="field__label">{{ t('tools.common.key.fields.format') }}</span>
       <ElSelect
         v-model="format"
         class="key-input__format"
-        :aria-label="t('tool.key.fields.format')"
+        :aria-label="t('tools.common.key.fields.format')"
         :disabled="props.disabled"
       >
         <ElOption
@@ -94,15 +94,15 @@ function formatLabel(value: string): string {
       v-if="props.showPassphrase"
       class="field"
     >
-      <span class="field__label">{{ t('tool.key.fields.passphrase') }}</span>
+      <span class="field__label">{{ t('tools.common.key.fields.passphrase') }}</span>
       <SensitiveInput
         v-model="passphrase"
-        :label="t('tool.key.fields.passphrase')"
+        :label="t('tools.common.key.fields.passphrase')"
       />
     </label>
 
     <p class="field__hint">
-      {{ t('tool.key.hints.format') }}
+      {{ t('tools.common.key.hints.format') }}
     </p>
   </div>
 </template>

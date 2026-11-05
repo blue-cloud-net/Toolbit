@@ -1,6 +1,5 @@
 {
   "name": "JWT 编解码",
-  "description": "解析、生成与校验 JWT 令牌。",
   "category": "编码",
   "actions": {
     "decode": "解析",
