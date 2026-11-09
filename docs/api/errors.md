@@ -136,6 +136,7 @@
 | `COMMENTS_LOST` | 注释被丢弃 |
 | `CRL_UNVERIFIED` | 未提供签发者证书，CRL 签名未校验（`revocation-check` 只报 `unverified`） |
 | `DIRECTION_ADJUSTED` | 转换方向与输入内容不符，已按输入自动纠正 |
+| `CLI_UNAVAILABLE` | OpenSSL 文本视图未生成（Tongsuo 命令行工具不可用）；其余解析结果照常返回 |
 
 ---
 

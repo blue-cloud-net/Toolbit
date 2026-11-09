@@ -82,5 +82,6 @@
   "TIMEZONE_ASSUMED": "A timezone was assumed for the conversion.",
   "COMMENTS_LOST": "Comments were dropped during the conversion.",
   "CRL_UNVERIFIED": "No issuer certificate was supplied, so the CRL signature was not verified and the revocation status is unconfirmed.",
-  "DIRECTION_ADJUSTED": "The conversion direction did not match the input, so it was adjusted automatically."
+  "DIRECTION_ADJUSTED": "The conversion direction did not match the input, so it was adjusted automatically.",
+  "CLI_UNAVAILABLE": "The OpenSSL text view is unavailable (the Tongsuo command-line tool is not deployed); the rest of the parse result is unaffected."
 }

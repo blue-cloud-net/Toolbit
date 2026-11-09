@@ -42,6 +42,10 @@ const (
 	WarnCRLUnverified WarningCode = "CRL_UNVERIFIED"
 	// WarnDirectionAdjusted 转换方向与请求指定的不一致，已按输入内容自动纠正。
 	WarnDirectionAdjusted WarningCode = "DIRECTION_ADJUSTED"
+	// WarnCLIAvailable OpenSSL 文本视图未生成（命令行工具不可用）。
+	//
+	// 此时结构化解析结果**照常返回**，只是没有文本视图。
+	WarnCLIAvailable WarningCode = "CLI_UNAVAILABLE"
 )
 
 // WarningSpec 描述一个警告码的语义与本地化 key。
@@ -72,6 +76,7 @@ var Warnings = map[WarningCode]WarningSpec{
 	"COMMENTS_LOST":            {Message: "comments were dropped", I18nKey: "errors.COMMENTS_LOST"},
 	"CRL_UNVERIFIED":           {Message: "CRL signature was not verified", I18nKey: "errors.CRL_UNVERIFIED"},
 	"DIRECTION_ADJUSTED":       {Message: "conversion direction was adjusted to match the input", I18nKey: "errors.DIRECTION_ADJUSTED"},
+	"CLI_UNAVAILABLE":          {Message: "OpenSSL text view unavailable", I18nKey: "errors.CLI_UNAVAILABLE"},
 }
 
 // Warning 是一个具体的警告实例。
