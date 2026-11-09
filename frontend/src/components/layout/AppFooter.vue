@@ -3,12 +3,15 @@
  * 页脚：数据说明、版权、许可证、版本号与开源链接。
  *
  * 位于内容列底部（侧栏直通到底部，页脚不横跨侧栏），文案整体居中。
+ *
+ * 版本号是「关于」弹窗的入口：点开可看到构建信息与工具目录的状态。
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import AppIcon from '@/components/common/AppIcon.vue'
-import { APP_VERSION, COPYRIGHT_YEAR, RELEASES_URL, REPO_URL } from '@/config/site'
+import { APP_VERSION, COPYRIGHT_YEAR, REPO_URL } from '@/config/site'
+import { openAbout } from '@/composables/useAboutDialog'
 
 const { t } = useI18n()
 
@@ -37,13 +40,14 @@ const version = APP_VERSION
           class="footer__sep"
           aria-hidden="true"
         >·</span>
-        <a
-          class="footer__link"
-          :href="RELEASES_URL"
-          target="_blank"
-          rel="noopener noreferrer"
-          :title="t('common.footer.versionLink')"
-        >v{{ version }}</a>
+        <button
+          type="button"
+          class="footer__version"
+          :title="t('common.about.title')"
+          @click="openAbout"
+        >
+          v{{ version }}
+        </button>
         <span
           class="footer__sep"
           aria-hidden="true"
@@ -111,6 +115,20 @@ const version = APP_VERSION
 }
 
 .footer__link:hover {
+  color: var(--tb-primary);
+}
+
+/* 版本号按钮：外观与链接一致，但可聚焦、可点击。 */
+.footer__version {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tb-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.footer__version:hover {
   color: var(--tb-primary);
 }
 

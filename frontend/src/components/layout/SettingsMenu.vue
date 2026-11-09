@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n'
 
 import AppIcon from '@/components/common/AppIcon.vue'
 import { ACCENT_PRESETS, type AccentKey } from '@/config/accents'
+import { openAbout } from '@/composables/useAboutDialog'
 import { SUPPORTED_LOCALES, type Locale } from '@/i18n'
 import { usePrefsStore, type ThemeMode } from '@/stores/prefs'
 
@@ -65,6 +66,12 @@ function close(): void {
   open.value = false
   confirmingClear.value = false
   trigger.value?.focus()
+}
+
+/** 打开「关于」弹窗：先收起设置菜单，避免两个浮层叠在一起。 */
+function showAbout(): void {
+  close()
+  openAbout()
 }
 
 function chooseTheme(value: ThemeMode): void {
@@ -314,6 +321,26 @@ onBeforeUnmount(() => {
             </button>
           </div>
         </div>
+      </fieldset>
+
+      <fieldset class="settings__group settings__group--last">
+        <legend class="settings__legend">
+          {{ t('common.about.title') }}
+        </legend>
+        <p class="settings__note">
+          {{ t('common.settings.aboutHint') }}
+        </p>
+        <button
+          type="button"
+          class="settings__option"
+          @click="showAbout"
+        >
+          <AppIcon
+            name="document"
+            :size="15"
+          />
+          <span>{{ t('common.about.title') }}</span>
+        </button>
       </fieldset>
     </div>
   </div>

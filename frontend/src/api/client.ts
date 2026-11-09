@@ -4,7 +4,7 @@
  * 后端通信的**唯一**入口：组件内禁止直接 `fetch`。
  * 统一拆信封，并把 `error.code` 映射为本地化文案。
  */
-import type { Envelope, Meta, Warning } from '@/types/api'
+import type { Envelope, Meta, MetaResponse, Warning } from '@/types/api'
 import type { NginxDirectivesData } from '@/types/nginx'
 import type { CatalogResponse } from '@/types/tools'
 
@@ -290,6 +290,16 @@ const catalogCache: { etag: string | null; data: CatalogResponse | null; meta: M
   etag: null,
   data: null,
   meta: { durationMs: 0, inputBytes: 0, outputBytes: 0, warnings: [] },
+}
+
+/**
+ * 拉取服务元信息。
+ *
+ * 用于「关于」弹窗：版本、构建信息、功能开关与工具目录的状态。
+ * 该端点**不含**用户数据，可缓存。
+ */
+export function fetchMeta(options: RequestOptions = {}): Promise<ToolCallResult<MetaResponse>> {
+  return request<MetaResponse>('/api/v1/meta', { method: 'GET' }, options)
 }
 
 /**

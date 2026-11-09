@@ -97,7 +97,8 @@
     "clearCache": "Clear cache",
     "clearConfirm": "This clears language, theme, accent, sidebar, split ratio, favorites and recent tools, then restores the defaults. The page reloads afterwards.",
     "clearCancel": "Cancel",
-    "clearOk": "Clear and reload"
+    "clearOk": "Clear and reload",
+    "aboutHint": "View the version, build information and the current state of the tool catalog."
   },
   "states": {
     "loading": "Loading",
@@ -107,6 +108,26 @@
     "notFoundHint": "There is no page at this address.",
     "yes": "Yes",
     "no": "No"
+  },
+  "about": {
+    "title": "About",
+    "appName": "Blue Cloud Toolbit",
+    "loading": "Fetching service information…",
+    "unavailable": "Service information is unavailable; showing the frontend version only.",
+    "commit": "Commit",
+    "builtAt": "Built at",
+    "goVersion": "Go version",
+    "apiVersion": "API version",
+    "catalog": "Tool catalog",
+    "tools": "{total} tools ({enabled} enabled)",
+    "catalogSource": "Catalog source",
+    "sourceFile": "External file",
+    "sourceEmbedded": "Embedded default",
+    "catalogHash": "Catalog hash",
+    "catalogUpdatedAt": "Catalog updated at",
+    "featureNetwork": "Network tools",
+    "featureStats": "Anonymous stats",
+    "featureRateLimit": "Rate limiting"
   },
   "footer": {
     "builtWith": "Every tool runs on the server; inputs are never stored.",
