@@ -76,6 +76,7 @@ Toolbit/
 │       ├── tlssvc/             TLS 传输层（可 import tongsuo-go）
 │       ├── httpx/              响应信封、中间件、requestId
 │       ├── netguard/           出网防护
+│       ├── pkicli/             Tongsuo 命令行封装（生成 OpenSSL 风格文本视图）
 │       ├── stats/              匿名统计
 │       ├── toolerr/            错误码注册表
 │       ├── toolset/            工具装配层（汇总各分类 Definitions）
@@ -136,6 +137,7 @@ flowchart TD
   TOOLS --> TLSSVC[backend/internal/tlssvc]
   TOOLS --> CODEC[backend/internal/codecsvc]
   TOOLS --> NG[backend/internal/netguard]
+  TOOLS --> PKICLI[backend/internal/pkicli]
   TOOLS --> ERR[backend/internal/toolerr]
   CRYPTO --> TONG[github.com/blue-cloud-net/tongsuo-go]
   PKI --> TONG
@@ -158,6 +160,9 @@ flowchart TD
   跨层只传 PEM / DER 等表示层数据。
 - `backend/internal/toolset` 是**装配层**：汇总各分类的 `Definitions()`，
   进程入口与 API 测试共用，避免两处各维护一份清单。
+- `backend/internal/pkicli` 只起**子进程**（Tongsuo 的 `openssl` 命令行工具）
+  生成 OpenSSL 风格文本视图；它**不** import `tongsuo-go`，
+  因此不触碰上面“三个包”的白名单（上游缺口见 upstream 台账 I-29）。
 - `backend/internal/httpx` 不依赖任何领域包，可被任意层使用。
 - `backend/internal/catalog` 只读 YAML，不认识工具实现。
 - 前端与后端之间**只**通过 HTTP 契约耦合，无源码级依赖。

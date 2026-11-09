@@ -100,6 +100,12 @@ sudo make install_sw
 
 > `--openssl-shared` **不是** Tongsuo 8.4.0 的 config 选项，传了会被透传给 gcc 并报
 > `unrecognized command-line option`。共享库用 `shared` 开启。
+>
+> `install_sw` 会**一并安装命令行工具**（`/opt/tongsuo/bin/openssl`）：后端用它生成
+> OpenSSL 风格的文本视图（证书 / CSR / CRL / 密钥）。该工具自带指向
+> `/opt/tongsuo/lib64` 的 RUNPATH，因此**无需**设置 `LD_LIBRARY_PATH`。
+> 若该文件缺失或不可执行，文本视图降级为空（结构化解析结果不受影响），
+> 可用 `TOOLBIT_OPENSSL_BIN` 指向别处的可执行文件。
 
 ### 2.3 构建
 
@@ -155,6 +161,7 @@ TOOLBIT_DB_PATH=./data/stats.db \
 | `TOOLBIT_MAX_BODY_BYTES` | int | `104857600` | 全局兜底请求体上限（100 MB） |
 | `TOOLBIT_SHUTDOWN_TIMEOUT` | duration | `15s` | 优雅退出等待时长 |
 | `TOOLBIT_STATS_TOKEN` | string | 空 | 统计详情端点的 Token（未配置则端点 404） |
+| `TOOLBIT_OPENSSL_BIN` | string | `/opt/tongsuo/bin/openssl` | Tongsuo 命令行工具路径；用于生成 OpenSSL 风格文本视图（不可用时文本视图为空，其余解析不受影响） |
 
 **必须**
 

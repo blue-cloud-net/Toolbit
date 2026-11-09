@@ -110,10 +110,15 @@
 | `fingerprintSha256` | string | 公钥 SPKI DER 的 SHA-256 指纹（小写十六进制） |
 | `params` | object | RSA 参数 `{ n, e, d, p, q, dp, dq, qi }`（私钥才有） |
 | `normalizedPem` | string | 规范化后的 PEM |
+| `textView` | string | OpenSSL `pkey -text` 体例的文本视图；**包含私钥材料**；命令行工具不可用时为空串 |
 
 ### 错误
 
 `INVALID_KEY`、`PASSPHRASE_REQUIRED`、`PASSPHRASE_INCORRECT`。
+
+### 警告
+
+`CLI_UNAVAILABLE`（文本视图未生成；其余字段照常返回）。
 
 > `params` 中的私钥参数**仅**在输入是**私钥**时返回；响应**禁止**被缓存（`no-store`）。
 >

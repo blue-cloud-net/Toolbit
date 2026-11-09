@@ -34,6 +34,7 @@
 | `backend/internal/toolerr/` | 错误码注册表（唯一来源） | 标准库 |
 | `backend/internal/httpx/` | 响应信封、中间件、requestId | 标准库 |
 | `backend/internal/netguard/` | 出网防护（解析 → 私网校验 → 钉 IP → 重定向与体积上限） | 标准库 |
+| `backend/internal/pkicli/` | Tongsuo 命令行封装：生成 OpenSSL 风格文本视图（材料走 stdin，口令走 fd 3） | 标准库 |
 | `backend/internal/stats/` | SQLite 匿名统计：迁移、异步写入、聚合、保留期 | `modernc.org/sqlite` |
 | `backend/internal/webui/` | 静态资源与 SPA 回退 | 标准库 |
 | `backend/internal/buildinfo/` | 版本信息（ldflags 注入） | 标准库 |

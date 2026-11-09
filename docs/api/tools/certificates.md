@@ -82,7 +82,7 @@
 | `rawDerBase64` | string | 原始 DER（base64） |
 | `pem` | string | 证书的 PEM 文本 |
 | `publicKey` | object | 公钥展开视图（见下表） |
-| `textView` | string | OpenSSL `x509 -text` 体例的文本视图（服务端纯格式化生成，不依赖外部 openssl） |
+| `textView` | string | OpenSSL `x509 -text` 体例的文本视图（由 Tongsuo 命令行工具生成，与 `openssl x509 -text` **逐字一致**）；命令行工具不可用时为空串 |
 
 `certificate` 的字段：
 
@@ -208,10 +208,16 @@
 | `fingerprintSha256` | string | CSR 的 SHA-256 指纹 |
 | `challengePasswordPresent` | bool | 是否携带挑战口令（**只报存在性，绝不回显口令值**） |
 | `signatureValid` | bool | CSR 自签名是否校验通过 |
+| `pem` | string | CSR 的 PEM 文本（规范化后的） |
+| `textView` | string | OpenSSL `req -text` 体例的文本视图；命令行工具不可用时为空串 |
 
 ### 错误
 
 `INVALID_CSR`、`INVALID_PEM`、`INVALID_DER`。
+
+### 警告
+
+`CLI_UNAVAILABLE`（文本视图未生成；其余字段照常返回）。
 
 > CSR 的 SAN 由扩展手工解析（上游未暴露 `SAN()` 方法，见上游缺口登记）。
 
@@ -463,11 +469,18 @@ ASN.1 结构树可视化。
 | `thisUpdate` / `nextUpdate` | string | 本次 / 下次更新时间（RFC3339）；`nextUpdate` 缺失时为零值 |
 | `signatureAlgorithm` / `signatureAlgorithmOid` | string | 签名算法短名 / 点分 OID |
 | `number` | int | CRL Number 扩展值；无该扩展为 `-1` |
+| `version` | int | CRL 版本（`1` = v1，`2` = v2） |
 | `revoked` | array | `[{ serial, revokedAt, reasonCode, reasonText }]` |
+| `pem` | string | CRL 的 PEM 文本（规范化后的） |
+| `textView` | string | OpenSSL `crl -text` 体例的文本视图；命令行工具不可用时为空串 |
 
 ### 错误
 
 `INVALID_CRL`、`INVALID_PEM`、`TOO_MANY_ITEMS`。
+
+### 警告
+
+`CLI_UNAVAILABLE`（文本视图未生成；其余字段照常返回）。
 
 > 吊销条目上限 10000。
 > `serial` 为**空字符串**表示序列号超过 64 位：上游用 64 位整数承载序列号，超长时无法表达（见上游缺口登记），此时**不**输出错误值。

@@ -71,6 +71,7 @@
 | I-26 | 不暴露 secure renegotiation / 压缩 / heartbeat 状态 | `ssl-check` | 待定 |
 | I-27 | 无裸握手 / 心跳探测入口 | `ssl-check` | 待定 |
 | I-28 | 握手错误分类在**错误线程**上取原生错误队列 | `ssl-check` | 待定 |
+| I-29 | `x509` / `asym` 缺 OpenSSL **文本输出**封装（`X509_print` / `X509_REQ_print` / `X509_CRL_print` / `EVP_PKEY_print`） | `cert-parse` `csr-parse` `crl-parse` `key-parse` | 待定 |
 
 ---
 
@@ -585,6 +586,40 @@ OpenSSL 的错误队列是**线程局部**的：后台 goroutine 里的错误留
 - 客户端模拟的失败归因同样靠**逐步放宽**得出（版本 → 套件 → 组）；
 - 只有「本机发不出去的套件名」这类**配置期**失败才依赖分类，
   它走的是 `ErrNoSharedCipher` 哨兵，不经过原生错误队列。
+
+---
+
+## I-29 `x509` / `asym` 缺 OpenSSL **文本输出**封装
+
+**现象**　`x509` 与 `asym` 包只提供**结构化**读取（主体、有效期、扩展、公钥参数），
+没有暴露 OpenSSL 的**文本输出**函数：
+
+| OpenSSL 函数 | 作用 | 上游现状 |
+| --- | --- | --- |
+| `X509_print` | 证书的 `-text` 输出 | 无封装 |
+| `X509_REQ_print` | CSR 的 `-text` 输出 | 无封装 |
+| `X509_CRL_print` | CRL 的 `-text` 输出 | 无封装 |
+| `EVP_PKEY_print` | 密钥的 `-text` 输出 | 无封装 |
+
+实测：v0.5.0（Toolbit 锁定版）与上游 master（0.9.0-TBD）均无。
+
+**期望**　在 `x509` / `asym` 包提供对应的文本输出入口，
+输出与 `openssl <cmd> -text` **逐字一致**（含缩进、换行、十六进制分组方式）。
+
+**验收**
+
+- `openssl x509 -in cert.pem -text -noout` 与封装输出逐字符相同；
+- `openssl req -in csr.pem -text -noout`、`openssl crl -in crl.pem -text -noout`、
+  `openssl pkey -in key.pem -text -noout` 同理。
+
+**下游影响**　Toolbit 的 OpenSSL 风格文本视图**当前由 Tongsuo 命令行工具**
+（`/opt/tongsuo/bin/openssl`）生成，输出逐字一致（见 `backend/internal/pkicli`）。
+该做法调用的是**同一个铜锁实现**，不属自研兜底（AGENTS.md §4.15），
+但依赖「部署环境里有命令行工具」；上游补齐封装后即可去掉这层外部依赖。
+
+> ⚠️ 文本输出里的 **challengePassword 是明文**（`openssl req -text` 的既有行为）。
+> Toolbit 侧已强制脱敏（`pkicli.redactChallengePassword`）；
+> 上游若补齐封装，建议同时提供「隐藏敏感属性」的开关。
 
 ---
 

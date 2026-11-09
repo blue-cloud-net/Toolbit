@@ -11,6 +11,22 @@
 
 ### Changed
 
+- **证书 / CSR / CRL / 密钥解析新增 OpenSSL 风格文本视图，结果区改为多页签**
+  - `csr-parse` 改为 **6 页签**（摘要 / 名称 / 公钥 / 扩展 / 文本视图 / CSR PEM），
+    `crl-parse` 改为 **4 页签**（摘要 / 吊销条目 / 文本视图 / CRL PEM），
+    `key-parse` 改为 **4 页签**（摘要 / 私钥参数 / 文本视图 / 规范化密钥）
+  - 三个工具新增 `textView` 字段（`csr-parse` 与 `crl-parse` 另增 `pem`，
+    `crl-parse` 另增 `version`）
+  - 文本视图由 **Tongsuo 命令行工具**（`openssl`）生成，与
+    `openssl x509|req|crl|pkey -text` **逐字一致**（含缩进与十六进制分组方式）
+  - **`cert-parse` 的 `textView` 同步改为命令行工具输出**（**Breaking**：输出内容变更）——
+    原先是服务端自行拼装的近似体例，主体行是斜杠形式（`/C=CN/O=...`），
+    现在是逗号形式（`C=CN, O=...`）
+  - 文本视图是**附加产物**：命令行工具不可用时该字段为空串并给出
+    `CLI_UNAVAILABLE` 警告，结构化解析结果照常返回
+  - 新增 `TOOLBIT_OPENSSL_BIN` 环境变量（默认 `/opt/tongsuo/bin/openssl`）；
+    容器镜像现随附该可执行文件
+  - 上游缺口登记为 I-29（`x509` / `asym` 缺 `X509_print` 等文本输出封装）
 - **`ssl-check` 重构为多轮 TLS 扫描**（**Breaking**：WebSocket 帧与结果结构变更）
   - 从「单次握手 + 6 项检查」扩为**协议矩阵**（TLS 1.0–1.3 逐档探测）、
     **套件矩阵**（逐套件握手判定）、**协议特性**、**客户端握手模拟**（12 档画像）、
