@@ -1,0 +1,30 @@
+{
+  // ── 折叠：文件嵌套（VS Code 1.64+ 内置）─────────────────────────
+  // 键 = 父文件 glob，值 = 子文件 glob（顺序不能反）。
+  // 效果：deployments/.env 折叠出 .env.example
+  //
+  // 注意：fileNesting 默认关闭，必须 enabled=true，否则 patterns 无效；
+  //       explorer.compactFolders 对点文件无效（前缀为空串），不能代替它。
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    ".env": ".env.*"
+  },
+
+  // ── 隐藏（files.exclude）───────────────────────────────────────
+  // 资源管理器中完全不显示
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/coverage": true
+  },
+
+  // ── 搜索 ──────────────────────────────────────────────────────
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/coverage": true
+  },
+  "search.useIgnoreFiles": true,
+  "search.useGlobalIgnoreFiles": true
+}

@@ -1,0 +1,13 @@
+{
+  "recommendations": [
+    "golang.go",
+    "Vue.volar",
+    "dbaeumer.vscode-eslint",
+    "EditorConfig.EditorConfig",
+    "DavidAnson.vscode-markdownlint",
+    "ms-vscode.makefile-tools",
+    "redhat.vscode-yaml",
+    "ms-vscode.json-language-features"
+  ],
+  "unwantedRecommendations": []
+}
