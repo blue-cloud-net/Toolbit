@@ -1,6 +1,4 @@
 {
-  "name": "WebSocket 测试",
-  "category": "网络",
   "actions": {
     "connect": "连接",
     "disconnect": "断开"

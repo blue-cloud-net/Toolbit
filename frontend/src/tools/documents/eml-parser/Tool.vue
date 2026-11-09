@@ -170,8 +170,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="eml-parser"
-    :name="t('tools.eml-parser.name')"
-    name-en="EML Parser"
   >
     <template #panel>
       <ToolPanel>

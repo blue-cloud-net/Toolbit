@@ -162,8 +162,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="asn1-view"
-    :name="t('tools.asn1-view.name')"
-    name-en="ASN.1 Viewer"
     wide
   >
     <template #panel>

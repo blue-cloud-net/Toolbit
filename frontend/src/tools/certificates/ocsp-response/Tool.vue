@@ -165,7 +165,6 @@ function fillExample(): void {
   <ToolPageLayout
     slug="ocsp-response"
     name="OCSP 响应解析"
-    name-en="OCSP Response Parser"
   >
     <template #panel>
       <ToolPanel>

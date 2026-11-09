@@ -211,8 +211,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="csr-gen"
-    :name="t('tools.csr-gen.name')"
-    name-en="CSR Generator"
   >
     <template #panel>
       <ToolPanel>

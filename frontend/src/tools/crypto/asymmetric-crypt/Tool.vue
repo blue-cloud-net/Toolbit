@@ -143,8 +143,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="asymmetric-crypt"
-    :name="t('tools.asymmetric-crypt.name')"
-    name-en="Asymmetric Encryption"
   >
     <template #panel>
       <ToolPanel>

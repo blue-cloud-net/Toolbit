@@ -127,8 +127,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="ssh-keygen"
-    :name="t('tools.ssh-keygen.name')"
-    name-en="SSH Key Generator"
   >
     <template #panel>
       <ToolPanel>

@@ -124,8 +124,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="text-stats"
-    :name="t('tools.text-stats.name')"
-    name-en="Text Statistics"
   >
     <template #panel>
       <ToolPanel>

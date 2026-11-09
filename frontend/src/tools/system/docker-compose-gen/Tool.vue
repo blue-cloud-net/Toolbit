@@ -144,8 +144,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="docker-compose-gen"
-    :name="t('tools.docker-compose-gen.name')"
-    name-en="Docker Compose Generator"
   >
     <template #panel>
       <ToolPanel>

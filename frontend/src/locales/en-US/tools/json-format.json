@@ -1,6 +1,4 @@
 {
-  "name": "JSON Formatter",
-  "category": "Formatting",
   "actions": {
     "format": "Format",
     "minify": "Minify",

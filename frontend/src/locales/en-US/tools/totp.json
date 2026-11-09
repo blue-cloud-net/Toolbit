@@ -1,6 +1,4 @@
 {
-  "name": "TOTP Generator",
-  "category": "Cryptography",
   "actions": {
     "run": "Generate"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "HMAC Generator",
-  "category": "Cryptography",
   "actions": {
     "calculate": "Compute MAC"
   },

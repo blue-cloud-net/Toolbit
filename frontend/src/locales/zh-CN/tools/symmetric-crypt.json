@@ -1,6 +1,4 @@
 {
-  "name": "对称加解密",
-  "category": "加密",
   "actions": {
     "encrypt": "加密",
     "decrypt": "解密"

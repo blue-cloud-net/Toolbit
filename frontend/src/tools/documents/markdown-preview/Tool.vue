@@ -123,8 +123,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="markdown-preview"
-    :name="t('tools.markdown-preview.name')"
-    name-en="Markdown Preview"
     wide
   >
     <template #panel>

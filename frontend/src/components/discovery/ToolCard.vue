@@ -11,6 +11,7 @@ import AppIcon from '@/components/common/AppIcon.vue'
 import { useCatalogStore } from '@/stores/catalog'
 import { getToolLoader, isImplemented } from '@/tools'
 import { categoryIcon } from '@/tools/categories'
+import { toolDescription, toolName } from '@/tools/meta'
 import { toneStyle, toolTone } from '@/tools/tones'
 import type { ToolMeta } from '@/types/tools'
 
@@ -50,20 +51,15 @@ function prefetch(): void {
     // 预取失败不影响正常导航。
   })
 }
-const displayName = computed(() => (locale.value === 'en-US' ? props.tool.nameEn : props.tool.name))
+const displayName = computed(() => toolName(props.tool.slug, locale.value))
 
 /**
  * 工具描述。
  *
- * 取自 `tools.<slug>.description` —— 该词条由 `toolDescriptions.json` **静态**装配，
- * 因此首页（尚未加载任何工具 chunk）也能直接读到；折叠侧栏的悬浮菜单与工具页
- * 用的是同一个 key，三处文案逐字一致。
+ * 取自 `toolMeta.json` —— 该文件被 **静态**装配，因此首页（尚未加载任何工具 chunk）
+ * 也能直接读到；折叠侧栏的悬浮菜单与工具页用的是同一份数据，三处文案逐字一致。
  */
-const displayDesc = computed(() => {
-  const key = `tools.${props.tool.slug}.description`
-  const translated = t(key)
-  return translated === key ? '' : translated
-})
+const displayDesc = computed(() => toolDescription(props.tool.slug, locale.value))
 </script>
 
 <template>

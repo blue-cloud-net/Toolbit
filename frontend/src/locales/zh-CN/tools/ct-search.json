@@ -1,6 +1,4 @@
 {
-  "name": "证书透明度查询",
-  "category": "证书",
   "actions": {
     "search": "查询"
   },

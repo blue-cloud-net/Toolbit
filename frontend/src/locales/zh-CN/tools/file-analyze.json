@@ -1,6 +1,4 @@
 {
-  "name": "文件类型识别",
-  "category": "数据",
   "actions": {
     "run": "分析"
   },

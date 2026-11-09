@@ -144,8 +144,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="yaml-format"
-    :name="t('tools.yaml-format.name')"
-    name-en="YAML Formatter"
     wide
   >
     <template #panel>

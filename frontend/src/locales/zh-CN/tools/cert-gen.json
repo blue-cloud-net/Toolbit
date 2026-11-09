@@ -1,6 +1,4 @@
 {
-  "name": "证书签发",
-  "category": "证书",
   "actions": {
     "issue": "签发"
   },

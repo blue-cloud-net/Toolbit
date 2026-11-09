@@ -141,8 +141,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="sm4-file-crypt"
-    :name="t('tools.sm4-file-crypt.name')"
-    name-en="SM4 File Encryption"
     wide
   >
     <template #panel>

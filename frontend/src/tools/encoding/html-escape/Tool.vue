@@ -110,8 +110,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="html-escape"
-    :name="t('tools.html-escape.name')"
-    name-en="HTML Escape"
   >
     <template #panel>
       <ToolPanel>

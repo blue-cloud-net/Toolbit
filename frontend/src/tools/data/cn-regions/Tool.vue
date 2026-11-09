@@ -234,8 +234,6 @@ const faq = computed<FaqItem[]>(() => tm('tools.cn-regions.faq') as FaqItem[])
 <template>
   <ToolPageLayout
     slug="cn-regions"
-    :name="t('tools.cn-regions.name')"
-    name-en="China Administrative Regions"
   >
     <template #panel>
       <ToolPanel>

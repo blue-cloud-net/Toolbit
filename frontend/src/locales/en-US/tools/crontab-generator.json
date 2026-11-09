@@ -1,6 +1,4 @@
 {
-  "name": "Crontab Generator",
-  "category": "System",
   "actions": {
     "generate": "Generate expression"
   },

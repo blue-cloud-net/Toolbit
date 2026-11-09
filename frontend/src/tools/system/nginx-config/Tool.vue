@@ -288,8 +288,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="nginx-config"
-    :name="t('tools.nginx-config.name')"
-    name-en="Nginx Config Generator"
   >
     <template #panel>
       <ToolPanel>

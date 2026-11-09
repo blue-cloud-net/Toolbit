@@ -1,6 +1,4 @@
 {
-  "name": "Domain Verifier",
-  "category": "Certificates",
   "actions": {
     "verify": "Verify"
   },

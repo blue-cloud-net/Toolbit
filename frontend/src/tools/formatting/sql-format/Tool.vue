@@ -146,8 +146,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="sql-format"
-    :name="t('tools.sql-format.name')"
-    name-en="SQL Formatter"
     wide
   >
     <template #panel>

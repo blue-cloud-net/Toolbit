@@ -1,6 +1,4 @@
 {
-  "name": "YAML 格式化",
-  "category": "格式化",
   "actions": {
     "format": "美化",
     "minify": "压缩",

@@ -144,8 +144,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="xml-format"
-    :name="t('tools.xml-format.name')"
-    name-en="XML Formatter"
     wide
   >
     <template #panel>

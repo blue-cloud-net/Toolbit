@@ -1,6 +1,4 @@
 {
-  "name": "敏感数据脱敏",
-  "category": "文本",
   "actions": {
     "run": "脱敏"
   },

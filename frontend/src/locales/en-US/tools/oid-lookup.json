@@ -1,6 +1,4 @@
 {
-  "name": "OID Lookup",
-  "category": "Certificates",
   "actions": {
     "lookup": "Look up"
   },

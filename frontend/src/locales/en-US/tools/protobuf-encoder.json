@@ -1,6 +1,4 @@
 {
-  "name": "Protobuf Encoder",
-  "category": "Encoding",
   "actions": {
     "encode": "Encode",
     "addField": "Add field",

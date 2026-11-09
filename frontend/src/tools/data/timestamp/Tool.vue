@@ -148,8 +148,6 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <ToolPageLayout
     slug="timestamp"
-    :name="t('tools.timestamp.name')"
-    name-en="Timestamp Converter"
   >
     <template #panel>
       <ToolPanel>

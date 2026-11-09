@@ -1,6 +1,4 @@
 {
-  "name": "Certificate Chain Verifier",
-  "category": "Certificates",
   "actions": {
     "verify": "Verify"
   },

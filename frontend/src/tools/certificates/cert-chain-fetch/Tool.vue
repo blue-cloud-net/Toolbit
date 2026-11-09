@@ -158,7 +158,6 @@ function reset(): void {
   <ToolPageLayout
     slug="cert-chain-fetch"
     name="证书链获取"
-    name-en="Certificate Chain Fetcher"
   >
     <template #panel>
       <ToolPanel>

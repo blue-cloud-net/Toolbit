@@ -13,6 +13,7 @@ import { setDocumentTitle } from '@/router'
 import { useCatalogStore } from '@/stores/catalog'
 import { usePrefsStore } from '@/stores/prefs'
 import { getToolLoader, isImplemented } from '@/tools'
+import { toolName } from '@/tools/meta'
 
 const props = defineProps<{
   /** 工具 slug。 */
@@ -30,15 +31,7 @@ const meta = computed(() => catalog.getTool(props.slug))
 const implemented = computed(() => isImplemented(props.slug))
 const known = computed(() => meta.value !== undefined)
 
-const displayName = computed(() => {
-  const m = meta.value
-  if (!m) {
-    return props.slug
-  }
-  return locale.value === 'en-US' ? m.nameEn : m.name
-})
-
-const displayNameEn = computed(() => meta.value?.nameEn ?? props.slug)
+const displayName = computed(() => toolName(props.slug, locale.value))
 
 /** 目录数据就绪后同步页面标题。 */
 watch(
@@ -136,8 +129,6 @@ watch(
     <ToolPageLayout
       v-else
       :slug="slug"
-      :name="displayName"
-      :name-en="displayNameEn"
       :wide="meta?.wide ?? false"
     />
   </div>

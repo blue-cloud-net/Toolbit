@@ -1,6 +1,4 @@
 {
-  "name": "Data Masker",
-  "category": "Text",
   "actions": {
     "run": "Mask"
   },

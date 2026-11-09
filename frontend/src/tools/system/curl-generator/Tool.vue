@@ -215,8 +215,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="curl-generator"
-    :name="t('tools.curl-generator.name')"
-    name-en="cURL Generator"
   >
     <template #panel>
       <ToolPanel>

@@ -1,6 +1,4 @@
 {
-  "name": "CRL Generator",
-  "category": "Certificates",
   "actions": {
     "generate": "Generate"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "CSR Parser",
-  "category": "Certificates",
   "actions": {
     "parse": "Parse"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "SSH Key Generator",
-  "category": "Keys",
   "actions": {
     "run": "Generate"
   },

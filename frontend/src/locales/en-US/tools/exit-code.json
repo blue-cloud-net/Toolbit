@@ -1,6 +1,4 @@
 {
-  "name": "Exit Code Lookup",
-  "category": "System",
   "actions": {
     "lookup": "Look up exit code"
   },

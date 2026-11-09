@@ -1,6 +1,4 @@
 {
-  "name": "docker run 与 Compose 互转",
-  "category": "系统",
   "actions": {
     "run": "转换"
   },

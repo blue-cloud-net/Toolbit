@@ -1,6 +1,4 @@
 {
-  "name": "密钥运算",
-  "category": "密钥",
   "actions": {
     "run": "执行"
   },

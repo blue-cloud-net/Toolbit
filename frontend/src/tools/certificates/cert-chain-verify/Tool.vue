@@ -233,8 +233,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="cert-chain-verify"
-    :name="t('tools.cert-chain-verify.name')"
-    name-en="Certificate Chain Verifier"
   >
     <template #panel>
       <ToolPanel>

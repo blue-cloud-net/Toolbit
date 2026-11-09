@@ -1,6 +1,4 @@
 {
-  "name": "URL 编解码",
-  "category": "编码",
   "actions": {
     "encode": "编码",
     "decode": "解码",

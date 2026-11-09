@@ -164,8 +164,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="text-convert"
-    :name="t('tools.text-convert.name')"
-    name-en="Text Converter"
   >
     <template #panel>
       <ToolPanel>

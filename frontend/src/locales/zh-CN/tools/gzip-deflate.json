@@ -1,6 +1,4 @@
 {
-  "name": "GZip / Deflate",
-  "category": "编码",
   "actions": {
     "compress": "压缩",
     "decompress": "解压"

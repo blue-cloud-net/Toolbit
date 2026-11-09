@@ -187,8 +187,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="key-parse"
-    :name="t('tools.key-parse.name')"
-    name-en="Key Parser"
   >
     <template #panel>
       <ToolPanel>

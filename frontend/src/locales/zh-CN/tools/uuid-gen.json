@@ -1,6 +1,4 @@
 {
-  "name": "UUID 生成",
-  "category": "数据",
   "actions": {
     "generate": "生成"
   },

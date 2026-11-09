@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import AppIcon from '@/components/common/AppIcon.vue'
 import { useCatalogStore } from '@/stores/catalog'
 import { categoryIcon } from '@/tools/categories'
+import { categoryName } from '@/tools/meta'
 import { categoryTone, toneStyle } from '@/tools/tones'
 import type { CategoryMeta } from '@/types/tools'
 
@@ -19,9 +20,7 @@ const props = defineProps<{
 const { t, locale } = useI18n()
 const catalog = useCatalogStore()
 
-const displayName = computed(() =>
-  locale.value === 'en-US' ? props.category.nameEn : props.category.name,
-)
+const displayName = computed(() => categoryName(props.category.slug, locale.value))
 
 const count = computed(() => catalog.getToolsByCategory(props.category.slug).length)
 

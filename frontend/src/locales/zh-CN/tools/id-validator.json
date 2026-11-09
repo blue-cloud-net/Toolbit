@@ -1,6 +1,4 @@
 {
-  "name": "证件号码校验",
-  "category": "数据",
   "actions": {
     "run": "校验"
   },

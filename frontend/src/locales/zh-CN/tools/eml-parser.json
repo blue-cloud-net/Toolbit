@@ -1,6 +1,4 @@
 {
-  "name": "EML 邮件解析",
-  "category": "文档",
   "actions": {
     "parse": "解析"
   },

@@ -134,8 +134,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="id-validator"
-    :name="t('tools.id-validator.name')"
-    name-en="ID Validator"
   >
     <template #panel>
       <ToolPanel>

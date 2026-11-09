@@ -1,6 +1,4 @@
 {
-  "name": "Date Calculator",
-  "category": "Data",
   "actions": {
     "diff": "Difference in days",
     "add": "Add",

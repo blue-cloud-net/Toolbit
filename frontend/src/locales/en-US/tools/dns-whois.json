@@ -1,6 +1,4 @@
 {
-  "name": "WHOIS Lookup",
-  "category": "Network",
   "actions": {
     "lookup": "Look up registration"
   },

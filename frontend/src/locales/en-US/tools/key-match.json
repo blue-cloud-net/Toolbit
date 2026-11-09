@@ -1,6 +1,4 @@
 {
-  "name": "Key Pair Matcher",
-  "category": "Keys",
   "actions": {
     "check": "Check"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "ASN.1 视图",
-  "category": "证书",
   "actions": {
     "view": "查看"
   },

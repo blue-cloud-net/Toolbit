@@ -1,6 +1,4 @@
 {
-  "name": "Revocation Checker",
-  "category": "Certificates",
   "actions": {
     "check": "Check"
   },

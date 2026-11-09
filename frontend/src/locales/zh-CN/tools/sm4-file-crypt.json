@@ -1,6 +1,4 @@
 {
-  "name": "SM4 文件加解密",
-  "category": "加密",
   "actions": {
     "encrypt": "加密",
     "decrypt": "解密"

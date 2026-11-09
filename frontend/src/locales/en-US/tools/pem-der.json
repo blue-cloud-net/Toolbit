@@ -1,6 +1,4 @@
 {
-  "name": "PEM & DER Converter",
-  "category": "Certificates",
   "actions": {
     "convert": "Convert"
   },

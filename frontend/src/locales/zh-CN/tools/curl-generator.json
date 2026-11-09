@@ -1,6 +1,4 @@
 {
-  "name": "cURL 命令生成",
-  "category": "系统",
   "actions": {
     "addHeader": "添加请求头",
     "removeHeader": "移除"

@@ -1,314 +1,418 @@
 {
   "signature": {
+    "name": "Digital Signature",
     "description": "Sign messages with SM2 / RSA / ECDSA / Ed25519 / Ed448, or verify with a public key."
   },
   "asymmetric-crypt": {
+    "name": "Asymmetric Encryption",
     "description": "Encrypt with an SM2 or RSA public key and decrypt with the matching private key."
   },
   "symmetric-crypt": {
+    "name": "Symmetric Encryption",
     "description": "Encrypt and decrypt with SM4 or AES in ECB / CBC / CTR / OFB / CFB / GCM mode."
   },
   "ecdh": {
+    "name": "ECDH Key Agreement",
     "description": "Derive the same shared secret from two private keys, optionally followed by HKDF."
   },
   "sm4-file-crypt": {
+    "name": "SM4 File Encryption",
     "description": "Encrypt a whole file in chunks, suitable for large files; the output uses a custom container format."
   },
   "hmac-gen": {
+    "name": "HMAC Generator",
     "description": "Compute message authentication codes with HMAC-SM3 or the HMAC-SHA family."
   },
   "password-gen": {
+    "name": "Password Generator",
     "description": "Generate strong random passwords with a cryptographically secure random source."
   },
   "hash-calc": {
+    "name": "Hash Calculator",
     "description": "Compute MD5 / SHA / SM3 digests of text or files, with multiple algorithms at once."
   },
   "password-policy": {
+    "name": "Password Policy Checker",
     "description": "Check whether a password meets length, character class and weak-password requirements."
   },
   "totp": {
+    "name": "TOTP Generator",
     "description": "Generate and verify TOTP codes with SHA1, SHA256 and SHA512."
   },
   "keygen": {
+    "name": "Key Generator",
     "description": "Generate RSA / SM2 / EC / Ed25519 / Ed448 / X25519 / X448 key pairs, optionally encrypting the private key with a passphrase."
   },
   "key-convert": {
+    "name": "Key Format Converter",
     "description": "Convert keys between PKCS#1 / PKCS#8 / SPKI / DER / PEM and report the detected algorithm and format."
   },
   "key-parse": {
+    "name": "Key Parser",
     "description": "Inspect a key and show its algorithm, type, size, curve, public key fingerprint and RSA private parameters, plus an OpenSSL-style text view."
   },
   "key-ops": {
+    "name": "Key Operations",
     "description": "Encrypt, decrypt, extract the public key from, or change the passphrase of a private key."
   },
   "key-match": {
+    "name": "Key Pair Matcher",
     "description": "Check whether a private key pairs with a public key or a certificate by comparing public key fingerprints."
   },
   "jwk-xml-convert": {
+    "name": "JWK & XML Converter",
     "description": "Convert keys between JWK (RFC 7517), PEM and .NET RSAKeyValue XML."
   },
   "ssh-keygen": {
+    "name": "SSH Key Generator",
     "description": "Generate an OpenSSH key pair with the private key, an authorized_keys line and a SHA256 fingerprint."
   },
   "cert-parse": {
+    "name": "Certificate Parser",
     "description": "Parse an X.509 certificate: subject, issuer, validity, extensions, public key and fingerprints."
   },
   "csr-gen": {
+    "name": "CSR Generator",
     "description": "Generate a PKCS#10 certificate signing request, with key usage presets per certificate type."
   },
   "csr-parse": {
+    "name": "CSR Parser",
     "description": "Parse a PKCS#10 certificate signing request: subject, public key, extensions and signature, plus an OpenSSL-style text view."
   },
   "pem-der": {
+    "name": "PEM & DER Converter",
     "description": "Convert between PEM text and DER binary, and report the PEM labels found in the input."
   },
   "asn1-view": {
+    "name": "ASN.1 Viewer",
     "description": "Expand DER bytes into a structure tree to debug certificates, keys and signatures."
   },
   "cert-chain-parse": {
+    "name": "Certificate Chain Parser",
     "description": "Sort scattered certificates into the correct leaf → intermediate → root order and report whether the root is missing."
   },
   "cert-chain-verify": {
+    "name": "Certificate Chain Verifier",
     "description": "Verify whether a certificate chain is trusted and unexpired, with optional hostname matching."
   },
   "cert-chain-repair": {
+    "name": "Certificate Chain Repairer",
     "description": "Pick the missing links from the given intermediates and trusted roots to complete a certificate chain."
   },
   "revocation-check": {
+    "name": "Revocation Checker",
     "description": "Decide from a CRL whether a certificate is revoked; the CRL signature is verified when the issuer certificate is supplied."
   },
   "crl-parse": {
+    "name": "CRL Parser",
     "description": "Inspect a CRL's issuer, validity window, signature algorithm and revoked serial numbers, plus an OpenSSL-style text view."
   },
   "crl-gen": {
+    "name": "CRL Generator",
     "description": "Sign a certificate revocation list with a CA certificate and key, with an explicit revocation reason."
   },
   "ocsp-request": {
+    "name": "OCSP Request Builder",
     "description": "Build an RFC 6960 OCSP request (DER) to query revocation status from a CA responder."
   },
   "ocsp-response": {
+    "name": "OCSP Response Parser",
     "description": "Parse an OCSP response to read the certificate status; the response signature is verified when trust roots are supplied."
   },
   "cert-gen": {
+    "name": "Certificate Generator",
     "description": "Self-sign a certificate, or have a CA issue a leaf certificate from a private key (optionally with a CSR)."
   },
   "pfx-pack": {
+    "name": "PKCS#12 Packer",
     "description": "Pack a certificate, its private key and the CA chain into a single PKCS#12 container (.pfx / .p12)."
   },
   "pfx-parse": {
+    "name": "PKCS#12 Parser",
     "description": "Read the certificate, private key and CA chain out of a PKCS#12 container."
   },
   "pfx-change-password": {
+    "name": "PKCS#12 Password Changer",
     "description": "Change the passphrase of a PKCS#12 container while keeping its content intact."
   },
   "p7b-pack": {
+    "name": "PKCS#7 Packer",
     "description": "Bundle several certificates into one PKCS#7 certificate bag (.p7b) for distribution."
   },
   "p7b-extract": {
+    "name": "PKCS#7 Extractor",
     "description": "Pull every certificate out of a PKCS#7 certificate bag."
   },
   "caa-gen": {
+    "name": "CAA Generator",
     "description": "Generate CAA records that restrict which CAs may issue certificates for your domain."
   },
   "cert-chain-fetch": {
+    "name": "Certificate Chain Fetcher",
     "description": "Fetch the certificate chain a host actually sends, with a chain summary and verification result."
   },
   "ct-search": {
+    "name": "Certificate Transparency Search",
     "description": "Search certificate transparency logs for certificates issued to a domain. Not available in this version."
   },
   "domain-verify": {
+    "name": "Domain Verifier",
     "description": "Prove domain ownership through a DNS TXT / CNAME record or a file hosted on the site."
   },
   "oid-lookup": {
+    "name": "OID Lookup",
     "description": "Browse the OID tree by object identifier, read official names, descriptions and sources, and search by name or Chinese keyword."
   },
   "base64": {
+    "name": "Base64 Codec",
     "description": "Convert between text and Base64, and switch between the standard and URL-safe variants."
   },
   "url-codec": {
+    "name": "URL Codec",
     "description": "Percent-encode, decode, and inspect the structure of URLs."
   },
   "jwt-codec": {
+    "name": "JWT Codec",
     "description": "Decode, encode and verify JWT tokens."
   },
   "number-base": {
+    "name": "Number Base Converter",
     "description": "Convert integers between bases 2 and 36 with arbitrary precision and optional prefixes."
   },
   "encoding-convert": {
+    "name": "Encoding Converter",
     "description": "Convert text between common character sets."
   },
   "gzip-deflate": {
+    "name": "GZip & Deflate",
     "description": "Compress and decompress gzip, zlib and raw deflate data."
   },
   "html-escape": {
+    "name": "HTML Entity Codec",
     "description": "Convert between text and HTML entities, covering named and numeric forms."
   },
   "protobuf-decoder": {
+    "name": "Protobuf Decoder",
     "description": "Decode protobuf binary data: list the fields from the wire format, or restore JSON with a .proto descriptor."
   },
   "protobuf-encoder": {
+    "name": "Protobuf Encoder",
     "description": "Encode field specs or protojson into protobuf binary data, output as hex or Base64."
   },
   "json-format": {
+    "name": "JSON Formatter",
     "description": "Pretty-print, minify or validate JSON text."
   },
   "js-format": {
+    "name": "JavaScript Formatter",
     "description": "Pretty-print, minify or validate JavaScript source."
   },
   "sql-format": {
+    "name": "SQL Formatter",
     "description": "Pretty-print, minify or validate SQL statements."
   },
   "html-format": {
+    "name": "HTML Formatter",
     "description": "Pretty-print, minify or validate an HTML fragment."
   },
   "xml-format": {
+    "name": "XML Formatter",
     "description": "Pretty-print, minify or validate XML text."
   },
   "toml-format": {
+    "name": "TOML Formatter",
     "description": "Pretty-print, minify or validate TOML text."
   },
   "yaml-format": {
+    "name": "YAML Formatter",
     "description": "Pretty-print, minify or validate YAML text."
   },
   "format-convert": {
+    "name": "Format Converter",
     "description": "Convert between JSON, YAML, TOML and XML."
   },
   "color-convert": {
+    "name": "Color Converter",
     "description": "Convert colours between HEX, RGB, HSL and OKLCH, and compute contrast ratios."
   },
   "regex-tester": {
+    "name": "Regex Tester",
     "description": "Test regular expressions with RE2 syntax and inspect every match, its position and capture groups."
   },
   "text-convert": {
+    "name": "Text Converter",
     "description": "Convert text between letter cases and naming conventions."
   },
   "text-diff": {
+    "name": "Text Diff",
     "description": "Compare two texts: line-level diff for text, structured path diff for JSON."
   },
   "regex-validate": {
+    "name": "Regex Validator",
     "description": "Validate the syntax of a regular expression and report errors and suggestions."
   },
   "regex-build": {
+    "name": "Regex Builder",
     "description": "Assemble a regular expression from structured options with per-part explanations."
   },
   "data-mask": {
+    "name": "Data Masker",
     "description": "Detect and mask phone numbers, ID cards, bank cards, emails and more in text."
   },
   "text-stats": {
+    "name": "Text Statistics",
     "description": "Count words, lines, paragraphs and character classes, separating Chinese and English."
   },
   "timestamp": {
+    "name": "Timestamp Converter",
     "description": "Convert between timestamps and dates, with second, millisecond, microsecond, nanosecond units and IANA time zones."
   },
   "time-format": {
+    "name": "Date & Time Format Reference",
     "description": "Look up the definition and sample value of common date and time formats."
   },
   "uuid-gen": {
+    "name": "UUID Generator",
     "description": "Generate UUID v1, v4 and v7 in batches, with configurable formatting."
   },
   "date-calc": {
+    "name": "Date Calculator",
     "description": "Compute date differences, shift dates by days or months, and count working days in a range."
   },
   "country-code": {
+    "name": "Country Codes",
     "description": "Look up ISO 3166-1 country and territory codes."
   },
   "cn-regions": {
+    "name": "China Administrative Regions",
     "description": "Look up province, prefecture and county level administrative division codes of China."
   },
   "qr-code": {
+    "name": "QR Code Generator",
     "description": "Render a QR code, or read the content of a QR code from an image."
   },
   "id-validator": {
+    "name": "ID Validator",
     "description": "Validate Chinese ID numbers, USCC codes, phone numbers, bank cards and postcodes, with normalised output."
   },
   "csv-convert": {
+    "name": "CSV Converter",
     "description": "Convert between CSV and JSON with custom delimiters, header detection and validation."
   },
   "json-to-types": {
+    "name": "JSON to Types",
     "description": "Generate TypeScript, Go, Rust or Java type definitions from a JSON sample."
   },
   "mock-data": {
+    "name": "Mock Data Generator",
     "description": "Generate mock data by field type, covering strings, numbers, emails, phone numbers, names and more."
   },
   "archive-inspect": {
+    "name": "Archive Inspector",
     "description": "Inspect the entry list and content preview of ZIP, TAR, TAR.GZ and GZIP archives."
   },
   "file-analyze": {
+    "name": "File Analyzer",
     "description": "Identify the file type, extract magic bytes and a digest to verify a downloaded file."
   },
   "id-generator": {
+    "name": "ID Generator",
     "description": "Generate UUID, ULID, snowflake IDs and NanoID in one place."
   },
   "curl-generator": {
+    "name": "cURL Generator",
     "description": "Assemble a cURL command from method, headers, authentication and body; passwords and tokens appear as placeholders only."
   },
   "crontab-generator": {
+    "name": "Crontab Generator",
     "description": "Build a five-field crontab expression and preview the next trigger times."
   },
   "chmod-calc": {
+    "name": "Permission Calculator",
     "description": "Convert between symbolic and octal file permissions and list what each permission class means."
   },
   "nginx-config": {
+    "name": "Nginx Config Generator",
     "description": "Generate Nginx configuration from scenarios: simple mode covers common site presets, advanced mode edits official directives by context; multi-file bundle output by default."
   },
   "firewall-rules": {
+    "name": "Firewall Rule Generator",
     "description": "Generate allow rules for ufw, firewalld, iptables and nftables from common scenarios."
   },
   "docker-compose-gen": {
+    "name": "Docker Compose Generator",
     "description": "Generate a Docker Compose configuration from service definitions, with ports, environment, volumes and dependencies."
   },
   "docker-run-convert": {
+    "name": "Docker Run / Compose Converter",
     "description": "Convert between a docker run command and a Compose file, covering ports, environment variables, volumes, networks and the start command."
   },
   "exit-code": {
+    "name": "Exit Code Lookup",
     "description": "Look up what Linux and Unix command exit codes mean."
   },
   "cidr-calc": {
+    "name": "CIDR Calculator",
     "description": "Compute network address, mask, usable hosts and subnets, convert an address range back into CIDR blocks, or expand a block into an address list."
   },
   "ssl-check": {
+    "name": "SSL Checker",
     "description": "Runs several TLS handshakes against the target: enumerates protocol versions and cipher suites, simulates handshakes for popular clients, parses the full certificate chain, checks revocation and finally reports a four-category grade."
   },
   "dns-lookup": {
+    "name": "DNS Lookup",
     "description": "Look up records and compare responses and latency across custom DNS servers."
   },
   "dns-servers": {
+    "name": "DNS Server Directory",
     "description": "Lists the UDP / TCP / DoT / DoH endpoints of popular public DNS resolvers; search and filter by region, protocol and address family."
   },
   "dns-whois": {
+    "name": "WHOIS Lookup",
     "description": "Look up the registration details of a domain name or IP address."
   },
   "dnssec-check": {
+    "name": "DNSSEC Checker",
     "description": "Check whether a domain has DNSSEC enabled and inspect its chain of trust."
   },
   "dns-ptr": {
+    "name": "PTR Reverse Lookup",
     "description": "Turn an IP address into its host name and check that forward and reverse records agree."
   },
   "websocket-test": {
+    "name": "WebSocket Tester",
     "description": "Connect to a WebSocket endpoint straight from the browser and inspect handshake timing, subprotocol and messages."
   },
   "mime-lookup": {
+    "name": "MIME Type Lookup",
     "description": "Find the MIME media type of a file extension, or find the usual extensions of a media type."
   },
   "http-status": {
+    "name": "HTTP Status Code Lookup",
     "description": "Look up the reason phrase and meaning of a status code, or search status codes by keyword."
   },
   "common-ports": {
+    "name": "Common Port Lookup",
     "description": "Look up the protocol and purpose of common ports by number or service name."
   },
   "ua-header-parse": {
+    "name": "UA Header Parser",
     "description": "Break a User-Agent request header down into browser, operating system, device type and rendering engine."
   },
   "ua-header-gen": {
+    "name": "UA Header Generator",
     "description": "Generate a set of client request headers centred on the User-Agent, for a platform and version, with optional custom headers."
   },
   "markdown-preview": {
+    "name": "Markdown Preview",
     "description": "Render Markdown into sanitized HTML and build a heading table of contents."
   },
   "eml-parser": {
+    "name": "EML Parser",
     "description": "Parse the headers, body parts and attachments of an EML message."
   },
   "markdown-convert": {
+    "name": "Markdown Converter",
     "description": "Convert between Markdown and HTML and count headings, links and code blocks."
   }
 }

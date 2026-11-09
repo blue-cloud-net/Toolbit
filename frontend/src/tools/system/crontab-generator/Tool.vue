@@ -199,8 +199,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="crontab-generator"
-    :name="t('tools.crontab-generator.name')"
-    name-en="Crontab Generator"
   >
     <template #panel>
       <ToolPanel>

@@ -119,7 +119,6 @@ function fillExample(): void {
   <ToolPageLayout
     slug="ocsp-request"
     name="OCSP 请求生成"
-    name-en="OCSP Request Builder"
   >
     <template #panel>
       <ToolPanel>

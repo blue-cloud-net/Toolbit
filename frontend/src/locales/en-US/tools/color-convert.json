@@ -1,6 +1,4 @@
 {
-  "name": "Color Converter",
-  "category": "Formatting",
   "actions": {
     "run": "Convert"
   },

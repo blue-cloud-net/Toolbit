@@ -1,6 +1,4 @@
 {
-  "name": "ECDH Key Agreement",
-  "category": "Cryptography",
   "actions": {
     "derive": "Agree and derive"
   },

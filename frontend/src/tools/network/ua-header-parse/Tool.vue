@@ -123,8 +123,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="ua-header-parse"
-    :name="t('tools.ua-header-parse.name')"
-    name-en="User-Agent Parser"
   >
     <template #panel>
       <ToolPanel>

@@ -1,6 +1,4 @@
 {
-  "name": "HTTP Status Code Lookup",
-  "category": "Network",
   "actions": {
     "lookup": "Look up"
   },

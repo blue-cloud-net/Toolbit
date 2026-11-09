@@ -686,7 +686,6 @@ function reset(): void {
   <ToolPageLayout
     slug="ssl-check"
     name="SSL 证书检测"
-    name-en="SSL Checker"
   >
     <template #panel>
       <ToolPanel>

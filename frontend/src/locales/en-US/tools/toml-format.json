@@ -1,6 +1,4 @@
 {
-  "name": "TOML Formatter",
-  "category": "Formatting",
   "actions": {
     "format": "Format",
     "minify": "Minify",

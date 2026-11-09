@@ -1,6 +1,4 @@
 {
-  "name": "JWT 编解码",
-  "category": "编码",
   "actions": {
     "decode": "解析",
     "encode": "生成",

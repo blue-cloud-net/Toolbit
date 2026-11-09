@@ -1,6 +1,4 @@
 {
-  "name": "文本差异对比",
-  "category": "文本",
   "actions": {
     "run": "对比差异"
   },

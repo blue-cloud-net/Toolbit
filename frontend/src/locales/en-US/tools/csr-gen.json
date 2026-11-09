@@ -1,6 +1,4 @@
 {
-  "name": "CSR Generator",
-  "category": "Certificates",
   "actions": {
     "generate": "Generate"
   },

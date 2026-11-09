@@ -142,8 +142,6 @@ function reset(): void {
 <template>
   <ToolPageLayout
     slug="dns-ptr"
-    :name="t('tools.dns-ptr.name')"
-    name-en="PTR Reverse Lookup"
   >
     <template #panel>
       <ToolPanel>

@@ -1,6 +1,4 @@
 {
-  "name": "Key Parser",
-  "category": "Keys",
   "actions": {
     "parse": "Parse"
   },

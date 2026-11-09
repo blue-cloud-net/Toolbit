@@ -1,6 +1,4 @@
 {
-  "name": "HTTP 状态码查询",
-  "category": "网络",
   "actions": {
     "lookup": "查询状态码"
   },

@@ -116,8 +116,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="uuid-gen"
-    :name="t('tools.uuid-gen.name')"
-    name-en="UUID Generator"
   >
     <template #panel>
       <ToolPanel>

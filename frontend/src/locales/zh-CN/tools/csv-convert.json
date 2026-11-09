@@ -1,6 +1,4 @@
 {
-  "name": "CSV 转换",
-  "category": "数据",
   "actions": {
     "run": "转换"
   },

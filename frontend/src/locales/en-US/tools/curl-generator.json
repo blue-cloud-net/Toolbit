@@ -1,6 +1,4 @@
 {
-  "name": "cURL Generator",
-  "category": "System",
   "actions": {
     "addHeader": "Add header",
     "removeHeader": "Remove"

@@ -1,6 +1,4 @@
 {
-  "name": "Markdown 预览",
-  "category": "文档",
   "actions": {
     "render": "渲染"
   },

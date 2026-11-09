@@ -1,6 +1,4 @@
 {
-  "name": "JWK / XML 转换",
-  "category": "密钥",
   "actions": {
     "convert": "转换"
   },

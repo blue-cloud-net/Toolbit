@@ -478,8 +478,6 @@ onMounted(async () => {
 <template>
   <ToolPageLayout
     slug="oid-lookup"
-    :name="t('tools.oid-lookup.name')"
-    name-en="OID Lookup"
     wide
   >
     <template #panel>

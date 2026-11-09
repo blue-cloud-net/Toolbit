@@ -309,8 +309,6 @@ const faq = computed<FaqItem[]>(() => tm('tools.dns-servers.faq') as FaqItem[])
 <template>
   <ToolPageLayout
     slug="dns-servers"
-    :name="t('tools.dns-servers.name')"
-    name-en="DNS Server Directory"
   >
     <template #panel>
       <ToolPanel>

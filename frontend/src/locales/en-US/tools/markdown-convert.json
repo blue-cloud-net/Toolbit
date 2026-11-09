@@ -1,6 +1,4 @@
 {
-  "name": "Markdown Converter",
-  "category": "Documents",
   "actions": {
     "run": "Convert"
   },

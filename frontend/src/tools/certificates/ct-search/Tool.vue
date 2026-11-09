@@ -57,7 +57,6 @@ function reset(): void {
   <ToolPageLayout
     slug="ct-search"
     name="证书透明度查询"
-    name-en="Certificate Transparency Search"
     wide
   >
     <template #panel>

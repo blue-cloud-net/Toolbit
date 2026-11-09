@@ -198,8 +198,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="signature"
-    :name="t('tools.signature.name')"
-    name-en="Digital Signature"
   >
     <template #panel>
       <ToolPanel>

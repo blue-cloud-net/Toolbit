@@ -207,7 +207,6 @@ function reset(): void {
   <ToolPageLayout
     slug="domain-verify"
     name="域名验证"
-    name-en="Domain Verifier"
   >
     <template #panel>
       <ToolPanel>

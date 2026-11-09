@@ -1,6 +1,4 @@
 {
-  "name": "Digital Signature",
-  "category": "Cryptography",
   "actions": {
     "sign": "Sign",
     "verify": "Verify"

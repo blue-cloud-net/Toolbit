@@ -1,6 +1,4 @@
 {
-  "name": "Protobuf 编码器",
-  "category": "编码",
   "actions": {
     "encode": "编码",
     "addField": "添加字段",

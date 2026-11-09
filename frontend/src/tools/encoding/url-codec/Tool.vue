@@ -170,8 +170,6 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <ToolPageLayout
     slug="url-codec"
-    :name="t('tools.url-codec.name')"
-    name-en="URL Codec"
   >
     <template #panel>
       <ToolPanel>

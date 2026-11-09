@@ -1,6 +1,4 @@
 {
-  "name": "Regex Tester",
-  "category": "Text",
   "actions": {
     "test": "Test"
   },

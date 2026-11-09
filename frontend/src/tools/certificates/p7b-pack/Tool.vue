@@ -97,7 +97,6 @@ function fillExample(): void {
   <ToolPageLayout
     slug="p7b-pack"
     name="PKCS#7 打包"
-    name-en="PKCS#7 Packer"
   >
     <template #panel>
       <ToolPanel>

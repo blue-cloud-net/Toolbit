@@ -1,6 +1,4 @@
 {
-  "name": "CSV Converter",
-  "category": "Data",
   "actions": {
     "run": "Convert"
   },

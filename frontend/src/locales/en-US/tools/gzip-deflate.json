@@ -1,6 +1,4 @@
 {
-  "name": "GZip & Deflate",
-  "category": "Encoding",
   "actions": {
     "compress": "Compress",
     "decompress": "Decompress"

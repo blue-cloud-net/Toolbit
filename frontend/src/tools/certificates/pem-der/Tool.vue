@@ -133,8 +133,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="pem-der"
-    :name="t('tools.pem-der.name')"
-    name-en="PEM & DER Converter"
   >
     <template #panel>
       <ToolPanel>

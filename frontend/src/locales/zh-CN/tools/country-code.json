@@ -1,6 +1,4 @@
 {
-  "name": "国家代码",
-  "category": "数据",
   "actions": {
     "search": "查询"
   },

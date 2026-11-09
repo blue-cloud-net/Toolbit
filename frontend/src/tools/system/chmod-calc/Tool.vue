@@ -191,8 +191,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="chmod-calc"
-    :name="t('tools.chmod-calc.name')"
-    name-en="Permission Calculator"
   >
     <template #panel>
       <ToolPanel>

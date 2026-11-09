@@ -1,6 +1,4 @@
 {
-  "name": "HTML Entity Codec",
-  "category": "Encoding",
   "actions": {
     "run": "Convert"
   },

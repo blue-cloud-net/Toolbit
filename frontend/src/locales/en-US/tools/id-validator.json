@@ -1,6 +1,4 @@
 {
-  "name": "ID Validator",
-  "category": "Data",
   "actions": {
     "run": "Validate"
   },

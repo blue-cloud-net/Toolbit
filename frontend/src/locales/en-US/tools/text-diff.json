@@ -1,6 +1,4 @@
 {
-  "name": "Text Diff",
-  "category": "Text",
   "actions": {
     "run": "Compare"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "DNS 查询",
-  "category": "网络",
   "actions": {
     "lookup": "查询",
     "add": "添加",

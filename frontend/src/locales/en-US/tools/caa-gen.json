@@ -1,6 +1,4 @@
 {
-  "name": "CAA Generator",
-  "category": "Certificates",
   "actions": {
     "generate": "Generate"
   },

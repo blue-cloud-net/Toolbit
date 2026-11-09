@@ -1,6 +1,4 @@
 {
-  "name": "QR Code Generator",
-  "category": "Data",
   "actions": {
     "generate": "Generate QR code",
     "decode": "Read QR code"

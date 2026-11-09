@@ -176,8 +176,6 @@ const faq = computed<FaqItem[]>(() => tm('tools.exit-code.faq') as FaqItem[])
 <template>
   <ToolPageLayout
     slug="exit-code"
-    :name="t('tools.exit-code.name')"
-    name-en="Exit Code Lookup"
   >
     <template #panel>
       <ToolPanel>

@@ -166,7 +166,6 @@ function reset(): void {
   <ToolPageLayout
     slug="websocket-test"
     name="WebSocket 测试"
-    name-en="WebSocket Tester"
     wide
   >
     <template #panel>

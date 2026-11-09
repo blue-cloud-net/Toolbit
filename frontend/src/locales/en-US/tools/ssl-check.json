@@ -1,6 +1,4 @@
 {
-  "name": "SSL Checker",
-  "category": "Network",
   "actions": {
     "probe": "Run scan"
   },

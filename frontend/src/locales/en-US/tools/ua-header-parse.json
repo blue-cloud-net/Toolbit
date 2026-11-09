@@ -1,6 +1,4 @@
 {
-  "name": "UA Header Parser",
-  "category": "Network",
   "actions": {
     "run": "Parse"
   },

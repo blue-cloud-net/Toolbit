@@ -1,6 +1,4 @@
 {
-  "name": "SSL 证书检测",
-  "category": "网络",
   "actions": {
     "probe": "开始检测"
   },

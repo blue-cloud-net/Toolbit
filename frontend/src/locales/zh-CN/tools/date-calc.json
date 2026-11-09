@@ -1,6 +1,4 @@
 {
-  "name": "日期计算",
-  "category": "数据",
   "actions": {
     "diff": "计算相差天数",
     "add": "加上",

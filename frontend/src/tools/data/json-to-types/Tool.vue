@@ -118,8 +118,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="json-to-types"
-    :name="t('tools.json-to-types.name')"
-    name-en="JSON to Types"
   >
     <template #panel>
       <ToolPanel>

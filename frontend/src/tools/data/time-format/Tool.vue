@@ -180,8 +180,6 @@ const faq = computed<FaqItem[]>(() => tm('tools.time-format.faq') as FaqItem[])
 <template>
   <ToolPageLayout
     slug="time-format"
-    :name="t('tools.time-format.name')"
-    name-en="Date & Time Format Reference"
   >
     <template #panel>
       <ToolPanel>

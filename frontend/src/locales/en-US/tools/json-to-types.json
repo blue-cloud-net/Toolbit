@@ -1,6 +1,4 @@
 {
-  "name": "JSON to Types",
-  "category": "Data",
   "actions": {
     "run": "Generate"
   },

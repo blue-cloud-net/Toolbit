@@ -1,6 +1,4 @@
 {
-  "name": "URL Codec",
-  "category": "Encoding",
   "actions": {
     "encode": "Encode",
     "decode": "Decode",

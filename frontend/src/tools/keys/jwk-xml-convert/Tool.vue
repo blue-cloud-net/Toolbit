@@ -115,8 +115,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="jwk-xml-convert"
-    :name="t('tools.jwk-xml-convert.name')"
-    name-en="JWK & XML Converter"
   >
     <template #panel>
       <ToolPanel>

@@ -310,8 +310,6 @@ bindInput((value) => {
 <template>
   <ToolPageLayout
     slug="qr-code"
-    :name="t('tools.qr-code.name')"
-    name-en="QR Code Generator"
     wide
   >
     <template #panel>

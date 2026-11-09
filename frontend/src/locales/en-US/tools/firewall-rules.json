@@ -1,6 +1,4 @@
 {
-  "name": "Firewall Rule Generator",
-  "category": "System",
   "actions": {
     "run": "Generate"
   },

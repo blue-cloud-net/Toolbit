@@ -141,8 +141,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="toml-format"
-    :name="t('tools.toml-format.name')"
-    name-en="TOML Formatter"
     wide
   >
     <template #panel>

@@ -1,6 +1,4 @@
 {
-  "name": "归档内容查看",
-  "category": "数据",
   "actions": {
     "run": "查看"
   },

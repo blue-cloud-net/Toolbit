@@ -167,8 +167,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="revocation-check"
-    :name="t('tools.revocation-check.name')"
-    name-en="Revocation Checker"
   >
     <template #panel>
       <ToolPanel>

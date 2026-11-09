@@ -152,8 +152,6 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <ToolPageLayout
     slug="number-base"
-    :name="t('tools.number-base.name')"
-    name-en="Number Base Converter"
   >
     <template #panel>
       <ToolPanel>

@@ -1,6 +1,4 @@
 {
-  "name": "WebSocket Tester",
-  "category": "Network",
   "actions": {
     "connect": "Connect",
     "disconnect": "Disconnect"

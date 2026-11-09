@@ -1,6 +1,4 @@
 {
-  "name": "Markdown 转换",
-  "category": "文档",
   "actions": {
     "run": "转换"
   },

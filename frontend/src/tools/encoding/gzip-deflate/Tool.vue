@@ -156,8 +156,6 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <ToolPageLayout
     slug="gzip-deflate"
-    :name="t('tools.gzip-deflate.name')"
-    name-en="GZip &amp; Deflate"
   >
     <template #panel>
       <ToolPanel>

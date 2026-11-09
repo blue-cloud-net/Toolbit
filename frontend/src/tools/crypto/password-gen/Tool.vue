@@ -175,8 +175,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="password-gen"
-    :name="t('tools.password-gen.name')"
-    name-en="Password Generator"
   >
     <template #panel>
       <ToolPanel>

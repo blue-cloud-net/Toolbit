@@ -12,7 +12,7 @@
 import { describe, expect, it } from 'vitest'
 
 import zhCNToolCommon from '@/locales/zh-CN/toolCommon.json'
-import zhCNToolDescriptions from '@/locales/zh-CN/toolDescriptions.json'
+import zhCNToolMeta from '@/locales/zh-CN/toolMeta.json'
 
 /** 工具页源码。 */
 const TOOL_SOURCES = import.meta.glob<string>('/src/tools/*/*/Tool.vue', {
@@ -27,16 +27,16 @@ const TOOL_MESSAGES = import.meta.glob<Record<string, unknown>>('/src/locales/*/
 })
 
 /**
- * 工具描述：slug → 描述。
+ * 工具名称与描述：slug → 元信息。
  *
- * 描述**单独**放在 `toolDescriptions.json`（静态装配），不在 per-tool 词条里。
+ * 二者**单独**放在 `toolMeta.json`（静态装配），不在 per-tool 词条里。
  *
  * 这里用**直接 import**而不是 `import.meta.glob`：Vite 在开发模式下会把 JSON
  * 的顶层键转成命名导出，glob 拿到的是「模块命名空间」而非 JSON 本身
  * （含连字符的 slug 根本不会成为合法导出名）。直接 import 拿到的是 `default`，
  * 即完整的 JSON 对象。
  */
-const ZH_TOOL_DESCRIPTIONS = zhCNToolDescriptions as Record<string, { description: string }>
+const ZH_TOOL_META = zhCNToolMeta as Record<string, { name: string; description: string }>
 
 /**
  * 字面量键引用：`t('tools.<slug>.<path>')`。
@@ -101,11 +101,11 @@ describe('工具词条引用', () => {
       return [...seen.entries()].map(([key, usage]) => ({ key, ...usage }))
     })(),
   )('$key 在语言包中存在', ({ slug, path }) => {
-    // `description` 单独存放在 `toolDescriptions.json`，其余字段在 per-tool 词条里。
-    if (path === 'description') {
+    // `name` 与 `description` 单独存放在 `toolMeta.json`，其余字段在 per-tool 词条里。
+    if (path === 'description' || path === 'name') {
       expect(
-        ZH_TOOL_DESCRIPTIONS[slug]?.description,
-        `zh-CN/toolDescriptions.json 缺少工具 ${slug} 的描述，界面会显示原始键名`,
+        ZH_TOOL_META[slug]?.[path],
+        `zh-CN/toolMeta.json 缺少工具 ${slug} 的 ${path}，界面会显示原始键名`,
       ).toBeTruthy()
       return
     }

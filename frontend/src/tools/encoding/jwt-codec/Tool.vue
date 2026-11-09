@@ -192,8 +192,6 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <ToolPageLayout
     slug="jwt-codec"
-    :name="t('tools.jwt-codec.name')"
-    name-en="JWT Codec"
   >
     <template #panel>
       <ToolPanel>

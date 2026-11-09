@@ -1,6 +1,4 @@
 {
-  "name": "进制转换",
-  "category": "编码",
   "actions": {
     "convert": "转换"
   },

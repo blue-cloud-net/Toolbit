@@ -1,6 +1,4 @@
 {
-  "name": "Base64 Codec",
-  "category": "Encoding",
   "actions": {
     "encode": "Encode",
     "decode": "Decode",

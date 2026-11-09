@@ -1,6 +1,4 @@
 {
-  "name": "File Analyzer",
-  "category": "Data",
   "actions": {
     "run": "Analyse"
   },

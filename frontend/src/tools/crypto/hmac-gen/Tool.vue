@@ -140,8 +140,6 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <ToolPageLayout
     slug="hmac-gen"
-    :name="t('tools.hmac-gen.name')"
-    name-en="HMAC Generator"
   >
     <template #panel>
       <ToolPanel>

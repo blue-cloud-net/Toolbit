@@ -160,8 +160,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="ua-header-gen"
-    :name="t('tools.ua-header-gen.name')"
-    name-en="Header Generator"
   >
     <template #panel>
       <ToolPanel>

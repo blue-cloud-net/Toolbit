@@ -162,8 +162,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="data-mask"
-    :name="t('tools.data-mask.name')"
-    name-en="Data Masker"
   >
     <template #panel>
       <ToolPanel>

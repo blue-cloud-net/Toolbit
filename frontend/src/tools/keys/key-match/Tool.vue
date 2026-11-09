@@ -127,8 +127,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="key-match"
-    :name="t('tools.key-match.name')"
-    name-en="Key Pair Matcher"
   >
     <template #panel>
       <ToolPanel>

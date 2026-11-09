@@ -1,6 +1,4 @@
 {
-  "name": "Regex Validator",
-  "category": "Text",
   "actions": {
     "run": "Validate"
   },

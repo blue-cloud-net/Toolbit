@@ -1,6 +1,4 @@
 {
-  "name": "SSH 密钥生成",
-  "category": "密钥",
   "actions": {
     "run": "生成"
   },

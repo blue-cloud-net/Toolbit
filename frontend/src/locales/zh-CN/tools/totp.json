@@ -1,6 +1,4 @@
 {
-  "name": "动态口令生成校验",
-  "category": "加密",
   "actions": {
     "run": "生成"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "密钥格式转换",
-  "category": "密钥",
   "actions": {
     "convert": "转换"
   },

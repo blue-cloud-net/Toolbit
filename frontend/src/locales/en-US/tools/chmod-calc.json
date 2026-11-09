@@ -1,6 +1,4 @@
 {
-  "name": "Permission Calculator",
-  "category": "System",
   "actions": {
     "calculate": "Calculate permissions"
   },

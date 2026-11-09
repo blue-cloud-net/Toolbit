@@ -1,6 +1,4 @@
 {
-  "name": "UA Header Generator",
-  "category": "Network",
   "actions": {
     "run": "Generate"
   },

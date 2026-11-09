@@ -1,6 +1,4 @@
 {
-  "name": "Docker Compose Generator",
-  "category": "System",
   "actions": {
     "run": "Generate"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "格式转换",
-  "category": "格式化",
   "actions": {
     "convert": "转换"
   },

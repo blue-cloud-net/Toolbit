@@ -162,8 +162,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="date-calc"
-    :name="t('tools.date-calc.name')"
-    name-en="Date Calculator"
   >
     <template #panel>
       <ToolPanel>

@@ -1,6 +1,4 @@
 {
-  "name": "PEM/DER 转换",
-  "category": "证书",
   "actions": {
     "convert": "转换"
   },

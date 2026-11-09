@@ -1,6 +1,4 @@
 {
-  "name": "Certificate Chain Repairer",
-  "category": "Certificates",
   "actions": {
     "repair": "Repair"
   },

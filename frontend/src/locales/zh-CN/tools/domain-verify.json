@@ -1,6 +1,4 @@
 {
-  "name": "域名验证",
-  "category": "证书",
   "actions": {
     "verify": "验证"
   },

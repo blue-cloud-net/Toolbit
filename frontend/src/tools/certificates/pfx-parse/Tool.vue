@@ -130,7 +130,6 @@ function fillExample(): void {
   <ToolPageLayout
     slug="pfx-parse"
     name="PKCS#12 解析"
-    name-en="PKCS#12 Parser"
   >
     <template #panel>
       <ToolPanel>

@@ -233,8 +233,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="regex-tester"
-    :name="t('tools.regex-tester.name')"
-    name-en="Regex Tester"
   >
     <template #panel>
       <ToolPanel>

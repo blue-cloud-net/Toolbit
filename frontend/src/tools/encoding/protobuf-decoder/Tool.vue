@@ -284,8 +284,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="protobuf-decoder"
-    :name="t('tools.protobuf-decoder.name')"
-    name-en="Protobuf Decoder"
     wide
   >
     <template #panel>

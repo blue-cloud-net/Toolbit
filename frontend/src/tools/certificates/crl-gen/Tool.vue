@@ -169,8 +169,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="crl-gen"
-    :name="t('tools.crl-gen.name')"
-    name-en="CRL Generator"
   >
     <template #panel>
       <ToolPanel>

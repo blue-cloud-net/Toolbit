@@ -1,6 +1,4 @@
 {
-  "name": "ASN.1 Viewer",
-  "category": "Certificates",
   "actions": {
     "view": "View"
   },

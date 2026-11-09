@@ -213,8 +213,6 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <ToolPageLayout
     slug="base64"
-    :name="t('tools.base64.name')"
-    name-en="Base64 Codec"
   >
     <template #panel>
       <ToolPanel>

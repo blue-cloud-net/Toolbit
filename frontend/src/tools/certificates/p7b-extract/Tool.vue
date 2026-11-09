@@ -118,7 +118,6 @@ function fillExample(): void {
   <ToolPageLayout
     slug="p7b-extract"
     name="PKCS#7 提取"
-    name-en="PKCS#7 Extractor"
   >
     <template #panel>
       <ToolPanel>

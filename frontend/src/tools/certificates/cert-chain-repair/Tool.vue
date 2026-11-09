@@ -141,8 +141,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="cert-chain-repair"
-    :name="t('tools.cert-chain-repair.name')"
-    name-en="Certificate Chain Repairer"
   >
     <template #panel>
       <ToolPanel>
