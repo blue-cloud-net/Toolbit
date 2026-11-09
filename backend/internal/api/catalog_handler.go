@@ -89,29 +89,44 @@ func buildCatalogResponse(c *catalog.Catalog) CatalogResponse {
 // handleCatalog 返回工具目录。
 //
 // 带 ETag（内容哈希），客户端**应当**用 If-None-Match 协商。
-// 目录不含用户数据，可缓存：Cache-Control: public, max-age=60。
+//
+// 缓存策略按目录来源而定：
+//   - 内嵌目录：内容编译进二进制，不可能在运行期变化 → 可缓存；
+//   - 外部文件：内容可在运行期被改 → **不缓存**，否则禁用一个工具后
+//     入口仍会在客户端缓存里停留到过期为止。
 func (s *Server) handleCatalog(c *gin.Context) {
 	if c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead {
 		httpx.Fail(c, methodNotAllowed(c.Request.Method))
 		return
 	}
 
-	resp := buildCatalogResponse(s.catalog)
+	snap := s.currentCatalog()
+	resp := buildCatalogResponse(snap.Catalog)
 	etag := catalogETag(resp)
+	cacheControl := catalogCacheControl(snap)
 
 	if match := c.GetHeader("If-None-Match"); match != "" && etagMatches(match, etag) {
 		c.Header("ETag", etag)
-		c.Header("Cache-Control", "public, max-age=60")
+		c.Header("Cache-Control", cacheControl)
 		c.Status(http.StatusNotModified)
 		return
 	}
 
 	c.Header("ETag", etag)
-	c.Header("Cache-Control", "public, max-age=60")
+	c.Header("Cache-Control", cacheControl)
 	httpx.Success(c, resp, httpx.Meta{
 		DurationMs: 0,
 		Warnings:   []toolerr.Warning{},
 	})
+}
+
+// catalogCacheControl 返回目录响应的缓存指令。
+func catalogCacheControl(snap *catalog.Snapshot) string {
+	if snap.Source == catalog.SourceFile {
+		// 外部文件：内容可变，必须回源校验。
+		return "no-cache"
+	}
+	return "public, max-age=60"
 }
 
 // catalogETag 计算目录内容哈希。

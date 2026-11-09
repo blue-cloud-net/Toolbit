@@ -67,8 +67,8 @@ func (s *Server) handleHealth(c *gin.Context) {
 			OK:      false,
 		},
 		Tools: ToolCounts{
-			Total:   len(s.catalog.Tools),
-			Enabled: len(s.catalog.EnabledTools()),
+			Total:   len(s.currentCatalog().Catalog.Tools),
+			Enabled: len(s.currentCatalog().Catalog.EnabledTools()),
 		},
 	}
 
@@ -213,7 +213,7 @@ func (s *Server) handleInternalVersion(c *gin.Context) {
 		"buildTime":      info.BuildTime,
 		"goVersion":      info.GoVersion,
 		"platform":       info.Platform,
-		"catalogTools":   len(s.catalog.Tools),
-		"catalogEnabled": len(s.catalog.EnabledTools()),
+		"catalogTools":   len(s.currentCatalog().Catalog.Tools),
+		"catalogEnabled": len(s.currentCatalog().Catalog.EnabledTools()),
 	})
 }

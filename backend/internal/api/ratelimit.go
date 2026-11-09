@@ -142,7 +142,7 @@ func (s *Server) rateLimit() gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		tool, ok := s.catalog.Tool(slug)
+		tool, ok := s.currentCatalog().Catalog.Tool(slug)
 		if !ok {
 			// 工具不存在：交给分发器返回 404，不占用限流配额。
 			c.Next()

@@ -34,6 +34,7 @@ const (
 	EnvShutdownTimeout         = "TOOLBIT_SHUTDOWN_TIMEOUT"
 	EnvStatsToken              = "TOOLBIT_STATS_TOKEN"
 	EnvOpenSSLBin              = "TOOLBIT_OPENSSL_BIN"
+	EnvCatalogFile             = "TOOLBIT_CATALOG_FILE"
 )
 
 // 默认值。
@@ -82,7 +83,13 @@ type Config struct {
 	// ShutdownTimeout 是优雅退出的等待时长。
 	ShutdownTimeout time.Duration
 	// StatsToken 是统计详情端点的 Token；为空表示该端点不注册。
-	StatsToken string // OpenSSLBin 是 Tongsuo 命令行工具的路径。
+	StatsToken string
+	// CatalogFile 是工具目录的外部文件路径。
+	//
+	// 为空表示使用**内嵌**的默认目录（编译进二进制）。
+	// 非空表示从该文件装载，并监听其变化以实现**热重载**。
+	CatalogFile string
+	// OpenSSLBin 是 Tongsuo 命令行工具的路径。
 	//
 	// 它用于生成 OpenSSL 风格的文本视图（证书 / CSR / CRL / 密钥）。
 	// 为空或不可执行时，文本视图**降级**为空串并给出警告，
@@ -122,7 +129,10 @@ func load(lookup func(string) (string, bool)) (*Config, error) {
 		LogFormat:        stringOr(lookup, EnvLogFormat, DefaultLogFormat),
 		AllowedOrigins:   listOr(lookup, EnvAllowedOrigins),
 		NetworkAllowlist: listOr(lookup, EnvNetworkAllowlist),
-		StatsToken:       stringOr(lookup, EnvStatsToken, ""), OpenSSLBin: stringOr(lookup, EnvOpenSSLBin, DefaultOpenSSLBin)}
+		StatsToken:       stringOr(lookup, EnvStatsToken, ""),
+		CatalogFile:      stringOr(lookup, EnvCatalogFile, ""),
+		OpenSSLBin:       stringOr(lookup, EnvOpenSSLBin, DefaultOpenSSLBin),
+	}
 
 	switch cfg.LogLevel {
 	case "debug", "info", "warn", "error":
