@@ -31,6 +31,9 @@ const meta = computed(() => catalog.getTool(props.slug))
 const implemented = computed(() => isImplemented(props.slug))
 const known = computed(() => meta.value !== undefined)
 
+/** 工具是否已被禁用（目录的 `enabled` 为 false）。 */
+const disabled = computed(() => catalog.isDisabled(props.slug))
+
 const displayName = computed(() => toolName(props.slug, locale.value))
 
 /** 目录数据就绪后同步页面标题。 */
@@ -52,7 +55,8 @@ interface ToolModule {
 
 /** 加载工具组件与词条。 */
 async function load(): Promise<void> {
-  if (!implemented.value) {
+  // 已禁用的工具不加载组件：后端同样会返回 TOOL_DISABLED。
+  if (!implemented.value || disabled.value) {
     toolComponent.value = null
     return
   }
@@ -80,12 +84,24 @@ watch(
   () => props.slug,
   () => {
     toolComponent.value = null
-    if (implemented.value) {
+    if (implemented.value && !disabled.value) {
       prefs.recordRecent(props.slug)
     }
     void load()
   },
   { immediate: true },
+)
+
+// 目录数据就绪后才知道工具是否被禁用：此时补一次拦截。
+watch(
+  disabled,
+  (isDisabled) => {
+    if (isDisabled) {
+      toolComponent.value = null
+      return
+    }
+    void load()
+  },
 )
 </script>
 
@@ -107,6 +123,21 @@ watch(
       </h1>
       <p class="tool-view__missing-hint">
         {{ t('common.states.notFoundHint') }}
+      </p>
+      <RouterLink :to="{ name: 'home' }">
+        {{ t('common.actions.backHome') }}
+      </RouterLink>
+    </div>
+
+    <div
+      v-else-if="catalog.loaded && disabled"
+      class="tool-view__missing"
+    >
+      <h1 class="tool-view__missing-title">
+        {{ t('home.disabled') }}
+      </h1>
+      <p class="tool-view__missing-hint">
+        {{ t('home.disabledHint') }}
       </p>
       <RouterLink :to="{ name: 'home' }">
         {{ t('common.actions.backHome') }}

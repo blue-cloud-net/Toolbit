@@ -95,7 +95,7 @@ const shortcuts = computed(() => [
     name: 'home',
     icon: 'all-tools' as const,
     label: t('common.nav.allTools'),
-    count: catalog.tools.length,
+    count: catalog.visibleTools.length,
   },
   {
     name: 'recent',
@@ -301,7 +301,7 @@ function onFlyoutNavigate(): void {
  * 同时监听目录长度：首次进入时目录可能尚未加载完成。
  */
 watch(
-  [() => route.params.slug, () => catalog.tools.length],
+  [() => route.params.slug, () => catalog.visibleTools.length],
   ([slug]) => {
     if (typeof slug !== 'string') {
       return

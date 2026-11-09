@@ -103,6 +103,12 @@ func (s *Server) handleNginxDirectives(c *gin.Context) {
 		return
 	}
 
+	// 已禁用的工具不提供任何端点（与工具执行端点一致）。
+	if tool, ok := s.catalog.Tool(slug); ok && !tool.Enabled {
+		s.fail(c, start, toolerr.Newf(toolerr.CodeToolDisabled, map[string]any{"slug": slug}))
+		return
+	}
+
 	snapshot := nginx.Load()
 	versions := nginx.Versions()
 	version := c.Query("version")
