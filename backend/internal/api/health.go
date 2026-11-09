@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/buildinfo"
+	"github.com/blue-cloud-net/Toolbit/backend/internal/catalog"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/httpx"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 )
@@ -167,6 +168,30 @@ type MetaResponse struct {
 	Features Features `json:"features"`
 	// APIVersion 是 API 版本。
 	APIVersion string `json:"apiVersion"`
+	// Catalog 是工具目录的状态。
+	Catalog CatalogMeta `json:"catalog"`
+}
+
+// CatalogMeta 是工具目录的状态。
+//
+// 用于「关于」弹窗：让运维一眼看出当前跑的是哪份配置。
+type CatalogMeta struct {
+	// SchemaVersion 是目录的结构版本。
+	SchemaVersion int `json:"schemaVersion"`
+	// Total 是目录中的工具总数。
+	Total int `json:"total"`
+	// Enabled 是已启用的工具数。
+	Enabled int `json:"enabled"`
+	// Source 是目录来源：embedded（内嵌）或 file（外部文件）。
+	Source string `json:"source"`
+	// Path 是外部文件的路径；内嵌时为空串。
+	Path string `json:"path"`
+	// Hash 是目录**规范化内容**的短哈希。
+	Hash string `json:"hash"`
+	// UpdatedAt 是目录的更新时刻。
+	//
+	// 外部文件取文件修改时间；内嵌目录取构建时间。
+	UpdatedAt string `json:"updatedAt"`
 }
 
 // Features 是功能开关。
@@ -184,6 +209,14 @@ type Features struct {
 // 前端**必须**用 locales 与 defaultLocale 决定可用语言，**禁止**硬编码语言列表。
 func (s *Server) handleMeta(c *gin.Context) {
 	info := buildinfo.Get()
+	snap := s.currentCatalog()
+
+	// 目录的更新时刻：外部文件取文件修改时间，内嵌目录取构建时间。
+	updatedAt := info.BuildTime
+	if snap.Source == catalog.SourceFile && !snap.ModTime.IsZero() {
+		updatedAt = snap.ModTime.Format(time.RFC3339)
+	}
+
 	httpx.Success(c, MetaResponse{
 		Name:          "Toolbit",
 		Version:       info.Version,
@@ -198,6 +231,15 @@ func (s *Server) handleMeta(c *gin.Context) {
 			RateLimit: s.cfg.RateLimitEnabled,
 		},
 		APIVersion: "v1",
+		Catalog: CatalogMeta{
+			SchemaVersion: snap.Catalog.Version,
+			Total:         len(snap.Catalog.Tools),
+			Enabled:       len(snap.Catalog.EnabledTools()),
+			Source:        string(snap.Source),
+			Path:          snap.Path,
+			Hash:          snap.Hash,
+			UpdatedAt:     updatedAt,
+		},
 	}, httpx.Meta{DurationMs: 0, Warnings: []toolerr.Warning{}})
 }
 

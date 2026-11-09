@@ -10,8 +10,10 @@ import { useI18n } from 'vue-i18n'
 import AppFooter from '@/components/layout/AppFooter.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import AppSidebar from '@/components/layout/AppSidebar.vue'
+import AboutDialog from '@/components/layout/AboutDialog.vue'
 import ShortcutHelp from '@/components/common/ShortcutHelp.vue'
 import CommandPalette from '@/components/search/CommandPalette.vue'
+import { useAboutDialog } from '@/composables/useAboutDialog'
 import { useGlobalHotkeys } from '@/composables/useGlobalHotkeys'
 import { useCatalogStore } from '@/stores/catalog'
 import { usePrefsStore } from '@/stores/prefs'
@@ -19,6 +21,7 @@ import { usePrefsStore } from '@/stores/prefs'
 const { t } = useI18n()
 const prefs = usePrefsStore()
 const catalog = useCatalogStore()
+const about = useAboutDialog()
 
 // 全局快捷键（`/` 聚焦搜索、`?` 快捷键说明、Alt+↑/↓ 切换最近使用）。
 useGlobalHotkeys()
@@ -43,6 +46,8 @@ onMounted(() => {
     <CommandPalette />
 
     <ShortcutHelp />
+
+    <AboutDialog v-model="about.open.value" />
 
     <div class="layout__body">
       <AppSidebar :collapsed="sidebarCollapsed" />

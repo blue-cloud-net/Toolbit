@@ -50,9 +50,39 @@ export interface Warning {
 
 /** 服务元信息（GET /api/v1/meta）。 */
 export interface MetaResponse {
+  name: string
   version: string
   commit: string
-  buildTime: string
+  builtAt: string
+  goVersion: string
   locales: string[]
-  features: string[]
+  defaultLocale: string
+  features: MetaFeatures
+  apiVersion: string
+  catalog: CatalogMeta
+}
+
+/** 功能开关。 */
+export interface MetaFeatures {
+  network: boolean
+  stats: boolean
+  rateLimit: boolean
+}
+
+/** 工具目录的状态。 */
+export interface CatalogMeta {
+  /** 目录的结构版本。 */
+  schemaVersion: number
+  /** 目录中的工具总数。 */
+  total: number
+  /** 已启用的工具数。 */
+  enabled: number
+  /** 目录来源：embedded（内嵌）或 file（外部文件）。 */
+  source: 'embedded' | 'file'
+  /** 外部文件的路径；内嵌时为空串。 */
+  path: string
+  /** 目录规范化内容的短哈希。 */
+  hash: string
+  /** 目录的更新时刻（RFC 3339）。 */
+  updatedAt: string
 }
