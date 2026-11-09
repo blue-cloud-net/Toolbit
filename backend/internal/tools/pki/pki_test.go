@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/blue-cloud-net/Toolbit/backend/internal/pkicli"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/pkisvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 )
@@ -55,8 +56,41 @@ func codeOf(t *testing.T, err error) toolerr.Code {
 	return toolErr.Code
 }
 
+// hasWarning 报告警告列表里是否含有指定警告码。
+func hasWarning(warnings []toolerr.Warning, code toolerr.WarningCode) bool {
+	for _, w := range warnings {
+		if w.Code == code {
+			return true
+		}
+	}
+	return false
+}
+
+// testCLI 返回可用的命令行调用器。
+//
+// 环境里没有 Tongsuo 命令行工具时**跳过**用例（而不是失败）：
+// CI 与开发者本机不一定装了它。
+func testCLI(t *testing.T) *pkicli.CLI {
+	t.Helper()
+	for _, path := range []string{
+		os.Getenv("TOOLBIT_OPENSSL_BIN"),
+		"/opt/tongsuo/bin/openssl",
+		"/opt/tongsuo-master/bin/openssl",
+	} {
+		if path == "" {
+			continue
+		}
+		cli := pkicli.New(path)
+		if cli.Available() {
+			return cli
+		}
+	}
+	t.Skip("环境里没有 Tongsuo 命令行工具")
+	return nil
+}
+
 func TestCertParse(t *testing.T) {
-	res, err := CertParse(context.Background(), &CertParseRequest{
+	res, err := CertParse(context.Background(), nil, &CertParseRequest{
 		Input: PemBundle{Data: loadFixture(t, "leaf.crt.pem"), Format: "pem"},
 	})
 	if err != nil {
@@ -102,11 +136,12 @@ func TestCertParse(t *testing.T) {
 	if data.PublicKey.Modulus == "" {
 		t.Error("公钥模数为空")
 	}
-	if data.TextView == "" {
-		t.Error("TextView 为空")
+	// 本用例传入 nil CLI：文本视图降级为空串（并给出 CLI_UNAVAILABLE 警告）。
+	if data.TextView != "" {
+		t.Errorf("CLI 不可用时 TextView 应为空串，实际 %q", data.TextView)
 	}
-	if !strings.Contains(data.TextView, "Subject: /C=CN/O=Toolbit Test/CN=leaf.example.com") {
-		t.Errorf("TextView 缺少主体行：%s", data.TextView)
+	if !hasWarning(res.Warnings, toolerr.WarnCLIAvailable) {
+		t.Errorf("缺少 CLI_UNAVAILABLE 警告：%v", res.Warnings)
 	}
 	sanFound := false
 	for _, ext := range data.Certificate.Extensions {
@@ -123,7 +158,7 @@ func TestCertParse(t *testing.T) {
 }
 
 func TestCertParseAllFingerprintAlgorithms(t *testing.T) {
-	res, err := CertParse(context.Background(), &CertParseRequest{
+	res, err := CertParse(context.Background(), nil, &CertParseRequest{
 		Input:        PemBundle{Data: loadFixture(t, "leaf.crt.pem"), Format: "pem"},
 		Fingerprints: []string{"md5", "sha1", "sha256", "sha384", "sha512", "sm3"},
 	})
@@ -142,7 +177,7 @@ func TestCertParseAllFingerprintAlgorithms(t *testing.T) {
 }
 
 func TestCertParseRejectsUnknownFingerprint(t *testing.T) {
-	_, err := CertParse(context.Background(), &CertParseRequest{
+	_, err := CertParse(context.Background(), nil, &CertParseRequest{
 		Input:        PemBundle{Data: loadFixture(t, "leaf.crt.pem"), Format: "pem"},
 		Fingerprints: []string{"sha999"},
 	})
@@ -157,7 +192,7 @@ func TestCertParseRejectsUnknownFingerprint(t *testing.T) {
 // 而不是 `[]`。前端类型已同步声明为可空（见 frontend/src/types/certificate.ts），
 // 这里用测试把口径钉死，避免有人「顺手」改成 []。
 func TestCertParseEmptyExtensionsAreNull(t *testing.T) {
-	res, err := CertParse(context.Background(), &CertParseRequest{
+	res, err := CertParse(context.Background(), nil, &CertParseRequest{
 		Input: PemBundle{Data: loadFixture(t, "ca.crt.pem"), Format: "pem"},
 	})
 	if err != nil {
@@ -188,7 +223,7 @@ func TestCertParseEmptyExtensionsAreNull(t *testing.T) {
 	}
 
 	// 有该扩展的证书则是数组。
-	res, err = CertParse(context.Background(), &CertParseRequest{
+	res, err = CertParse(context.Background(), nil, &CertParseRequest{
 		Input: PemBundle{Data: loadFixture(t, "leaf.crt.pem"), Format: "pem"},
 	})
 	if err != nil {
@@ -204,7 +239,7 @@ func TestCertParseEmptyExtensionsAreNull(t *testing.T) {
 }
 
 func TestCertParseExpired(t *testing.T) {
-	res, err := CertParse(context.Background(), &CertParseRequest{
+	res, err := CertParse(context.Background(), nil, &CertParseRequest{
 		Input: PemBundle{Data: loadFixture(t, "expired.crt.pem"), Format: "pem"},
 	})
 	if err != nil {
@@ -220,7 +255,7 @@ func TestCertParseExpired(t *testing.T) {
 }
 
 func TestCertParseInvalidTime(t *testing.T) {
-	_, err := CertParse(context.Background(), &CertParseRequest{
+	_, err := CertParse(context.Background(), nil, &CertParseRequest{
 		Input:  PemBundle{Data: loadFixture(t, "leaf.crt.pem"), Format: "pem"},
 		AtTime: "2026/01/01",
 	})
@@ -230,7 +265,7 @@ func TestCertParseInvalidTime(t *testing.T) {
 }
 
 func TestCertParseInvalidCertificate(t *testing.T) {
-	_, err := CertParse(context.Background(), &CertParseRequest{
+	_, err := CertParse(context.Background(), nil, &CertParseRequest{
 		Input: PemBundle{Data: "not a certificate", Format: "pem"},
 	})
 	if got := codeOf(t, err); got != toolerr.CodeInvalidCert {
@@ -239,7 +274,7 @@ func TestCertParseInvalidCertificate(t *testing.T) {
 }
 
 func TestCSRParse(t *testing.T) {
-	res, err := CSRParse(context.Background(), &CSRParseRequest{
+	res, err := CSRParse(context.Background(), nil, &CSRParseRequest{
 		Input: PemBundle{Data: loadFixture(t, "leaf.csr.pem"), Format: "pem"},
 	})
 	if err != nil {
@@ -261,11 +296,86 @@ func TestCSRParse(t *testing.T) {
 }
 
 func TestCSRParseInvalid(t *testing.T) {
-	_, err := CSRParse(context.Background(), &CSRParseRequest{
+	_, err := CSRParse(context.Background(), nil, &CSRParseRequest{
 		Input: PemBundle{Data: "not a csr", Format: "pem"},
 	})
 	if got := codeOf(t, err); got != toolerr.CodeInvalidCSR {
 		t.Errorf("错误码 = %s，期望 %s", got, toolerr.CodeInvalidCSR)
+	}
+}
+
+// TestCertParseTextView 验证证书文本视图由命令行工具生成。
+//
+// 文本视图必须与 `openssl x509 -text` **逐字一致**：
+// 主体行是逗号形式（`C=CN, O=...`），不是服务端拼装的斜杠形式。
+func TestCertParseTextView(t *testing.T) {
+	cli := testCLI(t)
+
+	res, err := CertParse(context.Background(), cli, &CertParseRequest{
+		Input: PemBundle{Data: loadFixture(t, "leaf.crt.pem"), Format: "pem"},
+	})
+	if err != nil {
+		t.Fatalf("CertParse 失败：%v", err)
+	}
+	data := res.Data.(*CertParseResult)
+
+	if !strings.HasPrefix(data.TextView, "Certificate:\n") {
+		t.Errorf("文本视图开头 = %q，期望 Certificate:", data.TextView)
+	}
+	if !strings.Contains(data.TextView, "Subject: C=CN, O=Toolbit Test, CN=leaf.example.com") {
+		t.Errorf("文本视图缺少主体行：%s", data.TextView)
+	}
+	if hasWarning(res.Warnings, toolerr.WarnCLIAvailable) {
+		t.Error("命令行工具可用时不应有 CLI_UNAVAILABLE 警告")
+	}
+}
+
+// TestCSRParseTextView 验证 CSR 文本视图与 PEM 产物。
+func TestCSRParseTextView(t *testing.T) {
+	cli := testCLI(t)
+
+	res, err := CSRParse(context.Background(), cli, &CSRParseRequest{
+		Input: PemBundle{Data: loadFixture(t, "leaf.csr.pem"), Format: "pem"},
+	})
+	if err != nil {
+		t.Fatalf("CSRParse 失败：%v", err)
+	}
+	data := res.Data.(*CSRParseResult)
+
+	if !strings.HasPrefix(data.TextView, "Certificate Request:\n") {
+		t.Errorf("文本视图开头 = %q，期望 Certificate Request:", data.TextView)
+	}
+	if !strings.Contains(data.TextView, "Subject: C=CN, O=Toolbit Test, CN=leaf.example.com") {
+		t.Errorf("文本视图缺少主体行：%s", data.TextView)
+	}
+	if !strings.HasPrefix(data.Pem, "-----BEGIN CERTIFICATE REQUEST-----") {
+		t.Errorf("Pem = %q，期望 CSR PEM", data.Pem)
+	}
+}
+
+// TestCRLParseTextView 验证 CRL 文本视图与 PEM 产物。
+func TestCRLParseTextView(t *testing.T) {
+	cli := testCLI(t)
+
+	res, err := CRLParse(context.Background(), cli, &CRLParseRequest{
+		Input: PemBundle{Data: loadFixture(t, "crl.pem"), Format: "pem"},
+	})
+	if err != nil {
+		t.Fatalf("CRLParse 失败：%v", err)
+	}
+	data := res.Data.(*CRLParseResult)
+
+	if !strings.HasPrefix(data.TextView, "Certificate Revocation List (CRL):\n") {
+		t.Errorf("文本视图开头 = %q，期望 CRL 抬头", data.TextView)
+	}
+	if !strings.Contains(data.TextView, "Revoked Certificates:") {
+		t.Errorf("文本视图缺少吊销条目段：%s", data.TextView)
+	}
+	if !strings.HasPrefix(data.Pem, "-----BEGIN X509 CRL-----") {
+		t.Errorf("Pem = %q，期望 CRL PEM", data.Pem)
+	}
+	if data.Version != 2 {
+		t.Errorf("版本 = %d，期望 2（v2）", data.Version)
 	}
 }
 
@@ -647,7 +757,7 @@ func TestChainRepairNoCandidates(t *testing.T) {
 }
 
 func TestCRLParse(t *testing.T) {
-	res, err := CRLParse(context.Background(), &CRLParseRequest{
+	res, err := CRLParse(context.Background(), nil, &CRLParseRequest{
 		Input: PemBundle{Data: loadFixture(t, "crl.pem"), Format: "pem"},
 	})
 	if err != nil {
@@ -669,7 +779,7 @@ func TestCRLParse(t *testing.T) {
 }
 
 func TestCRLParseInvalid(t *testing.T) {
-	_, err := CRLParse(context.Background(), &CRLParseRequest{
+	_, err := CRLParse(context.Background(), nil, &CRLParseRequest{
 		Input: PemBundle{Data: "not a crl", Format: "pem"},
 	})
 	if got := codeOf(t, err); got != toolerr.CodeInvalidCRL {

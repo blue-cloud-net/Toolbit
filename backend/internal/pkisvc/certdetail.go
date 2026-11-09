@@ -8,7 +8,6 @@ import (
 	"math/big"
 	"net"
 	"strings"
-	"time"
 
 	"github.com/blue-cloud-net/tongsuo-go/asym"
 	"github.com/blue-cloud-net/tongsuo-go/x509"
@@ -18,12 +17,6 @@ import (
 
 // 证书详情视图的限额。
 const (
-	// CertTextMaxLen 是证书文本视图的长度上限（字节）。
-	//
-	// 超长时截断并追加提示行：文本视图是给人看的，
-	// 不需要完整承载极端输入（AGENTS.md §4.6 的「不写敏感数据」同理，
-	// 输出也不应无限膨胀）。
-	CertTextMaxLen = 64 * 1024
 	// maxExtTextItems 是单个扩展文本的最大条目数。
 	//
 	// SAN / AIA / CRLDP 都可能带大量条目，必须在**解析前**设限，
@@ -776,164 +769,4 @@ func bigHex(value *big.Int) string {
 		text = "0" + text
 	}
 	return text
-}
-
-// hexColon 把十六进制串渲染成冒号分隔的大写字节。
-func hexColon(text string) string {
-	if text == "" {
-		return ""
-	}
-	upper := strings.ToUpper(text)
-	parts := make([]string, 0, len(upper)/2)
-	for i := 0; i+1 < len(upper); i += 2 {
-		parts = append(parts, upper[i:i+2])
-	}
-	return strings.Join(parts, ":")
-}
-
-// CertTextView 生成证书的文本视图。
-//
-// 体例对齐 OpenSSL `x509 -text`（英文），便于与命令行输出对照；
-// 但**不**调用外部 openssl：全部内容由本包已解码的字段拼装，
-// 因此容器内无需额外二进制。
-//
-// pemText 是证书的 PEM 文本（用于「原始证书」页签的下载内容），
-// 为空时不影响文本视图。
-func CertTextView(info *CertInfo, detail *PublicKeyDetail, pemText string) string {
-	if info == nil {
-		return ""
-	}
-
-	var b strings.Builder
-	write := func(format string, args ...any) {
-		fmt.Fprintf(&b, format, args...)
-	}
-
-	write("Certificate:\n")
-	write("    Data:\n")
-	write("        Version: %d (0x%x)\n", info.Version+1, info.Version)
-	write("        Serial Number:\n")
-	write("            %s\n", hexColon(info.Serial))
-	write("        Signature Algorithm: %s\n", info.SignatureAlgorithm)
-	write("        Issuer: %s\n", info.IssuerText)
-	write("        Validity\n")
-	write("            Not Before: %s\n", opensslTime(info.NotBefore))
-	write("            Not After : %s\n", opensslTime(info.NotAfter))
-	write("        Subject: %s\n", info.SubjectText)
-
-	if detail != nil {
-		write("        Subject Public Key Info:\n")
-		write("            Public Key Algorithm: %s\n", publicKeyAlgorithmName(detail))
-		if detail.Bits > 0 {
-			write("                Public-Key: (%d bit)\n", detail.Bits)
-		}
-		if detail.Modulus != "" {
-			write("                Modulus:\n")
-			for _, line := range wrapHex(detail.Modulus, 32) {
-				write("                    %s\n", line)
-			}
-			write("                Exponent: %s\n", detail.Exponent)
-		}
-		if detail.X != "" && detail.Y != "" {
-			write("                pub:\n")
-			for _, line := range wrapHex(detail.X+detail.Y, 32) {
-				write("                    %s\n", line)
-			}
-		}
-	}
-
-	if len(info.Extensions) > 0 {
-		write("        X509v3 extensions:\n")
-		for _, ext := range info.Extensions {
-			name := ext.Name
-			if name == "" {
-				name = ext.OID
-			}
-			write("            %s", name)
-			if ext.Critical {
-				write(": critical")
-			}
-			write("\n")
-			text := ext.Text
-			if text == "" {
-				text = hexColon(ext.Value)
-			}
-			for _, line := range wrapText(text, 64) {
-				write("                %s\n", line)
-			}
-		}
-	}
-
-	write("    Signature Algorithm: %s\n", info.SignatureAlgorithm)
-	if info.SignatureHex != "" {
-		write("    Signature Value:\n")
-		for _, line := range wrapHex(info.SignatureHex, 32) {
-			write("        %s\n", line)
-		}
-	}
-
-	out := b.String()
-	if len(out) > CertTextMaxLen {
-		out = out[:CertTextMaxLen] + "\n... (truncated)\n"
-	}
-	_ = pemText
-	return out
-}
-
-// publicKeyAlgorithmName 返回公钥算法的 OpenSSL 显示名。
-func publicKeyAlgorithmName(detail *PublicKeyDetail) string {
-	switch detail.Algorithm {
-	case AlgRSA:
-		return "rsaEncryption"
-	case AlgEC, AlgSM2:
-		return "id-ecPublicKey"
-	default:
-		return detail.Algorithm
-	}
-}
-
-// opensslTime 按 OpenSSL 的时间格式渲染（Jan  2 15:04:05 2006 MST）。
-func opensslTime(value time.Time) string {
-	if value.IsZero() {
-		return ""
-	}
-	return value.UTC().Format("Jan _2 15:04:05 2006 MST")
-}
-
-// wrapHex 把十六进制串按每行 n 个字节拆成冒号分隔的行。
-func wrapHex(text string, perLine int) []string {
-	if text == "" {
-		return nil
-	}
-	upper := strings.ToUpper(text)
-	bytes := make([]string, 0, len(upper)/2)
-	for i := 0; i+1 < len(upper); i += 2 {
-		bytes = append(bytes, upper[i:i+2])
-	}
-
-	lines := make([]string, 0, len(bytes)/perLine+1)
-	for start := 0; start < len(bytes); start += perLine {
-		end := start + perLine
-		if end > len(bytes) {
-			end = len(bytes)
-		}
-		lines = append(lines, strings.Join(bytes[start:end], ":"))
-	}
-	return lines
-}
-
-// wrapText 把长文本按每行 n 个字符拆行。
-func wrapText(text string, perLine int) []string {
-	if text == "" {
-		return nil
-	}
-	lines := make([]string, 0, len(text)/perLine+1)
-	for len(text) > perLine {
-		lines = append(lines, text[:perLine])
-		text = text[perLine:]
-	}
-	if text != "" {
-		lines = append(lines, text)
-	}
-	return lines
 }

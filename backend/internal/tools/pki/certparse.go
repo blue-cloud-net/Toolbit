@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/blue-cloud-net/Toolbit/backend/internal/pkicli"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/pkisvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
@@ -36,6 +37,9 @@ type CertParseResult struct {
 	// PublicKey 是证书公钥的展开视图。
 	PublicKey *PublicKeyDetailOutput `json:"publicKey"`
 	// TextView 是证书的文本视图（OpenSSL `x509 -text` 体例）。
+	//
+	// 它由 Tongsuo 命令行工具生成，与 `openssl x509 -text` **逐字一致**；
+	// 命令行工具不可用时为空串（并给出 CLI_UNAVAILABLE 警告）。
 	TextView string `json:"textView"`
 }
 
@@ -55,7 +59,9 @@ func (r *CertParseRequest) Validate() error {
 // CertParse 解析一张证书。
 //
 // 输入可以是 PEM 文本或 DER 二进制；PEM bundle 时只取第一块证书。
-func CertParse(_ context.Context, req *CertParseRequest) (tools.Result, error) {
+//
+// cli 用于生成 OpenSSL 风格文本视图；为 nil 时该字段为空串。
+func CertParse(ctx context.Context, cli *pkicli.CLI, req *CertParseRequest) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
 		return tools.Result{}, err
 	}
@@ -109,10 +115,18 @@ func CertParse(_ context.Context, req *CertParseRequest) (tools.Result, error) {
 		RawDerBase64: encodeDER(der),
 		Pem:          string(pemBytes),
 		PublicKey:    publicKeyDetailOutput(publicKey),
-		TextView:     pkisvc.CertTextView(info, publicKey, string(pemBytes)),
 	}
 
-	return tools.Result{Data: result, Warnings: certWarnings(cert, info, at)}, nil
+	// 文本视图：命令行工具不可用时降级为空串（附警告），不影响结构化结果。
+	textView, viewWarnings := tools.TextView(ctx, cli, func(ctx context.Context, c *pkicli.CLI) (string, error) {
+		return c.CertText(ctx, pemBytes)
+	})
+	result.TextView = textView
+
+	warnings := certWarnings(cert, info, at)
+	warnings = append(warnings, viewWarnings...)
+
+	return tools.Result{Data: result, Warnings: warnings}, nil
 }
 
 // validityOutput 把有效性判定转成输出形态。

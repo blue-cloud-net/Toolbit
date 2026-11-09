@@ -14,7 +14,7 @@ import (
 // 取决于注册顺序，属于**静默**的缺陷，必须在编译期就被拦住。
 func TestDefinitionsNoDuplicate(t *testing.T) {
 	seen := make(map[string]bool)
-	for _, d := range Definitions(testGuard(t)) {
+	for _, d := range Definitions(testGuard(t), nil) {
 		if d.Slug == "" {
 			t.Fatal("存在空 slug 的工具定义")
 		}
@@ -35,7 +35,7 @@ func TestDefinitionsInCatalog(t *testing.T) {
 		t.Fatalf("加载目录失败：%v", err)
 	}
 
-	registry := tools.NewRegistry(Definitions(testGuard(t)))
+	registry := tools.NewRegistry(Definitions(testGuard(t), nil))
 	_, orphan := tools.CrossCheck(cat, registry)
 	if len(orphan) > 0 {
 		t.Errorf("存在未登记的工具实现：%v", orphan)

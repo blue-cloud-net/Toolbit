@@ -3,6 +3,7 @@ package keys
 import (
 	"context"
 
+	"github.com/blue-cloud-net/Toolbit/backend/internal/pkicli"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/pkisvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
@@ -37,6 +38,12 @@ type KeyParseResult struct {
 	//
 	// 源为加密私钥时**保持加密**（不会顺手解密暴露私钥）。
 	NormalizedPem string `json:"normalizedPem"`
+	// TextView 是密钥的文本视图（OpenSSL `pkey -text` 体例）。
+	//
+	// 它由 Tongsuo 命令行工具生成，与 `openssl pkey -text` **逐字一致**；
+	// 私钥的文本视图**包含私钥材料**。命令行工具不可用时为空串
+	// （并给出 CLI_UNAVAILABLE 警告）。
+	TextView string `json:"textView"`
 }
 
 // Validate 做字段级校验。
@@ -54,7 +61,9 @@ func (r *KeyParseRequest) Validate() error {
 // KeyParse 解析密钥内容并展示其元信息。
 //
 // 输入可以是私钥、公钥或证书：证书按其公钥解析。
-func KeyParse(_ context.Context, req *KeyParseRequest) (tools.Result, error) {
+//
+// cli 用于生成 OpenSSL 风格文本视图；为 nil 时该字段为空串。
+func KeyParse(ctx context.Context, cli *pkicli.CLI, req *KeyParseRequest) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
 		return tools.Result{}, err
 	}
@@ -92,5 +101,20 @@ func KeyParse(_ context.Context, req *KeyParseRequest) (tools.Result, error) {
 		}
 	}
 
-	return tools.Result{Data: result}, nil
+	// 文本视图：命令行工具不可用时降级为空串（附警告），不影响结构化结果。
+	//
+	// 口令只对**加密**私钥传：未加密的密钥带上 `-passin` 会被命令行工具
+	// 当成「需要一个口令」而报错。加密私钥能走到这里，说明口令已在上一步校验通过。
+	passin := ""
+	if info.Encrypted {
+		passin = req.Passphrase
+	}
+	public := info.KeyType == pkisvc.KeyTypePublic
+
+	textView, viewWarnings := tools.TextView(ctx, cli, func(ctx context.Context, c *pkicli.CLI) (string, error) {
+		return c.KeyText(ctx, normalized, public, passin)
+	})
+	result.TextView = textView
+
+	return tools.Result{Data: result, Warnings: viewWarnings}, nil
 }

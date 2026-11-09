@@ -3,8 +3,11 @@ package keys
 import (
 	"context"
 	"errors"
+	"os"
+	"strings"
 	"testing"
 
+	"github.com/blue-cloud-net/Toolbit/backend/internal/pkicli"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/pkisvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 )
@@ -36,6 +39,28 @@ func generatePEM(t *testing.T, algorithm string, bits int, curve string) string 
 		t.Fatalf("导出私钥失败：%v", err)
 	}
 	return string(pemBytes)
+}
+
+// testCLI 返回可用的命令行调用器。
+//
+// 环境里没有 Tongsuo 命令行工具时**跳过**用例（而不是失败）。
+func testCLI(t *testing.T) *pkicli.CLI {
+	t.Helper()
+	for _, path := range []string{
+		os.Getenv("TOOLBIT_OPENSSL_BIN"),
+		"/opt/tongsuo/bin/openssl",
+		"/opt/tongsuo-master/bin/openssl",
+	} {
+		if path == "" {
+			continue
+		}
+		cli := pkicli.New(path)
+		if cli.Available() {
+			return cli
+		}
+	}
+	t.Skip("环境里没有 Tongsuo 命令行工具")
+	return nil
 }
 
 // TestKeyGenRejectsUnknownAlgorithm 验证未知算法被拒绝。
@@ -134,7 +159,7 @@ func TestKeyConvertReportsDetected(t *testing.T) {
 func TestKeyParseReturnsPrivateParams(t *testing.T) {
 	pemText := generatePEM(t, pkisvc.AlgRSA, 2048, "")
 
-	res, err := KeyParse(context.Background(), &KeyParseRequest{
+	res, err := KeyParse(context.Background(), nil, &KeyParseRequest{
 		Key: KeyInput{Data: pemText, Format: FormatPEM},
 	})
 	if err != nil {
@@ -167,7 +192,7 @@ func TestKeyParsePublicHasNoParams(t *testing.T) {
 		t.Fatalf("导出公钥失败：%v", err)
 	}
 
-	res, err := KeyParse(context.Background(), &KeyParseRequest{
+	res, err := KeyParse(context.Background(), nil, &KeyParseRequest{
 		Key: KeyInput{Data: string(pubPEM), Format: FormatPEM},
 	})
 	if err != nil {
@@ -182,6 +207,60 @@ func TestKeyParsePublicHasNoParams(t *testing.T) {
 	}
 	if data.KeyType != pkisvc.KeyTypePublic {
 		t.Errorf("密钥类型 = %s，期望 %s", data.KeyType, pkisvc.KeyTypePublic)
+	}
+}
+
+// TestKeyParseTextViewPublic 验证公钥文本视图与 `openssl pkey -pubin -text` 一致。
+func TestKeyParseTextViewPublic(t *testing.T) {
+	cli := testCLI(t)
+
+	pair, err := pkisvc.Generate(pkisvc.AlgRSA, 2048, "")
+	if err != nil {
+		t.Fatalf("生成失败：%v", err)
+	}
+	defer func() { _ = pair.Close() }()
+	pubPEM, err := pair.Public.MarshalPEM()
+	if err != nil {
+		t.Fatalf("导出公钥失败：%v", err)
+	}
+
+	res, err := KeyParse(context.Background(), cli, &KeyParseRequest{
+		Key: KeyInput{Data: string(pubPEM), Format: FormatPEM},
+	})
+	if err != nil {
+		t.Fatalf("解析失败：%v", err)
+	}
+	data := res.Data.(*KeyParseResult)
+
+	if !strings.HasPrefix(data.TextView, "Public-Key: (2048 bit)") {
+		t.Errorf("文本视图开头 = %q，期望 Public-Key", data.TextView)
+	}
+	if !strings.Contains(data.TextView, "Modulus:") {
+		t.Errorf("文本视图缺少模数段：%s", data.TextView)
+	}
+}
+
+// TestKeyParseTextViewPrivate 验证私钥文本视图与 `openssl pkey -text` 一致。
+//
+// 私钥的文本视图**包含私钥材料**（与命令行工具一致）。
+func TestKeyParseTextViewPrivate(t *testing.T) {
+	cli := testCLI(t)
+
+	pemText := generatePEM(t, pkisvc.AlgRSA, 2048, "")
+
+	res, err := KeyParse(context.Background(), cli, &KeyParseRequest{
+		Key: KeyInput{Data: pemText, Format: FormatPEM},
+	})
+	if err != nil {
+		t.Fatalf("解析失败：%v", err)
+	}
+	data := res.Data.(*KeyParseResult)
+
+	if !strings.HasPrefix(data.TextView, "Private-Key: (2048 bit, 2 primes)") {
+		t.Errorf("文本视图开头 = %q，期望 Private-Key", data.TextView)
+	}
+	if !strings.Contains(data.TextView, "privateExponent:") {
+		t.Errorf("私钥文本视图缺少私钥指数段：%s", data.TextView)
 	}
 }
 

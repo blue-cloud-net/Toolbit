@@ -3,13 +3,17 @@ package pki
 import (
 	"context"
 
+	"github.com/blue-cloud-net/Toolbit/backend/internal/pkicli"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
 
 // Definitions 返回证书类工具的实现列表。
 //
 // 登记是**显式**的：**禁止**用 init() 副作用注册。
-func Definitions() []tools.Definition {
+//
+// cli 是生成 OpenSSL 风格文本视图的命令行调用器；为 nil 时
+// 文本视图降级为空串（并给出警告），其余功能不受影响。
+func Definitions(cli *pkicli.CLI) []tools.Definition {
 	return []tools.Definition{
 		{
 			Slug: "cert-parse",
@@ -17,7 +21,7 @@ func Definitions() []tools.Definition {
 				return &CertParseRequest{}
 			},
 			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
-				return CertParse(ctx, req.(*CertParseRequest))
+				return CertParse(ctx, cli, req.(*CertParseRequest))
 			},
 		},
 		{
@@ -26,7 +30,7 @@ func Definitions() []tools.Definition {
 				return &CSRParseRequest{}
 			},
 			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
-				return CSRParse(ctx, req.(*CSRParseRequest))
+				return CSRParse(ctx, cli, req.(*CSRParseRequest))
 			},
 		},
 		{
@@ -80,7 +84,7 @@ func Definitions() []tools.Definition {
 				return &CRLParseRequest{}
 			},
 			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
-				return CRLParse(ctx, req.(*CRLParseRequest))
+				return CRLParse(ctx, cli, req.(*CRLParseRequest))
 			},
 		},
 		{

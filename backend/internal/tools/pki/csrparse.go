@@ -3,6 +3,7 @@ package pki
 import (
 	"context"
 
+	"github.com/blue-cloud-net/Toolbit/backend/internal/pkicli"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/pkisvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
@@ -37,6 +38,13 @@ type CSRParseResult struct {
 	ChallengePasswordPresent bool `json:"challengePasswordPresent"`
 	// SignatureValid 报告 CSR 自签名是否校验通过。
 	SignatureValid bool `json:"signatureValid"`
+	// Pem 是 CSR 的 PEM 文本（规范化后的）。
+	Pem string `json:"pem"`
+	// TextView 是 CSR 的文本视图（OpenSSL `req -text` 体例）。
+	//
+	// 它由 Tongsuo 命令行工具生成，与 `openssl req -text` **逐字一致**
+	// （挑战口令值已脱敏）；命令行工具不可用时为空串。
+	TextView string `json:"textView"`
 }
 
 // Validate 做字段级校验。
@@ -45,7 +53,9 @@ func (r *CSRParseRequest) Validate() error {
 }
 
 // CSRParse 解析一张证书签名请求。
-func CSRParse(_ context.Context, req *CSRParseRequest) (tools.Result, error) {
+//
+// cli 用于生成 OpenSSL 风格文本视图；为 nil 时该字段为空串。
+func CSRParse(ctx context.Context, cli *pkicli.CLI, req *CSRParseRequest) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
 		return tools.Result{}, err
 	}
@@ -71,7 +81,14 @@ func CSRParse(_ context.Context, req *CSRParseRequest) (tools.Result, error) {
 		FingerprintSha256:        info.FingerprintSHA256,
 		ChallengePasswordPresent: info.ChallengePasswordPresent,
 		SignatureValid:           info.SignatureValid,
+		Pem:                      info.PEM,
 	}
 
-	return tools.Result{Data: result}, nil
+	// 文本视图：命令行工具不可用时降级为空串（附警告），不影响结构化结果。
+	textView, viewWarnings := tools.TextView(ctx, cli, func(ctx context.Context, c *pkicli.CLI) (string, error) {
+		return c.CSRText(ctx, []byte(info.PEM))
+	})
+	result.TextView = textView
+
+	return tools.Result{Data: result, Warnings: viewWarnings}, nil
 }

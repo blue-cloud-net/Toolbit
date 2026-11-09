@@ -10,6 +10,7 @@ package toolset
 
 import (
 	"github.com/blue-cloud-net/Toolbit/backend/internal/netguard"
+	"github.com/blue-cloud-net/Toolbit/backend/internal/pkicli"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools/crypto"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools/data"
@@ -29,7 +30,10 @@ import (
 // 该顺序**不**影响分发（分发按 slug 查表），但便于日志与测试比对。
 //
 // guard 是出网守卫；为 nil 时全部出网工具返回 NETWORK_DISABLED。
-func Definitions(guard *netguard.Guard) []tools.Definition {
+//
+// cli 是生成 OpenSSL 风格文本视图的命令行调用器；为 nil 时
+// 文本视图降级为空串（并给出 CLI_UNAVAILABLE 警告），其余功能不受影响。
+func Definitions(guard *netguard.Guard, cli *pkicli.CLI) []tools.Definition {
 	defs := make([]tools.Definition, 0, 80)
 	defs = append(defs, encoding.Definitions()...)
 	defs = append(defs, formatting.Definitions()...)
@@ -38,8 +42,8 @@ func Definitions(guard *netguard.Guard) []tools.Definition {
 	defs = append(defs, system.Definitions()...)
 	defs = append(defs, data.Definitions()...)
 	defs = append(defs, documents.Definitions()...)
-	defs = append(defs, keys.Definitions()...)
-	defs = append(defs, pki.Definitions()...)
+	defs = append(defs, keys.Definitions(cli)...)
+	defs = append(defs, pki.Definitions(cli)...)
 	defs = append(defs, network.Definitions(guard)...)
 	return defs
 }

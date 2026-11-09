@@ -3,13 +3,17 @@ package keys
 import (
 	"context"
 
+	"github.com/blue-cloud-net/Toolbit/backend/internal/pkicli"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
 
 // Definitions 返回密钥类工具的实现列表。
 //
 // 登记是**显式**的：**禁止**用 init() 副作用注册。
-func Definitions() []tools.Definition {
+//
+// cli 是生成 OpenSSL 风格文本视图的命令行调用器；为 nil 时
+// 文本视图降级为空串（并给出警告），其余功能不受影响。
+func Definitions(cli *pkicli.CLI) []tools.Definition {
 	return []tools.Definition{
 		{
 			Slug: "keygen",
@@ -35,7 +39,7 @@ func Definitions() []tools.Definition {
 				return &KeyParseRequest{}
 			},
 			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
-				return KeyParse(ctx, req.(*KeyParseRequest))
+				return KeyParse(ctx, cli, req.(*KeyParseRequest))
 			},
 		},
 		{

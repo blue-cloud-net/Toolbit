@@ -25,6 +25,7 @@ import (
 	"github.com/blue-cloud-net/Toolbit/backend/internal/catalog"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/config"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/netguard"
+	"github.com/blue-cloud-net/Toolbit/backend/internal/pkicli"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/stats"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/toolset"
@@ -71,7 +72,10 @@ func run() error {
 		Allowlist: cfg.NetworkAllowlist,
 	})
 
-	registry := tools.NewRegistry(toolset.Definitions(guard))
+	// OpenSSL 风格文本视图由 Tongsuo 命令行工具生成。
+	cli := pkicli.New(cfg.OpenSSLBin)
+
+	registry := tools.NewRegistry(toolset.Definitions(guard, cli))
 	missing, orphan := tools.CrossCheck(cat, registry)
 	logger.Info("工具注册表",
 		"implemented", registry.Len(),

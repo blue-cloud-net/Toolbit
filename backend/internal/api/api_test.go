@@ -59,7 +59,7 @@ func newTestServerWithGuard(t *testing.T, guard *netguard.Guard, maxBodyBytes in
 		Config:  cfg,
 		Logger:  logger,
 		Catalog: cat,
-		Tools:   tools.NewRegistry(toolset.Definitions(guard)),
+		Tools:   tools.NewRegistry(toolset.Definitions(guard, nil)),
 		Network: guard,
 	})
 	return srv.Handler()
@@ -251,7 +251,7 @@ func unimplementedSlug(t *testing.T, transport catalog.Transport) string {
 	if err != nil {
 		t.Fatalf("加载 catalog 失败：%v", err)
 	}
-	registry := tools.NewRegistry(toolset.Definitions(testGuard()))
+	registry := tools.NewRegistry(toolset.Definitions(testGuard(), nil))
 	for _, tool := range cat.EnabledTools() {
 		if tool.Transport != transport {
 			continue
@@ -429,7 +429,7 @@ func TestContractDataFilesExist(t *testing.T) {
 	//
 	// 该清单从 toolset.Definitions(testGuard()) 派生，而不是手写：
 	// 手写清单会在新增工具时漏更新（v0.4.0 就漏过一次）。
-	for _, def := range toolset.Definitions(testGuard()) {
+	for _, def := range toolset.Definitions(testGuard(), nil) {
 		path := filepath.Join("..", "..", "testdata", "contract", def.Slug+".json")
 		if _, err := os.Stat(path); err != nil {
 			t.Errorf("契约数据缺失：%s", path)

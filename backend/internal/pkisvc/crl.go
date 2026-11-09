@@ -42,6 +42,16 @@ type CRLInfo struct {
 	Number int64 `json:"number"`
 	// Revoked 是吊销条目列表。
 	Revoked []RevokedItem `json:"revoked"`
+	// Version 是 CRL 版本（OpenSSL 口径：1 = v1，2 = v2）。
+	//
+	// 它比上游的版本字段（0 = v1，1 = v2）大 1，
+	// 以便与 `openssl crl -text` 的 "Version 2 (0x1)" 对齐。
+	Version int `json:"version"`
+	// PEM 是 CRL 的 PEM 文本（规范化后的）。
+	//
+	// 它供「文本视图」页签渲染 OpenSSL 风格输出：
+	// 文本视图需要**规范化**的 PEM（输入可能是 DER）。
+	PEM string `json:"pem"`
 }
 
 // ParseCRLInfo 解析证书吊销列表。
@@ -84,6 +94,7 @@ func ParseCRLInfo(source []byte, isPEM bool) (*CRLInfo, error) {
 		SignatureAlgorithm:    crl.SignatureAlgorithm(),
 		SignatureAlgorithmOID: crl.SignatureAlgorithmOID(),
 		Number:                crl.Number(),
+		Version:               crl.Version() + 1,
 		Revoked:               make([]RevokedItem, 0, len(entries)),
 	}
 
@@ -95,6 +106,13 @@ func ParseCRLInfo(source []byte, isPEM bool) (*CRLInfo, error) {
 			ReasonText: entry.Reason,
 		})
 	}
+
+	// 规范化 PEM：文本视图需要 PEM 形态（输入可能是 DER）。
+	pemBytes, err := crl.MarshalPEM()
+	if err != nil {
+		return nil, toolerrInvalidCRL("cannot export revocation list")
+	}
+	info.PEM = string(pemBytes)
 
 	return info, nil
 }

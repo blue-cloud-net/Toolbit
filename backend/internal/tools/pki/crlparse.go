@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/blue-cloud-net/Toolbit/backend/internal/pkicli"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/pkisvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
@@ -30,8 +31,17 @@ type CRLParseResult struct {
 	SignatureAlgorithmOid string `json:"signatureAlgorithmOid"`
 	// Number 是 CRL Number 扩展值；无该扩展为 -1。
 	Number int64 `json:"number"`
+	// Version 是 CRL 版本（1 = v1，2 = v2）。
+	Version int `json:"version"`
 	// Revoked 是吊销条目列表。
 	Revoked []RevokedItemOutput `json:"revoked"`
+	// Pem 是 CRL 的 PEM 文本（规范化后的）。
+	Pem string `json:"pem"`
+	// TextView 是 CRL 的文本视图（OpenSSL `crl -text` 体例）。
+	//
+	// 它由 Tongsuo 命令行工具生成，与 `openssl crl -text` **逐字一致**；
+	// 命令行工具不可用时为空串（并给出 CLI_UNAVAILABLE 警告）。
+	TextView string `json:"textView"`
 }
 
 // RevokedItemOutput 是一条吊销记录的输出形态。
@@ -52,7 +62,9 @@ func (r *CRLParseRequest) Validate() error {
 }
 
 // CRLParse 解析证书吊销列表。
-func CRLParse(_ context.Context, req *CRLParseRequest) (tools.Result, error) {
+//
+// cli 用于生成 OpenSSL 风格文本视图；为 nil 时该字段为空串。
+func CRLParse(ctx context.Context, cli *pkicli.CLI, req *CRLParseRequest) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
 		return tools.Result{}, err
 	}
@@ -75,10 +87,18 @@ func CRLParse(_ context.Context, req *CRLParseRequest) (tools.Result, error) {
 		SignatureAlgorithm:    info.SignatureAlgorithm,
 		SignatureAlgorithmOid: info.SignatureAlgorithmOID,
 		Number:                info.Number,
+		Version:               info.Version,
 		Revoked:               revokedOutput(info.Revoked),
+		Pem:                   info.PEM,
 	}
 
-	return tools.Result{Data: result}, nil
+	// 文本视图：命令行工具不可用时降级为空串（附警告），不影响结构化结果。
+	textView, viewWarnings := tools.TextView(ctx, cli, func(ctx context.Context, c *pkicli.CLI) (string, error) {
+		return c.CRLText(ctx, []byte(info.PEM))
+	})
+	result.TextView = textView
+
+	return tools.Result{Data: result, Warnings: viewWarnings}, nil
 }
 
 // revokedOutput 把吊销条目转成输出形态。

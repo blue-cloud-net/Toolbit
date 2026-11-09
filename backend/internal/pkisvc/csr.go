@@ -39,6 +39,11 @@ type CSRInfo struct {
 	ChallengePasswordPresent bool `json:"challengePasswordPresent"`
 	// SignatureValid 报告 CSR 自签名是否校验通过。
 	SignatureValid bool `json:"signatureValid"`
+	// PEM 是 CSR 的 PEM 文本（规范化后的）。
+	//
+	// 它供「文本视图」页签渲染 OpenSSL 风格输出：
+	// 文本视图需要**规范化**的 PEM（输入可能是 DER）。
+	PEM string `json:"pem"`
 }
 
 // ParseCSR 解析证书签名请求。
@@ -102,6 +107,13 @@ func ParseCSR(source []byte, isPEM bool) (*CSRInfo, error) {
 		keyInfo.Curve = curveFromUpstream(params.Curve)
 	}
 	info.PublicKey = keyInfo
+
+	// 规范化 PEM：文本视图需要 PEM 形态（输入可能是 DER）。
+	pemBytes, err := csr.MarshalPEM()
+	if err != nil {
+		return nil, toolerrInvalidCSR("cannot export certificate request")
+	}
+	info.PEM = string(pemBytes)
 
 	return info, nil
 }

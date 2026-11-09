@@ -120,50 +120,6 @@ func TestPoliciesOfWithoutPolicies(t *testing.T) {
 	}
 }
 
-func TestCertTextView(t *testing.T) {
-	cert := loadCert(t, "leaf.crt.pem")
-
-	info, err := Describe(cert, zeroTime, nil)
-	if err != nil {
-		t.Fatalf("Describe 失败：%v", err)
-	}
-	detail, err := PublicKeyDetailOf(cert)
-	if err != nil {
-		t.Fatalf("PublicKeyDetailOf 失败：%v", err)
-	}
-
-	view := CertTextView(info, detail, "")
-	for _, want := range []string{
-		"Certificate:",
-		"Version: 3 (0x2)",
-		"Issuer: /C=CN/O=Toolbit Test/CN=Toolbit Test Intermediate CA",
-		"Subject: /C=CN/O=Toolbit Test/CN=leaf.example.com",
-		"Public Key Algorithm: rsaEncryption",
-		"Public-Key: (2048 bit)",
-		"X509v3 extensions:",
-		"basicConstraints: critical",
-		"Signature Algorithm: RSA-SHA256",
-		"Signature Value:",
-	} {
-		if !strings.Contains(view, want) {
-			t.Errorf("文本视图缺少 %q", want)
-		}
-	}
-}
-
-func TestCertTextViewTruncates(t *testing.T) {
-	cert := loadCert(t, "leaf.crt.pem")
-
-	info, err := Describe(cert, zeroTime, nil)
-	if err != nil {
-		t.Fatalf("Describe 失败：%v", err)
-	}
-	view := CertTextView(info, nil, "")
-	if len(view) > CertTextMaxLen+64 {
-		t.Errorf("文本视图长度 = %d，期望不超过 %d", len(view), CertTextMaxLen+64)
-	}
-}
-
 func TestDerItemsRejectsGarbage(t *testing.T) {
 	if _, ok := derItems([]byte{0xff, 0xff, 0xff}); ok {
 		t.Error("非法 DER 应返回 false")
