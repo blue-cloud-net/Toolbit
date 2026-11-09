@@ -348,14 +348,10 @@ func TestMultipartUnimplementedToolReturns501(t *testing.T) {
 		Slug:         "multipart-not-implemented",
 		Category:     "documents",
 		Order:        99,
-		Name:         "未实现的 multipart 工具",
-		NameEn:       "Unimplemented Multipart Tool",
 		Enabled:      true,
-		Transport:    catalog.TransportMultipart,
 		RateClass:    catalog.RateFile,
 		MaxBodyBytes: 1 << 20,
 		TimeoutMs:    1000,
-		I18nKey:      "tools.multipart-not-implemented",
 	})
 
 	h := newTestServerWithCatalog(t, testGuard(), config.DefaultMaxBodyBytes, &synthetic)

@@ -33,7 +33,8 @@ func TestCatalogInvariants(t *testing.T) {
 	}
 
 	seen := make(map[string]bool, len(c.Tools))
-	orders := make(map[string]bool, len(c.Tools))
+	// 分类 slug → 该分类内已出现的工具数（用于校验 order 连续）。
+	seq := make(map[string]int, len(c.Tools))
 	for _, tool := range c.Tools {
 		if seen[tool.Slug] {
 			t.Errorf("工具 slug 重复：%s", tool.Slug)
@@ -46,9 +47,6 @@ func TestCatalogInvariants(t *testing.T) {
 		if !categorySlugs[tool.Category] {
 			t.Errorf("工具 %s 引用了不存在的分类：%s", tool.Slug, tool.Category)
 		}
-		if !validTransports[tool.Transport] {
-			t.Errorf("工具 %s 的 transport 非法：%s", tool.Slug, tool.Transport)
-		}
 		if !validRateClasses[tool.RateClass] {
 			t.Errorf("工具 %s 的 rateClass 非法：%s", tool.Slug, tool.RateClass)
 		}
@@ -58,15 +56,25 @@ func TestCatalogInvariants(t *testing.T) {
 		if tool.TimeoutMs <= 0 {
 			t.Errorf("工具 %s 的 timeoutMs 非法：%d", tool.Slug, tool.TimeoutMs)
 		}
-		if want := "tools." + tool.Slug; tool.I18nKey != want {
-			t.Errorf("工具 %s 的 i18nKey = %s，期望 %s", tool.Slug, tool.I18nKey, want)
-		}
 
-		key := tool.Category + "#" + tool.Slug
-		if orders[key] {
-			t.Errorf("工具 %s 的分类内 order 重复", tool.Slug)
+		// order 由文件内的位置推导，必须在分类内连续且从 1 开始。
+		seq[tool.Category]++
+		if tool.Order != seq[tool.Category] {
+			t.Errorf("工具 %s 的 order = %d，期望 %d", tool.Slug, tool.Order, seq[tool.Category])
 		}
-		orders[key] = true
+	}
+}
+
+// TestCategoryOrderIsPositional 断言分类 order 由位置推导且连续。
+func TestCategoryOrderIsPositional(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatalf("加载内嵌目录失败: %v", err)
+	}
+	for i, cat := range c.Categories {
+		if cat.Order != i+1 {
+			t.Errorf("分类 %s 的 order = %d，期望 %d", cat.Slug, cat.Order, i+1)
+		}
 	}
 }
 
@@ -94,37 +102,27 @@ func TestParseRejectsInvalidCatalog(t *testing.T) {
 	}{
 		{
 			name:    "非 kebab-case 的 slug",
-			yaml:    catalogYAML("Bad_Slug", "encoding", 1, "json", "light"),
+			yaml:    catalogYAML("Bad_Slug", "encoding", "light"),
 			wantErr: "kebab-case",
 		},
 		{
 			name:    "不存在的分类",
-			yaml:    catalogYAML("demo", "nope", 1, "json", "light"),
+			yaml:    catalogYAML("demo", "nope", "light"),
 			wantErr: "不存在的分类",
 		},
 		{
-			name:    "非法 transport",
-			yaml:    catalogYAML("demo", "encoding", 1, "graphql", "light"),
-			wantErr: "transport",
-		},
-		{
 			name:    "非法 rateClass",
-			yaml:    catalogYAML("demo", "encoding", 1, "json", "extreme"),
+			yaml:    catalogYAML("demo", "encoding", "extreme"),
 			wantErr: "rateClass",
 		},
 		{
-			name:    "i18nKey 与 slug 不匹配",
-			yaml:    catalogYAML("demo", "encoding", 1, "json", "light", "tools.other"),
-			wantErr: "i18nKey",
-		},
-		{
 			name:    "maxBodyBytes 非正",
-			yaml:    catalogYAML("demo", "encoding", 1, "json", "light", "tools.demo", "0"),
+			yaml:    catalogYAML("demo", "encoding", "light", "0"),
 			wantErr: "maxBodyBytes",
 		},
 		{
 			name:    "timeoutMs 非正",
-			yaml:    catalogYAML("demo", "encoding", 1, "json", "light", "tools.demo", "1024", "0"),
+			yaml:    catalogYAML("demo", "encoding", "light", "1024", "0"),
 			wantErr: "timeoutMs",
 		},
 	}
@@ -147,41 +145,26 @@ func TestParseRejectsDuplicateSlug(t *testing.T) {
 version: 1
 categories:
   - slug: encoding
-    name: 编码
-    nameEn: Encoding
-    order: 1
     icon: code
 tools:
   - slug: demo
     category: encoding
-    order: 1
-    name: 示例
-    nameEn: Demo
     enabled: true
-    transport: json
     rateClass: light
     maxBodyBytes: 1024
     timeoutMs: 1000
     sensitive: false
-    requiresNetwork: false
     autoRun: false
     wide: false
-    i18nKey: tools.demo
   - slug: demo
     category: encoding
-    order: 2
-    name: 示例二
-    nameEn: Demo Two
     enabled: true
-    transport: json
     rateClass: light
     maxBodyBytes: 1024
     timeoutMs: 1000
     sensitive: false
-    requiresNetwork: false
     autoRun: false
     wide: false
-    i18nKey: tools.demo
 `
 	_, err := Parse([]byte(yaml))
 	if err == nil || !strings.Contains(err.Error(), "重复") {
@@ -229,55 +212,29 @@ func TestCategorySlugsSortedByOrder(t *testing.T) {
 }
 
 // catalogYAML 构造一个最小可用的目录 YAML，参数可按需覆盖。
-func catalogYAML(slug, category string, order int, transport, rateClass string, extra ...string) string {
+//
+// 参数：slug、分类、限流档位，以及可选的 maxBodyBytes、timeoutMs 覆盖值。
+func catalogYAML(slug, category, rateClass string, extra ...string) string {
 	fields := []string{
 		"  - slug: " + slug,
 		"    category: " + category,
-		"    order: " + itoa(order),
-		"    name: 示例",
-		"    nameEn: Demo",
 		"    enabled: true",
-		"    transport: " + transport,
 		"    rateClass: " + rateClass,
 	}
-	// 依次填充可选覆盖项：i18nKey、maxBodyBytes、timeoutMs。
-	defaults := []string{"tools." + slug, "1024", "1000"}
+	// 依次填充可选覆盖项：maxBodyBytes、timeoutMs。
+	defaults := []string{"1024", "1000"}
 	for i := 0; i < len(defaults); i++ {
 		val := defaults[i]
 		if i < len(extra) {
 			val = extra[i]
 		}
-		fields = append(fields, "    "+[]string{"i18nKey", "maxBodyBytes", "timeoutMs"}[i]+": "+val)
+		fields = append(fields, "    "+[]string{"maxBodyBytes", "timeoutMs"}[i]+": "+val)
 	}
 	fields = append(fields,
 		"    sensitive: false",
-		"    requiresNetwork: false",
 		"    autoRun: false",
 		"    wide: false",
 	)
-	return "version: 1\ncategories:\n  - slug: encoding\n    name: 编码\n    nameEn: Encoding\n    order: 1\n    icon: code\ntools:\n" +
+	return "version: 1\ncategories:\n  - slug: encoding\n    icon: code\ntools:\n" +
 		strings.Join(fields, "\n") + "\n"
-}
-
-// itoa 把正整数转成字符串，避免为测试引入 strconv 之外的依赖。
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	neg := n < 0
-	if neg {
-		n = -n
-	}
-	var buf [20]byte
-	i := len(buf)
-	for n > 0 {
-		i--
-		buf[i] = byte('0' + n%10)
-		n /= 10
-	}
-	if neg {
-		i--
-		buf[i] = '-'
-	}
-	return string(buf[i:])
 }

@@ -242,7 +242,7 @@ func TestUnknownToolReturns404(t *testing.T) {
 
 func TestUnimplementedToolReturns501(t *testing.T) {
 	h := newTestServer(t)
-	slug := unimplementedSlug(t, catalog.TransportJSON)
+	slug := unimplementedSlug(t)
 	rec := postJSON(t, h, "/api/v1/tools/"+slug, `{}`)
 
 	if rec.Code != http.StatusNotImplemented {
@@ -258,7 +258,7 @@ func TestUnimplementedToolReturns501(t *testing.T) {
 //
 // 该清单从 catalog **派生**而不是硬编码：
 // 硬编码会在工具落地后失效（v0.4.0 与 v0.5.0 各踩过一次）。
-func unimplementedSlug(t *testing.T, transport catalog.Transport) string {
+func unimplementedSlug(t *testing.T) string {
 	t.Helper()
 	cat, err := catalog.Load()
 	if err != nil {
@@ -266,15 +266,12 @@ func unimplementedSlug(t *testing.T, transport catalog.Transport) string {
 	}
 	registry := tools.NewRegistry(toolset.Definitions(testGuard(), nil))
 	for _, tool := range cat.EnabledTools() {
-		if tool.Transport != transport {
-			continue
-		}
 		if _, ok := registry.Lookup(tool.Slug); ok {
 			continue
 		}
 		return tool.Slug
 	}
-	t.Fatalf("catalog 中没有「已启用但未实现」的 %s 工具", transport)
+	t.Fatalf("catalog 中没有「已启用但未实现」的工具")
 	return ""
 }
 

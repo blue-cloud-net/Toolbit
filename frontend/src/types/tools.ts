@@ -2,6 +2,9 @@
  * 与后端 catalog DTO 对齐的类型。
  *
  * 字段名必须与 `backend/internal/api/catalog_handler.go` 逐字一致。
+ *
+ * 目录**不含**显示名与描述：它们属于前端 i18n 词条
+ * （`frontend/src/locales/<lang>/toolMeta.json`），见 `src/tools/meta.ts`。
  */
 
 /** 工具目录响应。 */
@@ -14,8 +17,6 @@ export interface CatalogResponse {
 /** 分类展示元信息。 */
 export interface CategoryMeta {
   slug: string
-  name: string
-  nameEn: string
   order: number
   icon: string
 }
@@ -25,22 +26,12 @@ export interface ToolMeta {
   slug: string
   category: string
   order: number
-  name: string
-  nameEn: string
   enabled: boolean
-  transport: 'json' | 'multipart' | 'websocket' | 'client'
-  rateClass: 'light' | 'standard' | 'heavy' | 'file' | 'network'
   maxBodyBytes: number
-  timeoutMs: number
   sensitive: boolean
-  requiresNetwork: boolean
   autoRun: boolean
   wide: boolean
-  i18nKey: string
 }
 
-/** 传输方式。 */
-export type Transport = ToolMeta['transport']
-
-/** 限流档位。 */
-export type RateClass = ToolMeta['rateClass']
+/** 限流档位（仅服务端使用，不随目录下发）。 */
+export type RateClass = 'light' | 'standard' | 'heavy' | 'file' | 'network'

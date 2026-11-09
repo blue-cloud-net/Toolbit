@@ -10,7 +10,6 @@ import (
 	"github.com/coder/websocket"
 	"github.com/gin-gonic/gin"
 
-	"github.com/blue-cloud-net/Toolbit/backend/internal/catalog"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/httpx"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
@@ -124,12 +123,8 @@ func (s *Server) handleToolStream(c *gin.Context) {
 		httpx.Fail(c, toolerr.Newf(toolerr.CodeToolDisabled, map[string]any{"slug": slug}))
 		return
 	}
-	if tool.Transport != catalog.TransportWebSocket {
+	if !streamOnlySlugs[slug] {
 		// 非流式工具没有 /stream 端点。
-		httpx.Fail(c, toolerr.Newf(toolerr.CodeToolNotFound, map[string]any{"slug": slug}))
-		return
-	}
-	if slug != "ssl-check" {
 		httpx.Fail(c, toolerr.Newf(toolerr.CodeToolNotFound, map[string]any{"slug": slug}))
 		return
 	}

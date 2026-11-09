@@ -17,25 +17,18 @@ import type { ToolMeta } from '@/types/tools'
 
 /** 目录里的示例数据。 */
 const CATEGORIES = [
-  { slug: 'encoding', name: '编码转换', nameEn: 'Encoding', order: 1, icon: 'code' },
+  { slug: 'encoding', order: 1, icon: 'code' },
 ]
 
 const TOOL: ToolMeta = {
   slug: 'base64',
   category: 'encoding',
   order: 1,
-  name: 'Base64 编解码',
-  nameEn: 'Base64 Codec',
   enabled: true,
-  transport: 'json',
-  rateClass: 'light',
   maxBodyBytes: 1024,
-  timeoutMs: 5000,
   sensitive: false,
-  requiresNetwork: false,
   autoRun: true,
   wide: false,
-  i18nKey: 'tools.base64',
 }
 
 /** 构造带最小路由表的测试用 router。 */
@@ -78,13 +71,13 @@ describe('ToolCard', () => {
     const desc = wrapper.find('.tool-card__desc')
     expect(desc.exists()).toBe(true)
     expect(desc.text()).toBe('在文本与 Base64 之间互转，支持标准与 URL 安全变体互转。')
-    expect(desc.text()).not.toBe(TOOL.nameEn)
+    expect(desc.text()).not.toBe('Base64 Codec')
   })
 
   it('标题显示当前语言的工具名', async () => {
     const wrapper = await mountCard()
 
-    expect(wrapper.find('.tool-card__title').text()).toBe(TOOL.name)
+    expect(wrapper.find('.tool-card__title').text()).toBe('Base64 编解码')
   })
 
   it('描述与语言包中的词条逐字一致', async () => {

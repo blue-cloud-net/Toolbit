@@ -9,13 +9,32 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/blue-cloud-net/Toolbit/backend/internal/catalog"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/cryptosvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/httpx"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/stats"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
+
+// streamOnlySlugs 是**只提供流式端点**的工具。
+//
+// 这些工具不提供 `POST /api/v1/tools/{slug}`：对它们发 POST
+// 返回 405（方法不允许），流式端点是 `GET /api/v1/tools/{slug}/stream`。
+//
+// 这不是**配置项**——它描述的是工具的**实现形态**，
+// 与工具注册表一样属于代码事实，因此写在代码里而不在 catalog 里。
+var streamOnlySlugs = map[string]bool{
+	"ssl-check": true,
+}
+
+// clientOnlySlugs 是**纯前端**的工具：后端没有对应端点。
+//
+// 对它们发 POST 按「不存在」处理（404 TOOL_NOT_FOUND）。
+//
+// 同上：这是实现形态，不是配置项。
+var clientOnlySlugs = map[string]bool{
+	"websocket-test": true,
+}
 
 // handleTool 是工具执行端点。
 //
@@ -24,7 +43,7 @@ import (
 //  1. 路由与工具存在性 → TOOL_NOT_FOUND / TOOL_DISABLED
 //  2. 本版是否已实现 → NOT_IMPLEMENTED
 //  3. HTTP 方法 → METHOD_NOT_ALLOWED
-//  4. Content-Type → UNSUPPORTED_MEDIA_TYPE（按 transport 分流）
+//  4. Content-Type → UNSUPPORTED_MEDIA_TYPE（按工具实现能力分流）
 //  5. 跨站请求 → CROSS_ORIGIN_BLOCKED（中间件）
 //  6. 限流 → RATE_LIMITED（中间件）
 //  7. 请求体大小 → TOO_LARGE
@@ -48,13 +67,13 @@ func (s *Server) handleTool(c *gin.Context) {
 		return
 	}
 
-	// 1b. 按传输方式分流：`client` 没有后端端点；`websocket` 只有 /stream。
-	switch tool.Transport {
-	case catalog.TransportClient:
+	// 1b. 按实现形态分流：纯前端工具没有后端端点；流式工具只有 /stream。
+	if clientOnlySlugs[slug] {
 		// 纯前端工具：后端不存在该端点，按「不存在」处理。
 		s.fail(c, start, toolerr.Newf(toolerr.CodeToolNotFound, map[string]any{"slug": slug}))
 		return
-	case catalog.TransportWebSocket:
+	}
+	if streamOnlySlugs[slug] {
 		s.fail(c, start, toolerr.Newf(toolerr.CodeMethodNotAllowed, map[string]any{
 			"method":  c.Request.Method,
 			"allowed": http.MethodGet,
@@ -78,11 +97,11 @@ func (s *Server) handleTool(c *gin.Context) {
 		return
 	}
 
-	// 4. Content-Type：按 catalog 的 transport 分流。
+	// 4. Content-Type：按工具**实现能力**分流。
 	//
-	// multipart 工具走独立的通道（表单输入 + 二进制输出），
+	// 支持 multipart 的工具走独立的通道（表单输入 + 二进制输出），
 	// 其余走 JSON 通道。
-	if tool.Transport == catalog.TransportMultipart {
+	if def.SupportsMultipart() {
 		s.handleMultipartTool(c, start, tool, def)
 		return
 	}
