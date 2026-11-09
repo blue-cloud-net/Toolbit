@@ -65,7 +65,7 @@ export function useCommandPalette() {
 
   /** 全部可搜索条目。 */
   const items = computed<PaletteItem[]>(() => {
-    const tools: PaletteItem[] = catalog.tools.map((tool) => {
+    const tools: PaletteItem[] = catalog.visibleTools.map((tool) => {
       const names = toolNames(tool.slug)
       return {
         kind: 'tool',
@@ -133,7 +133,9 @@ export function useCommandPalette() {
   })
 
   /** 目录是否仍在加载。 */
-  const loading = computed(() => catalog.loading || (!catalog.loaded && catalog.tools.length === 0))
+  const loading = computed(
+    () => catalog.loading || (!catalog.loaded && catalog.visibleTools.length === 0),
+  )
 
   /** 打开面板并重置状态。 */
   function show(): void {

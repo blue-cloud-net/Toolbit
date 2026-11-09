@@ -4,6 +4,10 @@
  * 目录数据来自 `GET /api/v1/tools`，只含展示元信息；
  * 「是否已实现」由 `src/tools/index.ts` 的静态登记表决定，
  * 目录响应本身**不含**该字段。
+ *
+ * 「是否启用」由目录的 `enabled` 字段决定：**禁用的工具不进入任何列表**。
+ * 后端同样会拦截（返回 `TOOL_DISABLED`），前后端双重拦截，
+ * 保证禁用后入口消失且直连 URL 也不可用。
  */
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
@@ -37,13 +41,20 @@ export const useCatalogStore = defineStore('catalog', () => {
     return map
   })
 
-  /** 已实现的工具（前端已登记组件的 slug）。 */
-  const implementedTools = computed(() => tools.value.filter((tool) => isImplemented(tool.slug)))
+  /**
+   * 可见的工具（目录中 `enabled` 为 true）。
+   *
+   * 禁用的工具不进入侧栏、首页、分类页、搜索与命令面板。
+   */
+  const visibleTools = computed(() => tools.value.filter((tool) => tool.enabled !== false))
+
+  /** 已实现的工具（前端已登记组件的 slug，且未被禁用）。 */
+  const implementedTools = computed(() => visibleTools.value.filter((tool) => isImplemented(tool.slug)))
 
   /** 按分类分组后的工具，已实现的排在前面。 */
   const groupedTools = computed(() => {
     const groups = new Map<string, ToolMeta[]>()
-    for (const tool of tools.value) {
+    for (const tool of visibleTools.value) {
       const list = groups.get(tool.category) ?? []
       list.push(tool)
       groups.set(tool.category, list)
@@ -93,7 +104,13 @@ export const useCatalogStore = defineStore('catalog', () => {
     return toolMap.value.get(slug)
   }
 
-  /** 按分类 slug 取工具列表。 */
+  /** 判断工具是否已被禁用。 */
+  function isDisabled(slug: string): boolean {
+    const tool = toolMap.value.get(slug)
+    return tool !== undefined && tool.enabled === false
+  }
+
+  /** 按分类 slug 取工具列表（不含已禁用工具）。 */
   function getToolsByCategory(category: string): ToolMeta[] {
     return groupedTools.value.get(category) ?? []
   }
@@ -106,11 +123,13 @@ export const useCatalogStore = defineStore('catalog', () => {
     loaded,
     categoryMap,
     toolMap,
+    visibleTools,
     implementedTools,
     groupedTools,
     load,
     applyCatalog,
     getTool,
+    isDisabled,
     getToolsByCategory,
   }
 })

@@ -10,6 +10,8 @@
   "countTools": "{count} 个工具",
   "soon": "即将上线",
   "soonHint": "该工具尚未实现，点击可查看规划。",
+  "disabled": "已下线",
+  "disabledHint": "该工具已被停用，暂不可用。",
   "enabledOnly": "只看已上线",
   "enabledProgress": "已上线 {done} / {total}",
   "recentEmpty": "还没有使用记录。打开任意工具后会自动出现在这里。",

@@ -37,7 +37,7 @@ const sortedCategories = computed(() => [...catalog.categories].sort((a, b) => a
 
 /** 已实现的工具数。 */
 const implementedCount = computed(
-  () => catalog.tools.filter((tool) => isImplemented(tool.slug)).length,
+  () => catalog.visibleTools.filter((tool) => isImplemented(tool.slug)).length,
 )
 
 /** 按中英文名过滤工具。 */
@@ -53,7 +53,7 @@ function matches(tool: ToolMeta): boolean {
 /** 命中过滤条件的工具总数（用于标题上的计数）。 */
 const filteredCount = computed(
   () =>
-    catalog.tools.filter(
+    catalog.visibleTools.filter(
       (tool) => (!onlyImplemented.value || isImplemented(tool.slug)) && matches(tool),
     ).length,
 )
@@ -76,7 +76,7 @@ const groupedTools = computed(() => {
     .filter((group) => group.tools.length > 0)
 
   const known = new Set(sortedCategories.value.map((cat) => cat.slug))
-  const others = catalog.tools
+  const others = catalog.visibleTools
     .filter((tool) => !known.has(tool.category))
     .filter((tool) => (!onlyImplemented.value || isImplemented(tool.slug)) && matches(tool))
     .sort((a, b) => a.order - b.order)
@@ -146,7 +146,7 @@ const isSearching = computed(() => keyword.value.trim() !== '')
         </h2>
         <span class="home__count">{{ t('home.toolCount', { count: filteredCount }) }}</span>
         <span class="home__progress">
-          {{ t('home.enabledProgress', { done: implementedCount, total: catalog.tools.length }) }}
+          {{ t('home.enabledProgress', { done: implementedCount, total: catalog.visibleTools.length }) }}
         </span>
         <ElCheckbox
           v-model="onlyImplemented"
