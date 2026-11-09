@@ -1,6 +1,5 @@
 {
   "name": "PKCS#7 Extractor",
-  "description": "Pull every certificate out of a PKCS#7 certificate bag.",
   "category": "Certificates",
   "actions": {
     "extract": "Extract"

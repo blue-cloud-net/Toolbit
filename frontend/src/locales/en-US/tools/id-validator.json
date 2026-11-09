@@ -1,6 +1,5 @@
 {
   "name": "ID Validator",
-  "description": "Validate Chinese ID numbers, USCC codes, phone numbers, bank cards and postcodes, with normalised output.",
   "category": "Data",
   "actions": {
     "run": "Validate"

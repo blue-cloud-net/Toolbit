@@ -1,6 +1,5 @@
 {
   "name": "Text Converter",
-  "description": "Convert text between letter cases and naming conventions.",
   "category": "Text",
   "actions": {
     "convert": "Convert"

@@ -1,6 +1,5 @@
 {
   "name": "证书签发",
-  "description": "自签一张证书，或由 CA 用私钥（可配合 CSR）签发叶证书。",
   "category": "证书",
   "actions": {
     "issue": "签发"

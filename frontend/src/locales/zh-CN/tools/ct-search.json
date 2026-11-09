@@ -1,6 +1,5 @@
 {
   "name": "证书透明度查询",
-  "description": "查询证书透明度日志中为该域名签发的证书。当前版本尚未开放。",
   "category": "证书",
   "actions": {
     "search": "查询"

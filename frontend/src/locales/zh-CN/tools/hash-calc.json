@@ -1,6 +1,5 @@
 {
   "name": "摘要计算",
-  "description": "计算文本或文件的 MD5 / SHA / SM3 摘要，可一次选择多个算法。",
   "category": "加密",
   "actions": {
     "calculate": "计算摘要"

@@ -1,6 +1,5 @@
 {
   "name": "PKCS#7 打包",
-  "description": "把多张证书打包成一个 PKCS#7 证书袋（.p7b），便于成套分发。",
   "category": "证书",
   "actions": {
     "pack": "打包"

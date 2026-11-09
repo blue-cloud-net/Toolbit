@@ -1,6 +1,5 @@
 {
   "name": "证书链获取",
-  "description": "从目标主机抓取它实际发送的证书链，并给出链摘要与验证结论。",
   "category": "证书",
   "actions": {
     "fetch": "获取"

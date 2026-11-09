@@ -1,6 +1,5 @@
 {
   "name": "DNSSEC 检测",
-  "description": "检查域名的 DNSSEC 部署情况与信任链。",
   "category": "网络",
   "actions": {
     "check": "检测 DNSSEC"

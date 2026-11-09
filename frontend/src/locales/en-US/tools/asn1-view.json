@@ -1,6 +1,5 @@
 {
   "name": "ASN.1 Viewer",
-  "description": "Expand DER bytes into a structure tree to debug certificates, keys and signatures.",
   "category": "Certificates",
   "actions": {
     "view": "View"

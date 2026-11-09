@@ -70,7 +70,7 @@ function clear(): void {
       :on-change="onChange"
     >
       <p class="drop-zone__hint">
-        {{ t('tool.file.dropzone') }}
+        {{ t('tools.common.file.dropzone') }}
       </p>
       <p
         v-if="fileName"
@@ -86,7 +86,7 @@ function clear(): void {
       :disabled="props.disabled"
       @click="clear"
     >
-      {{ t('tool.file.clear') }}
+      {{ t('tools.common.file.clear') }}
     </ElButton>
   </div>
 </template>

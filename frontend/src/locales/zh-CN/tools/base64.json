@@ -1,6 +1,5 @@
 {
   "name": "Base64 编解码",
-  "description": "在文本与 Base64 之间互转，支持标准与 URL 安全变体互转。",
   "category": "编码",
   "actions": {
     "encode": "编码",

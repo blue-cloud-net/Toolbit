@@ -1,6 +1,5 @@
 {
   "name": "UUID 生成",
-  "description": "生成 UUID v1、v4、v7，可批量生成并自定义排版。",
   "category": "数据",
   "actions": {
     "generate": "生成"

@@ -1,6 +1,5 @@
 {
   "name": "SSL Checker",
-  "description": "Runs several TLS handshakes against the target: enumerates protocol versions and cipher suites, simulates handshakes for popular clients, parses the full certificate chain, checks revocation and finally reports a four-category grade.",
   "category": "Network",
   "actions": {
     "probe": "Run scan"

@@ -1,6 +1,5 @@
 {
   "name": "DNS 查询",
-  "description": "查询指定记录类型，可逐台对比自定义 DNS 服务器的响应与耗时。",
   "category": "网络",
   "actions": {
     "lookup": "查询",

@@ -1,6 +1,5 @@
 {
   "name": "Domain Verifier",
-  "description": "Prove domain ownership through a DNS TXT / CNAME record or a file hosted on the site.",
   "category": "Certificates",
   "actions": {
     "verify": "Verify"

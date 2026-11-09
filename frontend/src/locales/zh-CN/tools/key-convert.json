@@ -1,6 +1,5 @@
 {
   "name": "密钥格式转换",
-  "description": "在 PKCS#1 / PKCS#8 / SPKI / DER / PEM 之间转换密钥，并识别源密钥的算法与格式。",
   "category": "密钥",
   "actions": {
     "convert": "转换"

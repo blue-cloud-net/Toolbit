@@ -1,6 +1,5 @@
 {
   "name": "ASN.1 视图",
-  "description": "把 DER 字节展开成结构树，便于排查证书、密钥与签名问题。",
   "category": "证书",
   "actions": {
     "view": "查看"

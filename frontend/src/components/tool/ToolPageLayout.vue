@@ -70,7 +70,7 @@ const categoryName = computed(() => {
 
 const favorite = computed(() => prefs.isFavorite(props.slug))
 const favoriteLabel = computed(() =>
-  favorite.value ? t('tool.favorite.remove') : t('tool.favorite.add'),
+  favorite.value ? t('tools.common.favorite.remove') : t('tools.common.favorite.add'),
 )
 
 /** 该工具是否处理密钥 / 证书等敏感材料（由 catalog 的 `sensitive` 字段决定）。 */
@@ -99,7 +99,12 @@ function copyLink(): void {
   void copy(window.location.href)
 }
 
-/** 词条可能尚未登记（工具 chunk 未加载），缺失时返回空串。 */
+/**
+ * 读工具词条；缺失时返回空串。
+ *
+ * `description` 由 `toolDescriptions.json` **静态**装配，因此工具页、
+ * 工具卡片与折叠侧栏的悬浮菜单读到的是**同一句**描述。
+ */
 function i18nOrEmpty(key: string): string {
   const full = `tools.${props.slug}.${key}`
   const translated = t(full)
@@ -278,8 +283,8 @@ onBeforeUnmount(() => {
           v-if="implemented"
           type="button"
           class="tool-page__favorite"
-          :aria-label="t('tool.share.copyLink')"
-          :title="t('tool.share.copyLink')"
+          :aria-label="t('tools.common.share.copyLink')"
+          :title="t('tools.common.share.copyLink')"
           @click="copyLink"
         >
           <AppIcon
@@ -316,10 +321,10 @@ onBeforeUnmount(() => {
         />
         <div class="tool-page__security-text">
           <p class="tool-page__security-title">
-            {{ t('tool.security.title') }}
+            {{ t('tools.common.security.title') }}
           </p>
           <p class="tool-page__security-body">
-            {{ t('tool.security.body') }}
+            {{ t('tools.common.security.body') }}
           </p>
         </div>
       </aside>
@@ -355,7 +360,7 @@ onBeforeUnmount(() => {
         class="tool-page__content"
       >
         <h2 class="tool-page__section-title">
-          {{ t('tool.sections.reference') }}
+          {{ t('tools.common.sections.reference') }}
         </h2>
         <slot name="reference" />
       </section>
@@ -372,7 +377,7 @@ onBeforeUnmount(() => {
             aria-controls="tool-usage-body"
             @click="usageOpen = !usageOpen"
           >
-            {{ t('tool.sections.usage') }}
+            {{ t('tools.common.sections.usage') }}
             <AppIcon
               name="chevron"
               :size="16"
@@ -402,7 +407,7 @@ onBeforeUnmount(() => {
             aria-controls="tool-faq-body"
             @click="faqOpen = !faqOpen"
           >
-            {{ t('tool.sections.faq') }}
+            {{ t('tools.common.sections.faq') }}
             <AppIcon
               name="chevron"
               :size="16"

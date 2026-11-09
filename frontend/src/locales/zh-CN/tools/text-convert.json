@@ -1,6 +1,5 @@
 {
   "name": "文本转换",
-  "description": "在大小写与命名风格之间转换文本。",
   "category": "文本",
   "actions": {
     "convert": "转换"

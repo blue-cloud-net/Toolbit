@@ -1,6 +1,5 @@
 {
   "name": "Key Parser",
-  "description": "Inspect a key and show its algorithm, type, size, curve, public key fingerprint and RSA private parameters, plus an OpenSSL-style text view.",
   "category": "Keys",
   "actions": {
     "parse": "Parse"

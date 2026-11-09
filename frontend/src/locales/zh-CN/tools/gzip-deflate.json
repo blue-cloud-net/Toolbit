@@ -1,6 +1,5 @@
 {
   "name": "GZip / Deflate",
-  "description": "压缩与解压 gzip、zlib 与裸 deflate 数据。",
   "category": "编码",
   "actions": {
     "compress": "压缩",

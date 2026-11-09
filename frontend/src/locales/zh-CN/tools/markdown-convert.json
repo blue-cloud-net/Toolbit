@@ -1,6 +1,5 @@
 {
   "name": "Markdown 转换",
-  "description": "在 Markdown 与 HTML 之间互转，并统计标题、链接与代码块数量。",
   "category": "文档",
   "actions": {
     "run": "转换"

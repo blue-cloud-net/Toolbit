@@ -1,6 +1,5 @@
 {
   "name": "Asymmetric Encryption",
-  "description": "Encrypt with an SM2 or RSA public key and decrypt with the matching private key.",
   "category": "Cryptography",
   "actions": {
     "encrypt": "Encrypt",

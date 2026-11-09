@@ -1,6 +1,5 @@
 {
   "name": "Firewall Rule Generator",
-  "description": "Generate allow rules for ufw, firewalld, iptables and nftables from common scenarios.",
   "category": "System",
   "actions": {
     "run": "Generate"

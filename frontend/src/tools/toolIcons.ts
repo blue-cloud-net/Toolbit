@@ -130,7 +130,6 @@ export const TOOL_ICONS: Record<string, IconName> = {
   'common-ports': 'sitemap',
 
   // ── 文档 / Documents ──
-  'pdf-sign-verify': 'document-check',
   'markdown-preview': 'markdown',
   'eml-parser': 'mail',
   'markdown-convert': 'markdown',

@@ -1,6 +1,5 @@
 {
   "name": "Text Statistics",
-  "description": "Count words, lines, paragraphs and character classes, separating Chinese and English.",
   "category": "Text",
   "actions": {
     "run": "Count"

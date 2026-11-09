@@ -1,6 +1,5 @@
 {
   "name": "国家代码",
-  "description": "查询 ISO 3166-1 国家与地区代码。",
   "category": "数据",
   "actions": {
     "search": "查询"

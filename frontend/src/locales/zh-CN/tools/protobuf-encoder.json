@@ -1,6 +1,5 @@
 {
   "name": "Protobuf 编码器",
-  "description": "把字段规格或 protojson 编码成 protobuf 二进制数据，输出十六进制或 Base64。",
   "category": "编码",
   "actions": {
     "encode": "编码",

@@ -166,10 +166,10 @@ const verdict = computed(() => {
   if (result.revoked.length > 0) {
     return {
       level: 'warning' as const,
-      label: t('tool.verdict.revokedCount', { count: result.revoked.length }),
+      label: t('tools.common.verdict.revokedCount', { count: result.revoked.length }),
     }
   }
-  return { level: 'success' as const, label: t('tool.verdict.pass') }
+  return { level: 'success' as const, label: t('tools.common.verdict.pass') }
 })
 
 /** 运行当前输入。 */

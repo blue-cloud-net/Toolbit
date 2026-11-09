@@ -1,6 +1,5 @@
 {
   "name": "DNSSEC Checker",
-  "description": "Check whether a domain has DNSSEC enabled and inspect its chain of trust.",
   "category": "Network",
   "actions": {
     "check": "Check DNSSEC"

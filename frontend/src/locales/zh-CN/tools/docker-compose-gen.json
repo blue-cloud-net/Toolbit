@@ -1,6 +1,5 @@
 {
   "name": "Compose 配置生成",
-  "description": "由服务定义生成 Docker Compose 配置，包含端口、环境变量、卷与依赖。",
   "category": "系统",
   "actions": {
     "run": "生成"

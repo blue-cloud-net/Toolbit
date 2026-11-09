@@ -211,10 +211,10 @@ watch(lineCount, (count) => {
 
     <footer class="code-editor__status">
       <span class="code-editor__status-item">
-        {{ t('tool.editor.line', { line: cursorLine, column: cursorColumn }) }}
+        {{ t('tools.common.editor.line', { line: cursorLine, column: cursorColumn }) }}
       </span>
       <span class="code-editor__status-item">
-        {{ t('tool.editor.stats', { chars: charCount, bytes: byteCount, lines: lineCount }) }}
+        {{ t('tools.common.editor.stats', { chars: charCount, bytes: byteCount, lines: lineCount }) }}
       </span>
     </footer>
 

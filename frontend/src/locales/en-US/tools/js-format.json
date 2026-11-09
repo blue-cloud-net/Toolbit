@@ -1,6 +1,5 @@
 {
   "name": "JavaScript Formatter",
-  "description": "Pretty-print, minify or validate JavaScript source.",
   "category": "Formatting",
   "actions": {
     "format": "Format",

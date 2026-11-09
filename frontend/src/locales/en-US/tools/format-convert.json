@@ -1,6 +1,5 @@
 {
   "name": "Format Converter",
-  "description": "Convert between JSON, YAML, TOML and XML.",
   "category": "Formatting",
   "actions": {
     "convert": "Convert"

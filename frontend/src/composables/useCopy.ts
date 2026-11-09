@@ -59,7 +59,7 @@ export function useCopy(): CopyHandle {
     }
 
     ElMessage({
-      message: ok ? t('common.actions.copied') : t('tool.copy.failed'),
+      message: ok ? t('common.actions.copied') : t('tools.common.copy.failed'),
       type: ok ? 'success' : 'error',
       duration: 1800,
       // 连续复制多行时合并成一条，避免消息堆成瀑布。

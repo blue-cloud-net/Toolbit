@@ -1,6 +1,5 @@
 {
   "name": "归档内容查看",
-  "description": "查看 ZIP、TAR、TAR.GZ 与 GZIP 归档的条目清单与内容预览。",
   "category": "数据",
   "actions": {
     "run": "查看"

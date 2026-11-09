@@ -1,6 +1,5 @@
 {
   "name": "URL Codec",
-  "description": "Percent-encode, decode, and inspect the structure of URLs.",
   "category": "Encoding",
   "actions": {
     "encode": "Encode",

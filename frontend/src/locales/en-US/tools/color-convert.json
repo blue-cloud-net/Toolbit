@@ -1,6 +1,5 @@
 {
   "name": "Color Converter",
-  "description": "Convert colours between HEX, RGB, HSL and OKLCH, and compute contrast ratios.",
   "category": "Formatting",
   "actions": {
     "run": "Convert"

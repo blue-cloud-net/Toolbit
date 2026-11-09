@@ -1,6 +1,5 @@
 {
   "name": "Permission Calculator",
-  "description": "Convert between symbolic and octal file permissions and list what each permission class means.",
   "category": "System",
   "actions": {
     "calculate": "Calculate permissions"

@@ -1,6 +1,5 @@
 {
   "name": "HTML Entity Codec",
-  "description": "Convert between text and HTML entities, covering named and numeric forms.",
   "category": "Encoding",
   "actions": {
     "run": "Convert"

@@ -1,6 +1,5 @@
 {
   "name": "密钥生成",
-  "description": "生成 RSA / SM2 / EC / Ed25519 / Ed448 / X25519 / X448 密钥对，可选用口令加密私钥。",
   "category": "密钥",
   "actions": {
     "generate": "生成密钥"

@@ -22,7 +22,6 @@ import { useCatalogStore } from '@/stores/catalog'
 import { usePrefsStore } from '@/stores/prefs'
 import { isImplemented } from '@/tools'
 import { categoryIcon } from '@/tools/categories'
-import { ensureToolDescriptions, toolDescription } from '@/tools/toolDescriptions'
 import { toolIcon } from '@/tools/toolIcons'
 import { categoryTone, toolTone, toneStyle } from '@/tools/tones'
 import type { Tone } from '@/tools/tones'
@@ -136,9 +135,17 @@ function toneVars(tone: Tone): Record<string, string> {
   return toneStyle(tone)
 }
 
-/** 工具的一句话描述（未加载时为空串）。 */
+/**
+ * 工具的一句话描述。
+ *
+ * 取自 `tools.<slug>.description` —— 该词条由 `toolDescriptions.json` **静态**装配，
+ * 折叠态悬浮子菜单打开前就能读到；与工具卡片、工具页用的是同一个 key，
+ * 三处文案逐字一致。
+ */
 function itemDescription(slug: string): string {
-  return toolDescription(locale.value, slug)
+  const key = `tools.${slug}.description`
+  const translated = t(key)
+  return translated === key ? '' : translated
 }
 
 function isExpanded(slug: string): boolean {
@@ -210,7 +217,7 @@ function toggleFavorite(slug: string): void {
 }
 
 function favoriteLabel(slug: string): string {
-  return isFavorite(slug) ? t('tool.favorite.remove') : t('tool.favorite.add')
+  return isFavorite(slug) ? t('tools.common.favorite.remove') : t('tools.common.favorite.add')
 }
 
 // ── 折叠态悬浮子菜单 ────────────────────────────────────────────
@@ -257,7 +264,7 @@ function scheduleClose(): void {
   }, FLYOUT_CLOSE_DELAY)
 }
 
-/** 打开某个分类的子菜单，并预取该分类工具的描述。 */
+/** 打开某个分类的子菜单。 */
 async function openFlyout(slug: string, event: Event): Promise<void> {
   if (!isCollapsed.value) {
     return
@@ -271,7 +278,8 @@ async function openFlyout(slug: string, event: Event): Promise<void> {
   const rect = trigger.getBoundingClientRect()
   flyout.value = { slug, top: rect.top - FLYOUT_GAP, left: rect.right + FLYOUT_GAP }
 
-  // 面板高度取决于条目数与描述是否已加载，渲染后再校正一次位置。
+  // 面板高度取决于条目数与描述行数，渲染后再校正一次位置。
+  // 描述是**静态**装配的词条，打开时即已就位，因此只需测量一次。
   await nextTick()
   const panel = flyoutEl.value
   if (!panel || flyout.value?.slug !== slug) {
@@ -280,14 +288,6 @@ async function openFlyout(slug: string, event: Event): Promise<void> {
   const maxTop = window.innerHeight - panel.offsetHeight - FLYOUT_MARGIN
   const top = Math.max(FLYOUT_MARGIN, Math.min(rect.top - FLYOUT_GAP, maxTop))
   flyout.value = { ...flyout.value, top }
-
-  const group = visibleCategories.value.find((item) => item.cat.slug === slug)
-  if (group) {
-    void ensureToolDescriptions(
-      locale.value,
-      group.tools.map((tool) => tool.slug),
-    )
-  }
 }
 
 /** 点击子菜单里的条目或分类图标后关闭面板。 */

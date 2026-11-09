@@ -1,6 +1,5 @@
 {
   "name": "SSH Key Generator",
-  "description": "Generate an OpenSSH key pair with the private key, an authorized_keys line and a SHA256 fingerprint.",
   "category": "Keys",
   "actions": {
     "run": "Generate"

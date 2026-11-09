@@ -11,6 +11,19 @@
 
 ### Changed
 
+- **工具描述上提为静态 i18n 词条，卡片与折叠菜单的文案统一**
+  - 新增 `frontend/src/locales/<lang>/toolDescriptions.json`（命名空间 `tools.<slug>.description`），
+    描述从 per-tool 词条（`tools/<slug>.json`，运行期随工具 chunk 登记）**上提**到静态文件
+  - 工具卡片此前在首页取不到描述（per-tool 词条尚未登记），第二行**回退显示英文名**；
+    现在显示**当前语言的描述**
+  - 工具卡片、折叠侧栏的悬浮子菜单、工具页标题下的描述**共用同一个 key**
+    → 三处文案**逐字一致**
+  - `tools/<slug>.json` 中的 `description` 字段**移除**，描述的**唯一来源**是
+    `toolDescriptions.json`
+- **i18n 命名空间重整**（**Breaking**：仅影响前端内部 key，不影响 HTTP 契约）
+  - `tool.json` → `toolCommon.json`，命名空间 `tool.*` → **`tools.common.*`**
+  - `tools/<slug>.json` 的命名空间仍是 `tools.<slug>.*`，但其中的 `description` 字段已移除
+
 - **证书 / CSR / CRL / 密钥解析新增 OpenSSL 风格文本视图，结果区改为多页签**
   - `csr-parse` 改为 **6 页签**（摘要 / 名称 / 公钥 / 扩展 / 文本视图 / CSR PEM），
     `crl-parse` 改为 **4 页签**（摘要 / 吊销条目 / 文本视图 / CRL PEM），
@@ -56,7 +69,7 @@
     旧端点 `POST /api/v1/tools/lookup-table` **不再存在**
   - `dns-tester` 拆成 **`dns-whois`**（WHOIS 查询）、**`dnssec-check`**（DNSSEC 检测）、
     **`dns-ptr`**（PTR 反向解析）：旧端点 `POST /api/v1/tools/dns-tester` **不再存在**
-  - 工具总数由 101 变为 105
+  - 工具总数由 101 变为 104（`pdf-sign-verify` 本版移除，见下方 Removed）
 - **查表类工具改为「键入即筛选」**：三个新工具与 `http-status` 保持一致 ——
   首屏列出全量条目，搜索词与服务分类筛选在**前端本地**完成，页面不再有「运行」按钮
 - **输入面板与结果区视觉对齐**：`ToolPanel` 顶部加主色带，与 `ResultPanel` 一致，
@@ -256,6 +269,10 @@
 
 ### Removed
 
+- **移除 `pdf-sign-verify`（PDF 签名校验）**：工具总数 -1（105 → 104）
+  - 该工具只在 catalog 里登记，前后端**均未实现**（前端无组件，后端端点返回
+    `NOT_IMPLEMENTED`），是「目录里有、实现没有」的僵尸条目 → 本版**移除**
+  - 同步删除 catalog 条目、后端注册注释、前端图标与色调登记、双语词条与文档
 - **移除 `lookup-table`（速查表查询）**：工具总数 -1（拆分后净 +2）
   - 一个工具里混装「端口 / 退出码 / 时间戳格式」三类互不相关的速查数据，
     只能靠下拉框切换类别，既不符合「一个工具做一件事」，也让列表展示无从谈起

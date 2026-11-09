@@ -1,6 +1,5 @@
 {
   "name": "Certificate Generator",
-  "description": "Self-sign a certificate, or have a CA issue a leaf certificate from a private key (optionally with a CSR).",
   "category": "Certificates",
   "actions": {
     "issue": "Issue"

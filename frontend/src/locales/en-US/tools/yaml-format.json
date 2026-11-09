@@ -1,6 +1,5 @@
 {
   "name": "YAML Formatter",
-  "description": "Pretty-print, minify or validate YAML text.",
   "category": "Formatting",
   "actions": {
     "format": "Format",

@@ -1,6 +1,5 @@
 {
   "name": "CSV Converter",
-  "description": "Convert between CSV and JSON with custom delimiters, header detection and validation.",
   "category": "Data",
   "actions": {
     "run": "Convert"

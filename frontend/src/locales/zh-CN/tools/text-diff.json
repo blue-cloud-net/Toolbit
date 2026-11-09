@@ -1,6 +1,5 @@
 {
   "name": "文本差异对比",
-  "description": "对比两段文本的差异：文本模式按行标注增删，JSON 模式按结构化路径标注。",
   "category": "文本",
   "actions": {
     "run": "对比差异"

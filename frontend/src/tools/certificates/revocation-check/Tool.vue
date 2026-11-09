@@ -125,12 +125,12 @@ const verdict = computed(() => {
     return null
   }
   if (result.status === 'good') {
-    return { level: 'success' as const, label: t('tool.verdict.pass') }
+    return { level: 'success' as const, label: t('tools.common.verdict.pass') }
   }
   if (result.status === 'revoked') {
-    return { level: 'danger' as const, label: t('tool.verdict.fail') }
+    return { level: 'danger' as const, label: t('tools.common.verdict.fail') }
   }
-  return { level: 'warning' as const, label: t('tool.verdict.unknown') }
+  return { level: 'warning' as const, label: t('tools.common.verdict.unknown') }
 })
 
 /** 运行当前输入。 */

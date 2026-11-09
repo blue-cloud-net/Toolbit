@@ -1,6 +1,5 @@
 {
   "name": "HTML 实体编解码",
-  "description": "在文本与 HTML 实体之间转换，支持命名实体与数字实体。",
   "category": "编码",
   "actions": {
     "run": "转换"

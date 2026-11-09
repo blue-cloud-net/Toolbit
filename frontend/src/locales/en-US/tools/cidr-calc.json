@@ -1,6 +1,5 @@
 {
   "name": "CIDR Calculator",
-  "description": "Compute network address, mask, usable hosts and subnets, convert an address range back into CIDR blocks, or expand a block into an address list.",
   "category": "Network",
   "actions": {
     "calculate": "Calculate",

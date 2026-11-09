@@ -1,6 +1,5 @@
 {
   "name": "Certificate Chain Fetcher",
-  "description": "Fetch the certificate chain a host actually sends, with a chain summary and verification result.",
   "category": "Certificates",
   "actions": {
     "fetch": "Fetch"

@@ -83,7 +83,7 @@ const hasContent = computed(() => rows.value.length > 0 || props.text !== '')
       v-if="!hasContent"
       class="code-editor__empty"
     >
-      {{ empty ?? t('tool.cert.empty') }}
+      {{ empty ?? t('tools.common.cert.empty') }}
     </p>
 
     <pre

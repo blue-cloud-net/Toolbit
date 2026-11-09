@@ -1,6 +1,5 @@
 {
   "name": "DNS Server Directory",
-  "description": "Lists the UDP / TCP / DoT / DoH endpoints of popular public DNS resolvers; search and filter by region, protocol and address family.",
   "category": "Network",
   "actions": {
     "lookup": "Test"

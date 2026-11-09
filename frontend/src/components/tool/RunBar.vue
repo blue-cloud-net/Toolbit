@@ -89,7 +89,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
 <template>
   <div class="run-bar">
     <div class="run-bar__hint">
-      {{ t('tool.run.hint') }}
+      {{ t('tools.common.run.hint') }}
     </div>
 
     <div class="run-bar__actions">
@@ -133,7 +133,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
         :disabled="disabled"
         @click="emit('run')"
       >
-        {{ running ? t('tool.run.running') : t('common.actions.run') }}
+        {{ running ? t('tools.common.run.running') : t('common.actions.run') }}
       </ElButton>
     </div>
   </div>

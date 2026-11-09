@@ -1,6 +1,5 @@
 {
   "name": "ID 生成",
-  "description": "统一生成 UUID、ULID、雪花 ID 与 NanoID。",
   "category": "数据",
   "actions": {
     "run": "生成"

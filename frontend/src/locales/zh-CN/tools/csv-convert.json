@@ -1,6 +1,5 @@
 {
   "name": "CSV 转换",
-  "description": "在 CSV 与 JSON 之间互转，支持自定义分隔符、表头识别与合法性校验。",
   "category": "数据",
   "actions": {
     "run": "转换"

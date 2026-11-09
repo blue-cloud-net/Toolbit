@@ -1,6 +1,5 @@
 {
   "name": "JWT Codec",
-  "description": "Decode, encode and verify JWT tokens.",
   "category": "Encoding",
   "actions": {
     "decode": "Decode",

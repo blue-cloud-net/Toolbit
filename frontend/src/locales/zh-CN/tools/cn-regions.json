@@ -1,6 +1,5 @@
 {
   "name": "中国行政区划",
-  "description": "查询中国省、地级与县级行政区划代码。",
   "category": "数据",
   "actions": {
     "search": "查询"

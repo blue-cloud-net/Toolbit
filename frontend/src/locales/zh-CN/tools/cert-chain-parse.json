@@ -1,6 +1,5 @@
 {
   "name": "证书链解析",
-  "description": "把散乱的证书整理成叶 → 中间 → 根的正确顺序，并报告是否缺根。",
   "category": "证书",
   "actions": {
     "parse": "解析"

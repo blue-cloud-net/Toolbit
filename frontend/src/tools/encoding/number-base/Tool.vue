@@ -259,7 +259,7 @@ function onKeydown(event: KeyboardEvent): void {
 
     <template #reference>
       <QuickReference
-        :title="t('tool.sections.reference')"
+        :title="t('tools.common.sections.reference')"
         :items="quickRefItems"
         :insert="applyQuickRef"
       />

@@ -247,7 +247,6 @@ ToolPageLayout
   | 字段 | 类型 | 说明 |
   | --- | --- | --- |
   | `name` | string | 工具名 |
-  | `description` | string | 一句话描述 |
   | `category` | string | 分类名（与 catalog 一致） |
   | `actions` | object | 操作按钮文案（键 = `operation` 取值） |
   | `fields` | object | 输入字段标签（键 = 请求字段名） |
@@ -257,6 +256,13 @@ ToolPageLayout
   | `hints` | object | 字段级提示与安全提示 |
   | `faq` | `{q,a}[]` | 2–3 条常见问题 |
 
+- 工具页通用 chrome 的 key 固定为 `tools.common.*`（原 `tool.*`）。
+- **工具描述单独放** `toolDescriptions.json`（`tools.<slug>.description`），
+  **禁止**在 `tools/<slug>.json` 里再放一份 `description` —— 详见 [../i18n.md §4.1](../i18n.md)。
+- **描述必须静态可得。** 工具卡片与折叠侧栏的悬浮子菜单在进入工具页**之前**
+  就要显示描述，而 per-tool 词条那时尚未登记 → 描述**禁止**依赖运行期登记的词条。
+  卡片 / 悬浮菜单 / 工具页**共用同一个 key** `t('tools.<slug>.description')`，
+  保证三处文案逐字一致。
 - 插值使用 `t('key', { n })` 形式，**禁止**字符串拼接。
 - **引用的键必须真实存在。** 工具页里 `t('tools.<slug>.<path>')` 的字面量引用，
   **必须**在语言包中能查到，否则界面会直接显示原始键名。`frontend/src/i18n/usage.test.ts`

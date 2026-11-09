@@ -1,6 +1,5 @@
 {
   "name": "ECDH Key Agreement",
-  "description": "Derive the same shared secret from two private keys, optionally followed by HKDF.",
   "category": "Cryptography",
   "actions": {
     "derive": "Agree and derive"

@@ -1,6 +1,5 @@
 {
   "name": "Data Masker",
-  "description": "Detect and mask phone numbers, ID cards, bank cards, emails and more in text.",
   "category": "Text",
   "actions": {
     "run": "Mask"

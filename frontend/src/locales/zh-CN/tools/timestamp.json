@@ -1,6 +1,5 @@
 {
   "name": "时间戳转换",
-  "description": "时间戳与日期互转，支持秒、毫秒、微秒、纳秒与 IANA 时区。",
   "category": "数据",
   "actions": {
     "toDate": "转为日期",

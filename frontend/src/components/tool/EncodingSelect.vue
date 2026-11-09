@@ -38,8 +38,8 @@ function optionLabel(value: string): string {
   if (!key) {
     return value
   }
-  const translated = t(`tool.${key}`)
-  return translated === `tool.${key}` ? value : translated
+  const translated = t(`tools.common.${key}`)
+  return translated === `tools.common.${key}` ? value : translated
 }
 </script>
 
@@ -47,7 +47,7 @@ function optionLabel(value: string): string {
   <ElSelect
     v-model="model"
     class="encoding-select"
-    :aria-label="label ?? t('tool.fields.encoding')"
+    :aria-label="label ?? t('tools.common.fields.encoding')"
     :disabled="disabled"
   >
     <ElOption

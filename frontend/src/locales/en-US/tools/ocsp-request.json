@@ -1,6 +1,5 @@
 {
   "name": "OCSP Request Builder",
-  "description": "Build an RFC 6960 OCSP request (DER) to query revocation status from a CA responder.",
   "category": "Certificates",
   "actions": {
     "build": "Build"

@@ -1,6 +1,5 @@
 {
   "name": "TOML Formatter",
-  "description": "Pretty-print, minify or validate TOML text.",
   "category": "Formatting",
   "actions": {
     "format": "Format",

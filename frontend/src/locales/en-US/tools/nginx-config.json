@@ -1,6 +1,5 @@
 {
   "name": "Nginx Config Generator",
-  "description": "Generate Nginx configuration from scenarios: simple mode covers common site presets, advanced mode edits official directives by context; multi-file bundle output by default.",
   "category": "System",
   "actions": {
     "run": "Generate",

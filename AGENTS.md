@@ -8,7 +8,7 @@
 
 ## 1. 项目是什么
 
-- 前后端一体的 IT 工具箱网站；v1 交付 **105 个工具**。
+- 前后端一体的 IT 工具箱网站；v1 交付 **104 个工具**。
 - 前端：Vue 3 + TypeScript + Vite + Element Plus（zh-CN / en-US 双语）。
 - 后端：Go 1.25 + Gin；**所有工具在服务端计算**。
 - 密码学：唯一底层实现是 [Tongsuo（铜锁）](https://www.tongsuo.net/)，经 `github.com/blue-cloud-net/tongsuo-go` 封装。
@@ -179,9 +179,14 @@ make docker-down     # 停止并删除容器（保留数据卷）
    - 新建 `frontend/src/tools/<category>/<slug>/{index.ts,Tool.vue,example.ts}`；
    - 在 `frontend/src/tools/index.ts` 登记；
    - 复用共享组件（`EncodingSelect`、`KeyInput`、`CertTextInput`、`FileDropZone`、`CodeEditor`、`ResultPanel` 等），不要重复造。
-4. **文案**：在 `frontend/src/locales/zh-CN/tools/<slug>.json` 与 `frontend/src/locales/en-US/tools/<slug>.json`
-   补齐 `tools.<slug>.*`，字段：`name` `description` `category` `actions` `fields` `options`
-   `results` `examples` `hints` `faq`（见 [docs/i18n.md](docs/i18n.md)）。
+4. **文案**：
+   - 在 `frontend/src/locales/zh-CN/tools/<slug>.json` 与 `frontend/src/locales/en-US/tools/<slug>.json`
+     补齐 `tools.<slug>.*`，字段：`name` `category` `actions` `fields` `options`
+     `results` `examples` `hints` `faq`（见 [docs/i18n.md](docs/i18n.md)）；
+   - **描述另放**：在 `frontend/src/locales/zh-CN/toolDescriptions.json` 与
+     `frontend/src/locales/en-US/toolDescriptions.json` 各加一条 `<slug>.description`
+     —— 卡片与折叠侧栏的悬浮菜单要在进入工具页**之前**显示描述，描述**必须**静态可得
+     （见 [docs/i18n.md §4.1](docs/i18n.md)）。
 5. **示例**：`example.ts` 提供一组**测试用**示例数据（不得使用真实密钥）。
 6. **测试**：
    - handler 正例 + 反例各一；

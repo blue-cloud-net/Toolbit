@@ -2,7 +2,10 @@
  * 词条一致性测试。
  *
  * `zh-CN` 与 `en-US` 的 key 集合**必须**完全一致；
- * 工具词条**必须**覆盖 i18n.md §4 规定的十个字段。
+ * 工具词条**必须**覆盖 i18n.md §4 规定的必备字段。
+ *
+ * 工具描述单独放在 `toolDescriptions.json`（静态装配），
+ * 与 per-tool 词条（运行期登记）分开校验。
  *
  * 工具词条目录用 `import.meta.glob` 静态收集，
  * 新增工具时无需修改本文件。
@@ -12,11 +15,13 @@ import { describe, expect, it } from 'vitest'
 import enUSCommon from '@/locales/en-US/common.json'
 import enUSErrors from '@/locales/en-US/errors.json'
 import enUSHome from '@/locales/en-US/home.json'
-import enUSTool from '@/locales/en-US/tool.json'
+import enUSToolCommon from '@/locales/en-US/toolCommon.json'
+import enUSToolDescriptions from '@/locales/en-US/toolDescriptions.json'
 import zhCNCommon from '@/locales/zh-CN/common.json'
 import zhCNErrors from '@/locales/zh-CN/errors.json'
 import zhCNHome from '@/locales/zh-CN/home.json'
-import zhCNTool from '@/locales/zh-CN/tool.json'
+import zhCNToolCommon from '@/locales/zh-CN/toolCommon.json'
+import zhCNToolDescriptions from '@/locales/zh-CN/toolDescriptions.json'
 
 /** 工具词条：按语言分组的 slug → 词条。 */
 const TOOL_MESSAGES = import.meta.glob<Record<string, unknown>>('/src/locales/*/tools/*.json', {
@@ -57,14 +62,14 @@ function leafKeys(value: unknown, prefix = ''): string[] {
 const NAMESPACES: { name: string; zh: unknown; en: unknown }[] = [
   { name: 'common', zh: zhCNCommon, en: enUSCommon },
   { name: 'home', zh: zhCNHome, en: enUSHome },
-  { name: 'tool', zh: zhCNTool, en: enUSTool },
+  { name: 'tools.common', zh: zhCNToolCommon, en: enUSToolCommon },
+  { name: 'tools（描述）', zh: zhCNToolDescriptions, en: enUSToolDescriptions },
   { name: 'errors', zh: zhCNErrors, en: enUSErrors },
 ]
 
-/** 工具词条必备字段。 */
+/** 工具词条必备字段（`description` 单独放在 `toolDescriptions.json`）。 */
 const TOOL_FIELDS = [
   'name',
-  'description',
   'category',
   'actions',
   'fields',
@@ -94,7 +99,7 @@ describe('工具词条', () => {
     expect(zhSlugs).toEqual(enSlugs)
   })
 
-  it.each(TOOL_SLUGS)('%s 覆盖十个必备字段', (slug) => {
+  it.each(TOOL_SLUGS)('%s 覆盖必备字段', (slug) => {
     const { zh, en } = toolMessages(slug)
     for (const field of TOOL_FIELDS) {
       expect(Object.keys(zh as Record<string, unknown>)).toContain(field)
@@ -125,11 +130,43 @@ describe('错误码词条', () => {
 })
 
 /**
+ * 工具描述。
+ *
+ * 描述是**唯一**来源（`toolDescriptions.json`），由工具卡片、折叠侧栏的
+ * 悬浮菜单与工具页共用同一个 key 读取 → 三处文案必然逐字一致。
+ */
+describe('工具描述', () => {
+  /** 描述词条：slug → 描述。 */
+  const zhDescriptions = zhCNToolDescriptions as Record<string, { description: string }>
+  const enDescriptions = enUSToolDescriptions as Record<string, { description: string }>
+
+  it('zh-CN 与 en-US 的 slug 集合一致', () => {
+    expect(Object.keys(zhDescriptions).sort()).toEqual(Object.keys(enDescriptions).sort())
+  })
+
+  it('slug 集合与 per-tool 词条目录一致', () => {
+    expect(Object.keys(zhDescriptions).sort()).toEqual([...TOOL_SLUGS].sort())
+  })
+
+  it.each(TOOL_SLUGS)('%s 有非空描述', (slug) => {
+    expect(zhDescriptions[slug]?.description?.trim(), `zh-CN 缺少 ${slug} 的描述`).toBeTruthy()
+    expect(enDescriptions[slug]?.description?.trim(), `en-US 缺少 ${slug} 的描述`).toBeTruthy()
+  })
+
+  it('描述不在 per-tool 词条里重复存放', () => {
+    for (const slug of TOOL_SLUGS) {
+      const { zh } = toolMessages(slug)
+      expect(Object.keys(zh as Record<string, unknown>)).not.toContain('description')
+    }
+  })
+})
+
+/**
  * 顶层重复键检测。
  *
  * JSON 允许重复键，但解析器**只保留最后一个**：
  * 后写的分组会**静默遮蔽**先写的同名分组，界面于是显示原始键名
- * （如 `tool.cert.blocks`）而没有任何编译期报错。
+ * （如 `tools.common.cert.blocks`）而没有任何编译期报错。
  *
  * 这里按「顶层键只出现一次」来兜底：语言包的顶层都是固定分组，
  * 重复只可能是事故。
@@ -145,7 +182,8 @@ describe('语言包顶层键', () => {
   const NAMESPACE_FILES = [
     'common',
     'home',
-    'tool',
+    'toolCommon',
+    'toolDescriptions',
     'errors',
   ] as const
 

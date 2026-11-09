@@ -41,12 +41,12 @@ const { t } = useI18n()
 
 /** 可选分区。 */
 const sections = computed<{ id: CertDetailSection; label: string }[]>(() => [
-  { id: 'summary', label: t('tool.cert.sections.summary') },
-  { id: 'names', label: t('tool.cert.sections.namesAndUsages') },
-  { id: 'identifiers', label: t('tool.cert.sections.identifiers') },
-  { id: 'publicKey', label: t('tool.cert.sections.publicKey') },
-  { id: 'extensions', label: t('tool.cert.sections.extensions') },
-  { id: 'pem', label: t('tool.cert.sections.certificate') },
+  { id: 'summary', label: t('tools.common.cert.sections.summary') },
+  { id: 'names', label: t('tools.common.cert.sections.namesAndUsages') },
+  { id: 'identifiers', label: t('tools.common.cert.sections.identifiers') },
+  { id: 'publicKey', label: t('tools.common.cert.sections.publicKey') },
+  { id: 'extensions', label: t('tools.common.cert.sections.extensions') },
+  { id: 'pem', label: t('tools.common.cert.sections.certificate') },
 ])
 
 /** 当前分区。 */

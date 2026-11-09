@@ -1,6 +1,5 @@
 {
   "name": "OID Lookup",
-  "description": "Browse the OID tree by object identifier, read official names, descriptions and sources, and search by name or Chinese keyword.",
   "category": "Certificates",
   "actions": {
     "lookup": "Look up"

@@ -1,6 +1,5 @@
 {
   "name": "Certificate Parser",
-  "description": "Parse an X.509 certificate: subject, issuer, validity, extensions, public key and fingerprints.",
   "category": "Certificates",
   "actions": {
     "parse": "Parse"

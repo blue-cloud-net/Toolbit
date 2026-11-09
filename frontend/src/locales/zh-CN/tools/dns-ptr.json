@@ -1,6 +1,5 @@
 {
   "name": "PTR 反向解析",
-  "description": "把 IP 反查成主机名，并校验反向与正向是否一致。",
   "category": "网络",
   "actions": {
     "lookup": "反查地址"
