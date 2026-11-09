@@ -114,7 +114,7 @@ func (s *Server) handleToolStream(c *gin.Context) {
 	slug := c.Param("slug")
 	httpx.SetSlug(c, slug)
 
-	tool, ok := s.catalog.Tool(slug)
+	tool, ok := s.currentCatalog().Catalog.Tool(slug)
 	if !ok {
 		httpx.Fail(c, toolerr.Newf(toolerr.CodeToolNotFound, map[string]any{"slug": slug}))
 		return

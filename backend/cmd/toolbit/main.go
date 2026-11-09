@@ -62,10 +62,13 @@ func run() error {
 	logger := newLogger(cfg)
 	slog.SetDefault(logger)
 
-	cat, err := catalog.Load()
+	// 目录来源：设置了 TOOLBIT_CATALOG_FILE 则用外部文件（并开启热重载），
+	// 否则用编译进二进制的内嵌默认。
+	snap, err := loadCatalog(cfg.CatalogFile)
 	if err != nil {
 		return fmt.Errorf("加载工具目录失败: %w", err)
 	}
+	cat := snap.Catalog
 
 	guard := netguard.New(netguard.Config{
 		Enabled:   cfg.NetworkEnabled,
@@ -82,6 +85,8 @@ func run() error {
 		"missing", len(missing),
 		"orphan", len(orphan),
 		"catalog", cat.String(),
+		"catalogSource", string(snap.Source),
+		"catalogHash", snap.Hash,
 		"network", cfg.NetworkEnabled,
 	)
 	if len(orphan) > 0 {
@@ -116,7 +121,7 @@ func run() error {
 	srv := api.New(api.Options{
 		Config:      cfg,
 		Logger:      logger,
-		Catalog:     cat,
+		Catalog:     snap,
 		Tools:       registry,
 		Network:     guard,
 		Stats:       store,
@@ -137,6 +142,22 @@ func run() error {
 		store.StartRetentionLoop(bgCtx, logger)
 	}
 	srv.StartLimiterCleanup(bgCtx)
+
+	// 外部目录：监听文件变化并热重载。
+	//
+	// 重载**不**中断服务：失败时保留旧配置并记警告。
+	if snap.Source == catalog.SourceFile {
+		watcher := catalog.NewWatcher(catalog.WatcherOptions{
+			Path:   snap.Path,
+			Logger: logger,
+			OnReload: func(next *catalog.Snapshot) {
+				srv.ReplaceCatalog(next)
+			},
+		})
+		watcher.Seed(snap)
+		go watcher.Run(bgCtx)
+		logger.Info("工具目录热重载已启用", "path", snap.Path, "interval", catalog.DefaultWatchInterval)
+	}
 
 	serveErr := make(chan error, 1)
 	go func() {
@@ -180,6 +201,17 @@ func run() error {
 
 	logger.Info("已退出")
 	return nil
+}
+
+// loadCatalog 装载工具目录。
+//
+// path 为空时用**内嵌**目录（编译进二进制）；
+// 非空时从外部文件装载，并开启热重载。
+func loadCatalog(path string) (*catalog.Snapshot, error) {
+	if path == "" {
+		return catalog.LoadEmbedded()
+	}
+	return catalog.LoadFile(path)
 }
 
 // newLogger 按配置构造日志器。

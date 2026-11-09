@@ -8,6 +8,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"sync/atomic"
 
 	"github.com/gin-gonic/gin"
 
@@ -24,7 +25,7 @@ import (
 type Server struct {
 	cfg     *config.Config
 	logger  *slog.Logger
-	catalog *catalog.Catalog
+	catalog atomic.Pointer[catalog.Snapshot]
 	tools   *tools.Registry
 	network *netguard.Guard
 	stats   *stats.Store
@@ -41,8 +42,8 @@ type Options struct {
 	Config *config.Config
 	// Logger 是日志器。
 	Logger *slog.Logger
-	// Catalog 是工具目录。
-	Catalog *catalog.Catalog
+	// Catalog 是工具目录快照。
+	Catalog *catalog.Snapshot
 	// Tools 是工具实现注册表。
 	Tools *tools.Registry
 	// Network 是出网守卫；可为 nil（出网工具全部返回 NETWORK_DISABLED）。
@@ -61,10 +62,9 @@ func New(opts Options) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Server{
+	s := &Server{
 		cfg:     opts.Config,
 		logger:  logger,
-		catalog: opts.Catalog,
 		tools:   opts.Tools,
 		network: opts.Network,
 		stats:   opts.Stats,
@@ -73,6 +73,21 @@ func New(opts Options) *Server {
 		limiter: newRateLimiter(),
 		streams: newStreamLimiter(),
 	}
+	s.catalog.Store(opts.Catalog)
+	return s
+}
+
+// currentCatalog 返回当前的目录快照。
+//
+// 目录在运行期可以被**整体替换**（热重载），因此读取必须走快照：
+// 拿到的快照始终是一份完整、自洽的目录。
+func (s *Server) currentCatalog() *catalog.Snapshot {
+	return s.catalog.Load()
+}
+
+// ReplaceCatalog 原子替换目录快照（热重载用）。
+func (s *Server) ReplaceCatalog(snap *catalog.Snapshot) {
+	s.catalog.Store(snap)
 }
 
 // Handler 返回配置好的路由。
@@ -150,7 +165,7 @@ func (s *Server) StartLimiterCleanup(ctx context.Context) {
 
 // categoryOf 返回工具所属分类。
 func (s *Server) categoryOf(slug string) string {
-	if t, ok := s.catalog.Tool(slug); ok {
+	if t, ok := s.currentCatalog().Catalog.Tool(slug); ok {
 		return t.Category
 	}
 	return ""

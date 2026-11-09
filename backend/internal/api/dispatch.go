@@ -57,7 +57,7 @@ func (s *Server) handleTool(c *gin.Context) {
 	httpx.SetSlug(c, slug)
 
 	// 1. 工具存在性与启用状态。
-	tool, ok := s.catalog.Tool(slug)
+	tool, ok := s.currentCatalog().Catalog.Tool(slug)
 	if !ok {
 		s.fail(c, start, toolerr.Newf(toolerr.CodeToolNotFound, map[string]any{"slug": slug}))
 		return

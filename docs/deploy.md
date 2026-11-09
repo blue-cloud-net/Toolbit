@@ -162,12 +162,15 @@ TOOLBIT_DB_PATH=./data/stats.db \
 | `TOOLBIT_SHUTDOWN_TIMEOUT` | duration | `15s` | 优雅退出等待时长 |
 | `TOOLBIT_STATS_TOKEN` | string | 空 | 统计详情端点的 Token（未配置则端点 404） |
 | `TOOLBIT_OPENSSL_BIN` | string | `/opt/tongsuo/bin/openssl` | Tongsuo 命令行工具路径；用于生成 OpenSSL 风格文本视图（不可用时文本视图为空，其余解析不受影响） |
+| `TOOLBIT_CATALOG_FILE` | string | 空 | 工具目录的外部文件路径；为空时用编译进二进制的内嵌目录，非空时从该文件装载并**热重载** |
 
 **必须**
 
 - 配置在启动时**一次性校验**；非法值导致启动失败，**不**静默回退；
 - 未知的环境变量会在启动日志中列出（便于排错），但**不**视为错误；
-- 配置**不**支持运行时热更新。
+- 配置**不**支持运行时热更新——**唯一例外**是 `TOOLBIT_CATALOG_FILE`：
+  它指向的目录文件被**轮询**（2 秒粒度），改动会在数秒内生效，
+  无需重启也无需重新编译。
 
 ---
 

@@ -35,11 +35,11 @@ func newTestServerWithLimit(t *testing.T, maxBodyBytes int64) http.Handler {
 func newTestServerWithGuard(t *testing.T, guard *netguard.Guard, maxBodyBytes int64) http.Handler {
 	t.Helper()
 
-	cat, err := catalog.Load()
+	snap, err := catalog.LoadEmbedded()
 	if err != nil {
 		t.Fatalf("加载目录失败: %v", err)
 	}
-	return newTestServerWithCatalog(t, guard, maxBodyBytes, cat)
+	return newTestServerWithCatalog(t, guard, maxBodyBytes, snap)
 }
 
 // newTestServerWithCatalog 用指定目录构造测试服务器。
@@ -49,7 +49,7 @@ func newTestServerWithCatalog(
 	t *testing.T,
 	guard *netguard.Guard,
 	maxBodyBytes int64,
-	cat *catalog.Catalog,
+	snap *catalog.Snapshot,
 ) http.Handler {
 	t.Helper()
 
@@ -71,7 +71,7 @@ func newTestServerWithCatalog(
 	srv := New(Options{
 		Config:  cfg,
 		Logger:  logger,
-		Catalog: cat,
+		Catalog: snap,
 		Tools:   tools.NewRegistry(toolset.Definitions(guard, nil)),
 		Network: guard,
 	})

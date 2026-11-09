@@ -199,8 +199,97 @@ export function streamURL(slug: string): string {
   return url.toString()
 }
 
-export function fetchCatalog(options: RequestOptions = {}): Promise<ToolCallResult<CatalogResponse>> {
-  return request<CatalogResponse>('/api/v1/tools', { method: 'GET' }, options)
+/**
+ * 拉取工具目录。
+ *
+ * 目录响应带 ETag：这里做**条件请求**（`If-None-Match`），
+ * 内容未变时服务端返回 304（**无响应体**），直接复用上一次的响应体。
+ *
+ * 外部目录文件（`TOOLBIT_CATALOG_FILE`）在运行期可变，
+ * 服务端对该来源返回 `Cache-Control: no-cache`，
+ * 因此禁用一个工具后，入口会在下一次拉取时消失。
+ *
+ * 304 没有响应体，因此这个方法**不走**通用的 `request()`（它假定有信封）。
+ */
+export async function fetchCatalog(
+  options: RequestOptions = {},
+): Promise<ToolCallResult<CatalogResponse>> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  const { signal, cleanup } = withTimeout(options.signal, timeoutMs)
+
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...options.headers,
+  }
+  if (catalogCache.etag !== null) {
+    headers['If-None-Match'] = catalogCache.etag
+  }
+
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE}/api/v1/tools`, {
+      method: 'GET',
+      signal,
+      headers,
+    })
+  } catch (err) {
+    cleanup()
+    if (signal.aborted) {
+      if (options.signal?.aborted) {
+        throw toCancelError()
+      }
+      throw new ApiError(0, 'TIMEOUT', 'request timeout')
+    }
+    throw toApiError(err)
+  } finally {
+    cleanup()
+  }
+
+  // 304：内容未变，复用缓存。
+  if (response.status === 304 && catalogCache.data !== null) {
+    return { data: catalogCache.data, meta: catalogCache.meta }
+  }
+
+  let envelope: Envelope<CatalogResponse>
+  try {
+    envelope = (await response.json()) as Envelope<CatalogResponse>
+  } catch {
+    throw new ApiError(
+      response.status,
+      'INVALID_RESPONSE',
+      `unexpected response body (status ${response.status})`,
+    )
+  }
+
+  if (!response.ok || envelope.code !== 0 || envelope.error !== null) {
+    const payload = envelope.error
+    throw new ApiError(
+      envelope.code || response.status,
+      payload?.code ?? 'INTERNAL_ERROR',
+      envelope.message || 'request failed',
+      payload?.params ?? {},
+      envelope.requestId,
+    )
+  }
+
+  const meta: Meta = envelope.meta ?? {
+    durationMs: 0,
+    inputBytes: 0,
+    outputBytes: 0,
+    warnings: [],
+  }
+
+  catalogCache.etag = response.headers.get('ETag')
+  catalogCache.data = envelope.data as CatalogResponse
+  catalogCache.meta = meta
+  return { data: catalogCache.data, meta }
+}
+
+/** 目录响应的本地缓存：用于 ETag 协商与 304 复用。 */
+const catalogCache: { etag: string | null; data: CatalogResponse | null; meta: Meta } = {
+  etag: null,
+  data: null,
+  meta: { durationMs: 0, inputBytes: 0, outputBytes: 0, warnings: [] },
 }
 
 /**
