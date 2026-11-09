@@ -1,6 +1,4 @@
 {
-  "name": "Hash Calculator",
-  "category": "Cryptography",
   "actions": {
     "calculate": "Compute digests"
   },

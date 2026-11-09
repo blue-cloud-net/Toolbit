@@ -1,6 +1,4 @@
 {
-  "name": "吊销状态检查",
-  "category": "证书",
   "actions": {
     "check": "检查"
   },

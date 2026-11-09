@@ -1,6 +1,4 @@
 {
-  "name": "UA 头解析",
-  "category": "网络",
   "actions": {
     "run": "解析"
   },

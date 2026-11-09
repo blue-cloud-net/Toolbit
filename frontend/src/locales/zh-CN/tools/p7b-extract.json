@@ -1,6 +1,4 @@
 {
-  "name": "PKCS#7 提取",
-  "category": "证书",
   "actions": {
     "extract": "提取"
   },

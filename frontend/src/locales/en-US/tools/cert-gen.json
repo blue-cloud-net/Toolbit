@@ -1,6 +1,4 @@
 {
-  "name": "Certificate Generator",
-  "category": "Certificates",
   "actions": {
     "issue": "Issue"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "PTR Reverse Lookup",
-  "category": "Network",
   "actions": {
     "lookup": "Reverse lookup"
   },

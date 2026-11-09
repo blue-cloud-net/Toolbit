@@ -1,6 +1,4 @@
 {
-  "name": "UUID Generator",
-  "category": "Data",
   "actions": {
     "generate": "Generate"
   },

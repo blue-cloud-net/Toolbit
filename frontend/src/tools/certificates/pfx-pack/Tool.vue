@@ -127,7 +127,6 @@ function fillExample(): void {
   <ToolPageLayout
     slug="pfx-pack"
     name="PKCS#12 打包"
-    name-en="PKCS#12 Packer"
   >
     <template #panel>
       <ToolPanel>

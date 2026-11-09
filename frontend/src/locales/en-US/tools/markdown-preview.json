@@ -1,6 +1,4 @@
 {
-  "name": "Markdown Preview",
-  "category": "Documents",
   "actions": {
     "render": "Render"
   },

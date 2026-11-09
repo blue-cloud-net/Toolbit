@@ -4,7 +4,7 @@
  * `zh-CN` 与 `en-US` 的 key 集合**必须**完全一致；
  * 工具词条**必须**覆盖 i18n.md §4 规定的必备字段。
  *
- * 工具描述单独放在 `toolDescriptions.json`（静态装配），
+ * 工具名称与描述单独放在 `toolMeta.json`（静态装配），
  * 与 per-tool 词条（运行期登记）分开校验。
  *
  * 工具词条目录用 `import.meta.glob` 静态收集，
@@ -16,12 +16,12 @@ import enUSCommon from '@/locales/en-US/common.json'
 import enUSErrors from '@/locales/en-US/errors.json'
 import enUSHome from '@/locales/en-US/home.json'
 import enUSToolCommon from '@/locales/en-US/toolCommon.json'
-import enUSToolDescriptions from '@/locales/en-US/toolDescriptions.json'
+import enUSToolMeta from '@/locales/en-US/toolMeta.json'
 import zhCNCommon from '@/locales/zh-CN/common.json'
 import zhCNErrors from '@/locales/zh-CN/errors.json'
 import zhCNHome from '@/locales/zh-CN/home.json'
 import zhCNToolCommon from '@/locales/zh-CN/toolCommon.json'
-import zhCNToolDescriptions from '@/locales/zh-CN/toolDescriptions.json'
+import zhCNToolMeta from '@/locales/zh-CN/toolMeta.json'
 
 /** 工具词条：按语言分组的 slug → 词条。 */
 const TOOL_MESSAGES = import.meta.glob<Record<string, unknown>>('/src/locales/*/tools/*.json', {
@@ -63,14 +63,12 @@ const NAMESPACES: { name: string; zh: unknown; en: unknown }[] = [
   { name: 'common', zh: zhCNCommon, en: enUSCommon },
   { name: 'home', zh: zhCNHome, en: enUSHome },
   { name: 'tools.common', zh: zhCNToolCommon, en: enUSToolCommon },
-  { name: 'tools（描述）', zh: zhCNToolDescriptions, en: enUSToolDescriptions },
+  { name: 'tools（元信息）', zh: zhCNToolMeta, en: enUSToolMeta },
   { name: 'errors', zh: zhCNErrors, en: enUSErrors },
 ]
 
-/** 工具词条必备字段（`description` 单独放在 `toolDescriptions.json`）。 */
+/** 工具词条必备字段（`name` 与 `description` 单独放在 `toolMeta.json`）。 */
 const TOOL_FIELDS = [
-  'name',
-  'category',
   'actions',
   'fields',
   'options',
@@ -130,33 +128,38 @@ describe('错误码词条', () => {
 })
 
 /**
- * 工具描述。
+ * 工具名称与描述。
  *
- * 描述是**唯一**来源（`toolDescriptions.json`），由工具卡片、折叠侧栏的
- * 悬浮菜单与工具页共用同一个 key 读取 → 三处文案必然逐字一致。
+ * 二者是**唯一**来源（`toolMeta.json`），由工具卡片、折叠侧栏的悬浮菜单、
+ * 搜索与工具页共用 → 四处文案必然逐字一致。
  */
-describe('工具描述', () => {
-  /** 描述词条：slug → 描述。 */
-  const zhDescriptions = zhCNToolDescriptions as Record<string, { description: string }>
-  const enDescriptions = enUSToolDescriptions as Record<string, { description: string }>
+describe('工具元信息', () => {
+  /** 元信息词条：slug → { name, description }。 */
+  const zhMeta = zhCNToolMeta as Record<string, { name: string; description: string }>
+  const enMeta = enUSToolMeta as Record<string, { name: string; description: string }>
 
   it('zh-CN 与 en-US 的 slug 集合一致', () => {
-    expect(Object.keys(zhDescriptions).sort()).toEqual(Object.keys(enDescriptions).sort())
+    expect(Object.keys(zhMeta).sort()).toEqual(Object.keys(enMeta).sort())
   })
 
   it('slug 集合与 per-tool 词条目录一致', () => {
-    expect(Object.keys(zhDescriptions).sort()).toEqual([...TOOL_SLUGS].sort())
+    expect(Object.keys(zhMeta).sort()).toEqual([...TOOL_SLUGS].sort())
   })
 
-  it.each(TOOL_SLUGS)('%s 有非空描述', (slug) => {
-    expect(zhDescriptions[slug]?.description?.trim(), `zh-CN 缺少 ${slug} 的描述`).toBeTruthy()
-    expect(enDescriptions[slug]?.description?.trim(), `en-US 缺少 ${slug} 的描述`).toBeTruthy()
+  it.each(TOOL_SLUGS)('%s 有非空名称与描述', (slug) => {
+    expect(zhMeta[slug]?.name?.trim(), `zh-CN 缺少 ${slug} 的名称`).toBeTruthy()
+    expect(enMeta[slug]?.name?.trim(), `en-US 缺少 ${slug} 的名称`).toBeTruthy()
+    expect(zhMeta[slug]?.description?.trim(), `zh-CN 缺少 ${slug} 的描述`).toBeTruthy()
+    expect(enMeta[slug]?.description?.trim(), `en-US 缺少 ${slug} 的描述`).toBeTruthy()
   })
 
-  it('描述不在 per-tool 词条里重复存放', () => {
+  it('名称与描述不在 per-tool 词条里重复存放', () => {
     for (const slug of TOOL_SLUGS) {
       const { zh } = toolMessages(slug)
-      expect(Object.keys(zh as Record<string, unknown>)).not.toContain('description')
+      const keys = Object.keys(zh as Record<string, unknown>)
+      expect(keys).not.toContain('description')
+      expect(keys).not.toContain('name')
+      expect(keys).not.toContain('category')
     }
   })
 })
@@ -183,7 +186,7 @@ describe('语言包顶层键', () => {
     'common',
     'home',
     'toolCommon',
-    'toolDescriptions',
+    'toolMeta',
     'errors',
   ] as const
 

@@ -1,6 +1,4 @@
 {
-  "name": "CIDR 计算",
-  "category": "网络",
   "actions": {
     "calculate": "计算",
     "showAll": "显示全部 {count} 条",

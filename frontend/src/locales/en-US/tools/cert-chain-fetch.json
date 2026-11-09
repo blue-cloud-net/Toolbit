@@ -1,6 +1,4 @@
 {
-  "name": "Certificate Chain Fetcher",
-  "category": "Certificates",
   "actions": {
     "fetch": "Fetch"
   },

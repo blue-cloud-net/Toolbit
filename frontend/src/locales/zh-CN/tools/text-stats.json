@@ -1,6 +1,4 @@
 {
-  "name": "文本统计",
-  "category": "文本",
   "actions": {
     "run": "统计"
   },

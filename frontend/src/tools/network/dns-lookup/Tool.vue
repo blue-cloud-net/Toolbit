@@ -549,7 +549,6 @@ onMounted(() => {
   <ToolPageLayout
     slug="dns-lookup"
     name="DNS 查询"
-    name-en="DNS Lookup"
     wide
   >
     <template #panel>

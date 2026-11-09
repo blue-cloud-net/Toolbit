@@ -1,6 +1,4 @@
 {
-  "name": "Text Statistics",
-  "category": "Text",
   "actions": {
     "run": "Count"
   },

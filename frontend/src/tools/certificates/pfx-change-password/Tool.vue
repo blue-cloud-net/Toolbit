@@ -111,7 +111,6 @@ function fillExample(): void {
   <ToolPageLayout
     slug="pfx-change-password"
     name="PKCS#12 改密"
-    name-en="PKCS#12 Password Changer"
   >
     <template #panel>
       <ToolPanel>

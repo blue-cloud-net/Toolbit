@@ -208,8 +208,6 @@ const faq = computed<FaqItem[]>(() => tm('tools.country-code.faq') as FaqItem[])
 <template>
   <ToolPageLayout
     slug="country-code"
-    :name="t('tools.country-code.name')"
-    name-en="Country Codes"
   >
     <template #panel>
       <ToolPanel>

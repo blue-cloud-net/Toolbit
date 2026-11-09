@@ -1,6 +1,4 @@
 {
-  "name": "防火墙规则生成",
-  "category": "系统",
   "actions": {
     "run": "生成"
   },

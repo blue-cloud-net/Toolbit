@@ -1,6 +1,4 @@
 {
-  "name": "Symmetric Encryption",
-  "category": "Cryptography",
   "actions": {
     "encrypt": "Encrypt",
     "decrypt": "Decrypt"

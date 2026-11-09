@@ -172,8 +172,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="archive-inspect"
-    :name="t('tools.archive-inspect.name')"
-    name-en="Archive Inspector"
   >
     <template #panel>
       <ToolPanel>

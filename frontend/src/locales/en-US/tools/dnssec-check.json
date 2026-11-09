@@ -1,6 +1,4 @@
 {
-  "name": "DNSSEC Checker",
-  "category": "Network",
   "actions": {
     "check": "Check DNSSEC"
   },

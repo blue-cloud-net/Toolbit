@@ -192,8 +192,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="text-diff"
-    :name="t('tools.text-diff.name')"
-    name-en="Text Diff"
   >
     <template #panel>
       <ToolPanel>

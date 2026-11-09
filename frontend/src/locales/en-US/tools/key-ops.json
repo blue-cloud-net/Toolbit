@@ -1,6 +1,4 @@
 {
-  "name": "Key Operations",
-  "category": "Keys",
   "actions": {
     "run": "Run"
   },

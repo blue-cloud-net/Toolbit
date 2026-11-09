@@ -1,6 +1,4 @@
 {
-  "name": "正则表达式生成",
-  "category": "文本",
   "actions": {
     "run": "生成"
   },

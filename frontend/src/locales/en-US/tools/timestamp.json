@@ -1,6 +1,4 @@
 {
-  "name": "Timestamp Converter",
-  "category": "Data",
   "actions": {
     "toDate": "Convert to date",
     "toTimestamp": "Convert to timestamp"

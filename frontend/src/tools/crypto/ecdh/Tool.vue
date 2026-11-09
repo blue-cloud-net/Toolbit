@@ -153,8 +153,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="ecdh"
-    :name="t('tools.ecdh.name')"
-    name-en="ECDH Key Agreement"
   >
     <template #panel>
       <ToolPanel>

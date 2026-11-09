@@ -1,6 +1,4 @@
 {
-  "name": "Regex Builder",
-  "category": "Text",
   "actions": {
     "run": "Build"
   },

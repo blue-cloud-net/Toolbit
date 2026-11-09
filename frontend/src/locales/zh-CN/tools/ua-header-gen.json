@@ -1,6 +1,4 @@
 {
-  "name": "UA 头生成",
-  "category": "网络",
   "actions": {
     "run": "生成"
   },

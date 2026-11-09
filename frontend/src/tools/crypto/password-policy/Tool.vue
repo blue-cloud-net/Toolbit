@@ -186,8 +186,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="password-policy"
-    :name="t('tools.password-policy.name')"
-    name-en="Password Policy Checker"
   >
     <template #panel>
       <ToolPanel>

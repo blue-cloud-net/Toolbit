@@ -179,8 +179,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="regex-build"
-    :name="t('tools.regex-build.name')"
-    name-en="Regex Builder"
   >
     <template #panel>
       <ToolPanel>

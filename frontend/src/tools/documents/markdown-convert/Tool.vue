@@ -129,8 +129,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="markdown-convert"
-    :name="t('tools.markdown-convert.name')"
-    name-en="Markdown Converter"
   >
     <template #panel>
       <ToolPanel>

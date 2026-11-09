@@ -183,8 +183,6 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <ToolPageLayout
     slug="encoding-convert"
-    :name="t('tools.encoding-convert.name')"
-    name-en="Encoding Converter"
   >
     <template #panel>
       <ToolPanel>

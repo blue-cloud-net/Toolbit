@@ -1,6 +1,4 @@
 {
-  "name": "Archive Inspector",
-  "category": "Data",
   "actions": {
     "run": "Inspect"
   },

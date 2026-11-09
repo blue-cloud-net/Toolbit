@@ -1,6 +1,4 @@
 {
-  "name": "文本转换",
-  "category": "文本",
   "actions": {
     "convert": "转换"
   },

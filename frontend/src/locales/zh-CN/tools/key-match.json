@@ -1,6 +1,4 @@
 {
-  "name": "密钥配对检测",
-  "category": "密钥",
   "actions": {
     "check": "检测"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "MIME Type Lookup",
-  "category": "Network",
   "actions": {
     "lookup": "Look up"
   },

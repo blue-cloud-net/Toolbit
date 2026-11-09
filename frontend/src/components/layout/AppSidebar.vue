@@ -22,6 +22,7 @@ import { useCatalogStore } from '@/stores/catalog'
 import { usePrefsStore } from '@/stores/prefs'
 import { isImplemented } from '@/tools'
 import { categoryIcon } from '@/tools/categories'
+import { categoryName, toolName, toolNames } from '@/tools/meta'
 import { toolIcon } from '@/tools/toolIcons'
 import { categoryTone, toolTone, toneStyle } from '@/tools/tones'
 import type { Tone } from '@/tools/tones'
@@ -79,12 +80,13 @@ const visibleCategories = computed(() => {
 })
 
 /** 过滤匹配：工具的中英文名任一命中即算匹配。 */
-function matchFilter(tool: { name: string; nameEn: string }): boolean {
+function matchFilter(tool: { slug: string }): boolean {
   const q = filterText.value.trim().toLowerCase()
   if (q === '') {
     return true
   }
-  return tool.name.toLowerCase().includes(q) || tool.nameEn.toLowerCase().includes(q)
+  const names = toolNames(tool.slug)
+  return names.zh.toLowerCase().includes(q) || names.en.toLowerCase().includes(q)
 }
 
 /** 特殊入口。 */
@@ -109,15 +111,14 @@ const shortcuts = computed(() => [
   },
 ])
 
-function categoryName(slug: string, fallback: string): string {
-  const key = `home.categories.${slug}`
-  const translated = t(key)
-  return translated === key ? fallback : translated
+/** 分类名：由分类词条提供，缺失时回落到目录里的 slug。 */
+function categoryLabel(slug: string): string {
+  return categoryName(slug, locale.value)
 }
 
 /** 工具显示名：按当前语言取中英文名。 */
-function toolName(tool: { name: string; nameEn: string }): string {
-  return locale.value === 'en-US' ? tool.nameEn : tool.name
+function toolLabel(slug: string): string {
+  return toolName(slug, locale.value)
 }
 
 /** 工具图标：未登记时回落到所属分类的图标。 */
@@ -475,7 +476,7 @@ onBeforeUnmount(() => {
                 :size="16"
               />
             </span>
-            <span class="sidebar__label">{{ categoryName(group.cat.slug, group.cat.name) }}</span>
+            <span class="sidebar__label">{{ categoryLabel(group.cat.slug) }}</span>
             <span class="sidebar__count">{{ group.tools.length }}</span>
             <AppIcon
               class="sidebar__chevron"
@@ -489,8 +490,8 @@ onBeforeUnmount(() => {
             v-else
             class="sidebar__category sidebar__category--rail"
             :to="{ name: 'category', params: { category: group.cat.slug } }"
-            :title="categoryName(group.cat.slug, group.cat.name)"
-            :aria-label="categoryName(group.cat.slug, group.cat.name)"
+            :title="categoryLabel(group.cat.slug)"
+            :aria-label="categoryLabel(group.cat.slug)"
             @mouseenter="openFlyout(group.cat.slug, $event)"
             @mouseleave="scheduleClose"
             @focus="openFlyout(group.cat.slug, $event)"
@@ -532,7 +533,7 @@ onBeforeUnmount(() => {
                     :size="16"
                   />
                 </span>
-                <span class="sidebar__label">{{ toolName(tool) }}</span>
+                <span class="sidebar__label">{{ toolLabel(tool.slug) }}</span>
                 <span
                   v-if="!isImplemented(tool.slug)"
                   class="sidebar__badge"
@@ -582,7 +583,7 @@ onBeforeUnmount(() => {
           />
         </span>
         <span class="nav-flyout__title-text">
-          {{ categoryName(flyoutGroup.cat.slug, flyoutGroup.cat.name) }}
+          {{ categoryLabel(flyoutGroup.cat.slug) }}
         </span>
         <span class="nav-flyout__count">{{ flyoutGroup.tools.length }}</span>
       </p>
@@ -608,7 +609,7 @@ onBeforeUnmount(() => {
               />
             </span>
             <span class="nav-flyout__text">
-              <span class="nav-flyout__name">{{ toolName(tool) }}</span>
+              <span class="nav-flyout__name">{{ toolLabel(tool.slug) }}</span>
               <span
                 v-if="itemDescription(tool.slug)"
                 class="nav-flyout__desc"

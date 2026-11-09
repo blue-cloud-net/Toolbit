@@ -1,6 +1,4 @@
 {
-  "name": "Nginx 配置生成",
-  "category": "系统",
   "actions": {
     "run": "生成",
     "downloadArchive": "打包下载",

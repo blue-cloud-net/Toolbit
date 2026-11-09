@@ -164,8 +164,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="regex-validate"
-    :name="t('tools.regex-validate.name')"
-    name-en="Regex Validator"
   >
     <template #panel>
       <ToolPanel>

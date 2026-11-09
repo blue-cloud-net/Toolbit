@@ -261,7 +261,6 @@ function reset(): void {
   <ToolPageLayout
     slug="cidr-calc"
     name="CIDR 计算"
-    name-en="CIDR Calculator"
     wide
   >
     <template #panel>

@@ -143,8 +143,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="file-analyze"
-    :name="t('tools.file-analyze.name')"
-    name-en="File Analyzer"
   >
     <template #panel>
       <ToolPanel>

@@ -133,8 +133,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="key-convert"
-    :name="t('tools.key-convert.name')"
-    name-en="Key Format Converter"
   >
     <template #panel>
       <ToolPanel>

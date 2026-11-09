@@ -190,8 +190,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="cert-parse"
-    :name="t('tools.cert-parse.name')"
-    name-en="Certificate Parser"
   >
     <template #panel>
       <ToolPanel>

@@ -1,6 +1,4 @@
 {
-  "name": "CIDR Calculator",
-  "category": "Network",
   "actions": {
     "calculate": "Calculate",
     "showAll": "Show all {count}",

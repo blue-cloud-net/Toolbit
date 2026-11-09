@@ -1,6 +1,4 @@
 {
-  "name": "证书链获取",
-  "category": "证书",
   "actions": {
     "fetch": "获取"
   },

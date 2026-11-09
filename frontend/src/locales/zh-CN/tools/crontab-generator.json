@@ -1,6 +1,4 @@
 {
-  "name": "Crontab 表达式生成",
-  "category": "系统",
   "actions": {
     "generate": "生成表达式"
   },

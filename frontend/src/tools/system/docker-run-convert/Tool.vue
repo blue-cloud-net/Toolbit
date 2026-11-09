@@ -231,8 +231,6 @@ function useResultAsInput(text: string): boolean {
 <template>
   <ToolPageLayout
     slug="docker-run-convert"
-    :name="t('tools.docker-run-convert.name')"
-    name-en="Docker Run / Compose Converter"
     wide
   >
     <template #panel>

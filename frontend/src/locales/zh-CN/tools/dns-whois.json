@@ -1,6 +1,4 @@
 {
-  "name": "WHOIS 查询",
-  "category": "网络",
   "actions": {
     "lookup": "查询注册信息"
   },

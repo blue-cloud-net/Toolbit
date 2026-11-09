@@ -1,6 +1,4 @@
 {
-  "name": "Mock Data Generator",
-  "category": "Data",
   "actions": {
     "run": "Generate"
   },

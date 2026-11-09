@@ -176,8 +176,6 @@ function reset(): void {
 <template>
   <ToolPageLayout
     slug="dns-whois"
-    :name="t('tools.dns-whois.name')"
-    name-en="WHOIS Lookup"
     wide
   >
     <template #panel>

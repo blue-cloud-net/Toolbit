@@ -1,6 +1,4 @@
 {
-  "name": "JWK & XML Converter",
-  "category": "Keys",
   "actions": {
     "convert": "Convert"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "二维码生成",
-  "category": "数据",
   "actions": {
     "generate": "生成二维码",
     "decode": "识别二维码"

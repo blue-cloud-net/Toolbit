@@ -1,6 +1,4 @@
 {
-  "name": "DNSSEC 检测",
-  "category": "网络",
   "actions": {
     "check": "检测 DNSSEC"
   },

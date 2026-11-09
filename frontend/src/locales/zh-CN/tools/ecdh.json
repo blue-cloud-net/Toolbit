@@ -1,6 +1,4 @@
 {
-  "name": "ECDH 密钥协商",
-  "category": "加密",
   "actions": {
     "derive": "协商并派生"
   },

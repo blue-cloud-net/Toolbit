@@ -1,6 +1,4 @@
 {
-  "name": "OID 查询",
-  "category": "证书",
   "actions": {
     "lookup": "查询"
   },

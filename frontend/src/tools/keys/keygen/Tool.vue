@@ -183,8 +183,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="keygen"
-    :name="t('tools.keygen.name')"
-    name-en="Key Generator"
   >
     <template #panel>
       <ToolPanel>

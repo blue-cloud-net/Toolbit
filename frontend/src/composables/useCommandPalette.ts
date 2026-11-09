@@ -21,6 +21,7 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import { useCatalogStore } from '@/stores/catalog'
 import { isImplemented } from '@/tools'
+import { categoryName, toolNames } from '@/tools/meta'
 
 /** 命令面板条目的类型。 */
 export type PaletteItemKind = 'tool' | 'category' | 'page'
@@ -64,19 +65,22 @@ export function useCommandPalette() {
 
   /** 全部可搜索条目。 */
   const items = computed<PaletteItem[]>(() => {
-    const tools: PaletteItem[] = catalog.tools.map((tool) => ({
-      kind: 'tool',
-      label: tool.name,
-      labelEn: tool.nameEn,
-      to: { name: 'tool', params: { slug: tool.slug } },
-      category: tool.category,
-      implemented: isImplemented(tool.slug),
-    }))
+    const tools: PaletteItem[] = catalog.tools.map((tool) => {
+      const names = toolNames(tool.slug)
+      return {
+        kind: 'tool',
+        label: names.zh,
+        labelEn: names.en,
+        to: { name: 'tool', params: { slug: tool.slug } },
+        category: tool.category,
+        implemented: isImplemented(tool.slug),
+      }
+    })
 
     const categories: PaletteItem[] = catalog.categories.map((cat) => ({
       kind: 'category',
-      label: cat.name,
-      labelEn: cat.nameEn,
+      label: categoryName(cat.slug, 'zh-CN'),
+      labelEn: categoryName(cat.slug, 'en-US'),
       to: { name: 'category', params: { category: cat.slug } },
       implemented: true,
     }))

@@ -178,8 +178,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="firewall-rules"
-    :name="t('tools.firewall-rules.name')"
-    name-en="Firewall Rule Generator"
   >
     <template #panel>
       <ToolPanel>

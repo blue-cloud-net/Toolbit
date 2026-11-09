@@ -1,6 +1,4 @@
 {
-  "name": "JWT Codec",
-  "category": "Encoding",
   "actions": {
     "decode": "Decode",
     "encode": "Encode",

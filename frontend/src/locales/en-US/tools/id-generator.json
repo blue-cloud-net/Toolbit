@@ -1,6 +1,4 @@
 {
-  "name": "ID Generator",
-  "category": "Data",
   "actions": {
     "run": "Generate"
   },

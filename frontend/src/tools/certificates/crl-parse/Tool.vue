@@ -197,8 +197,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="crl-parse"
-    :name="t('tools.crl-parse.name')"
-    name-en="CRL Parser"
   >
     <template #panel>
       <ToolPanel>

@@ -1,6 +1,4 @@
 {
-  "name": "Protobuf Decoder",
-  "category": "Encoding",
   "actions": {
     "decode": "Decode"
   },

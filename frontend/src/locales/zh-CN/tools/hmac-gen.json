@@ -1,6 +1,4 @@
 {
-  "name": "HMAC 计算",
-  "category": "加密",
   "actions": {
     "calculate": "计算认证码"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "HTML Formatter",
-  "category": "Formatting",
   "actions": {
     "format": "Format",
     "minify": "Minify",

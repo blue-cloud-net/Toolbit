@@ -13,7 +13,7 @@ import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 const TOOL_CHUNK_RE = /\/src\/tools\/[a-z0-9-]+\/([a-z0-9-]+)\//
 
 /**
- * 静态共享词条：`locales/<lang>/{common,home,toolCommon,toolDescriptions,errors}.json`。
+ * 静态共享词条：`locales/<lang>/{common,home,toolCommon,toolMeta,errors}.json`。
  *
  * 这些文件被 `i18n/index.ts` 静态装配，**所有**工具与页面共用。
  * 不显式分组时，rolldown 会把它们并进「第一个引用它们的工具 chunk」——
@@ -23,7 +23,7 @@ const TOOL_CHUNK_RE = /\/src\/tools\/[a-z0-9-]+\/([a-z0-9-]+)\//
  * per-tool 词条（`locales/<lang>/tools/<slug>.json`）**不**匹配本式，
  * 它们由各工具的 `index.ts` 引入，仍留在各自的工具 chunk 里。
  */
-const SHARED_LOCALE_RE = /\/src\/locales\/[^/]+\/(common|home|toolCommon|toolDescriptions|errors)\.json$/
+const SHARED_LOCALE_RE = /\/src\/locales\/[^/]+\/(common|home|toolCommon|toolMeta|errors)\.json$/
 
 /**
  * 开发模式代理的后端地址。

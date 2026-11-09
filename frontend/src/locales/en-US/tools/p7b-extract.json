@@ -1,6 +1,4 @@
 {
-  "name": "PKCS#7 Extractor",
-  "category": "Certificates",
   "actions": {
     "extract": "Extract"
   },

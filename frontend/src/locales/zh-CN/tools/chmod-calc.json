@@ -1,6 +1,4 @@
 {
-  "name": "权限计算",
-  "category": "系统",
   "actions": {
     "calculate": "计算权限"
   },

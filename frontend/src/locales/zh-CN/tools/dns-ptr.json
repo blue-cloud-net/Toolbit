@@ -1,6 +1,4 @@
 {
-  "name": "PTR 反向解析",
-  "category": "网络",
   "actions": {
     "lookup": "反查地址"
   },

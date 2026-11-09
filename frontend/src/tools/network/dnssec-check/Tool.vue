@@ -148,8 +148,6 @@ function reset(): void {
 <template>
   <ToolPageLayout
     slug="dnssec-check"
-    :name="t('tools.dnssec-check.name')"
-    name-en="DNSSEC Checker"
   >
     <template #panel>
       <ToolPanel>

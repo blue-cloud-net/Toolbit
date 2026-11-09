@@ -1,6 +1,4 @@
 {
-  "name": "Asymmetric Encryption",
-  "category": "Cryptography",
   "actions": {
     "encrypt": "Encrypt",
     "decrypt": "Decrypt"

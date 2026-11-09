@@ -1,6 +1,4 @@
 {
-  "name": "OCSP Request Builder",
-  "category": "Certificates",
   "actions": {
     "build": "Build"
   },

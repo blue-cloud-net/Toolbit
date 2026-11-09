@@ -1,6 +1,4 @@
 {
-  "name": "EML Parser",
-  "category": "Documents",
   "actions": {
     "parse": "Parse"
   },

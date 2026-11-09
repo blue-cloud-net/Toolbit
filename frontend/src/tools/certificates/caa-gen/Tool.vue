@@ -128,7 +128,6 @@ function fillExample(): void {
   <ToolPageLayout
     slug="caa-gen"
     name="CAA 生成"
-    name-en="CAA Generator"
   >
     <template #panel>
       <ToolPanel>

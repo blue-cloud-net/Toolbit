@@ -1,6 +1,4 @@
 {
-  "name": "CSR 生成",
-  "category": "证书",
   "actions": {
     "generate": "生成"
   },

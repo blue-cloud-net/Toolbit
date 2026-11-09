@@ -1,6 +1,4 @@
 {
-  "name": "Certificate Transparency Search",
-  "category": "Certificates",
   "actions": {
     "search": "Search"
   },

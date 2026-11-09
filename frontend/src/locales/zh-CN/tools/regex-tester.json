@@ -1,6 +1,4 @@
 {
-  "name": "正则测试",
-  "category": "文本",
   "actions": {
     "test": "测试"
   },

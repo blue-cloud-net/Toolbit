@@ -1,6 +1,4 @@
 {
-  "name": "DNS Server Directory",
-  "category": "Network",
   "actions": {
     "lookup": "Test"
   },

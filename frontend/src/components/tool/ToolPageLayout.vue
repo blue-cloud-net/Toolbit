@@ -14,6 +14,7 @@ import { useCatalogStore } from '@/stores/catalog'
 import { usePrefsStore } from '@/stores/prefs'
 import { isImplemented } from '@/tools'
 import { categoryIcon } from '@/tools/categories'
+import { categoryName, toolDescription, toolName } from '@/tools/meta'
 import { toolIcon } from '@/tools/toolIcons'
 import { toolTone, toneStyle } from '@/tools/tones'
 
@@ -27,10 +28,6 @@ const props = withDefaults(
   defineProps<{
     /** 工具 slug。 */
     slug: string
-    /** 中文名。 */
-    name: string
-    /** 英文名。 */
-    nameEn: string
     /** 是否双栏布局。 */
     wide?: boolean
   }>(),
@@ -42,7 +39,7 @@ const prefs = usePrefsStore()
 const catalog = useCatalogStore()
 const { copy } = useCopy()
 
-const displayName = computed(() => (locale.value === 'en-US' ? props.nameEn : props.name))
+const displayName = computed(() => toolName(props.slug, locale.value))
 const implemented = computed(() => isImplemented(props.slug))
 
 /** 面包屑中的分类层级：从目录元信息推导，缺失时只显示首页与工具名。 */
@@ -54,18 +51,13 @@ const category = computed(() => {
   return catalog.categoryMap.get(meta.category) ?? null
 })
 
-/** 分类名：优先用词条，未登记时用目录里的中文名。 */
-const categoryName = computed(() => {
+/** 分类名：由 `home.json` 的分类词条提供，与目录元信息无关。 */
+const categoryLabel = computed(() => {
   const cat = category.value
   if (!cat) {
     return ''
   }
-  const key = `home.categories.${cat.slug}`
-  const translated = t(key)
-  if (translated !== key) {
-    return translated
-  }
-  return locale.value === 'en-US' ? cat.nameEn : cat.name
+  return categoryName(cat.slug, locale.value)
 })
 
 const favorite = computed(() => prefs.isFavorite(props.slug))
@@ -100,18 +92,12 @@ function copyLink(): void {
 }
 
 /**
- * 读工具词条；缺失时返回空串。
+ * 工具描述。
  *
- * `description` 由 `toolDescriptions.json` **静态**装配，因此工具页、
- * 工具卡片与折叠侧栏的悬浮菜单读到的是**同一句**描述。
+ * 由 `toolMeta.json` **静态**装配，因此工具页、工具卡片与折叠侧栏的悬浮菜单
+ * 读到的是**同一句**描述。
  */
-function i18nOrEmpty(key: string): string {
-  const full = `tools.${props.slug}.${key}`
-  const translated = t(full)
-  return translated === full ? '' : translated
-}
-
-const description = computed(() => i18nOrEmpty('description'))
+const description = computed(() => toolDescription(props.slug, locale.value))
 
 /** 使用说明与 FAQ 默认展开：折叠按钮改成标题本身，不再占一行独立小胶囊。 */
 const usageOpen = ref(true)
@@ -237,7 +223,7 @@ onBeforeUnmount(() => {
         <template v-if="category">
           <span aria-hidden="true">/</span>
           <RouterLink :to="{ name: 'category', params: { category: category.slug } }">
-            {{ categoryName }}
+            {{ categoryLabel }}
           </RouterLink>
         </template>
         <span aria-hidden="true">/</span>

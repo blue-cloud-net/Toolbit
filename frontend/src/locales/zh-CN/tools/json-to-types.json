@@ -1,6 +1,4 @@
 {
-  "name": "JSON 转类型定义",
-  "category": "数据",
   "actions": {
     "run": "生成"
   },

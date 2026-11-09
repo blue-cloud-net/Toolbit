@@ -202,8 +202,6 @@ const faq = computed<FaqItem[]>(() => tm('tools.common-ports.faq') as FaqItem[])
 <template>
   <ToolPageLayout
     slug="common-ports"
-    :name="t('tools.common-ports.name')"
-    name-en="Common Port Lookup"
   >
     <template #panel>
       <ToolPanel>

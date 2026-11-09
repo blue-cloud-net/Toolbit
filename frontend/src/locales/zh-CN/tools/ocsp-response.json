@@ -1,6 +1,4 @@
 {
-  "name": "OCSP 响应解析",
-  "category": "证书",
   "actions": {
     "parse": "解析"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "摘要计算",
-  "category": "加密",
   "actions": {
     "calculate": "计算摘要"
   },

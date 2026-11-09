@@ -1,6 +1,4 @@
 {
-  "name": "时间戳转换",
-  "category": "数据",
   "actions": {
     "toDate": "转为日期",
     "toTimestamp": "转为时间戳"

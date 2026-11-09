@@ -131,8 +131,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="csv-convert"
-    :name="t('tools.csv-convert.name')"
-    name-en="CSV Converter"
   >
     <template #panel>
       <ToolPanel>

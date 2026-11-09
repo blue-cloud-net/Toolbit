@@ -1,6 +1,4 @@
 {
-  "name": "Key Generator",
-  "category": "Keys",
   "actions": {
     "generate": "Generate keys"
   },

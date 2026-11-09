@@ -227,8 +227,6 @@ const faq = computed<FaqItem[]>(() => tm('tools.http-status.faq') as FaqItem[])
 <template>
   <ToolPageLayout
     slug="http-status"
-    :name="t('tools.http-status.name')"
-    name-en="HTTP Status Code Lookup"
   >
     <template #panel>
       <ToolPanel>

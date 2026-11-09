@@ -1,6 +1,4 @@
 {
-  "name": "密钥解析",
-  "category": "密钥",
   "actions": {
     "parse": "解析"
   },

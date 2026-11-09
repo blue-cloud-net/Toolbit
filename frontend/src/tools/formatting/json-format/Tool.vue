@@ -184,8 +184,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="json-format"
-    :name="t('tools.json-format.name')"
-    name-en="JSON Formatter"
     wide
   >
     <template #panel>

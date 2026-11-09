@@ -1,6 +1,4 @@
 {
-  "name": "Number Base Converter",
-  "category": "Encoding",
   "actions": {
     "convert": "Convert"
   },

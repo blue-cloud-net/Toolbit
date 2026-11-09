@@ -1,6 +1,4 @@
 {
-  "name": "正则表达式校验",
-  "category": "文本",
   "actions": {
     "run": "校验"
   },

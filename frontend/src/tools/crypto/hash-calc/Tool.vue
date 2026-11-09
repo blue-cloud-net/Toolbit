@@ -158,8 +158,6 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <ToolPageLayout
     slug="hash-calc"
-    :name="t('tools.hash-calc.name')"
-    name-en="Hash Calculator"
   >
     <template #panel>
       <ToolPanel>

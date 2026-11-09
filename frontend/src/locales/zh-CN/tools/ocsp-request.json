@@ -1,6 +1,4 @@
 {
-  "name": "OCSP 请求生成",
-  "category": "证书",
   "actions": {
     "build": "生成"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "Docker Run / Compose Converter",
-  "category": "System",
   "actions": {
     "run": "Convert"
   },

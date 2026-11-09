@@ -240,8 +240,6 @@ function fillExample(): void {
 <template>
   <ToolPageLayout
     slug="csr-parse"
-    :name="t('tools.csr-parse.name')"
-    name-en="CSR Parser"
   >
     <template #panel>
       <ToolPanel>

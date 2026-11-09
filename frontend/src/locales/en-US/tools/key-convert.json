@@ -1,6 +1,4 @@
 {
-  "name": "Key Format Converter",
-  "category": "Keys",
   "actions": {
     "convert": "Convert"
   },

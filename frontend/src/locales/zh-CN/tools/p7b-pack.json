@@ -1,6 +1,4 @@
 {
-  "name": "PKCS#7 打包",
-  "category": "证书",
   "actions": {
     "pack": "打包"
   },

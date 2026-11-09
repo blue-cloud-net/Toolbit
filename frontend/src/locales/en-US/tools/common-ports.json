@@ -1,6 +1,4 @@
 {
-  "name": "Common Port Lookup",
-  "category": "Network",
   "actions": {
     "lookup": "Look up port"
   },

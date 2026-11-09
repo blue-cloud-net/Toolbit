@@ -214,8 +214,6 @@ const faq = computed<FaqItem[]>(() => tm('tools.mime-lookup.faq') as FaqItem[])
 <template>
   <ToolPageLayout
     slug="mime-lookup"
-    :name="t('tools.mime-lookup.name')"
-    name-en="MIME Type Lookup"
   >
     <template #panel>
       <ToolPanel>

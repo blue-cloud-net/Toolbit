@@ -1,6 +1,4 @@
 {
-  "name": "证书链修复",
-  "category": "证书",
   "actions": {
     "repair": "修复"
   },

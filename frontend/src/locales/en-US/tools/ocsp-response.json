@@ -1,6 +1,4 @@
 {
-  "name": "OCSP Response Parser",
-  "category": "Certificates",
   "actions": {
     "parse": "Parse"
   },

@@ -1,6 +1,4 @@
 {
-  "name": "颜色格式转换",
-  "category": "格式化",
   "actions": {
     "run": "转换"
   },

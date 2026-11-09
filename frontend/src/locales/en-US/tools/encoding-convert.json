@@ -1,6 +1,4 @@
 {
-  "name": "Encoding Converter",
-  "category": "Encoding",
   "actions": {
     "convert": "Convert"
   },

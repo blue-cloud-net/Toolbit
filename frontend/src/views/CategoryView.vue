@@ -10,6 +10,7 @@ import ToolCard from '@/components/discovery/ToolCard.vue'
 import { setDocumentTitle } from '@/router'
 import { useCatalogStore } from '@/stores/catalog'
 import { categoryIcon } from '@/tools/categories'
+import { categoryName } from '@/tools/meta'
 import { categoryTone, toneStyle } from '@/tools/tones'
 
 const props = defineProps<{
@@ -32,13 +33,7 @@ const tone = computed(() => categoryTone(props.category))
 /** 色调对应的 CSS 变量（前景色 + 底色）。 */
 const toneVars = computed(() => toneStyle(tone.value))
 
-const title = computed(() => {
-  const cat = meta.value
-  if (!cat) {
-    return props.category
-  }
-  return locale.value === 'en-US' ? cat.nameEn : cat.name
-})
+const title = computed(() => categoryName(props.category, locale.value))
 
 /** 目录数据就绪后同步页面标题。 */
 watch(

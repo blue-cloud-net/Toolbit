@@ -1,6 +1,4 @@
 {
-  "name": "CRL Parser",
-  "category": "Certificates",
   "actions": {
     "parse": "Parse"
   },

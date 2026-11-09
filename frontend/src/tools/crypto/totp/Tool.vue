@@ -151,8 +151,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="totp"
-    :name="t('tools.totp.name')"
-    name-en="TOTP Generator"
   >
     <template #panel>
       <ToolPanel>

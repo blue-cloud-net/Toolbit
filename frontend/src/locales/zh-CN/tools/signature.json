@@ -1,6 +1,4 @@
 {
-  "name": "数字签名",
-  "category": "加密",
   "actions": {
     "sign": "签名",
     "verify": "验签"

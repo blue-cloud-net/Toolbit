@@ -139,8 +139,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="mock-data"
-    :name="t('tools.mock-data.name')"
-    name-en="Mock Data Generator"
   >
     <template #panel>
       <ToolPanel>

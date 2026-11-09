@@ -138,8 +138,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="html-format"
-    :name="t('tools.html-format.name')"
-    name-en="HTML Formatter"
     wide
   >
     <template #panel>

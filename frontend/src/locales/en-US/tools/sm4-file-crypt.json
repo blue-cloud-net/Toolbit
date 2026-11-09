@@ -1,6 +1,4 @@
 {
-  "name": "SM4 File Encryption",
-  "category": "Cryptography",
   "actions": {
     "encrypt": "Encrypt",
     "decrypt": "Decrypt"

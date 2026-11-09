@@ -1,6 +1,4 @@
 {
-  "name": "PKCS#7 Packer",
-  "category": "Certificates",
   "actions": {
     "pack": "Pack"
   },

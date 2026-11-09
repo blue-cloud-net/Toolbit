@@ -1,6 +1,4 @@
 {
-  "name": "DNS Lookup",
-  "category": "Network",
   "actions": {
     "lookup": "Look up",
     "add": "Add",

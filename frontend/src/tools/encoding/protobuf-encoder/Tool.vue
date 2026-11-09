@@ -217,8 +217,6 @@ function fillExample(index: number): void {
 <template>
   <ToolPageLayout
     slug="protobuf-encoder"
-    :name="t('tools.protobuf-encoder.name')"
-    name-en="Protobuf Encoder"
     wide
   >
     <template #panel>
