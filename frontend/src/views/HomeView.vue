@@ -84,8 +84,6 @@ const groupedTools = computed(() => {
     groups.push({
       category: {
         slug: '__other__',
-        name: '其他',
-        nameEn: 'Others',
         order: Number.MAX_SAFE_INTEGER,
         icon: 'document',
       },

@@ -27,10 +27,6 @@ type CatalogResponse struct {
 type CategoryResponse struct {
 	// Slug 是分类标识。
 	Slug string `json:"slug"`
-	// Name 是中文名称。
-	Name string `json:"name"`
-	// NameEn 是英文名称。
-	NameEn string `json:"nameEn"`
 	// Order 是分类内排序。
 	Order int `json:"order"`
 	// Icon 是图标名。
@@ -38,6 +34,10 @@ type CategoryResponse struct {
 }
 
 // ToolResponse 是工具的展示元信息。
+//
+// 只包含前端**实际消费**的字段：名称与描述属于前端 i18n 词条
+// （`frontend/src/locales/<lang>/toolMeta.json`），不随目录下发；
+// `rateClass` 与 `timeoutMs` 是纯服务端参数，也不下发。
 type ToolResponse struct {
 	// Slug 是工具标识。
 	Slug string `json:"slug"`
@@ -45,30 +45,16 @@ type ToolResponse struct {
 	Category string `json:"category"`
 	// Order 是分类内排序。
 	Order int `json:"order"`
-	// Name 是中文名称。
-	Name string `json:"name"`
-	// NameEn 是英文名称。
-	NameEn string `json:"nameEn"`
 	// Enabled 是否启用。
 	Enabled bool `json:"enabled"`
-	// Transport 是传输方式。
-	Transport catalog.Transport `json:"transport"`
-	// RateClass 是限流档位。
-	RateClass catalog.RateClass `json:"rateClass"`
 	// MaxBodyBytes 是请求体上限。
 	MaxBodyBytes int64 `json:"maxBodyBytes"`
-	// TimeoutMs 是服务端处理超时。
-	TimeoutMs int `json:"timeoutMs"`
 	// Sensitive 是否涉及敏感材料。
 	Sensitive bool `json:"sensitive"`
-	// RequiresNetwork 是否需要出网。
-	RequiresNetwork bool `json:"requiresNetwork"`
 	// AutoRun 是否在参数变更后自动触发。
 	AutoRun bool `json:"autoRun"`
 	// Wide 是否在宽屏下双栏布局。
 	Wide bool `json:"wide"`
-	// I18nKey 是前端词条命名空间。
-	I18nKey string `json:"i18nKey"`
 }
 
 // buildCatalogResponse 把目录转换为响应 DTO。
@@ -80,30 +66,21 @@ func buildCatalogResponse(c *catalog.Catalog) CatalogResponse {
 	}
 	for _, cat := range c.Categories {
 		resp.Categories = append(resp.Categories, CategoryResponse{
-			Slug:   cat.Slug,
-			Name:   cat.Name,
-			NameEn: cat.NameEn,
-			Order:  cat.Order,
-			Icon:   cat.Icon,
+			Slug:  cat.Slug,
+			Order: cat.Order,
+			Icon:  cat.Icon,
 		})
 	}
 	for _, t := range c.Tools {
 		resp.Tools = append(resp.Tools, ToolResponse{
-			Slug:            t.Slug,
-			Category:        t.Category,
-			Order:           t.Order,
-			Name:            t.Name,
-			NameEn:          t.NameEn,
-			Enabled:         t.Enabled,
-			Transport:       t.Transport,
-			RateClass:       t.RateClass,
-			MaxBodyBytes:    t.MaxBodyBytes,
-			TimeoutMs:       t.TimeoutMs,
-			Sensitive:       t.Sensitive,
-			RequiresNetwork: t.RequiresNetwork,
-			AutoRun:         t.AutoRun,
-			Wide:            t.Wide,
-			I18nKey:         t.I18nKey,
+			Slug:         t.Slug,
+			Category:     t.Category,
+			Order:        t.Order,
+			Enabled:      t.Enabled,
+			MaxBodyBytes: t.MaxBodyBytes,
+			Sensitive:    t.Sensitive,
+			AutoRun:      t.AutoRun,
+			Wide:         t.Wide,
 		})
 	}
 	return resp

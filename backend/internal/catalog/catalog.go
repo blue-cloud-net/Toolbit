@@ -1,8 +1,11 @@
 // Package catalog 解析并校验工具目录 YAML。
 //
 // 本包**只**认识 YAML，不认识任何工具实现；反过来，工具实现也不认识本包。
-// 目录的元数据（分类、顺序、传输方式、限流档位、限额）**只**在这里定义，
+// 目录的元数据（分类、顺序、限流档位、限额）**只**在这里定义，
 // 代码与文档都不得另立一份。
+//
+// 目录**不**包含显示名与描述：它们属于前端 i18n 词条
+// （`frontend/src/locales/<lang>/toolMeta.json`），由前端静态装配。
 package catalog
 
 import (
@@ -19,21 +22,6 @@ import (
 // Version 是目录文件的结构版本。
 const Version = 1
 
-// Transport 表示工具的传输方式。
-type Transport string
-
-// 传输方式取值。
-const (
-	// TransportJSON 走 JSON 请求体。
-	TransportJSON Transport = "json"
-	// TransportMultipart 走 multipart/form-data。
-	TransportMultipart Transport = "multipart"
-	// TransportWebSocket 走 WebSocket 流式端点。
-	TransportWebSocket Transport = "websocket"
-	// TransportClient 纯前端实现，**没有**后端端点。
-	TransportClient Transport = "client"
-)
-
 // RateClass 表示限流档位。
 type RateClass string
 
@@ -48,32 +36,28 @@ const (
 
 // Category 是一个工具分类。
 type Category struct {
-	Slug   string `yaml:"slug" json:"slug"`
-	Name   string `yaml:"name" json:"name"`
-	NameEn string `yaml:"nameEn" json:"nameEn"`
-	Order  int    `yaml:"order" json:"order"`
-	Icon   string `yaml:"icon" json:"icon"`
+	Slug  string `yaml:"slug" json:"slug"`
+	Order int    `yaml:"order" json:"order"`
+	Icon  string `yaml:"icon" json:"icon"`
 }
 
 // Tool 是一个工具的元数据。
 //
 // 字段与 backend/catalog/tools.yaml 一一对应。
+//
+// **没有** `Transport` 字段：请求通道由工具**实现**决定
+// （`tools.Definition.SupportsMultipart()`），不是可配置项。
 type Tool struct {
-	Slug            string    `yaml:"slug" json:"slug"`
-	Category        string    `yaml:"category" json:"category"`
-	Order           int       `yaml:"order" json:"order"`
-	Name            string    `yaml:"name" json:"name"`
-	NameEn          string    `yaml:"nameEn" json:"nameEn"`
-	Enabled         bool      `yaml:"enabled" json:"enabled"`
-	Transport       Transport `yaml:"transport" json:"transport"`
-	RateClass       RateClass `yaml:"rateClass" json:"rateClass"`
-	MaxBodyBytes    int64     `yaml:"maxBodyBytes" json:"maxBodyBytes"`
-	TimeoutMs       int       `yaml:"timeoutMs" json:"timeoutMs"`
-	Sensitive       bool      `yaml:"sensitive" json:"sensitive"`
-	RequiresNetwork bool      `yaml:"requiresNetwork" json:"requiresNetwork"`
-	AutoRun         bool      `yaml:"autoRun" json:"autoRun"`
-	Wide            bool      `yaml:"wide" json:"wide"`
-	I18nKey         string    `yaml:"i18nKey" json:"i18nKey"`
+	Slug         string    `yaml:"slug" json:"slug"`
+	Category     string    `yaml:"category" json:"category"`
+	Order        int       `yaml:"order" json:"order"`
+	Enabled      bool      `yaml:"enabled" json:"enabled"`
+	RateClass    RateClass `yaml:"rateClass" json:"rateClass"`
+	MaxBodyBytes int64     `yaml:"maxBodyBytes" json:"maxBodyBytes"`
+	TimeoutMs    int       `yaml:"timeoutMs" json:"timeoutMs"`
+	Sensitive    bool      `yaml:"sensitive" json:"sensitive"`
+	AutoRun      bool      `yaml:"autoRun" json:"autoRun"`
+	Wide         bool      `yaml:"wide" json:"wide"`
 }
 
 // Catalog 是解析后的工具目录。
@@ -87,21 +71,13 @@ type Catalog struct {
 var slugPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 // 合法取值表。
-var (
-	validTransports = map[Transport]bool{
-		TransportJSON:      true,
-		TransportMultipart: true,
-		TransportWebSocket: true,
-		TransportClient:    true,
-	}
-	validRateClasses = map[RateClass]bool{
-		RateLight:    true,
-		RateStandard: true,
-		RateHeavy:    true,
-		RateFile:     true,
-		RateNetwork:  true,
-	}
-)
+var validRateClasses = map[RateClass]bool{
+	RateLight:    true,
+	RateStandard: true,
+	RateHeavy:    true,
+	RateFile:     true,
+	RateNetwork:  true,
+}
 
 // Parse 解析并校验目录 YAML。
 //
@@ -136,26 +112,22 @@ func (c *Catalog) validate() error {
 	}
 
 	categorySlugs := make(map[string]bool, len(c.Categories))
-	categoryOrders := make(map[int]string, len(c.Categories))
-	for _, cat := range c.Categories {
+	for i := range c.Categories {
+		cat := &c.Categories[i]
 		if !slugPattern.MatchString(cat.Slug) {
 			return fmt.Errorf("分类 slug 不符合 kebab-case：%s", cat.Slug)
 		}
 		if categorySlugs[cat.Slug] {
 			return fmt.Errorf("分类 slug 重复：%s", cat.Slug)
 		}
-		if cat.Order <= 0 {
-			return fmt.Errorf("分类 %s 的 order 非法：%d", cat.Slug, cat.Order)
-		}
-		if prev, dup := categoryOrders[cat.Order]; dup {
-			return fmt.Errorf("分类 order %d 重复：%s 与 %s", cat.Order, prev, cat.Slug)
-		}
 		categorySlugs[cat.Slug] = true
-		categoryOrders[cat.Order] = cat.Slug
+		// 分类顺序由**文件内的位置**决定，不在 YAML 里手写。
+		cat.Order = i + 1
 	}
 
 	toolSlugs := make(map[string]bool, len(c.Tools))
-	toolOrders := make(map[string]int, len(c.Tools))
+	// 分类 slug → 该分类内已出现的工具数（用于推导 order）。
+	toolSeq := make(map[string]int, len(c.Tools))
 	for i := range c.Tools {
 		t := &c.Tools[i]
 		if !slugPattern.MatchString(t.Slug) {
@@ -169,18 +141,10 @@ func (c *Catalog) validate() error {
 		if !categorySlugs[t.Category] {
 			return fmt.Errorf("工具 %s 引用了不存在的分类：%s", t.Slug, t.Category)
 		}
-		if t.Order <= 0 {
-			return fmt.Errorf("工具 %s 的 order 非法：%d", t.Slug, t.Order)
-		}
-		key := t.Category + "#" + t.Slug
-		if prev, dup := toolOrders[key]; dup {
-			return fmt.Errorf("工具 %s 的 order %d 与同分类内其他工具重复", t.Slug, prev)
-		}
-		toolOrders[key] = t.Order
+		// 分类内顺序由**文件内的位置**决定，不在 YAML 里手写。
+		toolSeq[t.Category]++
+		t.Order = toolSeq[t.Category]
 
-		if !validTransports[t.Transport] {
-			return fmt.Errorf("工具 %s 的 transport 非法：%s", t.Slug, t.Transport)
-		}
 		if !validRateClasses[t.RateClass] {
 			return fmt.Errorf("工具 %s 的 rateClass 非法：%s", t.Slug, t.RateClass)
 		}
@@ -189,9 +153,6 @@ func (c *Catalog) validate() error {
 		}
 		if t.TimeoutMs <= 0 {
 			return fmt.Errorf("工具 %s 的 timeoutMs 非法：%d", t.Slug, t.TimeoutMs)
-		}
-		if want := "tools." + t.Slug; t.I18nKey != want {
-			return fmt.Errorf("工具 %s 的 i18nKey = %s，期望 %s", t.Slug, t.I18nKey, want)
 		}
 	}
 

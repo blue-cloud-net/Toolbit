@@ -92,7 +92,6 @@ func TestCrossCheckIgnoresDisabledTools(t *testing.T) {
 		Slug:      "off-tool",
 		Category:  "encoding",
 		Enabled:   false,
-		Transport: catalog.TransportJSON,
 		RateClass: catalog.RateLight,
 	}}
 

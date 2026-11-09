@@ -16,7 +16,7 @@ import type { CategoryMeta, ToolMeta } from '@/types/tools'
 
 /** 目录里的示例数据。 */
 const CATEGORIES: CategoryMeta[] = [
-  { slug: 'encoding', name: '编码转换', nameEn: 'Encoding', order: 1, icon: 'code' },
+  { slug: 'encoding', order: 1, icon: 'code' },
 ]
 
 const TOOLS: ToolMeta[] = [
@@ -24,18 +24,11 @@ const TOOLS: ToolMeta[] = [
     slug: 'base64',
     category: 'encoding',
     order: 1,
-    name: 'Base64 编解码',
-    nameEn: 'Base64 Codec',
     enabled: true,
-    transport: 'json',
-    rateClass: 'light',
     maxBodyBytes: 1024,
-    timeoutMs: 5000,
     sensitive: false,
-    requiresNetwork: false,
     autoRun: true,
     wide: false,
-    i18nKey: 'tools.base64',
   },
 ]
 
@@ -105,6 +98,6 @@ describe('折叠态悬浮子菜单', () => {
     await openFlyout()
 
     const flyoutDesc = document.querySelector('.nav-flyout__desc')?.textContent?.trim()
-    expect(flyoutDesc).not.toBe(TOOLS[0]?.nameEn)
+    expect(flyoutDesc).not.toBe('Base64 Codec')
   })
 })

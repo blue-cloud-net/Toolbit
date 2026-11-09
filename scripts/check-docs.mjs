@@ -23,6 +23,14 @@ import process from "node:process";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const CATALOG = path.join(ROOT, "backend", "catalog", "tools.yaml");
+const TOOL_META_FILES = [
+  path.join(ROOT, "frontend", "src", "locales", "zh-CN", "toolMeta.json"),
+  path.join(ROOT, "frontend", "src", "locales", "en-US", "toolMeta.json"),
+];
+const HOME_FILES = [
+  path.join(ROOT, "frontend", "src", "locales", "zh-CN", "home.json"),
+  path.join(ROOT, "frontend", "src", "locales", "en-US", "home.json"),
+];
 const API_TOOLS_DIR = path.join(ROOT, "docs", "api", "tools");
 const ERRORS_DOC = path.join(ROOT, "docs", "api", "errors.md");
 const DEPLOY_DOC = path.join(ROOT, "docs", "deploy.md");
@@ -180,7 +188,7 @@ async function checkCatalogCoverage() {
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(t.slug)) {
       fail("catalog", `slug 不符合 kebab-case：${t.slug}`);
     }
-    for (const required of ["category", "order", "name", "nameEn", "transport", "rateClass", "maxBodyBytes", "timeoutMs", "i18nKey"]) {
+    for (const required of ["category", "rateClass", "maxBodyBytes", "timeoutMs"]) {
       if (t[required] === undefined) fail("catalog", `工具 ${t.slug} 缺少字段 ${required}`);
     }
   }
@@ -220,6 +228,81 @@ async function checkCatalogCoverage() {
       }
     }
   }
+}
+
+/**
+ * 校验工具显示名与描述的双语词条。
+ *
+ * 名称与描述的**唯一来源**是 `frontend/src/locales/<lang>/toolMeta.json`，
+ * 与 catalog 是**双向覆盖**关系：
+ *   - catalog 里的每个 slug 都必须在两侧词条中有条目（否则界面显示原始键名）；
+ *   - 词条里的每个 slug 都必须在 catalog 中登记（否则是孤儿词条）。
+ *
+ * 分类名同理：catalog 的分类必须在 `home.json` 的 `home.categories` 中有词条。
+ */
+async function checkToolMetaCoverage() {
+  const catalogText = await readFile(CATALOG, "utf8");
+  const { tools, categories } = parseCatalog(catalogText);
+  const catalogSlugs = new Set(tools.map((t) => t.slug));
+
+  const metaTables = [];
+  for (const file of TOOL_META_FILES) {
+    if (!existsSync(file)) {
+      fail("i18n", `${path.relative(ROOT, file)} 不存在`);
+      continue;
+    }
+    const table = JSON.parse(await readFile(file, "utf8"));
+    metaTables.push({ file, table });
+  }
+  if (metaTables.length === 0) return;
+
+  for (const { file, table } of metaTables) {
+    const rel = path.relative(ROOT, file);
+    for (const slug of catalogSlugs) {
+      const entry = table[slug];
+      if (!entry) {
+        fail("i18n", `工具 ${slug} 在 ${rel} 中没有条目`);
+        continue;
+      }
+      if (!entry.name || !entry.name.trim()) {
+        fail("i18n", `工具 ${slug} 在 ${rel} 中缺少名称`);
+      }
+      if (!entry.description || !entry.description.trim()) {
+        fail("i18n", `工具 ${slug} 在 ${rel} 中缺少描述`);
+      }
+    }
+    for (const slug of Object.keys(table)) {
+      if (!catalogSlugs.has(slug)) {
+        fail("i18n", `${rel} 中的 ${slug} 未在 catalog 中登记`);
+      }
+    }
+  }
+
+  // 两种语言的 slug 集合必须一致。
+  if (metaTables.length === 2) {
+    const zh = Object.keys(metaTables[0].table).sort();
+    const en = Object.keys(metaTables[1].table).sort();
+    if (zh.join() !== en.join()) {
+      fail("i18n", "toolMeta.json 的 zh-CN 与 en-US slug 集合不一致");
+    }
+  }
+
+  // 分类名覆盖：catalog 分类必须在两侧 home.json 中有词条。
+  for (const file of HOME_FILES) {
+    if (!existsSync(file)) {
+      fail("i18n", `${path.relative(ROOT, file)} 不存在`);
+      continue;
+    }
+    const home = JSON.parse(await readFile(file, "utf8"));
+    const rel = path.relative(ROOT, file);
+    for (const cat of categories) {
+      if (!home.categories?.[cat.slug]) {
+        fail("i18n", `分类 ${cat.slug} 在 ${rel} 的 home.categories 中没有词条`);
+      }
+    }
+  }
+
+  notes.push(`i18n: ${catalogSlugs.size} 个工具的元信息与 ${categories.length} 个分类名已校验`);
 }
 
 async function checkErrorCodes() {
@@ -309,6 +392,7 @@ async function checkForbiddenTerms() {
 
 async function main() {
   await checkCatalogCoverage();
+  await checkToolMetaCoverage();
   await checkErrorCodes();
   await checkConfigVars();
   await checkStatusLines();
