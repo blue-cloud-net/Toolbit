@@ -119,6 +119,7 @@ Toolbit/
 > - 工具目录 YAML 位于 `backend/catalog/tools.yaml`，**不**在仓库根：
 >   `//go:embed` 不能引用上级目录，SSOT 必须与 `embed.go` 同目录。
 >   该文件由文档与前端工具链按需读取，**不构成第二份副本**。
+>   运行时它也可被 `TOOLBIT_CATALOG_FILE` 指向的外部文件替代（见 §6.1）。
 > - `backend/internal/` 是 Go 的可见性边界：`backend/internal/...` 只允许被 `backend/` 内的包导入。
 
 ### 3.2 依赖方向
@@ -173,12 +174,23 @@ flowchart TD
 
 ### 4.1 分发器（`backend/internal/api`）
 
-分发器有**两条**通道，按 catalog 的 `transport` 分流：
+分发器有**两条**通道，按工具的**实现能力**分流：
 
-| 通道 | `transport` | 请求 | 响应 |
+| 通道 | 判定依据 | 请求 | 响应 |
 | --- | --- | --- | --- |
-| JSON | `json` | `application/json` | 统一信封 |
-| multipart | `multipart` | `multipart/form-data` | **二进制流**，不套信封 |
+| JSON | 默认 | `application/json` | 统一信封 |
+| multipart | `tools.Definition.SupportsMultipart()` | `multipart/form-data` | **二进制流**，不套信封 |
+
+通道由**实现**决定而非配置：multipart 能力本就在 `tools.Definition` 里
+（`NewMultipart` / `HandleMultipart`），把它再抄进目录只会让两处可能漂移。
+
+另有两类工具不提供 `POST` 端点，它们由 `api` 内的 slug 集合标识
+（描述的是**实现形态**，不是可配置项）：
+
+| 形态 | 工具 | `POST` 的行为 |
+| --- | --- | --- |
+| 流式 | `ssl-check` | 405 `METHOD_NOT_ALLOWED`（流式端点是 `GET /api/v1/tools/{slug}/stream`） |
+| 纯前端 | `websocket-test` | 404 `TOOL_NOT_FOUND`（后端无对应实现） |
 
 两条通道共用同一套校验顺序（见 `api/dispatch.go` 的注释）与同一套
 Session / 超时 / 限流 / 统计机制。
@@ -378,20 +390,21 @@ TLS / NTLS **传输层**封装：`tongsuo-go/tls` 的唯一入口。
 ```yaml
 - slug: symmetric-crypt
   category: crypto
-  order: 3
-  name: 对称加解密
-  nameEn: Symmetric Encryption
   enabled: true
-  transport: json        # json | multipart | websocket | client
   rateClass: standard    # light | standard | heavy | file | network
   maxBodyBytes: 4194304
   timeoutMs: 15000
   sensitive: true
-  requiresNetwork: false
   autoRun: false
   wide: false
-  i18nKey: tools.symmetric-crypt
 ```
+
+**顺序即排序**：分类与工具的 `order` 由文件内的**位置**推导
+（分类按出现次序，工具按分类内出现次序），不在 YAML 里手写——
+手写的数字与位置重复，合并时只会产生冲突。
+
+目录**不含**显示名与描述：它们属于前端 i18n 词条
+（`frontend/src/locales/<lang>/toolMeta.json`），由前端静态装配。
 
 它同时驱动：
 
@@ -400,7 +413,24 @@ TLS / NTLS **传输层**封装：`tongsuo-go/tls` 的唯一入口。
 - 文档：`docs/tools.md` 与 `docs/api/tools/*.md` 的覆盖率校验；
 - 统计：分类维度。
 
-> `transport: client` 表示该工具**没有后端端点**（仅 `websocket-test`）。
+### 6.1 运行期装载与热重载
+
+目录默认**内嵌**进二进制（`//go:embed`），但可通过
+`TOOLBIT_CATALOG_FILE` 指向外部文件：
+
+| 方面 | 内嵌（默认） | 外部文件 |
+| --- | --- | --- |
+| 装载 | 启动时读内嵌字节 | 启动时读文件，之后**轮询**（2 秒）比对 mtime 与 size |
+| 重载 | 不适用 | 变化时**整体替换**快照，读者永远看不到半更新状态 |
+| 失败处理 | 启动即失败（fail-fast） | **保留旧配置**并记警告；同一错误只告警一次 |
+| 缓存 | `Cache-Control: public, max-age=60` | `Cache-Control: no-cache`（内容可变） |
+
+用**轮询**而不是 fsnotify：编辑器保存普遍是「写临时文件 + rename」，
+监听文件本身会丢事件；轮询还天然规避「文件正被写入」的中间态，
+且零新增依赖。
+
+目录在运行期**不可变**：重载时整体替换 `atomic.Pointer[Snapshot]`，
+因此持有快照的读者永远拿到一份完整、自洽的目录。
 
 ---
 
@@ -504,8 +534,10 @@ erDiagram
 ### D2 catalog 作为单一事实来源
 
 - **背景**：工具的分类、限额、限流档位、启用状态若分散在代码各处，必然漂移。
-- **决策**：`backend/catalog/tools.yaml` 内嵌进二进制，同时驱动后端行为、前端渲染与文档校验。
-- **代价**：新增工具要改 YAML + 注册表 + 前端登记三处；由 CI 校验三者一致。
+- **决策**：`backend/catalog/tools.yaml` 内嵌进二进制，同时驱动后端行为、前端渲染与文档校验；
+  显示名与描述**不**进目录（它们属于前端 i18n 词条），
+  排序**不**手写（由文件内位置推导）。
+- **代价**：新增工具要改 YAML + 注册表 + 前端登记 + 词条四处；由 CI 校验彼此一致。
 
 ### D3 全部工具后端执行
 

@@ -172,6 +172,45 @@ TOOLBIT_DB_PATH=./data/stats.db \
   它指向的目录文件被**轮询**（2 秒粒度），改动会在数秒内生效，
   无需重启也无需重新编译。
 
+### 3.1 外部工具目录（运行期可调）
+
+默认使用**编译进二进制**的目录（`backend/catalog/tools.yaml`）。
+设 `TOOLBIT_CATALOG_FILE` 可改为从外部文件装载：
+
+```bash
+TOOLBIT_CATALOG_FILE=/etc/toolbit/tools.yaml
+```
+
+| 方面 | 内嵌（默认） | 外部文件 |
+| --- | --- | --- |
+| 生效方式 | 改目录须**重新编译**镜像 | 改文件即生效，**≤2 秒** |
+| 失败处理 | 启动即失败 | **保留旧配置**并记警告，服务不中断 |
+| 缓存 | `public, max-age=60` | `no-cache`（内容可变） |
+
+可运行的字段：`enabled` `rateClass` `maxBodyBytes` `timeoutMs`
+`sensitive` `autoRun` `wide`。分类与工具的顺序由文件内**位置**决定。
+
+> **不**在目录里：显示名与描述（属前端 i18n 词条）、请求通道（由实现决定）、
+> slug（是契约的一部分）。
+>
+> 外部目录**不**替代仓库里的那份：后者仍是唯一事实来源，
+> 由 `make check-docs` 校验覆盖率。外部文件只是**运行期**的覆盖。
+
+Docker 部署时需**只读**挂载，并同时设置环境变量：
+
+```yaml
+environment:
+  TOOLBIT_CATALOG_FILE: /etc/toolbit/tools.yaml
+volumes:
+  - ./tools.yaml:/etc/toolbit/tools.yaml:ro
+```
+
+> 宿主机文件**不存在**时 Docker 会创建一个同名**目录**，导致装载失败。
+> 启用前先确认该路径是文件。
+
+当前生效的目录（来源、路径、哈希、更新时间）可在「关于」弹窗查看，
+或调 `GET /api/v1/meta` 的 `catalog` 段。
+
 ---
 
 ## 4. 反向代理与 TLS

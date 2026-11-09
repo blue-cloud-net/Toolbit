@@ -24,7 +24,7 @@
 | --- | --- | --- |
 | `backend/cmd/toolbit/` | 进程入口、装配、优雅退出 | 全部 `backend/internal/*` |
 | `backend/internal/api/` | HTTP 分发器：查目录、协商 Content-Type、限流、超时、Body 限制、Origin 校验 | `httpx` `catalog` `tools` `toolerr` `stats` |
-| `backend/internal/catalog/` | 工具目录：内嵌并解析 `backend/catalog/tools.yaml` | 标准库 + `yaml.v3` |
+| `backend/internal/catalog/` | 工具目录：解析 `backend/catalog/tools.yaml`，支持外部文件装载与热重载 | 标准库 + `yaml.v3` |
 | `backend/internal/tools/` | 各领域工具实现（按领域分子包） | `cryptosvc` `pkisvc` `codecsvc` `toolerr` `netguard` |
 | `backend/internal/toolset/` | 工具装配层：汇总各分类的 `Definitions()` | `tools` `tools/<分类>` |
 | `backend/internal/cryptosvc/` | 密码学**原语**层；所有摘要 / MAC / 对称 / 非对称运算在此**转调 Tongsuo** | `tongsuo-go` |
@@ -40,7 +40,7 @@
 | `backend/internal/buildinfo/` | 版本信息（ldflags 注入） | 标准库 |
 | `backend/internal/toolset/` | 工具装配层：汇总各分类的 `Definitions()` | `tools` `tools/*` |
 | `backend/catalog/tools.yaml` | **工具元数据单一事实来源** | — |
-| `backend/catalog/embed.go` | 把 `tools.yaml` 内嵌进二进制（`//go:embed`） | 标准库 |
+| `backend/catalog/embed.go` | 把 `tools.yaml` 内嵌进二进制（`//go:embed`，作为外部文件的兵底） | 标准库 |
 | `frontend/` | Vue 前端 | — |
 | `deployments/` | Dockerfile / docker-compose.yml / .env.example | — |
 | `scripts/` | 文档与一致性校验脚本（`check-docs.mjs`） | 标准库 |
@@ -91,7 +91,11 @@ make docker-down     # 停止并删除容器（保留数据卷）
    - `pkisvc` —— 密钥与 **PKI 领域**（密钥生成与格式、X.509、JWK、PKCS 容器）；
    - `tlssvc` —— **传输层**（TLS / NTLS 握手与状态快照）。它**不拨号**：
      只接受已建立的 `net.Conn`，出网与私网校验仍归 `netguard`。
-2. **`backend/catalog/tools.yaml` 是工具元数据的唯一来源。** 分类、顺序、传输方式、限流档位、限额只在这里定义；代码与文档都不得另立一份。
+2. **`backend/catalog/tools.yaml` 是工具元数据的唯一来源。** 分类、限流档位、限额、启用开关只在这里定义；代码与文档都不得另立一份。
+   - **显示名与描述不在目录里**：它们属于前端 i18n 词条（`frontend/src/locales/<lang>/toolMeta.json`），由前端静态装配；
+   - **顺序不在目录里**：分类与工具的 `order` 由文件内**位置**推导；
+   - **传输方式不在目录里**：请求通道由**实现**决定（`tools.Definition.SupportsMultipart()`），流式与纯前端工具由 `api` 内的 slug 集合标识；
+   - 目录可通过 `TOOLBIT_CATALOG_FILE` 指向外部文件并在运行期**热重载**；目录快照不可变，重载时整体替换。
 3. **所有工具走后端 API。** 唯一例外是 `websocket-test`（浏览器原生 `WebSocket`），它**没有**后端端点。
 4. **工具响应必须 `Cache-Control: no-store`。** 错误响应同样。
 5. **不回显输入内容。** 错误 `message` 不得包含用户输入；可回显字段名与枚举值。
@@ -140,7 +144,7 @@ make docker-down     # 停止并删除容器（保留数据卷）
 
 | 变更内容 | 必须同步更新 |
 | --- | --- |
-| 新增 / 移除 / 改名工具 | `backend/catalog/tools.yaml`、[docs/tools.md](docs/tools.md)、对应 `docs/api/tools/*.md`、前端 `frontend/src/tools/index.ts` |
+| 新增 / 移除 / 改名工具 | `backend/catalog/tools.yaml`、`frontend/src/locales/<lang>/toolMeta.json`、[docs/tools.md](docs/tools.md)、对应 `docs/api/tools/*.md`、前端 `frontend/src/tools/index.ts` |
 | 修改工具请求 / 响应字段 | 对应 `docs/api/tools/*.md`、前端 DTO 类型 |
 | 新增 / 修改错误码 | `backend/internal/toolerr/registry.go`、[docs/api/errors.md](docs/api/errors.md)、前端 `errors.*` 文案 |
 | 新增 / 修改环境变量 | `backend/internal/config`、[docs/standards/08-deploy.md](docs/standards/08-deploy.md)、[docs/deploy.md](docs/deploy.md) |
@@ -164,7 +168,7 @@ make docker-down     # 停止并删除容器（保留数据卷）
 
 ## 8. 新增一个工具的完整流程
 
-1. **目录**：在 `backend/catalog/tools.yaml` 登记 slug、分类、顺序、`transport`、`rateClass`、`maxBodyBytes`、`timeoutMs`、`sensitive`、`requiresNetwork`、`autoRun`、`wide`、`i18nKey`。
+1. **目录**：在 `backend/catalog/tools.yaml` 登记 slug、分类、`enabled`、`rateClass`、`maxBodyBytes`、`timeoutMs`、`sensitive`、`autoRun`、`wide`（顺序由文件内**位置**决定，不手写 `order`）。
 2. **后端**：
    - 在对应领域包（如 `backend/internal/tools/crypto/`、`backend/internal/tools/keys/`）实现 handler；
    - 需要密码学**原语**时在 `backend/internal/cryptosvc` 增加服务方法；
@@ -180,13 +184,13 @@ make docker-down     # 停止并删除容器（保留数据卷）
    - 在 `frontend/src/tools/index.ts` 登记；
    - 复用共享组件（`EncodingSelect`、`KeyInput`、`CertTextInput`、`FileDropZone`、`CodeEditor`、`ResultPanel` 等），不要重复造。
 4. **文案**：
+   - 在 `frontend/src/locales/zh-CN/toolMeta.json` 与 `frontend/src/locales/en-US/toolMeta.json`
+     各加一条 `<slug>`，含 `name` 与 `description` ——
+     名称与描述**必须**静态可得：卡片与折叠侧栏的悬浮菜单要在进入工具页**之前**
+     显示它们（见 [docs/i18n.md §4.1](docs/i18n.md)）；
    - 在 `frontend/src/locales/zh-CN/tools/<slug>.json` 与 `frontend/src/locales/en-US/tools/<slug>.json`
-     补齐 `tools.<slug>.*`，字段：`name` `category` `actions` `fields` `options`
-     `results` `examples` `hints` `faq`（见 [docs/i18n.md](docs/i18n.md)）；
-   - **描述另放**：在 `frontend/src/locales/zh-CN/toolDescriptions.json` 与
-     `frontend/src/locales/en-US/toolDescriptions.json` 各加一条 `<slug>.description`
-     —— 卡片与折叠侧栏的悬浮菜单要在进入工具页**之前**显示描述，描述**必须**静态可得
-     （见 [docs/i18n.md §4.1](docs/i18n.md)）。
+     补齐 `tools.<slug>.*`，字段：`actions` `fields` `options`
+     `results` `examples` `hints` `faq`（见 [docs/i18n.md](docs/i18n.md)）。
 5. **示例**：`example.ts` 提供一组**测试用**示例数据（不得使用真实密钥）。
 6. **测试**：
    - handler 正例 + 反例各一；

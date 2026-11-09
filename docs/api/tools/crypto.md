@@ -4,7 +4,7 @@
 
 覆盖 **10** 个加密类工具。所有端点为 `POST /api/v1/tools/{slug}`，请求与响应使用[统一信封](../README.md)。
 
-| slug | 名称 | 传输 | 档位 | 实现状态 |
+| slug | 名称 | 请求通道 | 档位 | 实现状态 |
 | --- | --- | --- | --- | --- |
 | [signature](#signature) | 数字签名 | JSON | standard | ✅ v0.3.0 |
 | [asymmetric-crypt](#asymmetric-crypt) | 非对称加解密 | JSON | standard | ✅ v0.3.0 |

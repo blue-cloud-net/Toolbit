@@ -5,7 +5,7 @@
 覆盖 **13** 个网络类工具。其中 6 个**需要出网**，`websocket-test` 为**纯前端**工具（无后端端点），
 `mime-lookup`、`http-status`、`dns-servers` 与 `common-ports` 为**纯查表**工具（不出网）。
 
-| slug | 名称 | 传输 | 端点 |
+| slug | 名称 | 请求通道 | 端点 |
 | --- | --- | --- | --- |
 | [cidr-calc](#cidr-calc) | CIDR 计算 | JSON | `POST /api/v1/tools/cidr-calc` |
 | [ssl-check](#ssl-check) | SSL 证书检测 | WebSocket | `GET /api/v1/tools/ssl-check/stream` |
@@ -120,7 +120,7 @@ CIDR 子网计算（**不出网**）。
 
 WebSocket：`GET /api/v1/tools/ssl-check/stream`。协议细节见 [../README.md §11](../README.md)。
 
-> 该 slug 在 catalog 中为 `transport: websocket`：`POST /api/v1/tools/ssl-check` 返回
+> 该 slug 是**流式**工具：`POST /api/v1/tools/ssl-check` 返回
 > `405` + `METHOD_NOT_ALLOWED`，JSON 通道**不**存在。
 
 ### 客户端首帧
@@ -537,7 +537,8 @@ WebSocket 连接测试（**纯前端**，无后端端点）。
 
 本工具在**浏览器内**使用原生 `WebSocket` API 直连目标服务器，**不经过**后端。
 
-- catalog 中 `transport: client`；`POST /api/v1/tools/websocket-test` 返回 `404` + `TOOL_NOT_FOUND`；
+- 该工具是**纯前端**实现（无后端端点）；
+  `POST /api/v1/tools/websocket-test` 返回 `404` + `TOOL_NOT_FOUND`；
 - **不**受服务端出网策略约束 —— 由**用户浏览器**发起连接；
 - 结果在浏览器端渲染，**不**写入服务端统计（仅记录工具被打开）。
 

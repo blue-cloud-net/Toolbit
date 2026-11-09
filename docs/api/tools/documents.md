@@ -4,7 +4,7 @@
 
 覆盖 **3** 个文档类工具。端点均为 `POST /api/v1/tools/{slug}`。
 
-| slug | 名称 | 传输 | 档位 |
+| slug | 名称 | 请求通道 | 档位 |
 | --- | --- | --- | --- |
 | [markdown-preview](#markdown-preview) | Markdown 预览 | JSON | light |
 | [eml-parser](#eml-parser) | EML 邮件解析 | JSON | light |

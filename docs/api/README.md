@@ -28,7 +28,7 @@
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | `GET` | `/api/health` | 进程健康（DB 状态、版本、uptime） |
-| `GET` | `/api/v1/meta` | 服务元信息（版本、commit、构建时间、locales、features） |
+| `GET` | `/api/v1/meta` | 服务元信息（版本、commit、构建时间、locales、features、工具目录状态） |
 | `GET` | `/api/v1/tools` | 工具目录（带 `ETag`） |
 | `POST` | `/api/v1/tools/{slug}` | 执行工具（JSON 或 multipart） |
 | `GET` | `/api/v1/tools/{slug}/stream` | WebSocket 流式（仅 `ssl-check`） |
@@ -257,8 +257,8 @@ X-RateLimit-Reset: 1760000000
 
 1. 路由与工具存在性 → `TOOL_NOT_FOUND` / `TOOL_DISABLED`
 2. HTTP 方法 → `METHOD_NOT_ALLOWED`
-3. `Content-Type` → `UNSUPPORTED_MEDIA_TYPE`（按 catalog 的 `transport` 分流：
-   `multipart` 走表单 + 二进制流通道，其余走 JSON 通道）
+3. `Content-Type` → `UNSUPPORTED_MEDIA_TYPE`（按工具**实现能力**分流：
+   支持 multipart 的工具走表单 + 二进制流通道，其余走 JSON 通道）
 4. `Origin` / `Sec-Fetch-Site` → `CROSS_ORIGIN_BLOCKED`
 5. 限流 → `RATE_LIMITED`
 6. 请求体大小 → `TOO_LARGE`
@@ -291,24 +291,18 @@ GET /api/v1/tools
   "data": {
     "version": 1,
     "categories": [
-      { "slug": "crypto", "name": "加密", "nameEn": "Cryptography", "order": 1, "icon": "lock" }
+      { "slug": "crypto", "order": 1, "icon": "lock" }
     ],
     "tools": [
       {
         "slug": "symmetric-crypt",
         "category": "crypto",
         "order": 3,
-        "name": "对称加解密",
-        "nameEn": "Symmetric Encryption",
-        "transport": "json",
-        "rateClass": "standard",
+        "enabled": true,
         "maxBodyBytes": 4194304,
-        "timeoutMs": 15000,
         "sensitive": true,
-        "requiresNetwork": false,
         "autoRun": false,
-        "wide": false,
-        "i18nKey": "tools.symmetric-crypt"
+        "wide": false
       }
     ]
   },
@@ -318,8 +312,17 @@ GET /api/v1/tools
 }
 ```
 
+响应**只包含前端实际消费的字段**：分类只给 `slug` / `order` / `icon`，
+工具只给 `slug` / `category` / `order` / `enabled` / `maxBodyBytes` /
+`sensitive` / `autoRun` / `wide`。
+
+- **显示名与描述不在响应里**：它们属于前端 i18n 词条
+  （`frontend/src/locales/<lang>/toolMeta.json`），由前端静态装配；
+- `rateClass` 与 `timeoutMs` 是纯服务端参数，也**不**下发；
 - 带 `ETag`（内容哈希），客户端**应当**用 `If-None-Match` 协商；
-- 响应 `Cache-Control: public, max-age=60`（目录不含用户数据，可缓存）。
+- 缓存策略按目录来源而定：内嵌目录返回 `Cache-Control: public, max-age=60`
+  （内容编译进二进制，不可能变化）；外部目录文件返回 `no-cache`，
+  因为内容可在运行期被改。
 
 ---
 
@@ -524,6 +527,52 @@ curl -sS -X POST http://localhost:30234/api/v1/tools/symmetric-crypt \
 - v1 内**只允许**新增**可选**字段；新增字段对旧客户端**必须**可忽略。
 - 改变字段语义、删除字段、改变错误码含义 → **必须**引入 `/api/v2`。
 - `GET /api/v1/meta` 返回的 `version` 为**服务版本**（语义化），与 API 版本**独立**。
+
+### 14.1 meta 端点的响应
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "name": "Toolbit",
+    "version": "0.11.0",
+    "commit": "abc1234",
+    "builtAt": "2026-11-09T10:00:00Z",
+    "goVersion": "go1.27.2",
+    "locales": ["zh-CN", "en-US"],
+    "defaultLocale": "zh-CN",
+    "features": { "network": true, "stats": true, "rateLimit": true },
+    "apiVersion": "v1",
+    "catalog": {
+      "schemaVersion": 1,
+      "total": 104,
+      "enabled": 104,
+      "source": "file",
+      "path": "/etc/toolbit/tools.yaml",
+      "hash": "2cd9503b",
+      "updatedAt": "2026-11-09T13:59:02+08:00"
+    }
+  },
+  "error": null,
+  "meta": { "durationMs": 0, "inputBytes": 0, "outputBytes": 512, "warnings": [] },
+  "requestId": "…"
+}
+```
+
+`catalog` 段描述**当前生效**的工具目录：
+
+| 字段 | 说明 |
+| --- | --- |
+| `schemaVersion` | 目录的结构版本 |
+| `total` / `enabled` | 工具总数与已启用数 |
+| `source` | `embedded`（内嵌默认）或 `file`（外部文件） |
+| `path` | 外部文件路径；内嵌时为空串 |
+| `hash` | 目录**规范化内容**的短哈希（sha256 前 8 位） |
+| `updatedAt` | 外部文件取文件修改时间；内嵌时取构建时间 |
+
+`hash` 取自**解析后的结构**而非文件字节：注释与空白的调整不改变哈希值，
+两次部署的哈希相同即配置语义一致。
 
 ---
 
