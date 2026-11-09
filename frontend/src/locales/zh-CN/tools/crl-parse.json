@@ -1,6 +1,6 @@
 {
   "name": "吊销列表解析",
-  "description": "查看 CRL 的签发者、有效期、签名算法与被吊销的证书序列号。",
+  "description": "查看 CRL 的签发者、有效期、签名算法与被吊销的证书序列号，并给出 OpenSSL 风格文本视图。",
   "category": "证书",
   "actions": {
     "parse": "解析"
@@ -9,6 +9,12 @@
     "input": "吊销列表"
   },
   "options": {},
+  "views": {
+    "summary": "摘要",
+    "revoked": "吊销条目",
+    "text": "文本视图",
+    "pem": "CRL PEM"
+  },
   "results": {
     "info": "解析结果",
     "issuer": "签发者",
@@ -16,6 +22,7 @@
     "nextUpdate": "下次更新",
     "signatureAlgorithm": "签名算法",
     "number": "CRL 编号",
+    "version": "版本",
     "revoked": "吊销条目",
     "revokedCount": "吊销条目数",
     "serial": "序列号",
@@ -31,6 +38,7 @@
   ],
   "hints": {
     "serial": "序列号超过 64 位时可能**为空**：上游用 64 位整数承载序列号，超长时无法表达（见上游缺口登记）。",
+    "textView": "文本视图与 `openssl crl -text` 逐字一致；未部署 Tongsuo 命令行工具时该页签为空。",
     "readOnly": "本工具只**解析** CRL，不做吊销校验；校验需要签发者证书。",
     "limit": "吊销条目上限 10000 条。"
   },

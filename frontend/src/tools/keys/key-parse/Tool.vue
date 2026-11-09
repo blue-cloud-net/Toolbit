@@ -4,10 +4,14 @@
  *
  * 密钥内容只存在于组件局部状态；离开页面即丢弃，
  * **不写**任何浏览器存储（AGENTS.md §4.11）。
+ *
+ * 结果区分四个页签：摘要 / 参数 / 文本视图 / 规范化密钥；
+ * 默认停在「摘要」，产物（文本视图、规范化密钥）各自独立成页签。
  */
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
 import KeyInput from '@/components/tool/KeyInput.vue'
 import KeyValueTable, { type KeyValueRow } from '@/components/tool/KeyValueTable.vue'
 import ProductText from '@/components/tool/ProductText.vue'
@@ -38,6 +42,7 @@ interface KeyParseResult {
     qi: string
   }
   normalizedPem: string
+  textView: string
 }
 
 /** 常见问题条目。 */
@@ -63,7 +68,18 @@ const {
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：摘要信息 + 规范化 PEM。 */
+/** 结果页签：摘要 / 参数 / 文本视图 / 规范化密钥。 */
+const views = computed<ResultView[]>(() => [
+  { id: 'summary', label: t('tools.key-parse.views.summary') },
+  { id: 'params', label: t('tools.key-parse.views.params') },
+  { id: 'text', label: t('tools.key-parse.views.text') },
+  { id: 'pem', label: t('tools.key-parse.views.pem') },
+])
+
+/** 当前页签；默认停在「摘要」。 */
+const activeView = ref('summary')
+
+/** 结果文本：摘要信息 + 规范化 PEM + 文本视图。 */
 const resultText = computed(() => {
   const result = data.value
   if (!result) {
@@ -81,19 +97,15 @@ const resultText = computed(() => {
     head.push(`${t('tools.key-parse.results.curve')}: ${result.curve}`)
   }
   head.push(`${t('tools.key-parse.results.fingerprint')}: ${result.fingerprintSha256}`)
-  return [...head, '', result.normalizedPem].join('\n')
+
+  const parts = [...head, '', result.normalizedPem]
+  if (result.textView) {
+    parts.push('', t('tools.key-parse.views.text'), result.textView)
+  }
+  return parts.join('\n')
 })
 
 const faq = computed<FaqItem[]>(() => tm('tools.key-parse.faq') as FaqItem[])
-
-/** 结果页签：摘要 / 规范化密钥。 */
-const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.key-parse.views.summary') },
-  { id: 'pem', label: t('tools.key-parse.views.pem') },
-])
-
-/** 当前页签；默认停在「摘要」。 */
-const activeView = ref('summary')
 
 /** 结构化字段：逐项可复制。 */
 const detailRows = computed<KeyValueRow[]>(() => {
@@ -117,6 +129,34 @@ const detailRows = computed<KeyValueRow[]>(() => {
     value: result.fingerprintSha256,
   })
   return rows
+})
+
+/** RSA 参数表格列定义。 */
+const paramColumns = computed<DataTableColumn[]>(() => [
+  { key: 'name', label: t('tools.key-parse.results.paramName'), mono: true },
+  { key: 'value', label: t('tools.key-parse.results.paramValue'), mono: true },
+])
+
+/** RSA 参数表格行。 */
+const paramRows = computed<DataTableRow[]>(() => {
+  const params = data.value?.params
+  if (!params) {
+    return []
+  }
+  const entries: [string, string][] = [
+    ['n', params.n],
+    ['e', params.e],
+    ['d', params.d],
+    ['p', params.p],
+    ['q', params.q],
+    ['dp', params.dp],
+    ['dq', params.dq],
+    ['qi', params.qi],
+  ]
+  return entries.map(([name, value]) => ({
+    key: name,
+    cells: { name, value },
+  }))
 })
 
 /** 运行当前输入。 */
@@ -189,6 +229,21 @@ function fillExample(): void {
           <KeyValueTable
             v-if="viewId === 'summary'"
             :rows="detailRows"
+          />
+
+          <DataTable
+            v-else-if="viewId === 'params'"
+            :columns="paramColumns"
+            :rows="paramRows"
+            :copy-column="'value'"
+            :empty="t('tools.key-parse.results.noParams')"
+          />
+
+          <ProductText
+            v-else-if="viewId === 'text' && data"
+            :label="t('tools.key-parse.views.text')"
+            :content="data.textView"
+            filename="key.txt"
           />
 
           <ProductText

@@ -1,6 +1,6 @@
 {
   "name": "CSR Parser",
-  "description": "Parse a PKCS#10 certificate signing request: subject, public key, extensions and signature.",
+  "description": "Parse a PKCS#10 certificate signing request: subject, public key, extensions and signature, plus an OpenSSL-style text view.",
   "category": "Certificates",
   "actions": {
     "parse": "Parse"
@@ -9,11 +9,23 @@
     "csr": "CSR"
   },
   "options": {},
+  "views": {
+    "summary": "Summary",
+    "names": "Names",
+    "publicKey": "Public key",
+    "extensions": "Extensions",
+    "text": "Text view",
+    "pem": "CSR PEM"
+  },
   "results": {
     "info": "CSR details",
     "subject": "Subject",
+    "subjectText": "Subject text",
     "sans": "Subject alternative names",
     "publicKey": "Public key",
+    "algorithm": "Algorithm",
+    "bits": "Bits",
+    "curve": "Curve",
     "signatureAlgorithm": "Signature algorithm",
     "signatureValid": "Signature valid",
     "fingerprint": "SHA-256 fingerprint",
@@ -32,7 +44,8 @@
     }
   ],
   "hints": {
-    "challengePassword": "The tool only reports whether a challenge password is present; it never echoes the value.",
+    "challengePassword": "The tool only reports whether a challenge password is present; it never echoes the value, and the text view redacts it too.",
+    "textView": "The text view is byte-identical to `openssl req -text`; it is empty when the Tongsuo command-line tool is not deployed.",
     "safe": "Read-only: the CSR is never modified and never written to disk."
   },
   "faq": [

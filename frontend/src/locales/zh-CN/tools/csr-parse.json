@@ -1,6 +1,6 @@
 {
   "name": "CSR 解析",
-  "description": "解析 PKCS#10 证书签名请求的主体、公钥、扩展与签名。",
+  "description": "解析 PKCS#10 证书签名请求的主体、公钥、扩展与签名，并给出 OpenSSL 风格文本视图。",
   "category": "证书",
   "actions": {
     "parse": "解析"
@@ -9,11 +9,23 @@
     "csr": "CSR"
   },
   "options": {},
+  "views": {
+    "summary": "摘要",
+    "names": "名称",
+    "publicKey": "公钥",
+    "extensions": "扩展",
+    "text": "文本视图",
+    "pem": "CSR PEM"
+  },
   "results": {
     "info": "CSR 信息",
     "subject": "主体",
+    "subjectText": "主体文本",
     "sans": "主体备用名",
     "publicKey": "公钥",
+    "algorithm": "算法",
+    "bits": "位数",
+    "curve": "曲线",
     "signatureAlgorithm": "签名算法",
     "signatureValid": "签名有效",
     "fingerprint": "SHA-256 指纹",
@@ -32,7 +44,8 @@
     }
   ],
   "hints": {
-    "challengePassword": "工具只报告「是否携带挑战口令」，**不会**回显口令内容。",
+    "challengePassword": "工具只报告「是否携带挑战口令」，**不会**回显口令内容；文本视图里的口令值也已脱敏。",
+    "textView": "文本视图与 `openssl req -text` 逐字一致；未部署 Tongsuo 命令行工具时该页签为空。",
     "safe": "只读工具：CSR 内容不会被修改，也不会落盘。"
   },
   "faq": [

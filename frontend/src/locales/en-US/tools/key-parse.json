@@ -1,6 +1,6 @@
 {
   "name": "Key Parser",
-  "description": "Inspect a key and show its algorithm, type, size, curve, public key fingerprint and RSA private parameters.",
+  "description": "Inspect a key and show its algorithm, type, size, curve, public key fingerprint and RSA private parameters, plus an OpenSSL-style text view.",
   "category": "Keys",
   "actions": {
     "parse": "Parse"
@@ -11,6 +11,8 @@
   "options": {},
   "views": {
     "summary": "Summary",
+    "params": "Private parameters",
+    "text": "Text view",
     "pem": "Normalized key"
   },
   "results": {
@@ -21,7 +23,10 @@
     "bits": "Bits",
     "curve": "Curve",
     "fingerprint": "Public key fingerprint",
-    "params": "This private key carries RSA private parameters (modulus, private exponent and CRT coefficients). Do not share them."
+    "params": "This private key carries RSA private parameters (modulus, private exponent and CRT coefficients). Do not share them.",
+    "paramName": "Parameter",
+    "paramValue": "Value (hex)",
+    "noParams": "This key carries no RSA private parameters (public key or non-RSA key)"
   },
   "examples": [
     {
@@ -31,7 +36,8 @@
   ],
   "hints": {
     "fingerprint": "The fingerprint is the SHA-256 of the public key SPKI, so a private key and its public key share the same fingerprint.",
-    "params": "Private parameters are only returned when a **private** key is parsed explicitly; responses are never cached."
+    "params": "Private parameters are only returned when a **private** key is parsed explicitly; responses are never cached.",
+    "textView": "The text view is byte-identical to `openssl pkey -text` and **contains private key material**; it is empty when the Tongsuo command-line tool is not deployed."
   },
   "faq": [
     {
@@ -41,6 +47,10 @@
     {
       "q": "Does parsing decrypt an encrypted private key?",
       "a": "No. The normalized output stays encrypted, exactly like the input."
+    },
+    {
+      "q": "Does the text view contain private key material?",
+      "a": "Yes. It matches `openssl pkey -text` exactly and shows the private components; do not share that tab's content."
     }
   ]
 }

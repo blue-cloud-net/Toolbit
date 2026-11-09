@@ -2,15 +2,18 @@
 /**
  * 吊销列表解析工具页。
  *
- * 材料内容只存在于组件局部状态；离开页面即丢弃，
- * **不写**任何浏览器存储（AGENTS.md §4.11）。
+ * 材料内容只存在于组件局部状态；离开页面即丢弃，**不写**浏览器存储。
+ *
+ * 结果区分四个页签：摘要 / 吊销条目 / 文本视图 / CRL PEM；
+ * 默认停在「摘要」，产物（文本视图、PEM）各自独立成页签。
  */
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import MaterialInput from '@/components/tool/MaterialInput.vue'
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
-import ResultPanel from '@/components/tool/ResultPanel.vue'
+import ProductText from '@/components/tool/ProductText.vue'
+import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
@@ -35,7 +38,10 @@ interface CRLParseResult {
   signatureAlgorithm: string
   signatureAlgorithmOid: string
   number: number
+  version: number
   revoked: RevokedItem[]
+  pem: string
+  textView: string
 }
 
 /** 常见问题条目。 */
@@ -60,14 +66,25 @@ const {
   useAsInput,
 } = useToolRun<CRLParseResult>({ slug: 'crl-parse' })
 
-/** 结果区的「作为新输入」：把结果回填到主输入框（仅内存，不写存储）。 */
-bindInput((text) => {
-  input.value = text
+/** 结果区的「作为新输入」：把 **CRL PEM** 回填到主输入框（仅内存，不写存储）。 */
+bindInput(() => {
+  input.value = data.value?.pem ?? ''
 })
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本。 */
+/** 结果页签：摘要 / 吊销条目 / 文本视图 / CRL PEM。 */
+const views = computed<ResultView[]>(() => [
+  { id: 'summary', label: t('tools.crl-parse.views.summary') },
+  { id: 'revoked', label: t('tools.crl-parse.views.revoked') },
+  { id: 'text', label: t('tools.crl-parse.views.text') },
+  { id: 'pem', label: t('tools.crl-parse.views.pem') },
+])
+
+/** 当前页签；默认停在「摘要」。 */
+const activeView = ref('summary')
+
+/** 结果文本：结构化摘要 + 产物（全文复制 / 下载的数据源）。 */
 const resultText = computed(() => {
   const result = data.value
   if (!result) {
@@ -79,14 +96,22 @@ const resultText = computed(() => {
     `${t('tools.crl-parse.results.nextUpdate')}: ${result.nextUpdate}`,
     `${t('tools.crl-parse.results.signatureAlgorithm')}: ${result.signatureAlgorithm} (${result.signatureAlgorithmOid})`,
     `${t('tools.crl-parse.results.number')}: ${result.number}`,
+    `${t('tools.crl-parse.results.version')}: ${result.version}`,
     '',
     t('tools.crl-parse.results.revoked'),
   ]
   for (const item of result.revoked) {
     head.push(`  ${item.serial || '?'}  ${item.revokedAt}  ${item.reasonText || item.reasonCode}`)
   }
+  if (result.textView) {
+    head.push('')
+    head.push(t('tools.crl-parse.views.text'))
+    head.push(result.textView)
+  }
   return head.join('\n')
 })
+
+const faq = computed<FaqItem[]>(() => tm('tools.crl-parse.faq') as FaqItem[])
 
 /** 统计卡片。 */
 const stats = computed<StatGridItem[]>(() => {
@@ -95,7 +120,7 @@ const stats = computed<StatGridItem[]>(() => {
     return []
   }
   return [
-    { label: t('tools.crl-parse.results.issuer'), value: result.issuerText },
+    { label: t('tools.crl-parse.results.issuer'), value: result.issuerText, wide: true },
     { label: t('tools.crl-parse.results.thisUpdate'), value: result.thisUpdate },
     { label: t('tools.crl-parse.results.nextUpdate'), value: result.nextUpdate },
     {
@@ -104,6 +129,7 @@ const stats = computed<StatGridItem[]>(() => {
       hint: result.signatureAlgorithmOid,
     },
     { label: t('tools.crl-parse.results.number'), value: String(result.number) },
+    { label: t('tools.crl-parse.results.version'), value: `v${result.version}` },
     {
       label: t('tools.crl-parse.results.revokedCount'),
       value: String(result.revoked.length),
@@ -130,8 +156,6 @@ const revokedRows = computed<DataTableRow[]>(() =>
     },
   })),
 )
-
-const faq = computed<FaqItem[]>(() => tm('tools.crl-parse.faq') as FaqItem[])
 
 /** 结论徽章：CRL 中含吊销条目时提示。 */
 const verdict = computed(() => {
@@ -201,28 +225,46 @@ function fillExample(): void {
 
     <template #result>
       <ResultPanel
+        v-model:active-view="activeView"
         :state="state"
         :text="resultText"
         :meta="meta"
         :error="error"
         :verdict="verdict"
         :title="t('tools.crl-parse.results.info')"
+        :views="views"
         :use-as-input="useAsInput"
         hide-text
+        download-filename="crl.txt"
         @retry="run"
       >
-        <template
-          v-if="data"
-          #extra
-        >
-          <StatGrid :items="stats" />
+        <template #view="{ viewId }">
+          <StatGrid
+            v-if="viewId === 'summary'"
+            :items="stats"
+          />
 
           <DataTable
-            class="table"
+            v-else-if="viewId === 'revoked'"
             :columns="revokedColumns"
             :rows="revokedRows"
             :copy-column="'serial'"
             :empty="t('tools.crl-parse.results.noRevoked')"
+          />
+
+          <ProductText
+            v-else-if="viewId === 'text' && data"
+            :label="t('tools.crl-parse.views.text')"
+            :content="data.textView"
+            filename="crl.txt"
+          />
+
+          <ProductText
+            v-else-if="viewId === 'pem' && data"
+            :label="t('tools.crl-parse.views.pem')"
+            :content="data.pem"
+            filename="crl.pem"
+            mime="application/x-pem-file"
           />
         </template>
       </ResultPanel>
@@ -251,9 +293,3 @@ function fillExample(): void {
     </template>
   </ToolPageLayout>
 </template>
-
-<style scoped>
-.table {
-  margin-top: var(--tb-space-3);
-}
-</style>
