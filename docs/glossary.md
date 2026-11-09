@@ -15,7 +15,8 @@
 | 标识 | slug | 工具的小写 kebab-case 唯一标识，如 `sm4-file-crypt` |
 | 分类 | category | 工具的归属分组，共 10 个 |
 | 档位 | rateClass | 限流档位：`light` / `standard` / `heavy` / `file` / `network` |
-| 传输 | transport | 交互方式：`json` / `multipart` / `websocket` / `client` |
+| 快照 | snapshot | 一次目录装载的结果；运行期不可变，重载时**整体替换** |
+| 热重载 | hot reload | 外部目录文件变化后自动重新装载，**无需重启** |
 | 信封 | envelope | 统一的 JSON 响应结构（`code` / `message` / `data` / `error` / `meta` / `requestId`） |
 | 错误码 | error code | 机器可读的错误标识，如 `INVALID_FIELD` |
 | 警告 | warning | 不阻断执行、仅提示的附加信息，如 `INSECURE_ECB` |

@@ -11,15 +11,53 @@
 
 ### Changed
 
+- **工具目录改为运行期可装载，支持热重载**
+  - 新增 `TOOLBIT_CATALOG_FILE`：设了就从外部文件装载（未设则用内嵌默认）；
+    目录文件被**轮询**（2 秒粒度），改动 **≤2 秒生效**，无需重启或重新编译
+  - 目录快照**不可变**，重载时整体替换 `atomic.Pointer[Snapshot]`；
+    读者永远看不到「半更新」状态
+  - 重载失败（文件不可读或 YAML 非法）时**保留旧配置**并记警告，
+    一次误改不会让服务停摆；同一错误只告警一次，恢复时补一条恢复日志
+  - 快照带**规范化内容哈希**（sha256 前 8 位）：注释与空白的调整不改变哈希，
+    两次部署哈希相同即配置语义一致
+  - 外部目录来源时目录响应改为 `Cache-Control: no-cache`，
+    前端做条件请求（`If-None-Match`），禁用一个工具后入口即时消失
+- **工具名称上提为静态元信息，消除三处名称副本**
+  - 显示名此前散落三处：catalog 的 `name`/`nameEn`、per-tool 词条的 `name`、
+    `Tool.vue` 里硬编码的 `name-en`；三者无任何一致性校验，
+    已出现 4 处漂移（`crl-parse` / `jwk-xml-convert` / `cert-gen` / `gzip-deflate`）
+  - 新增 `frontend/src/locales/<lang>/toolMeta.json`（slug → `{name, description}`），
+    取代 `toolDescriptions.json`；由 i18n 静态装配
+  - 新增 `frontend/src/tools/meta.ts`：`toolName` / `toolNames` / `toolDescription` /
+    `categoryName`；不用 `t()` 是因为命令面板与全局搜索要**同时**拿到双语
+  - per-tool 词条删除 `name`、`description` 与零引用的 `category`（10 → 7 字段）；
+    104 个 `Tool.vue` 删除 `:name` 绑定与硬编码 `name-en`
+- **工具目录瘦身**（**Breaking**：目录接口的响应结构变更）
+  - 每工具字段 17 → 10：删除 `transport`、`requiresNetwork`、`i18nKey`、
+    `name`、`nameEn`、`order`
+  - `transport` 的信息本就存在于 `tools.Definition.SupportsMultipart()`，
+    在 YAML 里再抄一份只会让两处可能漂移；删除后通道由**实现**决定，
+    流式与纯前端工具由 `api` 内的 slug 集合标识
+  - `order` 改由**文件内位置**推导：分类按出现次序，工具按分类内出现次序。
+    YAML 从 1780 行降到 1100 行，移动条目即可改排序
+  - 目录接口只下发前端实际消费的字段：`slug` / `category` / `order` / `enabled` /
+    `maxBodyBytes` / `sensitive` / `autoRun` / `wide`；
+    `rateClass` 与 `timeoutMs` 是纯服务端参数，也一并去掉
+- **工具被禁用时前后端双重拦截**
+  - 目录的 `enabled` 此前只有后端会看：前端不过滤，禁用后工具仍挂在侧栏、
+    首页、搜索与命令面板里，点进去才报 `TOOL_DISABLED`
+  - 前端新增 `visibleTools`（过滤 `enabled === false`），工具页对已禁用的 slug
+    渲染「已下线」状态；后端补漏 `/v1/tools/nginx-config/directives` 的启用校验
+- **新增「关于」弹窗**：页脚版本号与设置菜单均可打开
+  - `/api/v1/meta` 补充 `catalog` 段：结构版本、工具总数与启用数、
+    来源（embedded / file）、路径、规范化内容哈希、更新时间
+  - 后端不可用时**降级**：只显示前端构建期版本并提示「服务信息不可用」
 - **工具描述上提为静态 i18n 词条，卡片与折叠菜单的文案统一**
-  - 新增 `frontend/src/locales/<lang>/toolDescriptions.json`（命名空间 `tools.<slug>.description`），
-    描述从 per-tool 词条（`tools/<slug>.json`，运行期随工具 chunk 登记）**上提**到静态文件
+  - 描述从 per-tool 词条（`tools/<slug>.json`，运行期随工具 chunk 登记）**上提**到静态文件
   - 工具卡片此前在首页取不到描述（per-tool 词条尚未登记），第二行**回退显示英文名**；
     现在显示**当前语言的描述**
-  - 工具卡片、折叠侧栏的悬浮子菜单、工具页标题下的描述**共用同一个 key**
+  - 工具卡片、折叠侧栏的悬浮子菜单、工具页标题下的描述**共用同一份数据**
     → 三处文案**逐字一致**
-  - `tools/<slug>.json` 中的 `description` 字段**移除**，描述的**唯一来源**是
-    `toolDescriptions.json`
 - **i18n 命名空间重整**（**Breaking**：仅影响前端内部 key，不影响 HTTP 契约）
   - `tool.json` → `toolCommon.json`，命名空间 `tool.*` → **`tools.common.*`**
   - `tools/<slug>.json` 的命名空间仍是 `tools.<slug>.*`，但其中的 `description` 字段已移除

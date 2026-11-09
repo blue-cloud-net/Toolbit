@@ -137,10 +137,10 @@
 
 每项候选从「记录」转为「已交付」时，必须逐项完成：
 
-1. 在 [`backend/catalog/tools.yaml`](../backend/catalog/tools.yaml) 登记 slug、分类、顺序、`transport`、`rateClass`、`maxBodyBytes`、`timeoutMs`、`sensitive`、`requiresNetwork`、`autoRun`、`wide`、`i18nKey`；
+1. 在 [`backend/catalog/tools.yaml`](../backend/catalog/tools.yaml) 登记 slug、分类、`enabled`、`rateClass`、`maxBodyBytes`、`timeoutMs`、`sensitive`、`autoRun`、`wide`（顺序由文件内位置决定）；
 2. 后端实现：请求 / 响应结构体与 `Validate()`，错误统一走 `toolerr`；涉及密码学时经 `cryptosvc` / `pkisvc` 转调；
 3. 前端实现：`frontend/src/tools/<category>/<slug>/{index.ts,Tool.vue,example.ts}`，并在 `frontend/src/tools/index.ts` 登记；优先复用共享组件；
-4. 双语词条：`frontend/src/locales/zh-CN/tools/<slug>.json` 与 `frontend/src/locales/en-US/tools/<slug>.json` 字段齐平；
+4. 双语词条：名称与描述进 `frontend/src/locales/{zh-CN,en-US}/toolMeta.json`，其余字段进 `frontend/src/locales/{zh-CN,en-US}/tools/<slug>.json`；
 5. 契约测试：`backend/testdata/contract/<slug>.json`；
 6. 文档同步：[tools.md](tools.md)、对应 [api/tools/](api/tools/) 分类文件、[roadmap.md](roadmap.md) §2 工具总数；
 7. `make check-docs` 通过。

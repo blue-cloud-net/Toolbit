@@ -57,10 +57,17 @@ services:
       TOOLBIT_SHUTDOWN_TIMEOUT: ${TOOLBIT_SHUTDOWN_TIMEOUT:-15s}
       # 未配置时统计详情端点返回 404（不会因为空值而放开）
       TOOLBIT_STATS_TOKEN: ${TOOLBIT_STATS_TOKEN:-}
+      # 工具目录的外部文件：为空时用镜像内嵌的默认目录；
+      # 指向文件后该文件被轮询，改动 ≤2s 生效，无需重启容器
+      TOOLBIT_CATALOG_FILE: ${TOOLBIT_CATALOG_FILE:-}
       TZ: ${TZ:-Asia/Shanghai}
     volumes:
       # SQLite 统计库（匿名聚合数据，可丢失；备份方式见 docs/deploy.md §9）
       - toolbit-data:/app/data
+      # 外部工具目录（可选，需**取消注释**并同时设置 TOOLBIT_CATALOG_FILE）：
+      # 只读挂载，改动热重载。不开注释时不要设置该环境变量——
+      # 宿主机文件不存在时 Docker 会创建一个同名**目录**，导致装载失败。
+      # - ${TOOLBIT_CATALOG_HOST_PATH:-./deployments/tools.yaml}:/etc/toolbit/tools.yaml:ro
     healthcheck:
       # 与镜像内 HEALTHCHECK 同源：内置子命令打 /readyz（docs/api/admin.md §9.1）
       test: ["CMD", "/app/toolbit", "healthcheck"]

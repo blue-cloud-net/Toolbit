@@ -24,6 +24,7 @@
 | 主题 | 唯一来源 | 其他文档的角色 |
 | --- | --- | --- |
 | 工具清单与元数据 | `backend/catalog/tools.yaml` | 文档**引用**，不重复定义 |
+| 工具名称与描述 | `frontend/src/locales/<lang>/toolMeta.json` | 文档**引用**，不重复定义 |
 | 错误码 | `backend/internal/toolerr/registry.go` | `docs/api/errors.md` 为镜像 |
 | 内部错误码 | `backend/internal/toolerr/registry.go` | `docs/api/errors.md` 为镜像 |
 | 配置项 | `backend/internal/config` | `docs/deploy.md` 为镜像 |
@@ -183,8 +184,9 @@ CI **必须**执行：
 
 `scripts/check-docs.mjs` **必须**：
 
-- 以 `backend/catalog/tools.yaml` 为准，校验 `docs/api/tools/*.md` 覆盖全部 104 个工具；
-- 以 `backend/internal/toolerr/registry.go` 为准，校验 `docs/api/errors.md` 覆盖全部错误码；
+- 以 `backend/catalog/tools.yaml` 为准，校验 `docs/api/tools/*.md` 覆盖全部 104 个工具；- 校验目录与 `frontend/src/locales/<lang>/toolMeta.json` **双向覆盖**：
+  目录里的每个 slug 都必须有名称与描述，词条里不允许有未登记的孤儿 slug；
+- 校验分类名在 `home.json` 的 `home.categories` 中有词条；- 以 `backend/internal/toolerr/registry.go` 为准，校验 `docs/api/errors.md` 覆盖全部错误码；
 - 以 `backend/internal/config` 为准，校验 `docs/deploy.md` 覆盖全部环境变量；
 - 输出**明确的差异清单**（缺什么），**禁止**只输出「失败」。
 
@@ -206,7 +208,7 @@ CI **必须**执行：
 
 | 变更类型 | **必须**同步更新的文档 |
 | --- | --- |
-| 新增工具 | `backend/catalog/tools.yaml`、`docs/api/tools/<分类>.md`、`docs/tools.md`、i18n 词条 |
+| 新增工具 | `backend/catalog/tools.yaml`、`frontend/src/locales/<lang>/toolMeta.json`、`docs/api/tools/<分类>.md`、`docs/tools.md`、i18n 词条 |
 | 新增错误码 | `backend/internal/toolerr/registry.go`、`docs/api/errors.md`、i18n 词条 |
 | 新增配置项 | `backend/internal/config`、`docs/deploy.md` |
 | 架构决策变化 | `docs/architecture.md`、受影响的 `docs/standards/*` |
