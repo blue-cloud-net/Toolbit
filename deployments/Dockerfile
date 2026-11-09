@@ -72,15 +72,21 @@ WORKDIR /src/tongsuo
 # enable-ntls：后续国密双证书（NTLS）相关工具依赖它，开启后不影响其他算法。
 # 注意：`--openssl-shared` 不是 Tongsuo 8.4.0 的 config 选项，会被透传给 gcc 导致构建失败。
 # make 与 make install_sw 分开：安装步骤不参与并行编译。
+#
+# install_sw 会**一并安装命令行工具**（install_sw → install_runtime →
+# install_programs）：后端用它生成 OpenSSL 风格的文本视图（证书 / CSR /
+# CRL / 密钥），因此 bin/openssl 必须随镜像一起分发。
 RUN set -eux; \
     ./config --prefix=/opt/tongsuo --libdir=lib64 shared enable-ntls; \
     make -j"$(nproc)"; \
     make install_sw
 
-# 构建期自查：库、头文件与 OPENSSLDIR 必须就位。
+# 构建期自查：库、头文件、命令行工具与 OPENSSLDIR 必须就位。
 RUN set -eux; \
     test -f /opt/tongsuo/include/openssl/opensslv.h; \
     ls -l /opt/tongsuo/lib64/libcrypto.so* /opt/tongsuo/lib64/libssl.so*; \
+    test -x /opt/tongsuo/bin/openssl; \
+    /opt/tongsuo/bin/openssl version; \
     mkdir -p /opt/tongsuo/ssl
 
 
@@ -168,6 +174,9 @@ WORKDIR /app
 COPY --from=backend /out/toolbit /app/toolbit
 # Tongsuo 运行库：路径必须与二进制里写死的 rpath 一致（/opt/tongsuo/lib64）。
 COPY --from=tongsuo /opt/tongsuo/lib64/ /opt/tongsuo/lib64/
+# Tongsuo 命令行工具：后端用它生成 OpenSSL 风格的文本视图。
+# 它自带 RUNPATH（/opt/tongsuo/lib64），因此**不需要**设 LD_LIBRARY_PATH。
+COPY --from=tongsuo /opt/tongsuo/bin/openssl /opt/tongsuo/bin/openssl
 # OPENSSLDIR 指向 /opt/tongsuo/ssl：缺省配置会让部分算法/Provider 初始化失败。
 COPY --from=tongsuo /opt/tongsuo/ssl/ /opt/tongsuo/ssl/
 # 前端构建产物：由 Go 进程直接托管（静态资源 + SPA 回退）。
