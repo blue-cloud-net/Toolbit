@@ -92,6 +92,22 @@ export default defineConfig({
         advancedChunks: {
           groups: [
             {
+              // chart.js 单独成块。
+              //
+              // chart.js 体积不小，若不显式分组，它会被并进 `vendor` 块——
+              // 而 `vendor` 是**初始 JS** 的一部分，会直接把首屏体积顶爆预算。
+              //
+              // 优先级**必须高于** `vendor`（20）：分组表中**数字越大越优先**，
+              // 否则 chart.js 会被 vendor 抢走。
+              //
+              // 只匹配 chart.js **本身**：若把 `StatsView.vue` 也放进本组，
+              // 统计页的路由 chunk 会与图表库合并，进而被静态预加载，
+              // 反而把 150 KB 塞进初始 JS。
+              name: 'stats',
+              test: (id: string) => /node_modules\/chart\.js/.test(id),
+              priority: 35,
+            },
+            {
               // 工具组件按 `tools/<category>/<slug>/` 拆成独立 chunk。
               name: (id: string) => {
                 const tool = TOOL_CHUNK_RE.exec(id)

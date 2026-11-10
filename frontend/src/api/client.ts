@@ -4,6 +4,7 @@
  * 后端通信的**唯一**入口：组件内禁止直接 `fetch`。
  * 统一拆信封，并把 `error.code` 映射为本地化文案。
  */
+import { visitorHeaders } from '@/composables/useVisitorId'
 import type { Envelope, Meta, MetaResponse, Warning } from '@/types/api'
 import type { NginxDirectivesData } from '@/types/nginx'
 import type { CatalogResponse } from '@/types/tools'
@@ -120,7 +121,7 @@ function withTimeout(
  *
  * 后端约定：HTTP 状态码等于信封的 `code` 字段。
  */
-async function request<T>(
+export async function request<T>(
   path: string,
   init: RequestInit,
   options: RequestOptions = {},
@@ -325,6 +326,10 @@ export function fetchNginxDirectives(
  * 执行一个工具。
  *
  * 请求体为 JSON；二进制（multipart）工具用 `callToolBinary`。
+ *
+ * 请求自动带上 `X-Visitor-Id` 访客标识：
+ * 服务端把它哈希成伪匿名键后用于统计去重，原值不保留。
+ * 目录与统计请求**不**带该标识——它们不是工具调用。
  */
 export function callTool<T = unknown>(
   slug: string,
@@ -335,7 +340,7 @@ export function callTool<T = unknown>(
     `/api/v1/tools/${encodeURIComponent(slug)}`,
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...visitorHeaders() },
       body: JSON.stringify(payload),
     },
     options,

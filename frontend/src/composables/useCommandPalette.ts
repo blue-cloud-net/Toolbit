@@ -114,6 +114,13 @@ export function useCommandPalette() {
         to: { name: 'home', query: { view: 'all' } },
         implemented: true,
       },
+      {
+        kind: 'page',
+        label: t('common.nav.stats'),
+        labelEn: 'Statistics',
+        to: { name: 'stats' },
+        implemented: true,
+      },
     ]
 
     return [...tools, ...categories, ...pages]

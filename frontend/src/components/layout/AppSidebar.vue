@@ -109,6 +109,12 @@ const shortcuts = computed(() => [
     label: t('common.nav.favorites'),
     count: prefs.favorites.length,
   },
+  {
+    name: 'stats',
+    icon: 'chart' as const,
+    label: t('common.nav.stats'),
+    count: 0,
+  },
 ])
 
 /** 分类名：由分类词条提供，缺失时回落到目录里的 slug。 */
