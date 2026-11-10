@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -36,6 +37,18 @@ func TestOpenRunsMigration(t *testing.T) {
 func TestMigrationIsIdempotent(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "stats.db")
 
+	// 迁移文件数等于已应用的迁移版本数。
+	entries, err := migrationFS.ReadDir("migrations")
+	if err != nil {
+		t.Fatalf("读取迁移目录失败: %v", err)
+	}
+	want := 0
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".sql") {
+			want++
+		}
+	}
+
 	// 重复打开同一个库，迁移不应报错，也不应重复应用。
 	for i := 0; i < 3; i++ {
 		store, err := Open(path)
@@ -46,8 +59,8 @@ func TestMigrationIsIdempotent(t *testing.T) {
 		if err := store.DB().QueryRowContext(context.Background(), "SELECT COUNT(*) FROM schema_version").Scan(&count); err != nil {
 			t.Fatalf("读取迁移记录数失败: %v", err)
 		}
-		if count != 1 {
-			t.Errorf("第 %d 次打开后迁移记录数 = %d，期望 1", i+1, count)
+		if count != want {
+			t.Errorf("第 %d 次打开后迁移记录数 = %d，期望 %d", i+1, count, want)
 		}
 		_ = store.Close()
 	}

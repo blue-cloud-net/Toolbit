@@ -28,8 +28,14 @@ const INITIAL_JS_BUDGET = 250 * 1024;
 /** 单个工具 chunk 上限（字节，gzip 后）。 */
 const TOOL_CHUNK_BUDGET = 40 * 1024;
 
+/** 统计页 chunk 上限（字节，gzip 后）。 */
+const STATS_CHUNK_BUDGET = 120 * 1024;
+
 /** 工具 chunk 的命名约定（见 vite.config.ts 的 manualChunks）。 */
 const TOOL_CHUNK_RE = /^tool-[a-z0-9-]+-[\w-]+\.js$/;
+
+/** 统计页 chunk 的命名约定。 */
+const STATS_CHUNK_RE = /^stats-[\w-]+\.js$/;
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DIST = path.resolve(ROOT, process.argv[2] ?? path.join("frontend", "dist"));
@@ -83,9 +89,15 @@ async function main() {
   }
 
   const toolRows = [];
+  const statsRows = [];
   for (const file of files) {
-    if (!TOOL_CHUNK_RE.test(file)) continue;
-    toolRows.push({ file, size: await gzipSize(path.join(assetsDir, file)) });
+    if (TOOL_CHUNK_RE.test(file)) {
+      toolRows.push({ file, size: await gzipSize(path.join(assetsDir, file)) });
+      continue;
+    }
+    if (STATS_CHUNK_RE.test(file)) {
+      statsRows.push({ file, size: await gzipSize(path.join(assetsDir, file)) });
+    }
   }
 
   console.log("── 前端体积 ──────────────────────────────");
@@ -104,6 +116,15 @@ async function main() {
     console.log("  工具 chunk：未拆分出独立 chunk（检查 manualChunks 规则）");
   }
 
+  if (statsRows.length > 0) {
+    console.log("  统计页 chunk");
+    for (const row of statsRows) {
+      console.log(`    ${row.file}  ${kb(row.size)} / 预算 ${kb(STATS_CHUNK_BUDGET)}`);
+    }
+  } else {
+    console.log("  统计页 chunk：未拆分出独立 chunk（检查 manualChunks 规则）");
+  }
+
   const problems = [];
   if (initialTotal > INITIAL_JS_BUDGET) {
     problems.push(`初始 JS 超出预算：${kb(initialTotal)} > ${kb(INITIAL_JS_BUDGET)}`);
@@ -111,6 +132,11 @@ async function main() {
   for (const row of toolRows) {
     if (row.size > TOOL_CHUNK_BUDGET) {
       problems.push(`工具 chunk 超出预算：${row.file} ${kb(row.size)} > ${kb(TOOL_CHUNK_BUDGET)}`);
+    }
+  }
+  for (const row of statsRows) {
+    if (row.size > STATS_CHUNK_BUDGET) {
+      problems.push(`统计页 chunk 超出预算：${row.file} ${kb(row.size)} > ${kb(STATS_CHUNK_BUDGET)}`);
     }
   }
 

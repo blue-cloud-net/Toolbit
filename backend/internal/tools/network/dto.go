@@ -130,7 +130,6 @@ func mapNetError(err error) *toolerr.Error {
 		return toolerr.New(toolerr.CodeTLSError)
 	}
 
-
 	msg := err.Error()
 	switch {
 	case strings.Contains(msg, "tls:"), strings.Contains(msg, "handshake failure"):

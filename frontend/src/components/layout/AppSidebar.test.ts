@@ -41,6 +41,7 @@ function makeRouter(): Router {
       { path: '/recent', name: 'recent', component: { template: '<div />' } },
       { path: '/favorites', name: 'favorites', component: { template: '<div />' } },
       { path: '/c/:category', name: 'category', component: { template: '<div />' } },
+      { path: '/stats', name: 'stats', component: { template: '<div />' } },
       { path: '/tools/:slug', name: 'tool', component: { template: '<div />' } },
     ],
   })

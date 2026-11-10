@@ -34,6 +34,10 @@ type Server struct {
 
 	limiter *rateLimiter
 	streams *streamLimiter
+	// live 是实时活跃窗口：最近 2 分钟内有工具调用的独立访客数。
+	//
+	// 它**不落库**——实时在线是近似值，不值得引入持久化成本。
+	live *stats.Live
 }
 
 // Options 是 Server 的构造参数。
@@ -72,6 +76,7 @@ func New(opts Options) *Server {
 		web:     opts.Web,
 		limiter: newRateLimiter(),
 		streams: newStreamLimiter(),
+		live:    stats.NewLive(),
 	}
 	s.catalog.Store(opts.Catalog)
 	return s
@@ -123,6 +128,17 @@ func (s *Server) Handler() http.Handler {
 	api.Any("/v1/tools/:slug", s.handleTool)
 	api.GET("/v1/tools/:slug/stream", s.handleToolStream)
 	api.GET("/v1/tools/:slug/directives", s.handleNginxDirectives)
+
+	// 统计端点：公开摘要、趋势与热门工具。
+	api.GET("/v1/stats/summary", s.handleStatsSummary)
+	api.GET("/v1/stats/trend", s.handleStatsTrend)
+	api.GET("/v1/stats/popular", s.handleStatsPopular)
+
+	// 统计详情端点**仅在配置了 Token 时注册**：
+	// 未配置时端点不存在（404），而不是「无 Token 也放行」。
+	if s.cfg.StatsToken != "" {
+		api.GET("/v1/stats/overview", s.handleStatsOverview)
+	}
 
 	// 探针端点不启用限流，也不参与统计。
 	r.GET("/healthz", s.handleHealthz)

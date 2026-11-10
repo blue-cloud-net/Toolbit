@@ -14,7 +14,6 @@ import (
 // 256 误当成分组长度。
 var cipherBitsPattern = regexp.MustCompile(`(?:AES|ARIA|CAMELLIA|SM4)[_-]?(128|192|256)`)
 
-
 // scanProtocols 逐个协议版本探测。
 //
 // 每个版本单独建连、单独握手，`MinVersion == MaxVersion` 强制锁定版本；

@@ -55,7 +55,7 @@ func selfSignedServer(t *testing.T, minVersion uint16) (string, int, func()) {
 		t.Fatalf("导出私钥失败：%v", err)
 	}
 
-	raw, err := net.Listen("tcp", "127.0.0.1:0")
+	raw, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("监听失败：%v", err)
 	}

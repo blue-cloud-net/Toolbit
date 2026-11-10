@@ -40,6 +40,12 @@ const routes: RouteRecordRaw[] = [
         meta: { titleKey: 'common.nav.categories' },
       },
       {
+        path: 'stats',
+        name: 'stats',
+        component: () => import('@/views/StatsView.vue'),
+        meta: { titleKey: 'stats.title' },
+      },
+      {
         path: 'tools/:slug',
         name: 'tool',
         component: () => import('@/views/ToolView.vue'),

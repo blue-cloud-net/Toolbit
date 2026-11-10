@@ -1,6 +1,6 @@
 # API 总览
 
-> 状态：Stable ｜ 适用版本：v0.7.0 ｜ 最后更新：2026-11-01
+> 状态：Stable ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-10
 
 本文描述 Toolbit 的 HTTP 接口约定。所有工具共用**一个分发端点**，请求与响应结构由 catalog 驱动。
 
@@ -14,9 +14,9 @@
 | [encoding.md](tools/encoding.md) | 编码 | 9 |
 | [formatting.md](tools/formatting.md) | 格式化 | 9 |
 | [text.md](tools/text.md) | 文本 | 7 |
-| [data.md](tools/data.md) | 数据 | 13 |
+| [data.md](tools/data.md) | 数据 | 14 |
 | [system.md](tools/system.md) | 系统 | 8 |
-| [network.md](tools/network.md) | 网络 | 11 |
+| [network.md](tools/network.md) | 网络 | 13 |
 | [documents.md](tools/documents.md) | 文档 | 3 |
 
 错误码见 [errors.md](errors.md)，管理与运维接口见 [admin.md](admin.md)。
@@ -32,6 +32,8 @@
 | `GET` | `/api/v1/tools` | 工具目录（带 `ETag`） |
 | `POST` | `/api/v1/tools/{slug}` | 执行工具（JSON 或 multipart） |
 | `GET` | `/api/v1/tools/{slug}/stream` | WebSocket 流式（仅 `ssl-check`） |
+| `GET` | `/api/v1/stats/summary` | 公开统计摘要 |
+| `GET` | `/api/v1/stats/trend` | 公开调用趋势 |
 | `GET` | `/api/v1/stats/popular` | 公开聚合（工具使用排行） |
 | `GET` | `/api/v1/stats/overview` | 详细统计（需 `X-Stats-Token`） |
 

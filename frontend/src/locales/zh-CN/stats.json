@@ -1,0 +1,42 @@
+{
+  "title": "站点统计",
+  "subtitle": "匿名聚合的使用数据；不记录任何输入内容。",
+  "loading": "加载中…",
+  "loadFailed": "统计数据加载失败。",
+  "emptyTrend": "暂无趋势数据。",
+  "emptyPopular": "暂无热门工具数据。",
+  "cards": {
+    "live": "实时在线",
+    "liveHint": "最近 2 分钟内有调用的访客",
+    "todayCalls": "今日浏览",
+    "todayVisitors": "今日访客",
+    "totalCalls": "累计浏览",
+    "totalVisitors": "累计访客",
+    "tools": "工具 / 分类",
+    "toolsHint": "catalog 中已启用的数量"
+  },
+  "columns": {
+    "tool": "工具",
+    "category": "分类",
+    "calls": "调用数",
+    "viewers": "访客数",
+    "successRate": "成功率"
+  },
+  "trend": {
+    "title": "调用趋势",
+    "range24h": "近 24 小时",
+    "range30d": "近 30 天"
+  },
+  "popular": {
+    "title": "热门工具"
+  },
+  "caveats": {
+    "title": "口径说明",
+    "live": "「实时在线」是最近 2 分钟内有工具调用的独立访客数；静止阅读页面的访客不计入。",
+    "calls": "「浏览」按工具调用次数计，不是页面 PV。",
+    "visitors": "访客按不可逆哈希去重：同一浏览器在同一天算一个访客，无法反推身份。",
+    "crawler": "命中爬虫特征的请求不计入任何指标。",
+    "retention": "明细保留 90 天，日聚合长期保留。",
+    "visitorKey": "同一浏览器的访客键跨日稳定，因此能看出「同一浏览器多天访问」，但不与任何输入内容关联。"
+  }
+}

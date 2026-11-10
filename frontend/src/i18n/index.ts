@@ -20,11 +20,13 @@ import { createI18n } from 'vue-i18n'
 import enUS from '@/locales/en-US/common.json'
 import enUSErrors from '@/locales/en-US/errors.json'
 import enUSHome from '@/locales/en-US/home.json'
+import enUSStats from '@/locales/en-US/stats.json'
 import enUSToolCommon from '@/locales/en-US/toolCommon.json'
 import enUSToolMeta from '@/locales/en-US/toolMeta.json'
 import zhCN from '@/locales/zh-CN/common.json'
 import zhCNErrors from '@/locales/zh-CN/errors.json'
 import zhCNHome from '@/locales/zh-CN/home.json'
+import zhCNStats from '@/locales/zh-CN/stats.json'
 import zhCNToolCommon from '@/locales/zh-CN/toolCommon.json'
 import zhCNToolMeta from '@/locales/zh-CN/toolMeta.json'
 
@@ -58,12 +60,14 @@ const messages = {
   'zh-CN': {
     common: zhCN,
     home: zhCNHome,
+    stats: zhCNStats,
     tools: { common: zhCNToolCommon, ...zhCNToolMeta },
     errors: zhCNErrors,
   },
   'en-US': {
     common: enUS,
     home: enUSHome,
+    stats: enUSStats,
     tools: { common: enUSToolCommon, ...enUSToolMeta },
     errors: enUSErrors,
   },

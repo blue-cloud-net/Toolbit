@@ -75,9 +75,9 @@
 | [api/tools/encoding.md](api/tools/encoding.md) | 编码（9） |
 | [api/tools/formatting.md](api/tools/formatting.md) | 格式化（9） |
 | [api/tools/text.md](api/tools/text.md) | 文本（7） |
-| [api/tools/data.md](api/tools/data.md) | 数据（13） |
+| [api/tools/data.md](api/tools/data.md) | 数据（14） |
 | [api/tools/system.md](api/tools/system.md) | 系统（8） |
-| [api/tools/network.md](api/tools/network.md) | 网络（11） |
+| [api/tools/network.md](api/tools/network.md) | 网络（13） |
 | [api/tools/documents.md](api/tools/documents.md) | 文档（3） |
 
 ### 2.5 政策与运维

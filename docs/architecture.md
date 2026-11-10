@@ -1,6 +1,6 @@
 # 架构总览
 
-> 状态：Stable ｜ 适用版本：v0.7.0 ｜ 最后更新：2026-11-01
+> 状态：Stable ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-10
 
 本文描述蓝云工具箱的整体结构、运行时行为与关键决策。**先读目标与非目标，再读分层，最后看决策清单。**
 
@@ -474,15 +474,55 @@ erDiagram
     int duration_ms
     int req_bytes
     int resp_bytes
-    text visitor
+    text visitor_key
+    text ip_day_hash
+  }
+  STATS_DAILY {
+    text day PK
+    text category PK
+    text slug PK
+    int calls
+    int errors
+    int ok_calls
+    int total_duration_ms
+  }
+  STATS_DAILY_VISITORS {
+    text day PK
+    text category PK
+    text slug PK
+    text visitor_key PK
+  }
+  STATS_SECRET {
+    int id PK
+    blob secret
   }
 ```
 
-- 表：单表 `tool_calls`，按 `day` 分区查询。
-- `visitor = HMAC-SHA256(salt || ip || day)[:16]`，**不存原始 IP**，且盐值按日轮换 → 单日可聚合计数，跨日无法关联。
+- **明细表** `tool_calls`：按 `day` 查询；保留期默认 90 天，每日清理一次。
+- **日聚合表** `stats_daily`：按 (日, 分类, 工具) 汇总调用次数、失败次数与耗时合计；**永久保留**。
+- **日访客表** `stats_daily_visitors`：按 (日, 分类, 工具, 访客键) 去重。
+- **密钥表** `stats_secret`：本实例的 32 字节随机密钥，只写入一次。
+
+**访客标识的两层**
+
+| 列 | 派生方式 | 性质 |
+| --- | --- | --- |
+| `visitor_key` | `HMAC-SHA256(secret ‖ "visitor\|" ‖ 浏览器随机标识)[:16]` | 跨日稳定；**不存原值** |
+| `ip_day_hash` | `HMAC-SHA256(日盐 ‖ IP)[:16]`，日盐 = `HMAC(secret ‖ "toolbit-salt\|" ‖ 日期)[:16]` | 每日轮换 → **跨日不可关联** |
+
+- 两者都是**伪匿名**值：不能反推身份，也不与任何输入内容关联。
+- 浏览器随机标识的**原值只留在浏览器**（`localStorage['toolbit.visitor']`），服务端只收到哈希。
+- 两者都缺失的行**不参与**访客去重。
+
+**写入与查询**
+
 - 写入：内存 channel + 批量落盘（2 秒 / 100 条触发）；队列满则**丢弃**该事件，不阻塞请求。
-- 不记录：输入内容、请求体、User-Agent 原文、错误详情。
-- 保留期默认 90 天，每日清理一次。
+- 日聚合**幂等**：按主键覆盖写入，重复执行不重复计数。
+- 聚合与趋势查询走**独立的只读连接**：写入连接被限制为 1 条（SQLite 并发写能力有限），
+  若查询复用它，长事务会阻塞统计写入。
+- 实时在线是**内存滑动窗口**（2 分钟），**不落库**——进程重启后清空。
+- 爬虫请求在**内存**中按 UA 特征过滤，UA 原文既不入库也不入日志。
+- 不记录：输入内容、请求体、User-Agent 原文、错误详情、IP 原值、浏览器随机标识原值。
 - SQLite 位于 `/app/data/toolbit.db`，通过卷挂载持久化。
 
 ---

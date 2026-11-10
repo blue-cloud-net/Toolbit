@@ -57,7 +57,7 @@
 - `TOOLBIT_NETWORK_ENABLED=false` 时**全部**出网工具返回 `NETWORK_DISABLED`（`403`）；
 - `TOOLBIT_NETWORK_ALLOWLIST` 可放行指定的内网主机（精确主机名或 `*.suffix`），
   命中后**跳过私网校验**，但端口与协议白名单仍然生效；
-- **系统解析器例外**：`dns-lookup` / `dns-tester` 在用默认解析器时读取 `/etc/resolv.conf`
+- **系统解析器例外**：`dns-lookup` 在用默认解析器时读取 `/etc/resolv.conf`
   并直接查询，**不**做私网校验 —— 这些服务器来自运维配置，容器与桌面环境里它们常常就是
   回环上的桩解析器。用户**自定义**的服务器仍然要过出网防护。
 

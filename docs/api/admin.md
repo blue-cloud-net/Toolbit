@@ -1,6 +1,6 @@
 # 管理与运维接口
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-10-27
+> 状态：Draft ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-10
 
 本文描述**非工具类**端点：健康检查、服务元信息、统计、版本与内部运维端点。
 
@@ -12,6 +12,8 @@
 | --- | --- | --- | --- |
 | `GET` | `/api/health` | 无 | 进程健康（DB 状态、版本、uptime） |
 | `GET` | `/api/v1/meta` | 无 | 服务元信息 |
+| `GET` | `/api/v1/stats/summary` | 无 | 公开统计摘要 |
+| `GET` | `/api/v1/stats/trend` | 无 | 公开调用趋势 |
 | `GET` | `/api/v1/stats/popular` | 无 | 公开聚合（工具使用排行） |
 | `GET` | `/api/v1/stats/overview` | `X-Stats-Token` | 详细统计 |
 | `GET` | `/healthz` | 无 | 存活探针（无 I/O） |
@@ -20,6 +22,9 @@
 | `GET` | `/internal/metrics` | 内部 | Prometheus 指标 |
 
 **内部端点**（`/internal/*`）**必须**在 `TOOLBIT_ENABLE_INTERNAL_ENDPOINTS=true` 时才注册，且**禁止**绑定到公网地址。
+
+> `overview` 端点**仅在**配置了 `TOOLBIT_STATS_TOKEN` 时才注册；
+> 未配置时该端点**不存在**（404），而不是「无 Token 也放行」。
 
 ---
 
@@ -98,7 +103,90 @@ GET /api/v1/meta
 
 ---
 
-## 4. GET /api/v1/stats/popular
+## 4. GET /api/v1/stats/summary
+
+公开的统计摘要，供统计页顶部的数字卡使用。
+
+```http
+GET /api/v1/stats/summary
+```
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "liveVisitors": 12,
+    "todayCalls": 1542,
+    "todayVisitors": 320,
+    "totalCalls": 15420,
+    "totalVisitors": 4820,
+    "tools": 104,
+    "categories": 10
+  },
+  "error": null,
+  "meta": { "durationMs": 2, "inputBytes": 0, "outputBytes": 168, "warnings": [] },
+  "requestId": "…"
+}
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `liveVisitors` | 实时在线：最近 **2 分钟**内有工具调用的独立访客数 |
+| `todayCalls` | 今日调用次数 |
+| `todayVisitors` | 今日独立访客数 |
+| `totalCalls` | 累计调用次数 |
+| `totalVisitors` | 累计独立访客数 |
+| `tools` | catalog 中**已启用**的工具数 |
+| `categories` | catalog 中的分类数 |
+
+**必须**
+
+- `tools` 与 `categories` 取自 catalog 快照，**不**查统计库；
+- 统计**未启用**时返回**全零值**（工具数与分类数除外），**不**返回错误；
+- 「实时在线」是**近似值**：静止阅读页面的访客不计入。
+
+---
+
+## 5. GET /api/v1/stats/trend
+
+公开的调用趋势。
+
+```http
+GET /api/v1/stats/trend?range=24h
+```
+
+| 参数 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `range` | string | `24h` | `24h`（按小时）或 `30d`（按天）；非法值回退到 `24h` |
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "range": "24h",
+    "points": [
+      { "label": "2026-11-10T12:00:00Z", "calls": 42, "visitors": 0 },
+      { "label": "2026-11-10T13:00:00Z", "calls": 58, "visitors": 0 }
+    ]
+  },
+  "error": null,
+  "meta": { "durationMs": 3, "inputBytes": 0, "outputBytes": 512, "warnings": [] },
+  "requestId": "…"
+}
+```
+
+**必须**
+
+- `points` 序列**连续**：没有数据的时间段也返回（计数为 `0`），前端可直接画图；
+- `24h` 返回 24 个点（按小时），`30d` 返回 30 个点（按天）；
+- `visitors` 只在**天粒度**有意义，小时粒度固定为 `0`；
+- 统计**未启用**时返回**空数组**，**不**返回错误。
+
+---
+
+## 6. GET /api/v1/stats/popular
 
 公开的匿名聚合，用于首页展示「热门工具」。
 
@@ -119,8 +207,20 @@ GET /api/v1/stats/popular?days=7&limit=10
     "days": 7,
     "totalCalls": 15420,
     "items": [
-      { "slug": "base64", "category": "encoding", "calls": 3820, "successRate": 0.998 },
-      { "slug": "json-format", "category": "formatting", "calls": 2140, "successRate": 0.995 }
+      {
+        "slug": "base64",
+        "category": "encoding",
+        "calls": 3820,
+        "viewers": 420,
+        "successRate": 0.998
+      },
+      {
+        "slug": "json-format",
+        "category": "formatting",
+        "calls": 2140,
+        "viewers": 310,
+        "successRate": 0.995
+      }
     ]
   },
   "error": null,
@@ -132,6 +232,7 @@ GET /api/v1/stats/popular?days=7&limit=10
 **必须**
 
 - 只返回**聚合**结果，**不**返回任何可关联到个人的信息；
+- `viewers` 是该工具在窗口内的**独立访客数**（跨窗口去重，不是逐日累加）；
 - 参数越界**必须**回退到默认值（**不**报错），避免前端抖动；
 - 统计**未启用**时返回 `data.items = []` 与 `totalCalls = 0`，**不**返回错误。
 
@@ -139,7 +240,7 @@ GET /api/v1/stats/popular?days=7&limit=10
 
 ---
 
-## 5. GET /api/v1/stats/overview
+## 7. GET /api/v1/stats/overview
 
 详细统计，**需要** `X-Stats-Token`。
 
@@ -156,7 +257,7 @@ X-Stats-Token: <token>
     "days": 30,
     "totalCalls": 68320,
     "byCategory": [
-      { "category": "encoding", "calls": 20130, "successRate": 0.997 }
+      { "category": "encoding", "calls": 20130, "errors": 61, "successRate": 0.997 }
     ],
     "byDay": [
       { "day": "2026-10-27", "calls": 2410, "errors": 12 }
@@ -194,9 +295,9 @@ X-Stats-Token: <token>
 
 ---
 
-## 6. 探针端点
+## 8. 探针端点
 
-### 6.1 GET /healthz
+### 8.1 GET /healthz
 
 存活探针。**不执行任何 I/O**，进程能响应即 `200`。
 
@@ -208,7 +309,7 @@ GET /healthz
 ok
 ```
 
-### 6.2 GET /readyz
+### 8.2 GET /readyz
 
 就绪探针。检查项：
 
@@ -240,11 +341,11 @@ GET /readyz
 
 ---
 
-## 7. 内部端点
+## 9. 内部端点
 
 **仅在** `TOOLBIT_ENABLE_INTERNAL_ENDPOINTS=true` 时注册。
 
-### 7.1 GET /internal/version
+### 9.1 GET /internal/version
 
 ```json
 {
@@ -259,7 +360,7 @@ GET /readyz
 }
 ```
 
-### 7.2 GET /internal/metrics
+### 9.2 GET /internal/metrics
 
 Prometheus 文本格式：
 
@@ -282,7 +383,7 @@ toolbit_request_duration_ms_count{slug="base64"} 3820
 
 ---
 
-## 8. 响应头
+## 10. 响应头
 
 除工具端点外，本组端点**不**强制 `no-store`：
 
@@ -291,6 +392,8 @@ toolbit_request_duration_ms_count{slug="base64"} 3820
 | `/api/health` | `no-store` |
 | `/api/v1/meta` | `public, max-age=60` |
 | `/api/v1/tools` | `public, max-age=60`（带 `ETag`） |
+| `/api/v1/stats/summary` | `public, max-age=15` |
+| `/api/v1/stats/trend` | `public, max-age=15` |
 | `/api/v1/stats/popular` | `public, max-age=300` |
 | `/api/v1/stats/overview` | `no-store` |
 | `/healthz` / `/readyz` | `no-store` |
@@ -298,9 +401,9 @@ toolbit_request_duration_ms_count{slug="base64"} 3820
 
 ---
 
-## 9. 运维脚本
+## 11. 运维脚本
 
-### 9.1 容器内健康检查
+### 11.1 容器内健康检查
 
 ```dockerfile
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
@@ -316,7 +419,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 - 未知子命令**退出码 2**（不回落到启动服务）；
 - **不**输出敏感信息：不打印响应体、不打印配置值。
 
-### 9.2 冒烟检查
+### 11.2 冒烟检查
 
 ```bash
 curl -fsS http://localhost:30234/readyz >/dev/null
@@ -328,13 +431,14 @@ curl -fsS -X POST http://localhost:30234/api/v1/tools/base64 \
 
 ---
 
-## 10. 统计模型
+## 12. 统计模型
 
 事件结构（**不**含任何用户内容）：
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `ts` | int | Unix 毫秒 |
+| `day` | string | `YYYY-MM-DD`（按日聚合用） |
 | `slug` | string | 工具标识 |
 | `category` | string | 分类 |
 | `ok` | bool | 是否成功 |
@@ -343,19 +447,27 @@ curl -fsS -X POST http://localhost:30234/api/v1/tools/base64 \
 | `durationMs` | int | 耗时 |
 | `reqBytes` | int | 请求字节数 |
 | `respBytes` | int | 响应字节数 |
-| `visitorHash` | string | 访客哈希（截断 / 哈希后的 IP，**不可逆**） |
+| `visitorKey` | string | 访客键（浏览器随机标识的**不可逆哈希**，可空） |
+| `ipDayHash` | string | 日盐 IP 哈希（**每日轮换**，可空） |
 
 **必须**
 
 - 写入**异步**（内存 channel + 批量事务）；
 - 队列满**丢弃**事件并计数，**禁止**阻塞请求；
-- `visitorHash` **必须**不可逆，且**不得**单独用于跨工具关联。
+- `visitorKey` 与 `ipDayHash` **必须**不可逆，且**不得**单独用于跨工具关联；
+- 两者**都为空**的行**不参与**访客去重。
 
-**禁止**记录请求体、参数内容、原始 IP、User-Agent 原文。
+**访客标识的输入**
+
+- 浏览器把本地随机标识放在 `X-Visitor-Id` 请求头；
+- 服务端只接受 `[A-Za-z0-9_-]{1,64}` 的标识，**其它一律丢弃**；
+- 标识原值**不**入库、不入日志；入库的是 `HMAC(实例密钥, 原值)` 的前 16 字节。
+
+**禁止**记录请求体、参数内容、原始 IP、User-Agent 原文、浏览器随机标识原值。
 
 ---
 
-## 11. 相关文档
+## 13. 相关文档
 
 - [README.md](README.md) —— API 总览
 - [errors.md](errors.md) —— 错误码全集

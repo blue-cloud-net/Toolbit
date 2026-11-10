@@ -1,0 +1,42 @@
+{
+  "title": "Site statistics",
+  "subtitle": "Anonymous aggregated usage data; no input content is recorded.",
+  "loading": "Loading…",
+  "loadFailed": "Failed to load statistics.",
+  "emptyTrend": "No trend data yet.",
+  "emptyPopular": "No popular tool data yet.",
+  "cards": {
+    "live": "Live now",
+    "liveHint": "Visitors with a call in the last 2 minutes",
+    "todayCalls": "Calls today",
+    "todayVisitors": "Visitors today",
+    "totalCalls": "Total calls",
+    "totalVisitors": "Total visitors",
+    "tools": "Tools / categories",
+    "toolsHint": "Enabled entries in the catalog"
+  },
+  "columns": {
+    "tool": "Tool",
+    "category": "Category",
+    "calls": "Calls",
+    "viewers": "Visitors",
+    "successRate": "Success rate"
+  },
+  "trend": {
+    "title": "Call trend",
+    "range24h": "Last 24 hours",
+    "range30d": "Last 30 days"
+  },
+  "popular": {
+    "title": "Popular tools"
+  },
+  "caveats": {
+    "title": "How these numbers are counted",
+    "live": "\"Live now\" counts distinct visitors with a tool call in the last 2 minutes; visitors reading a page without calling a tool are not counted.",
+    "calls": "\"Calls\" counts tool invocations, not page views.",
+    "visitors": "Visitors are de-duplicated by an irreversible hash: one browser counts once per day, and identity cannot be recovered.",
+    "crawler": "Requests matching crawler signatures are not counted in any metric.",
+    "retention": "Raw events are kept for 90 days; daily aggregates are kept longer.",
+    "visitorKey": "The visitor key for one browser is stable across days, so \"same browser, multiple days\" is visible — but it is never linked to any input content."
+  }
+}

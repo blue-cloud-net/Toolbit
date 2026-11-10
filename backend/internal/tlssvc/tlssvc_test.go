@@ -56,7 +56,7 @@ func startServer(t *testing.T, minVersion uint16) (string, func()) {
 	t.Helper()
 
 	certPEM, keyPEM := selfSignedPair(t)
-	raw, err := net.Listen("tcp", "127.0.0.1:0")
+	raw, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("监听失败：%v", err)
 	}
@@ -82,7 +82,7 @@ func startServer(t *testing.T, minVersion uint16) (string, func()) {
 // dial 到本地服务端并完成握手。
 func dial(t *testing.T, addr string, opts Options) (*Session, error) {
 	t.Helper()
-	raw, err := net.DialTimeout("tcp", addr, 2*time.Second)
+	raw, err := (&net.Dialer{Timeout: 2 * time.Second}).DialContext(context.Background(), "tcp", addr)
 	if err != nil {
 		t.Fatalf("建连失败：%v", err)
 	}
