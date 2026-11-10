@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -520,7 +521,7 @@ func queryCAA(ctx context.Context, host string) ([]*dns.CAA, error) {
 	query := buildDNSQuery(host, dns.TypeCAA)
 	for _, server := range config.Servers {
 		addr := net.JoinHostPort(server, port)
-		conn, dialErr := net.DialTimeout("udp", addr, offsiteTimeout)
+		conn, dialErr := (&net.Dialer{Timeout: offsiteTimeout}).DialContext(ctx, "udp", addr)
 		if dialErr != nil {
 			continue
 		}
@@ -549,7 +550,7 @@ func queryCAA(ctx context.Context, host string) ([]*dns.CAA, error) {
 // checkHSTS 读取首页的 Strict-Transport-Security 头。
 func (s *scanner) checkHSTS(host string, port int) HSTSResult {
 	var result HSTSResult
-	scheme := "https"
+	var scheme string
 	if port != 443 {
 		scheme = fmt.Sprintf("https://%s:%d", host, port)
 	} else {
@@ -576,7 +577,9 @@ func (s *scanner) checkHSTS(host string, port int) HSTSResult {
 	for _, part := range strings.Split(value, ";") {
 		item := strings.TrimSpace(part)
 		if strings.HasPrefix(strings.ToLower(item), "max-age=") {
-			fmt.Sscanf(strings.TrimPrefix(strings.ToLower(item), "max-age="), "%d", &result.MaxAge)
+			if maxAge, convErr := strconv.ParseInt(strings.TrimPrefix(strings.ToLower(item), "max-age="), 10, 64); convErr == nil {
+				result.MaxAge = maxAge
+			}
 			continue
 		}
 		if strings.EqualFold(item, "includeSubDomains") {
