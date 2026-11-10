@@ -7,6 +7,41 @@
 
 ## [未发布]
 
+### Added
+
+- **统计体系（v0.9.0）**：匿名统计从「只落库」升级为「可读、可展示」
+  - 新增 `0002` 迁移：`tool_calls` 增两个可空访客列（`visitor_key` / `ip_day_hash`），
+    新增日聚合表 `stats_daily`、日访客去重表 `stats_daily_visitors` 与密钥表 `stats_secret`
+  - 新增四个端点：
+    - `GET /api/v1/stats/summary` —— 实时在线、今日与累计的浏览与访客、工具与分类数
+    - `GET /api/v1/stats/trend` —— 近 24 小时（按小时）与近 30 天（按天）趋势
+    - `GET /api/v1/stats/popular` —— 热门工具排行（新增 `viewers` 字段）
+    - `GET /api/v1/stats/overview` —— 详情，**需** `X-Stats-Token`
+  - `overview` **仅在**配置了 `TOOLBIT_STATS_TOKEN` 时注册；未配置时端点不存在（404）
+  - Token 比较使用**常数时间**算法；详情端点 `Cache-Control: no-store`
+  - 新增统计页 `/stats`：数字卡、趋势图、热门工具表格与口径说明
+  - 新增实时活跃窗口（2 分钟滑动窗口，内存维护，**不落库**）
+  - 新增**日聚合后台任务**：启动时回填历史日期，之后每分钟聚合当天与昨天（幂等）
+  - 爬虫请求在内存中按 UA 特征过滤，UA 原文既不入库也不入日志
+  - 新增依赖 `chart.js` v4.6.1（**唯一允许**的图表库，仅统计页使用；
+    同步放开 `docs/standards/01-frontend.md` §11 的禁令，
+    并新增「统计页 chunk < 120 KB gzip」预算）
+
+### Changed
+
+- **访客标识改为伪匿名值**：原先的访客哈希方案已替换为两层派生
+  - `visitor_key = HMAC-SHA256(实例密钥, "visitor|" + 浏览器随机标识)[:16]` —— **不存原值**
+  - `ip_day_hash = HMAC-SHA256(日盐, IP)[:16]`，日盐**按日轮换** → 跨日不可关联
+  - 浏览器随机标识的**原值只留在浏览器**（`localStorage['toolbit.visitor']`）
+  - `privacy.md` 如实披露：`visitor_key` 跨日稳定，**能看出「同一浏览器多天访问」**
+
+### Fixed
+
+- 聚合与趋势查询改走**独立的只读连接**：写入连接被限制为 1 条（SQLite 并发写能力有限），
+  原先查询会阻塞统计写入
+
+## [0.8.0] - 2026-11-09
+
 部署产物与容器探活子命令：仓库从「文档声明了部署形态」变为「真的能构建、能跑」。
 
 ### Changed

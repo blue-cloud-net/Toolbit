@@ -148,6 +148,7 @@ make docker-down     # 停止并删除容器（保留数据卷）
 | 修改工具请求 / 响应字段 | 对应 `docs/api/tools/*.md`、前端 DTO 类型 |
 | 新增 / 修改错误码 | `backend/internal/toolerr/registry.go`、[docs/api/errors.md](docs/api/errors.md)、前端 `errors.*` 文案 |
 | 新增 / 修改环境变量 | `backend/internal/config`、[docs/standards/08-deploy.md](docs/standards/08-deploy.md)、[docs/deploy.md](docs/deploy.md) |
+| 修改统计口径或访客标识 | [docs/privacy.md](docs/privacy.md)、[docs/api/admin.md](docs/api/admin.md)、[docs/architecture.md](docs/architecture.md) |
 | 修改 Dockerfile / 编排 / 探针 | [docs/standards/08-deploy.md](docs/standards/08-deploy.md)、[docs/deploy.md](docs/deploy.md)、[docs/api/admin.md](docs/api/admin.md) §9 |
 | 修改架构或关键决策 | [docs/architecture.md](docs/architecture.md) |
 | 修改工具的输入输出或默认值 | [docs/tools.md](docs/tools.md)、前端参数区默认值 |
