@@ -140,6 +140,8 @@ func run() error {
 	defer cancelBg()
 	if store != nil {
 		store.StartRetentionLoop(bgCtx, logger)
+		// 日聚合：统计查询读的是聚合表，必须有后台任务持续刷新它。
+		store.StartAggregateLoop(bgCtx, logger)
 	}
 	srv.StartLimiterCleanup(bgCtx)
 

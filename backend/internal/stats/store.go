@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -26,13 +27,25 @@ var migrationFS embed.FS
 // SchemaVersion 是当前代码期望的 schema 版本。
 //
 // 新增迁移时递增该值，并按序提供 migrations/<version>_<name>.sql。
-const SchemaVersion = 1
+const SchemaVersion = 2
 
 // Store 是统计库的句柄。
 type Store struct {
 	db *sql.DB
+	// ro 是只读连接，用于聚合与趋势查询。
+	//
+	// 写入连接被限制为 1 条（SQLite 的并发写能力有限），
+	// 若聚合查询复用它，长事务会阻塞统计写入。
+	// 只读连接可以并发读，因此单独开一条。
+	ro *sql.DB
 	// now 是可注入的时钟，便于测试保留期逻辑。
 	now func() time.Time
+	// secretOnce 保证实例密钥只读取一次。
+	secretOnce sync.Once
+	// secretValue 缓存实例密钥。
+	secretValue []byte
+	// secretErr 缓存密钥读取的错误。
+	secretErr error
 }
 
 // Open 打开（或创建）统计库并执行迁移。
@@ -70,6 +83,8 @@ func openWithClock(dbPath string, now func() time.Time) (*Store, error) {
 	}
 
 	s := &Store{db: db, now: now}
+	// 只读连接：打不开时降级为复用写入连接（功能不变，只是可能阻塞写入）。
+	s.ro = openReadOnly(dbPath)
 	if err := s.migrate(context.Background()); err != nil {
 		_ = db.Close()
 		return nil, err
@@ -84,7 +99,40 @@ func (s *Store) DB() *sql.DB {
 
 // Close 关闭统计库。
 func (s *Store) Close() error {
+	if s.ro != nil && s.ro != s.db {
+		_ = s.ro.Close()
+	}
 	return s.db.Close()
+}
+
+// Reader 返回用于查询的连接。
+//
+// 优先返回只读连接；不可用时回退到写入连接。
+func (s *Store) Reader() *sql.DB {
+	if s.ro != nil {
+		return s.ro
+	}
+	return s.db
+}
+
+// openReadOnly 打开只读连接。
+//
+// 只读连接打不开时返回 nil，调用方回退到写入连接。
+// 这不是致命错误：统计仍然可用，只是聚合查询会与写入争用连接。
+func openReadOnly(dbPath string) *sql.DB {
+	dsn := "file:" + dbPath + "?mode=ro&_pragma=busy_timeout(5000)"
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil
+	}
+	db.SetMaxOpenConns(4)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := db.PingContext(ctx); err != nil {
+		_ = db.Close()
+		return nil
+	}
+	return db
 }
 
 // Writable 判断统计库是否可写。

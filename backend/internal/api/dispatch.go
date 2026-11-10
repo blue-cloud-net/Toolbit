@@ -219,7 +219,23 @@ func (s *Server) record(c *gin.Context, slug string, status int, errCode string,
 	if s.writer == nil || !s.cfg.StatsEnabled {
 		return
 	}
-	s.writer.Write(statsEvent(slug, s.categoryOf(slug), status, errCode, duration, c))
+	// 爬虫请求**不**计入任何指标：UA 原文既不入库也不入日志。
+	if stats.IsCrawler(c.Request.UserAgent()) {
+		return
+	}
+	event := statsEvent(slug, s.categoryOf(slug), status, errCode, duration, c)
+	visitor := s.resolveVisitor(c.Request.Context(), c)
+	event.VisitorKey = visitor.VisitorKey
+	event.IPDayHash = visitor.IPDayHash
+	s.writer.Write(event)
+
+	// 实时活跃窗口：优先用访客键，缺失时回退到日盐 IP 哈希。
+	// 两者都缺失时无法去重，直接跳过。
+	key := visitor.VisitorKey
+	if key == "" {
+		key = visitor.IPDayHash
+	}
+	s.live.Observe(key)
 }
 
 // hasJSONContentType 判断 Content-Type 是否为 JSON。

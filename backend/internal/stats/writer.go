@@ -39,6 +39,16 @@ type Event struct {
 	ReqBytes int64
 	// RespBytes 是响应体字节数。
 	RespBytes int64
+	// VisitorKey 是访客的**伪匿名**标识。
+	//
+	// 它是浏览器本地随机标识经服务端密钥哈希后的值，
+	// **不是**原值；原值只在浏览器内，服务端不保留。
+	// 缺失时为空串（回退到 IPDayHash 去重）。
+	VisitorKey string
+	// IPDayHash 是 IP 经**日盐**派生后的哈希。
+	//
+	// 盐按日轮换，因此同一 IP 的哈希跨日不同、不可跨日关联。
+	IPDayHash string
 	// At 是事件发生时间；零值时由写入器填充。
 	At time.Time
 }
@@ -167,8 +177,9 @@ func (s *Store) insertEvents(ctx context.Context, events []Event) error {
 	defer func() { _ = tx.Rollback() }()
 
 	stmt, err := tx.PrepareContext(ctx, `INSERT INTO tool_calls
-		(ts, day, slug, category, status, ok, error_code, duration_ms, req_bytes, resp_bytes)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+		(ts, day, slug, category, status, ok, error_code, duration_ms, req_bytes, resp_bytes,
+		 visitor_key, ip_day_hash)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
 	if err != nil {
 		return err
 	}
@@ -194,6 +205,8 @@ func (s *Store) insertEvents(ctx context.Context, events []Event) error {
 			e.DurationMs,
 			e.ReqBytes,
 			e.RespBytes,
+			nullIfEmpty(e.VisitorKey),
+			nullIfEmpty(e.IPDayHash),
 		); err != nil {
 			return err
 		}
