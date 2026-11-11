@@ -40,10 +40,17 @@
   --tb-border: #e5e7eb;
   --tb-border-strong: #d1d5db;
 
-  /* 文字 */
+  /*
+   * 文字三级层次。
+   *
+   * 三级色也承载**真实文案**（计数、空态、次要操作），因此必须满足
+   * WCAG AA 的 4.5:1 —— `#9ca3af` 在 `--tb-bg` 上只有 2.39:1，
+   * 截图里「共 104 个工具」「查看全部」几乎看不清。
+   * `#6b7280` 在 `--tb-bg` 上 4.55:1、在卡片白底上 4.83:1，刚过线且仍弱于二级。
+   */
   --tb-text: #111827;
   --tb-text-secondary: #4b5563;
-  --tb-text-tertiary: #9ca3af;
+  --tb-text-tertiary: #6b7280;
 
   /* 语义（固定，不随主色变化 —— 见 standards/01-frontend.md §8.3） */
   --tb-success: #16a34a;
@@ -129,6 +136,9 @@
 
   /* 容器宽度：顶栏、正文、页脚共用，保证左边缘对齐 */
   --tb-container-w: 1280px;
+
+  /* 工具卡片网格的最小列宽：调大可让描述从三行收成两行 */
+  --tb-card-grid-min: 320px;
 
   /* 工具页正文宽度：比容器窄一档，避免表单与结果在宽屏上被拉得太散 */
   --tb-tool-w: 1120px;
@@ -292,9 +302,14 @@
   --tb-border: #1f2937;
   --tb-border-strong: #334155;
 
+  /*
+   * 深色三级色不能直接沿用浅色的 `#6b7280`：它在 `--tb-bg` 上只有 3.97:1、
+   * 在卡片底色 `--tb-bg-elevated` 上 3.67:1，同样不达 AA。
+   * `#7d8799` 在背景上 5.29:1、卡片上 4.90:1，且仍明显弱于二级 `#9ca3af`。
+   */
   --tb-text: #e5e7eb;
   --tb-text-secondary: #9ca3af;
-  --tb-text-tertiary: #6b7280;
+  --tb-text-tertiary: #7d8799;
 
   --tb-success: #4ade80;
   --tb-warning: #fbbf24;

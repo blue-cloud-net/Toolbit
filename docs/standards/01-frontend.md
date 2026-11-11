@@ -289,8 +289,15 @@ ToolPageLayout
 | 语义 | `--tb-success` / `--tb-warning` / `--tb-danger` / `--tb-info` |
 | 品牌标识 | `--tb-brand-from` / `--tb-brand-to` / `--tb-brand-fg` |
 
-- 浅色：`--tb-bg` = `#F7F8FA`、elevated `#FFFFFF`、border `#E5E7EB`、text `#111827 / #4B5563 / #9CA3AF`
-- 深色：`--tb-bg` = `#0B0F17`、elevated `#111827`、sunken `#0F1520`、border `#1F2937`、text `#E5E7EB / #9CA3AF`
+- 浅色：`--tb-bg` = `#F7F8FA`、elevated `#FFFFFF`、border `#E5E7EB`、
+  text `#111827 / #4B5563 / #6B7280`
+- 深色：`--tb-bg` = `#0B0F17`、elevated `#111827`、sunken `#0F1520`、border `#1F2937`、
+  text `#E5E7EB / #9CA3AF / #7D8799`
+- **三级文字色同样承载真实文案**（计数、空态、次要操作），
+  因此**必须**满足 WCAG AA 的 4.5:1，不得为了「更淡」而牺牲可读性：
+  浅色 `#6B7280` 在 `--tb-bg` 上 4.55:1、卡片白底 4.83:1；
+  深色 `#7D8799` 在 `--tb-bg` 上 5.29:1、`--tb-bg-elevated` 上 4.90:1。
+  纯装饰性元素（分隔线、禁用态描边）才可低于该阈值。
 
 ### 8.2 主题
 
