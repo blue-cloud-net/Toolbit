@@ -849,6 +849,30 @@ onBeforeUnmount(() => {
   background: var(--tb-bg-elevated);
 }
 
+/*
+ * 轨道态：选中 / hover 的底色落在**图标胶囊**上，而不是整条链接。
+ *
+ * 轨道里链接是一条 28×44 的竖条（上下各 8px 内边距 + 28px 胶囊），
+ * 涂满整条会得到一个高瘦的矩形；胶囊本身就是 28×28 的正方形，
+ * 把底色落在它上面才是「带圆角的正方形」选中块。
+ */
+.sidebar--collapsed .sidebar__shortcut:hover {
+  background: transparent;
+}
+
+.sidebar--collapsed .sidebar__shortcut:hover .sidebar__chip {
+  background: var(--tb-bg-hover);
+}
+
+.sidebar--collapsed .sidebar__shortcut.router-link-exact-active {
+  background: transparent;
+}
+
+.sidebar--collapsed .sidebar__shortcut.router-link-exact-active .sidebar__chip {
+  color: var(--tb-primary);
+  background: var(--tb-primary-soft);
+}
+
 .sidebar__categories {
   display: flex;
   flex-direction: column;
