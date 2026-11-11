@@ -171,6 +171,16 @@ function isActiveTool(slug: string): boolean {
   return route.name === 'tool' && route.params.slug === slug
 }
 
+/**
+ * 当前路由是否停在该分类页。
+ *
+ * 展开态的分类项是 `<button>`（点击展开子菜单），拿不到 `router-link-exact-active`，
+ * 因此需要自己比对路由，给出行高亮 —— 否则站在分类页时侧栏看不出「我在哪」。
+ */
+function isActiveCategory(slug: string): boolean {
+  return route.name === 'category' && route.params.category === slug
+}
+
 /** 侧栏可滚区；用于把选中项定位到可视区中央。 */
 const scrollBox = ref<HTMLElement | null>(null)
 
@@ -470,6 +480,7 @@ onBeforeUnmount(() => {
             v-if="!isCollapsed"
             type="button"
             class="sidebar__category"
+            :class="{ 'sidebar__category--current': isActiveCategory(group.cat.slug) }"
             :aria-expanded="isExpanded(group.cat.slug)"
             @click="toggleCategory(group.cat.slug)"
           >
@@ -908,11 +919,47 @@ onBeforeUnmount(() => {
   text-decoration: none;
 }
 
+/*
+ * 当前分类（展开态）：与快捷入口的选中态同一套语言 ——
+ * 行底色转为主色浅底、标签转主色，图标胶囊抬到卡片底色，
+ * 这样分类自己的色调不会被主色浅底吃掉。
+ */
+.sidebar__category.sidebar__category--current {
+  color: var(--tb-primary);
+  background: var(--tb-primary-soft);
+}
+
+.sidebar__category.sidebar__category--current .sidebar__chip {
+  color: var(--tb-tone, var(--tb-primary));
+  background: var(--tb-bg-elevated);
+}
+
 /* 轨道态分类项：宽度撑满 28px 内容区，图标位置与展开态完全一致，切换时不跳动 */
 .sidebar__category--rail {
   justify-content: flex-start;
   padding: 7px 0;
   border-radius: 8px;
+}
+
+/*
+ * 轨道态：hover / 选中都落在 28×28 的胶囊上。
+ * 分类项的高度同同样是「胶囊 + 上下 7px 内边距」，涂满整条会得到一个高瘦矩形，
+ * 与快捷入口的轨道态处理保持一致。
+ */
+.sidebar--collapsed .sidebar__category--rail:hover {
+  background: transparent;
+}
+
+.sidebar--collapsed .sidebar__category--rail:hover .sidebar__chip {
+  box-shadow: inset 0 0 0 2px var(--tb-border-strong);
+}
+
+/*
+ * 当前分类：用分类**自己的色调**描一圈。
+ * 不用主色图满胶囊 —— 轨道里靠颜色分辨分类，抢成主色会把这个信息抹掉。
+ */
+.sidebar--collapsed .sidebar__category--rail.router-link-exact-active .sidebar__chip {
+  box-shadow: inset 0 0 0 2px var(--tb-tone, var(--tb-primary));
 }
 
 .sidebar__category--rail:focus-visible {
