@@ -1,0 +1,222 @@
+# ============================================================================
+#  Toolbit —— CI 流水线
+# ----------------------------------------------------------------------------
+#  与本地闸门一一对应（见 AGENTS.md §3、docs/standards/08-deploy.md §8）：
+#
+#      backend   铜锁 → go vet → go test -race → golangci-lint → govulncheck
+#      frontend  make lint-web / test-web / build-web / check-budget → pnpm audit
+#      docs      make lint-md / check-docs / check-accent
+#      image     构建镜像 → 容器冒烟 → Trivy 扫描
+#
+#  铜锁（Tongsuo）是 cgo 依赖：**必须**先编译安装，后端才编得过。
+#  tongsuo-go 的 cgo 指令把头文件与库路径写死为 /opt/tongsuo/include 与
+#  /opt/tongsuo/lib64，因此 CI 的安装路径与 deployments/Dockerfile 完全一致。
+#
+#  铜锁版本与校验值在三个地方同步，改一处必须改三处：
+#      .github/workflows/ci.yml（本文）
+#      deployments/Dockerfile（ARG TONGSUO_*）
+#      scripts/build-tongsuo.sh（默认值）
+# ============================================================================
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # 铜锁版本与源码包校验值（与 deployments/Dockerfile 保持一致）。
+  TONGSUO_VERSION: 8.5.0
+  TONGSUO_URL: https://github.com/Tongsuo-Project/Tongsuo/archive/refs/tags/8.5.0.tar.gz
+  TONGSUO_SHA256: 505085d457214e5662ea7109c3919fb75f695edf74c91ec6f690da0e58c07dea
+  # 安装前缀与库目录：tongsuo-go 的 cgo 指令写死了这两个路径。
+  TONGSUO_HOME: /opt/tongsuo
+  TONGSUO_LIBDIR_NAME: lib64
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. 后端：铜锁 → vet → test -race → lint → 漏洞扫描
+  # ---------------------------------------------------------------------------
+  backend:
+    name: 后端（vet / test / lint / scan）
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25'
+          cache: true
+          cache-dependency-path: backend/go.sum
+
+      # 铜锁编译很慢（数分钟），按版本与脚本内容缓存。
+      - name: 缓存铜锁
+        id: cache-tongsuo
+        uses: actions/cache@v5
+        with:
+          path: ${{ env.TONGSUO_HOME }}
+          key: tongsuo-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.TONGSUO_VERSION }}-${{ hashFiles('scripts/build-tongsuo.sh') }}
+
+      - name: 构建并安装铜锁 ${{ env.TONGSUO_VERSION }}
+        if: steps.cache-tongsuo.outputs.cache-hit != 'true'
+        run: |
+          sudo env \
+            TONGSUO_VERSION="${TONGSUO_VERSION}" \
+            TONGSUO_URL="${TONGSUO_URL}" \
+            TONGSUO_SHA256="${TONGSUO_SHA256}" \
+            TONGSUO_HOME="${TONGSUO_HOME}" \
+            TONGSUO_LIBDIR_NAME="${TONGSUO_LIBDIR_NAME}" \
+            bash scripts/build-tongsuo.sh
+
+      - name: 校验铜锁版本
+        run: |
+          "${TONGSUO_HOME}/bin/openssl" version
+          "${TONGSUO_HOME}/bin/openssl" version | grep -q "Tongsuo ${TONGSUO_VERSION}"
+
+      - name: go vet
+        run: make vet
+
+      - name: go test
+        run: make test
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0
+          working-directory: backend
+
+      - name: govulncheck
+        working-directory: backend
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+
+  # ---------------------------------------------------------------------------
+  # 2. 前端：安装 → lint → 类型检查 → 单测 → 构建 → 体积预算 → 依赖审计
+  #
+  #    步骤全部走 Makefile 目标（lint-web / test-web / build-web / check-budget），
+  #    与本地 `make verify` 同源，禁止在 CI 里另写一套 pnpm 命令。
+  # ---------------------------------------------------------------------------
+  frontend:
+    name: 前端（lint / type-check / test / build / 预算）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      # pnpm 版本以 frontend/package.json 的 packageManager 为准。
+      - name: 启用 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: 安装依赖
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: ESLint 与类型检查
+        run: make lint-web
+
+      - name: 单元测试
+        run: make test-web
+
+      - name: 生产构建
+        run: make build-web
+
+      - name: 体积预算
+        run: make check-budget
+
+      - name: 依赖漏洞审计
+        working-directory: frontend
+        run: pnpm audit --audit-level=high
+
+  # ---------------------------------------------------------------------------
+  # 3. 文档：Markdown 风格 + 覆盖一致性 + 禁词 + 对比度
+  # ---------------------------------------------------------------------------
+  docs:
+    name: 文档（markdownlint / 一致性）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Markdown 风格
+        run: make lint-md
+
+      - name: 文档一致性
+        run: make check-docs
+
+      - name: 主色对比度
+        run: make check-accent
+
+  # ---------------------------------------------------------------------------
+  # 4. 镜像：构建 → 冒烟 → 漏洞扫描
+  # ---------------------------------------------------------------------------
+  image:
+    name: 镜像（build / smoke / scan）
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 构建镜像
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deployments/Dockerfile
+          load: true
+          tags: toolbit:ci
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            VERSION=ci
+            COMMIT=${{ github.sha }}
+            BUILD_TIME=${{ github.event.repository.updated_at }}
+            GOPROXY=https://proxy.golang.org,direct
+
+      - name: 容器冒烟
+        run: |
+          docker run -d --name toolbit-ci -p 30234:30234 toolbit:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:30234/healthz >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:30234/healthz >/dev/null
+          curl -fsS http://127.0.0.1:30234/readyz >/dev/null
+          curl -fsS http://127.0.0.1:30234/api/v1/tools >/dev/null
+          curl -fsS http://127.0.0.1:30234/ >/dev/null
+          docker rm -f toolbit-ci
+
+      # 扫描镜像里的 Go 二进制与铜锁运行库。
+      # 基础镜像的存量 CVE 若需豁免，用显式 ignore 列表登记，不允许整体关掉扫描。
+      - name: Trivy 扫描
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: toolbit:ci
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'

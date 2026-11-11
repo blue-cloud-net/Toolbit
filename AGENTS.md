@@ -45,6 +45,7 @@
 | `deployments/` | Dockerfile / docker-compose.yml / .env.example | — |
 | `scripts/` | 文档与一致性校验脚本（`check-docs.mjs`）与铜锁构建脚本（`build-tongsuo.sh`） | 标准库 |
 | `docs/` | 文档（`standards/` `api/` `_templates/`） | — |
+| `.github/workflows/ci.yml` | CI 流水线（后端 / 前端 / 文档 / 镜像四个作业） | — |
 
 **依赖方向是单向的**：`api → tools → {cryptosvc, pkisvc, tlssvc} → tongsuo-go`。任何反向依赖都是缺陷。
 
@@ -80,7 +81,7 @@ make docker-smoke    # 容器冒烟：healthz / readyz / 目录 / 首页
 make docker-down     # 停止并删除容器（保留数据卷）
 ```
 
-`make verify` 是提交前的**唯一闸口**（v0.10.0+ 之前没有 CI）。
+`make verify` 是提交前的**唯一闸门**；CI（`.github/workflows/ci.yml`）复用同一批 `make` / `pnpm` 目标，两边不得分叉。
 
 ---
 

@@ -46,6 +46,9 @@ runtime   →  拷贝二进制 + dist + Tongsuo 运行库 + CA 证书
 - Tongsuo 共享库用 `-Wl,-rpath,/opt/tongsuo/lib64` 链接（**禁止**依赖 `LD_LIBRARY_PATH`）；
 - 运行时镜像内 Tongsuo 库路径与 rpath **必须**一致；连同 `OPENSSLDIR`（`/opt/tongsuo/ssl`）一起拷入运行镜像；
 - 源码包**必须**先按 sha256 校验再解包，**禁止**免校验下载；
+- 铜锁版本与源码包 sha256 **必须**在 `deployments/Dockerfile` 与
+  `.github/workflows/ci.yml` 两处**同步**，且与 `scripts/build-tongsuo.sh` 的默认值一致；
+  升级铜锁时**必须**同步 bump CI 的缓存键前缀（`tongsuo-v1-`），否则会命中旧缓存；
 - 基础镜像**必须**固定 digest（三个基础镜像均在 Dockerfile 顶部以 `ARG ...@sha256:...` 声明），
   升级基础镜像属于独立变更，需重跑构建与冒烟；
 - 非 root 用户：`app`，UID/GID **必须**为 `10001:10001`；
@@ -216,6 +219,26 @@ server {
 ---
 
 ## 8. CI/CD
+
+### 8.0 工作流
+
+CI 定义在 `.github/workflows/ci.yml`（GitHub Actions），分为四个作业：
+
+| 作业 | 内容 | 依赖 |
+| --- | --- | --- |
+| `backend` | `scripts/build-tongsuo.sh` → `make vet` → `make test` → `golangci-lint` → `govulncheck` | 铜锁 8.5.0 |
+| `frontend` | `make lint-web` → `make test-web` → `make build-web` → `make check-budget` → `pnpm audit` | — |
+| `docs` | `make lint-md` → `make check-docs` → `make check-accent` | — |
+| `image` | 构建镜像 → 容器冒烟 → Trivy 扫描 | `backend`、`frontend` |
+
+**必须**
+
+- CI 编译的铜锁版本**必须**与镜像一致（同为 8.5.0），且**必须**校验源码包 sha256；
+- 铜锁编译耗时以分钟计，**必须**用 `actions/cache` 缓存安装目录，缓存键含铜锁版本与脚本内容哈希；
+- CI 的闸门**必须**与本地闸门一致：本地以 `make verify` 为唯一闸口，
+  CI 的步骤**必须**复用 `make` / `pnpm` 目标，**禁止**另写一套命令；
+- 合并前**必须**跑 `govulncheck` 与镜像扫描（见 [06-security.md](06-security.md)）；
+- 铜锁版本升级**必须**同步 bump 缓存键前缀，避免旧缓存命中导致「编了旧版本」。
 
 ### 8.1 流水线阶段
 
