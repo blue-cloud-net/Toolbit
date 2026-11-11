@@ -11,6 +11,7 @@ import 'element-plus/es/components/input/style/css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import AppIcon from '@/components/common/AppIcon.vue'
 import CategoryHeader from '@/components/discovery/CategoryHeader.vue'
 import ToolCard from '@/components/discovery/ToolCard.vue'
 import { useGlobalHotkeys } from '@/composables/useGlobalHotkeys'
@@ -39,6 +40,15 @@ const sortedCategories = computed(() => [...catalog.categories].sort((a, b) => a
 const implementedCount = computed(
   () => catalog.visibleTools.filter((tool) => isImplemented(tool.slug)).length,
 )
+
+/**
+ * 尚未上线的工具数。
+ *
+ * 全部已上线时，「已上线 N / N」与「只看已上线」都成了空功夫：
+ * 前者重复了标题旁的计数，后者筛选不出任何差异 —— 一并隐藏，
+ * 让标题行只留下真正有信息量的内容。
+ */
+const pendingCount = computed(() => catalog.visibleTools.length - implementedCount.value)
 
 /** 按中英文名过滤工具。 */
 function matches(tool: ToolMeta): boolean {
@@ -116,7 +126,14 @@ const isSearching = computed(() => keyword.value.trim() !== '')
           :placeholder="t('home.searchPlaceholder')"
           :aria-label="t('common.actions.search')"
           clearable
-        />
+        >
+          <template #prefix>
+            <AppIcon
+              name="search"
+              :size="16"
+            />
+          </template>
+        </ElInput>
       </label>
     </section>
 
@@ -143,10 +160,14 @@ const isSearching = computed(() => keyword.value.trim() !== '')
           {{ isSearching ? t('home.searchResultTitle') : t('home.toolsTitle') }}
         </h2>
         <span class="home__count">{{ t('home.toolCount', { count: filteredCount }) }}</span>
-        <span class="home__progress">
+        <span
+          v-if="pendingCount > 0"
+          class="home__progress"
+        >
           {{ t('home.enabledProgress', { done: implementedCount, total: catalog.visibleTools.length }) }}
         </span>
         <ElCheckbox
+          v-if="pendingCount > 0"
           v-model="onlyImplemented"
           class="home__filter"
         >
@@ -214,11 +235,16 @@ const isSearching = computed(() => keyword.value.trim() !== '')
 
 .home__search {
   margin-top: var(--tb-space-2);
-  max-width: 420px;
+  max-width: 480px;
 }
 
 .home__search-input {
   width: 100%;
+}
+
+/* 前置图标弱化到三级色：它是方位提示，不应与输入文本争抢注意力 */
+.home__search-input :deep(.el-input__prefix) {
+  color: var(--tb-text-tertiary);
 }
 
 .home__section {
@@ -280,7 +306,7 @@ const isSearching = computed(() => keyword.value.trim() !== '')
 
 .home__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--tb-card-grid-min), 100%), 1fr));
   gap: var(--tb-space-3);
 }
 
