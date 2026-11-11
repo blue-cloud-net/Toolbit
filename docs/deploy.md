@@ -1,6 +1,6 @@
 # 部署指南
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-10-27
+> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-10
 
 本文面向**运维 / 使用者**，说明如何把 Toolbit 跑起来。
 
@@ -84,7 +84,7 @@ docker exec toolbit /app/toolbit healthcheck; echo $?   # 0 = 就绪
 | Go | 1.25+ | 需要 `CGO_ENABLED=1` |
 | Node.js | 22 LTS | 构建前端 |
 | pnpm | 12+ | 包管理（`frontend/package.json` 的 `packageManager` 为准） |
-| Tongsuo | 8.4.0 | 提供头文件与运行库 |
+| Tongsuo | 8.5.0 | 提供头文件与运行库 |
 
 > **用 Docker 时不需要在本机安装 Tongsuo**：镜像内由 `tongsuo` 阶段自行编译安装到 `/opt/tongsuo`。
 
@@ -93,13 +93,28 @@ docker exec toolbit /app/toolbit healthcheck; echo $?   # 0 = 就绪
 ```bash
 # 编译 Tongsuo（shared 产出 .so；lib64 与 tongsuo-go 的 cgo 路径一致）
 cd tongsuo
-./config --prefix=/opt/tongsuo --libdir=lib64 shared enable-ntls
+./config --prefix=/opt/tongsuo --libdir=lib64 shared enable-ntls \
+  -Wl,-rpath,/opt/tongsuo/lib64
 make -j"$(nproc)"
 sudo make install_sw
 ```
 
-> `--openssl-shared` **不是** Tongsuo 8.4.0 的 config 选项，传了会被透传给 gcc 并报
+> 也可以直接用仓库里的脚本（版本与校验值由环境变量传入）：
+>
+> ```bash
+> TONGSUO_VERSION=8.5.0 \
+> TONGSUO_SHA256=<源码包 sha256> \
+> sudo -E bash scripts/build-tongsuo.sh
+> ```
+>
+> 脚本与 CI、镜像用同一条安装路径，避免「本地能编、CI 编不过」。
+>
+> `--openssl-shared` **不是** Tongsuo 8.5.0 的 config 选项，传了会被透传给 gcc 并报
 > `unrecognized command-line option`。共享库用 `shared` 开启。
+>
+> `-Wl,-rpath,/opt/tongsuo/lib64` **必须**显式传给 `config`：Tongsuo 自带的
+> config 不会自动写 rpath，命令行工具会因此去加载宿主机的系统 OpenSSL，
+> 与铜锁的符号版本不匹配而无法启动。
 >
 > `install_sw` 会**一并安装命令行工具**（`/opt/tongsuo/bin/openssl`）：后端用它生成
 > OpenSSL 风格的文本视图（证书 / CSR / CRL / 密钥）。该工具自带指向

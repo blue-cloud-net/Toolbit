@@ -8,7 +8,7 @@
 #      docker build -f deployments/Dockerfile -t bluecloud/toolbit:local .
 #
 #  四个阶段：
-#      tongsuo   golang:1.25-bookworm   → 编译 Tongsuo 8.4.0 到 /opt/tongsuo
+#      tongsuo   golang:1.25-bookworm   → 编译 Tongsuo 8.5.0 到 /opt/tongsuo
 #      frontend  node:22-alpine         → 产出 frontend/dist
 #      backend   golang:1.25-bookworm   → 产出 /out/toolbit（cgo 链接 Tongsuo）
 #      runtime   debian:bookworm-slim   → 携带二进制 + 前端产物 + Tongsuo 运行库
@@ -30,11 +30,11 @@ ARG NODE_IMAGE=node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a
 ARG RUNTIME_IMAGE=debian:bookworm-slim@sha256:99c0b25c46d0214d5a2091092e7908907dcaecd6a962cde0ac700acee222b6f3
 
 # 依赖版本（构建期可覆盖）。
-ARG TONGSUO_VERSION=8.4.0
-ARG TONGSUO_URL=https://github.com/Tongsuo-Project/Tongsuo/archive/refs/tags/8.4.0.tar.gz
-# Tongsuo 8.4.0 源码包 sha256：网络受限时可用 TONGSUO_URL 指向镜像源，
+ARG TONGSUO_VERSION=8.5.0
+ARG TONGSUO_URL=https://github.com/Tongsuo-Project/Tongsuo/archive/refs/tags/8.5.0.tar.gz
+# Tongsuo 8.5.0 源码包 sha256：网络受限时可用 TONGSUO_URL 指向镜像源，
 # 但**必须**同时提供对应的 TONGSUO_SHA256，不允许跳过校验。
-ARG TONGSUO_SHA256=57c2741750a699bfbdaa1bbe44a5733e9c8fc65d086c210151cfbc2bbd6fc975
+ARG TONGSUO_SHA256=505085d457214e5662ea7109c3919fb75f695edf74c91ec6f690da0e58c07dea
 # Go 模块代理：部分网络下 proxy.golang.org 不可达，构建时可覆盖。
 ARG GOPROXY=https://goproxy.io,direct
 
@@ -70,24 +70,44 @@ WORKDIR /src/tongsuo
 # --libdir=lib64：与 tongsuo-go 的 cgo 指令和 rpath 保持一致（arm64 同样落在 lib64）。
 # shared：产出共享库（.so），运行镜像只靠 rpath 找库。
 # enable-ntls：后续国密双证书（NTLS）相关工具依赖它，开启后不影响其他算法。
-# 注意：`--openssl-shared` 不是 Tongsuo 8.4.0 的 config 选项，会被透传给 gcc 导致构建失败。
+# 注意：`--openssl-shared` 不是 Tongsuo 8.5.0 的 config 选项，会被透传给 gcc 导致构建失败。
 # make 与 make install_sw 分开：安装步骤不参与并行编译。
 #
 # install_sw 会**一并安装命令行工具**（install_sw → install_runtime →
 # install_programs）：后端用它生成 OpenSSL 风格的文本视图（证书 / CSR /
 # CRL / 密钥），因此 bin/openssl 必须随镜像一起分发。
+#
+# -Wl,-rpath,...：**必须**显式传给 config，让共享库与命令行工具都带上
+# RUNPATH=/opt/tongsuo/lib64。Tongsuo 自身的 config **不会**自动写 rpath
+# （模板里的 LIBRPATH 变量没有接入任何链接规则），于是 bin/openssl 会去加载
+# 宿主机（构建镜像为 Debian bookworm、运行镜像为 bookworm-slim + ca-certificates）
+# 自带的系统 libssl.so.3 / libcrypto.so.3（OpenSSL 3.0.20）。
+# 系统库只导出 OPENSSL_3.0.0，而铜锁要的是 OPENSSL_3.0.3，动态链接期直接报
+# `version 'OPENSSL_3.0.3' not found`，命令行工具无法启动。
+# 写入 RUNPATH 后，bin/openssl 及其依赖的 libssl/libcrypto 全部解析到
+# /opt/tongsuo/lib64，与后端二进制的 rpath 保持一致（见 docs/architecture.md D7）。
 RUN set -eux; \
-    ./config --prefix=/opt/tongsuo --libdir=lib64 shared enable-ntls; \
+    ./config --prefix=/opt/tongsuo --libdir=lib64 shared enable-ntls \
+        -Wl,-rpath,/opt/tongsuo/lib64; \
     make -j"$(nproc)"; \
-    make install_sw
+    make install_sw; \
+    make install_ssldirs
 
-# 构建期自查：库、头文件、命令行工具与 OPENSSLDIR 必须就位。
+# 构建期自查：库、头文件、命令行工具、OPENSSLDIR 与版本号必须就位。
+#
+# 额外校验命令行工具确实解析到 /opt/tongsuo/lib64 下的铜锁库（而不是系统
+# OpenSSL）——这是最容易回归的一环：rpath 一旦丢失，构建期就报
+# `version 'OPENSSL_3.0.3' not found`，运行期则会让文本视图静默降级为空。
 RUN set -eux; \
     test -f /opt/tongsuo/include/openssl/opensslv.h; \
     ls -l /opt/tongsuo/lib64/libcrypto.so* /opt/tongsuo/lib64/libssl.so*; \
     test -x /opt/tongsuo/bin/openssl; \
+    readelf -d /opt/tongsuo/bin/openssl | grep -q '/opt/tongsuo/lib64'; \
+    ldd /opt/tongsuo/bin/openssl | grep -q '/opt/tongsuo/lib64/libcrypto'; \
+    ! ldd /opt/tongsuo/bin/openssl | grep -q 'not found'; \
     /opt/tongsuo/bin/openssl version; \
-    mkdir -p /opt/tongsuo/ssl
+    /opt/tongsuo/bin/openssl version | grep -q "Tongsuo ${TONGSUO_VERSION}"; \
+    test -f /opt/tongsuo/ssl/openssl.cnf
 
 
 # ---------- 阶段 2：前端 ----------

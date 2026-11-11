@@ -535,7 +535,7 @@ erDiagram
 
 | 阶段 | 基础镜像 | 产出 |
 | --- | --- | --- |
-| `tongsuo` | `golang:1.25-bookworm` | 编译 Tongsuo 8.4.0 → `/opt/tongsuo`（`--libdir=lib64 shared enable-ntls`） |
+| `tongsuo` | `golang:1.25-bookworm` | 编译 Tongsuo 8.5.0 → `/opt/tongsuo`（`--libdir=lib64 shared enable-ntls`） |
 | `frontend` | `node:22-alpine` | Vite 产物 → `frontend/dist`（运行时落到 `/app/web`） |
 | `backend` | `golang:1.25-bookworm` | cgo 链接后产生 `/out/toolbit` |
 | `runtime` | `debian:bookworm-slim` | 二进制 + `/app/web` + Tongsuo 运行库 |

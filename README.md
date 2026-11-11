@@ -39,7 +39,7 @@ v1 规划 **104 个工具**，覆盖国密算法（SM2 / SM3 / SM4）、密钥�
 **后端**
 
 - Go 1.25 / Gin
-- `github.com/blue-cloud-net/tongsuo-go` v0.5.0（cgo → Tongsuo 8.4.0）
+- `github.com/blue-cloud-net/tongsuo-go` v0.9.0（cgo → Tongsuo 8.5.0）
 - `modernc.org/sqlite`（纯 Go 驱动，匿名调用统计）
 - `github.com/miekg/dns`（DNS / DoT / DoH）、`github.com/coder/websocket`（流式探测）
 
@@ -73,14 +73,15 @@ make docker-smoke
 
 ### 本地开发
 
-前置条件：Go 1.25+、Node 22+、pnpm 10+，以及已安装的 Tongsuo 8.4.0（默认路径 `/opt/tongsuo`）。
+前置条件：Go 1.25+、Node 22+、pnpm 10+，以及已安装的 Tongsuo 8.5.0（默认路径 `/opt/tongsuo`）。
 
 ```bash
 # 1. 准备 Tongsuo（若尚未安装）
 git clone https://github.com/Tongsuo-Project/Tongsuo.git
-cd Tongsuo && git checkout 8.4.0
-./config --prefix=/opt/tongsuo -Wl,-rpath,/opt/tongsuo/lib64 enable-ntls
-make -j"$(nproc)" && sudo make install
+cd Tongsuo && git checkout 8.5.0
+./config --prefix=/opt/tongsuo --libdir=lib64 shared enable-ntls \
+  -Wl,-rpath,/opt/tongsuo/lib64
+make -j"$(nproc)" && sudo make install_sw
 
 # 2. 后端
 export TONGSUO_HOME=/opt/tongsuo
@@ -135,7 +136,7 @@ cd web && pnpm install && pnpm dev
 ├── frontend/                # Vue 前端
 ├── deployments/             # Dockerfile / compose / .env.example
 ├── docs/                    # 架构、规范、API、工具规格
-├── scripts/                 # 文档与一致性校验脚本
+├── scripts/                 # 校验脚本与铜锁构建脚本（build-tongsuo.sh）
 └── .github/workflows/       # CI
 ```
 

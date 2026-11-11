@@ -29,6 +29,10 @@
 
 ### Changed
 
+- **铜锁（Tongsuo）升级至 8.5.0**：镜像与 CI 统一使用 8.5.0
+  - `deployments/Dockerfile` 的 `TONGSUO_VERSION` / `TONGSUO_URL` / `TONGSUO_SHA256`
+    同步更新；构建期自查新增版本断言（`openssl version` 必须报告 `Tongsuo 8.5.0`）
+  - 新增 `scripts/build-tongsuo.sh` —— 本地与 CI 共用同一条安装路径
 - **访客标识改为伪匿名值**：原先的访客哈希方案已替换为两层派生
   - `visitor_key = HMAC-SHA256(实例密钥, "visitor|" + 浏览器随机标识)[:16]` —— **不存原值**
   - `ip_day_hash = HMAC-SHA256(日盐, IP)[:16]`，日盐**按日轮换** → 跨日不可关联

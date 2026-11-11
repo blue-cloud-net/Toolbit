@@ -1,6 +1,6 @@
 # 部署规范
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-10-27
+> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-10
 
 ---
 
@@ -31,7 +31,7 @@
 ### 2.1 多阶段
 
 ```text
-tongsuo   →  编译 Tongsuo 8.4.0 → /opt/tongsuo（--libdir=lib64 shared enable-ntls）
+tongsuo   →  编译 Tongsuo 8.5.0 → /opt/tongsuo（--libdir=lib64 shared enable-ntls）
 frontend  →  pnpm install --frozen-lockfile && pnpm build → frontend/dist
 backend   →  go build（CGO_ENABLED=1，链接 /opt/tongsuo）
 runtime   →  拷贝二进制 + dist + Tongsuo 运行库 + CA 证书

@@ -75,7 +75,7 @@ fmt: ## 格式化 Go 源码
 check-tongsuo: ## 检查 Tongsuo 头文件与运行库是否就位
 	@if [ ! -f "$(TONGSUO_HOME)/include/openssl/opensslv.h" ]; then \
 		echo "错误：未找到 Tongsuo 头文件 $(TONGSUO_HOME)/include/openssl/opensslv.h"; \
-		echo "请先安装 Tongsuo 8.4.0+（参考 docs/deploy.md §2.2），或用 TONGSUO_HOME 指定安装根目录。"; \
+		echo "请先安装 Tongsuo 8.5.0+（参考 docs/deploy.md §2.2），或用 TONGSUO_HOME 指定安装根目录。"; \
 		exit 1; \
 	fi
 	@if [ ! -f "$(TONGSUO_LIBDIR)/libcrypto.so" ]; then \

@@ -43,7 +43,7 @@
 | `backend/catalog/embed.go` | 把 `tools.yaml` 内嵌进二进制（`//go:embed`，作为外部文件的兵底） | 标准库 |
 | `frontend/` | Vue 前端 | — |
 | `deployments/` | Dockerfile / docker-compose.yml / .env.example | — |
-| `scripts/` | 文档与一致性校验脚本（`check-docs.mjs`） | 标准库 |
+| `scripts/` | 文档与一致性校验脚本（`check-docs.mjs`）与铜锁构建脚本（`build-tongsuo.sh`） | 标准库 |
 | `docs/` | 文档（`standards/` `api/` `_templates/`） | — |
 
 **依赖方向是单向的**：`api → tools → {cryptosvc, pkisvc, tlssvc} → tongsuo-go`。任何反向依赖都是缺陷。
