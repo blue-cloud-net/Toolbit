@@ -35,6 +35,8 @@
   - 新增 `.github/workflows/ci.yml` —— 后端 / 前端 / 文档 / 镜像四个作业；
     铜锁按 sha256 校验后编译安装到 `/opt/tongsuo`（与 tongsuo-go 的 cgo 硬编码路径一致）
   - 新增 `scripts/build-tongsuo.sh` —— 本地与 CI 共用同一条安装路径
+  - `docs/api/admin.md` 的 `/api/v1/meta` 与 `/internal/version` 示例与实现对齐：
+    删除代码里并不存在的 `tongsuoVersion` / `nodeVersion`，补上 `catalog`
 - **访客标识改为伪匿名值**：原先的访客哈希方案已替换为两层派生
   - `visitor_key = HMAC-SHA256(实例密钥, "visitor|" + 浏览器随机标识)[:16]` —— **不存原值**
   - `ip_day_hash = HMAC-SHA256(日盐, IP)[:16]`，日盐**按日轮换** → 跨日不可关联

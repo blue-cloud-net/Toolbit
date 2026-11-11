@@ -83,7 +83,6 @@ GET /api/v1/meta
     "commit": "a1b2c3d",
     "builtAt": "2026-10-27T08:00:00Z",
     "goVersion": "go1.25.0",
-    "tongsuoVersion": "8.4.0",
     "locales": ["zh-CN", "en-US"],
     "defaultLocale": "zh-CN",
     "features": {
@@ -91,7 +90,16 @@ GET /api/v1/meta
       "stats": true,
       "rateLimit": true
     },
-    "apiVersion": "v1"
+    "apiVersion": "v1",
+    "catalog": {
+      "schemaVersion": 1,
+      "total": 104,
+      "enabled": 104,
+      "source": "embedded",
+      "path": "",
+      "hash": "1a2b3c4d",
+      "updatedAt": "2026-10-27T08:00:00Z"
+    }
   },
   "error": null,
   "meta": { "durationMs": 0, "inputBytes": 0, "outputBytes": 384, "warnings": [] },
@@ -353,10 +361,9 @@ GET /readyz
   "commit": "a1b2c3d4e5f6",
   "buildTime": "2026-10-27T08:00:00Z",
   "goVersion": "go1.25.0",
-  "tongsuoVersion": "8.4.0",
-  "nodeVersion": "v22.11.0",
   "platform": "linux/amd64",
-  "catalogTools": 70
+  "catalogTools": 104,
+  "catalogEnabled": 104
 }
 ```
 
