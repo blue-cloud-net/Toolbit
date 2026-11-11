@@ -77,7 +77,7 @@ const displayDesc = computed(() => toolDescription(props.tool.slug, locale.value
     >
       <AppIcon
         :name="iconName"
-        :size="18"
+        :size="20"
       />
     </span>
 
@@ -107,7 +107,7 @@ const displayDesc = computed(() => toolDescription(props.tool.slug, locale.value
   flex-direction: row;
   align-items: flex-start;
   gap: var(--tb-space-3);
-  padding: var(--tb-space-3) var(--tb-space-4);
+  padding: var(--tb-space-4);
   background: var(--tb-bg-elevated);
   border: 1px solid var(--tb-border);
   border-radius: var(--tb-radius-card);
@@ -118,8 +118,8 @@ const displayDesc = computed(() => toolDescription(props.tool.slug, locale.value
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   color: var(--tb-tone, var(--tb-primary));
   background: var(--tb-tone-soft, var(--tb-primary-soft));
   border-radius: var(--tb-radius-control);
@@ -172,7 +172,9 @@ const displayDesc = computed(() => toolDescription(props.tool.slug, locale.value
 .tool-card__badge {
   flex: none;
   padding: 0 var(--tb-space-1);
-  font-size: 10px;
+  /* 用字号令牌，不写裸值：10px 小于最小的 2xs（11px），中文会糊成一团 */
+  font-size: var(--tb-font-2xs);
+  line-height: 1.6;
   color: var(--tb-text-tertiary);
   border: 1px solid var(--tb-border);
   border-radius: var(--tb-radius-pill);

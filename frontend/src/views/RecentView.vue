@@ -116,7 +116,7 @@ useGlobalHotkeys({ moveRecent: (delta) => void moveRecent(delta) })
 
 .list-page__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--tb-card-grid-min), 100%), 1fr));
   gap: var(--tb-space-3);
 }
 
