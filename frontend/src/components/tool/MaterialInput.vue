@@ -594,8 +594,21 @@ function onClear(): void {
 /* 标题行：字段名 + 入口分段控件 + 格式。 */
 .material-input__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--tb-space-3);
+  gap: var(--tb-space-2) var(--tb-space-3);
+}
+
+/*
+ * 字段名不参与压缩。
+ *
+ * 窄屏下这一行的宽度不够，字段名若允许收缩就会被挤成「证」「书」竖排单字
+ * （每个汉字各占一行），可读性直接崩掉。锁成 `nowrap` + 不收缩后，
+ * 放不下时整行换行，而不是把字拆开。
+ */
+.material-input__head .field__label {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .material-input__switch {
@@ -603,8 +616,23 @@ function onClear(): void {
 }
 
 .material-input__format {
-  width: 150px;
+  flex: 0 1 150px;
+  min-width: 0;
   margin-left: auto;
+}
+
+/*
+ * 窄屏（≤640px）：「格式」下拉独占一行并占满宽度。
+ *
+ * 宽屏上它与分段控件并排，右侧留白；窄屏上三者挤在一行会溢出面板，
+ * 换行后又只剩 150px 宽的小控件（点按目标偏小），因此整行铺满。
+ */
+@media (max-width: 640px) {
+  .material-input__format {
+    flex: 1 1 100%;
+    width: auto;
+    margin-left: 0;
+  }
 }
 
 /* 上传面板：一个虚线大拖放区。 */

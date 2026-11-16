@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
 
         <button
           type="button"
-          class="header__icon-button"
+          class="header__icon-button header__fullscreen"
           :class="{ 'header__icon-button--on': isFullscreen }"
           :aria-label="fullscreenLabel"
           :aria-pressed="isFullscreen"
@@ -245,6 +245,8 @@ onBeforeUnmount(() => {
   top: 0;
   z-index: 20;
   min-height: var(--tb-header-h);
+  /* 刘海 / 挖孔：顶栏内容让出状态栏高度（`viewport-fit=cover` 时才有值）。 */
+  padding-top: env(safe-area-inset-top, 0px);
   background: var(--tb-bg-elevated);
   border-bottom: 1px solid var(--tb-border);
 }
@@ -372,6 +374,29 @@ onBeforeUnmount(() => {
 
   .header__search {
     width: auto;
+  }
+}
+
+/*
+ * 窄屏（手机）：顶栏宽度不够，右段入口会把品牌名挤成「蓝云工…」。
+ *
+ * 窄屏下做两件事：
+ *   1. 品牌只留图标 —— 图形本身已可点击回首页，完整名称在页面标题、
+ *      面包屑与页脚里都能看到，不丢信息；
+ *   2. 隐藏 GitHub 外链与全屏按钮 —— 两者在手机上都不是高频入口
+ *      （GitHub 链接页脚有，浏览器全屏在移动端意义有限），
+ *      主题与设置保留在右段。
+ *
+ * 断点 640px 属于 docs/standards/01-frontend.md §6 的登记断点。
+ */
+@media (max-width: 640px) {
+  .header__brand-text {
+    display: none;
+  }
+
+  .header__github,
+  .header__fullscreen {
+    display: none;
   }
 }
 </style>

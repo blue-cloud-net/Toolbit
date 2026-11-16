@@ -22,6 +22,20 @@ export const DEFAULT_ACCENT: AccentKey = 'indigo'
 /** 主题在 localStorage 中的键。 */
 export const THEME_STORAGE_KEY = 'toolbit.theme'
 
+/**
+ * 浏览器 chrome 配色（`<meta name="theme-color">`）。
+ *
+ * 移动端浏览器把地址栏 / 底部工具条涂成这个颜色：深色页面配浅色地址栏会割裂。
+ * 取值与 `--tb-bg-elevated` 对齐：浅色主题是卡片白，深色主题是 #111827。
+ */
+const THEME_COLOR: Record<'light' | 'dark', string> = {
+  light: '#ffffff',
+  dark: '#111827',
+}
+
+/** 主题色 meta 的 id（与 `index.html` 保持一致）。 */
+const THEME_COLOR_META_ID = 'tb-theme-color'
+
 /** 主色在 localStorage 中的键。 */
 export const ACCENT_STORAGE_KEY = 'toolbit.accent'
 
@@ -154,6 +168,9 @@ export const usePrefsStore = defineStore('prefs', () => {
   /** 系统偏好是否为深色。 */
   const systemPrefersDark = ref(false)
 
+  /** 系统主题的媒体查询对象（用于注销监听器，避免重复注册）。 */
+  let systemThemeQuery: MediaQueryList | null = null
+
   /** 实际生效的主题（把 system 解析为 light / dark）。 */
   const resolvedTheme = computed<'light' | 'dark'>(() => {
     if (theme.value === 'system') {
@@ -167,8 +184,27 @@ export const usePrefsStore = defineStore('prefs', () => {
     if (typeof document === 'undefined') {
       return
     }
-    document.documentElement.dataset.theme = resolvedTheme.value
+    const resolved = resolvedTheme.value
+    document.documentElement.dataset.theme = resolved
     document.documentElement.dataset.accent = accent.value
+    applyThemeColor(resolved)
+  }
+
+  /**
+   * 同步 `<meta name="theme-color">`。
+   *
+   * 移动端浏览器用它给地址栏 / 底部工具条上色。必须跟随**站内实际生效**的主题，
+   * 而不是系统主题：用户把主题固定成深色、系统仍是浅色时，
+   * 地址栏若还按系统取色，就会出现「浅色地址栏 + 深色页面」的割裂。
+   */
+  function applyThemeColor(resolved: 'light' | 'dark'): void {
+    if (typeof document === 'undefined') {
+      return
+    }
+    const meta = document.getElementById(THEME_COLOR_META_ID)
+    if (meta) {
+      meta.setAttribute('content', THEME_COLOR[resolved])
+    }
   }
 
   /** 同步 `<html lang>`。 */
@@ -262,17 +298,30 @@ export const usePrefsStore = defineStore('prefs', () => {
     return removed
   }
 
-  /** 监听系统主题变化。 */
+  /**
+   * 监听系统主题变化。
+   *
+   * 「跟随系统」模式下，手机在系统夜间模式切换时必须**立即**跟随，
+   * 因此这里监听 `prefers-color-scheme` 的变化事件。
+   *
+   * 监听器**只注册一次**：布局组件重新挂载时会再次调用 `init()`，
+   * 重复注册会让同一次系统切换触发多次回调。
+   */
   function watchSystemTheme(): void {
     if (typeof window === 'undefined' || !window.matchMedia) {
       return
     }
-    const query = window.matchMedia('(prefers-color-scheme: dark)')
-    systemPrefersDark.value = query.matches
-    const onChange = (event: MediaQueryListEvent) => {
-      systemPrefersDark.value = event.matches
+    if (systemThemeQuery) {
+      systemThemeQuery.removeEventListener('change', onSystemThemeChange)
     }
-    query.addEventListener('change', onChange)
+    systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
+    systemPrefersDark.value = systemThemeQuery.matches
+    systemThemeQuery.addEventListener('change', onSystemThemeChange)
+  }
+
+  /** 系统主题变化回调。 */
+  function onSystemThemeChange(event: MediaQueryListEvent): void {
+    systemPrefersDark.value = event.matches
   }
 
   watch(locale, (next) => {

@@ -2,7 +2,14 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      `viewport-fit=cover` 让页面延伸到刘海/挖孔区，再用 `env(safe-area-inset-*)`
+      把内容让回来（见 `styles/base.css`）。缺了它，刘海屏上顶栏会被状态栏压住。
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <link
       rel="icon"
       type="image/svg+xml"
@@ -24,15 +31,17 @@
       content="蓝云工具箱（Blue Cloud Toolbit）：70 个纯服务端计算的 IT 工具。"
     />
     <meta name="color-scheme" content="light dark" />
+    <!--
+      浏览器 chrome 配色：移动端地址栏 / 底部工具条会取这个值。
+      它必须跟随**站内实际生效**的主题，而不是系统主题——
+      用户把主题固定成深色而系统是浅色时，地址栏仍要跟着页面变深色，
+      否则会看到「浅色地址栏 + 深色页面」的割裂。
+      因此这里只留一个 meta，由下面的首屏脚本与 `prefs.applyTheme()` 同步改写。
+    -->
     <meta
       name="theme-color"
+      id="tb-theme-color"
       content="#ffffff"
-      media="(prefers-color-scheme: light)"
-    />
-    <meta
-      name="theme-color"
-      content="#111827"
-      media="(prefers-color-scheme: dark)"
     />
     <script>
       /*
@@ -41,9 +50,10 @@
        */
       ;(function () {
         var d = document.documentElement
+        var dark = false
         try {
           var theme = localStorage.getItem('toolbit.theme') || 'system'
-          var dark =
+          dark =
             theme === 'dark' ||
             (theme === 'system' &&
               window.matchMedia('(prefers-color-scheme: dark)').matches)
@@ -52,6 +62,11 @@
         } catch (e) {
           d.dataset.theme = 'light'
           d.dataset.accent = 'indigo'
+        }
+        // 同步浏览器 chrome 配色，避免首屏出现「浅色地址栏 + 深色页面」。
+        var meta = document.getElementById('tb-theme-color')
+        if (meta) {
+          meta.setAttribute('content', dark ? '#111827' : '#ffffff')
         }
       })()
     </script>

@@ -48,6 +48,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * 底部安全区（手势条 / 虚拟键）。
+ *
+ * `viewport-fit=cover`（见 `index.html`）让页面铺到手势条下面，
+ * 因此文末要留出手势条的高度，否则页脚最后一行会被系统条压住。
+ * 非刘海设备的 inset 恒为 0，桌面布局不受影响。
+ */
+body {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 #app {
   min-height: 100vh;
 }
@@ -80,7 +91,7 @@ a:hover {
 /* 锚点跳转时为目标预留顶栏高度，避免被 sticky 顶栏遮挡 */
 :target,
 [id] {
-  scroll-margin-top: calc(var(--tb-header-h) + var(--tb-space-2));
+  scroll-margin-top: calc(var(--tb-header-h) + var(--tb-space-2) + env(safe-area-inset-top, 0px));
 }
 
 /* 等宽区域保持 1.6，避免行高过大导致可读行数变少 */

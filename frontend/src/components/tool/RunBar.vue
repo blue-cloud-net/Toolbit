@@ -168,6 +168,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
     flex-direction: column;
     align-items: stretch;
     gap: var(--tb-space-2);
+    /* 手势条：吸底按钮要让出手势条高度，否则「运行」按钮贴在系统条上。 */
+    padding-bottom: calc(var(--tb-space-2) + env(safe-area-inset-bottom, 0px));
   }
 
   .run-bar__hint {

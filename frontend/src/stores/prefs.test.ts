@@ -21,6 +21,7 @@ import {
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
+  document.head.querySelectorAll('meta[name="theme-color"]').forEach((node) => node.remove())
   setActivePinia(createPinia())
 })
 
@@ -145,6 +146,23 @@ describe('主题', () => {
     setActivePinia(createPinia())
 
     expect(usePrefsStore().theme).toBe('system')
+  })
+
+  it('同步 theme-color：浏览器 chrome 配色跟随站内实际主题', async () => {
+    const meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    meta.id = 'tb-theme-color'
+    document.head.appendChild(meta)
+
+    const prefs = usePrefsStore()
+
+    prefs.setTheme('dark')
+    await nextTick()
+    expect(meta.getAttribute('content')).toBe('#111827')
+
+    prefs.setTheme('light')
+    await nextTick()
+    expect(meta.getAttribute('content')).toBe('#ffffff')
   })
 })
 
