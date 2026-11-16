@@ -36,6 +36,23 @@ export interface DataTableColumn {
    * （「地址」列只剩 57px，IPv6 与 DoH 端点根本显示不全）。
    */
   nowrap?: boolean
+  /**
+   * 可断行字符。
+   *
+   * 窄屏下长 token（如 `application/json`）无处可断，浏览器只能
+   * 在字符中间硬断，竖排成「appli / catio / n/jso / n」。
+   *
+   * 填入分隔符（如 `/`）后，该字符后会被插入**零宽空格**（U+200B），
+   * 断行就发生在语义分隔处（「application/」+「json」），而不是逐字拆开。
+   * 零宽空格只影响显示，复制出去的是原文。
+   */
+  breakAt?: string
+  /**
+   * 列的最小宽度（CSS 长度，如 `11rem`）。
+   *
+   * 窄屏下多列表格会被自动布局压缩，给关键列一个下限可读宽度。
+   */
+  minWidth?: string
   /** 该列默认的语义级别。 */
   level?: DataTableCellLevel
   /** 对齐方式；默认左对齐。 */
@@ -119,14 +136,28 @@ const inlineCopyKeys = computed<string[]>(() => {
 /** 整行复制文本（制表符分隔）。 */
 function rowText(row: DataTableRow): string {
   return props.columns
-    .map((column) => row.cells[column.key] ?? '')
+    .map((column) => rawCellText(row, column))
     .filter((value) => value !== '')
     .join('\t')
 }
 
-/** 单元格文本。 */
-function cellText(row: DataTableRow, column: DataTableColumn): string {
+/** 单元格原文（用于复制）。 */
+function rawCellText(row: DataTableRow, column: DataTableColumn): string {
   return row.cells[column.key] ?? ''
+}
+
+/**
+ * 单元格显示文本。
+ *
+ * 与原文的差别：按列的 `breakAt` 在分隔符后插入零宽空格（U+200B），
+ * 使窄屏下的断行落在语义分隔处，而不是把长 token 竖排拆成单字。
+ */
+function cellText(row: DataTableRow, column: DataTableColumn): string {
+  const raw = rawCellText(row, column)
+  if (column.breakAt === undefined || column.breakAt === '') {
+    return raw
+  }
+  return raw.split(column.breakAt).join(column.breakAt + '\u200B')
 }
 
 /** 单元格语义级别：行级 > 列级，单元格级最高。 */
@@ -145,6 +176,18 @@ const showRowAction = computed(() => props.copyable && inlineCopyKeys.value.leng
 /** 是否渲染行尾操作列（跳转链接）。 */
 const showLinkAction = computed(() => props.actionLabel !== '')
 
+/** 列的样式：对齐方式 + 最小宽度。 */
+function columnStyle(column: DataTableColumn): Record<string, string> | undefined {
+  const style: Record<string, string> = {}
+  if (column.align !== undefined) {
+    style.textAlign = column.align
+  }
+  if (column.minWidth !== undefined) {
+    style.minWidth = column.minWidth
+  }
+  return Object.keys(style).length > 0 ? style : undefined
+}
+
 /** 该列是否内嵌复制按钮（复制它的列值）。 */
 function hasInlineCopy(column: DataTableColumn): boolean {
   return props.copyable && inlineCopyKeys.value.includes(column.key)
@@ -157,7 +200,7 @@ function badgeCopies(column: DataTableColumn): boolean {
 
 /** 点击徽标复制该单元格的值。 */
 function onBadgeClick(row: DataTableRow, column: DataTableColumn): void {
-  void copyText(cellText(row, column))
+  void copyText(rawCellText(row, column))
 }
 
 /** 事件目标是否来自行内的可交互控件（复制按钮、链接等）。 */
@@ -200,7 +243,7 @@ function onRowKeydown(event: KeyboardEvent, row: DataTableRow): void {
             :key="column.key"
             scope="col"
             :class="column.nowrap ? 'data-table__nowrap' : ''"
-            :style="column.align ? { textAlign: column.align } : undefined"
+            :style="columnStyle(column)"
           >
             {{ column.label }}
           </th>
@@ -233,7 +276,7 @@ function onRowKeydown(event: KeyboardEvent, row: DataTableRow): void {
           <td
             v-for="column in columns"
             :key="column.key"
-            :style="column.align ? { textAlign: column.align } : undefined"
+            :style="columnStyle(column)"
             :class="[
               column.mono ? 'tb-mono' : '',
               column.nowrap ? 'data-table__nowrap' : '',
@@ -246,7 +289,7 @@ function onRowKeydown(event: KeyboardEvent, row: DataTableRow): void {
             >
               <span class="data-table__value">{{ cellText(row, column) }}</span>
               <CopyButton
-                :text="cellText(row, column)"
+                :text="rawCellText(row, column)"
                 size="small"
               />
             </div>
@@ -486,5 +529,36 @@ function onRowKeydown(event: KeyboardEvent, row: DataTableRow): void {
   font-size: var(--tb-font-xs);
   color: var(--tb-text-tertiary);
   text-align: center;
+}
+
+/*
+ * 窄屏（手机）：多列表格在面板宽度内会被自动布局压缩。
+ *
+ * 单元格默认 `overflow-wrap: anywhere`，其最小内容宽度塌成一个字符，
+ * 浏览器于是把列压到只剩一个字宽 —— 「application/xml」被竖排拆成
+ * 「applic / ation / xml」（实测该列只剩 57px）。
+ *
+ * 窄屏下改成三件事：
+ *   1. `overflow-wrap: break-word` —— 允许在语义分隔处折行
+ *      （列声明 `breakAt` 时由零宽空格提供断点），但**不**在字符
+ *      中间硬断（竖排拆字的根因）；
+ *   2. 单元格最小宽度 —— 列不至于塌成一个字宽；
+ *   3. `word-break: normal` —— 覆盖 `anywhere` 带来的单词内断行。
+ *
+ * 长内容折行显示，列宽保持可读；表格整体若仍超出面板，由外层滚动
+ * 容器横向滚动承接（.data-table__wrap 已是 overflow: auto）。
+ * 操作列（复制 / 跳转）不需要宽度，保持贴右。
+ */
+@media (max-width: 640px) {
+  .data-table th,
+  .data-table td {
+    min-width: 5.5rem;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .data-table .data-table__action {
+    min-width: 0;
+  }
 }
 </style>

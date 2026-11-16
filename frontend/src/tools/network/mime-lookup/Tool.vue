@@ -187,8 +187,21 @@ const stats = computed<StatGridItem[]>(() => {
 
 /** 表格列定义。 */
 const columns = computed<DataTableColumn[]>(() => [
-  { key: 'mimeType', label: t('tools.mime-lookup.results.mimeType'), mono: true },
-  { key: 'extensions', label: t('tools.mime-lookup.results.extensions'), mono: true },
+  {
+    key: 'mimeType',
+    label: t('tools.mime-lookup.results.mimeType'),
+    mono: true,
+    // 媒体类型以 '/' 分隔：窄屏下在 '/' 处断行，不把整个 token 竖排拆开
+    breakAt: '/',
+    minWidth: '10rem',
+  },
+  {
+    key: 'extensions',
+    label: t('tools.mime-lookup.results.extensions'),
+    mono: true,
+    breakAt: '/',
+    minWidth: '8rem',
+  },
   { key: 'category', label: t('tools.mime-lookup.results.category') },
   { key: 'charset', label: t('tools.mime-lookup.results.charset'), mono: true },
   { key: 'description', label: t('tools.mime-lookup.results.description') },

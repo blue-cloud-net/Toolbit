@@ -209,7 +209,7 @@ ToolPageLayout
 | `ProductText` | **产物**文本展示：顶部一行标题 + 复制 / 下载，下方等宽文本块（超高可滚动）。供结果区的「产物」使用——密文、PEM、十六进制、生成的区域文件等**本质就是文本**的内容，**禁止**硬拆成表格 |
 | `WarningList` | 警告 / 提示列表（单列等宽文本 + 逐条复制）。结果区里的 `warnings` / `notes` / `hints` 一律走它，**禁止**再手写 `<ul>` |
 | `summary.ts`（工具函数） | `buildSummary(source, fields, { yes, no })` 按字段清单生成 `StatGridItem[]`（支持 `a.b` 点路径、`mono`、`level` / `levelBy` / `booleanLevel`、`wide`）；`listRows(values, key)` 把字符串数组转成单列表格行 |
-| `DataTable` | 多记录列表表格（列定义 + 行数据 + 逐行复制 + 滚动区 + 语义色 / 彩色标签）；`copyColumns` 指定内嵌复制列（按钮贴值右侧，`copyColumn` 仍然兼容），`badgeCopy` 指定「点击徽标即复制」的列，`nowrap` 指定**禁止换行**的列；`clickable` 让整行可点击（触发 `row-click`，行获得 `role="button"` 与键盘焦点），用于「表格 → 选中该条目」这类行内导航 |
+| `DataTable` | 多记录列表表格（列定义 + 行数据 + 逐行复制 + 滚动区 + 语义色 / 彩色标签）；`copyColumns` 指定内嵌复制列（按钮贴值右侧，`copyColumn` 仍然兼容），`badgeCopy` 指定「点击徽标即复制」的列，`nowrap` 指定**禁止换行**的列，`breakAt` 指定**断行分隔符**（显示层插入零宽空格，复制仍为原文），`minWidth` 指定列宽下限；`clickable` 让整行可点击（触发 `row-click`，行获得 `role="button"` 与键盘焦点），用于「表格 → 选中该条目」这类行内导航 |
 | `CopyButton` / `DownloadButton` | 复制（**图标式**，tooltip 固定为「复制」，结果用 `ElMessage` 提示） / 下载（文本走 `content`，**二进制产物**如 PNG 走 `base64`，解码逻辑见 `components/tool/base64.ts`） |
 | `EmptyState` / `ErrorAlert` / `LoadingSkeleton` | 状态展示 |
 | `ProgressStream` | 流式进度（ssl-check） |
@@ -224,6 +224,15 @@ ToolPageLayout
 > `DataTable` 的**地址 / URL 列必须置 `nowrap`**。单元格默认 `overflow-wrap: anywhere`，
 > 浏览器会认为该列可以窄到只剩一个字符，于是长地址被压成竖排单字（实测「地址」列
 > 只剩 57px，IPv6 与 DoH 端点完全显示不全）。
+>
+> **窄屏（≤640px）的表格必须可读**：单元格最小宽度兜底（默认 `5.5rem`），
+> 断行改为 `overflow-wrap: break-word` —— 长内容在语义分隔处折行，
+> 而不是在字符中间硬断（竖排拆字的根因）。表格若仍宽于面板，
+> 由滚动容器**横向滚动**承接，不裁切。
+>
+> **语义分隔处需要断行时必须声明 `breakAt`**：填入分隔符（如 `/`）后，
+> 该字符后插入**零宽空格**（U+200B）作为断点。零宽空格**只影响显示**，
+> 复制出去的一律是原文（`rawCellText`）。关键列另可用 `minWidth` 给可读宽度下限。
 
 ---
 
