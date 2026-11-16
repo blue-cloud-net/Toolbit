@@ -51,6 +51,9 @@ runtime   →  拷贝二进制 + dist + Tongsuo 运行库 + CA 证书
   升级铜锁时**必须**同步 bump CI 的缓存键前缀（`tongsuo-v1-`），否则会命中旧缓存；
 - 基础镜像**必须**固定 digest（三个基础镜像均在 Dockerfile 顶部以 `ARG ...@sha256:...` 声明），
   升级基础镜像属于独立变更，需重跑构建与冒烟；
+- Go 模块代理与校验和数据库**必须**以**构建期 `ARG`** 提供（`GOPROXY` / `GOSUMDB`），
+  默认值指向可达的镜像源（`goproxy.cn` / `sum.golang.google.cn`）；
+  运行镜像**禁止**设置这两个变量（同 `LD_LIBRARY_PATH` / `GOPATH` 的约束）；
 - 非 root 用户：`app`，UID/GID **必须**为 `10001:10001`；
 - `WORKDIR /app`；
 - 数据目录 `/app/data`（统计库），**必须**属主 `10001:10001`；

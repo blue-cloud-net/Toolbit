@@ -30,6 +30,16 @@ make docker-up          # 首次会编译 Tongsuo，约 5-10 分钟
 make docker-build       # 构建 bluecloud/toolbit:local，不启动容器
 ```
 
+> 网络受限的机器可在构建时覆盖 Go 模块代理与校验和数据库
+> （镜像内的默认值是 `goproxy.cn` / `sum.golang.google.cn`）：
+>
+> ```bash
+> docker build --build-arg GOPROXY=https://proxy.golang.org,direct \
+>   --build-arg GOSUMDB=sum.golang.org -f deployments/Dockerfile .
+> ```
+>
+> 这两个参数**只在构建期生效**（`ARG`），运行镜像里不设，也不影响运行期行为。
+
 ### 1.2 直接使用 compose
 
 ```bash

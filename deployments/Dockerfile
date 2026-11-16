@@ -36,7 +36,9 @@ ARG TONGSUO_URL=https://github.com/Tongsuo-Project/Tongsuo/archive/refs/tags/8.5
 # 但**必须**同时提供对应的 TONGSUO_SHA256，不允许跳过校验。
 ARG TONGSUO_SHA256=505085d457214e5662ea7109c3919fb75f695edf74c91ec6f690da0e58c07dea
 # Go 模块代理：部分网络下 proxy.golang.org 不可达，构建时可覆盖。
-ARG GOPROXY=https://goproxy.io,direct
+ARG GOPROXY=https://goproxy.cn,direct
+# 校验和数据库：sum.golang.org 在部分网络不可达，与代理同源可达。
+ARG GOSUMDB=sum.golang.google.cn
 
 
 # ---------- 阶段 1：Tongsuo ----------
@@ -148,6 +150,7 @@ ARG VERSION=dev
 ARG COMMIT=unknown
 ARG BUILD_TIME=unknown
 ARG GOPROXY
+ARG GOSUMDB
 
 # cgo 路径与 tongsuo-go 的硬编码指令一致；rpath 让二进制自带库路径。
 ENV CGO_ENABLED=1 \
@@ -162,14 +165,14 @@ WORKDIR /src/backend
 # 依赖单独成层：go.mod / go.sum 不变时下载层可命中缓存。
 COPY backend/go.mod backend/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
-    GOPROXY="${GOPROXY}" go mod download
+    GOPROXY="${GOPROXY}" GOSUMDB="${GOSUMDB}" go mod download
 
 COPY backend/ ./
 
 # 版本信息由 ldflags 注入 internal/buildinfo（见该包注释）。
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    GOPROXY="${GOPROXY}" go build -trimpath \
+    GOPROXY="${GOPROXY}" GOSUMDB="${GOSUMDB}" go build -trimpath \
       -ldflags "-s -w \
         -X github.com/blue-cloud-net/Toolbit/backend/internal/buildinfo.Version=${VERSION} \
         -X github.com/blue-cloud-net/Toolbit/backend/internal/buildinfo.Commit=${COMMIT} \
