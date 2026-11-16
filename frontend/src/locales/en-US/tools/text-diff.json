@@ -47,7 +47,6 @@
     }
   ],
   "views": {
-    "summary": "Summary",
     "diff": "Differences"
   }
 }

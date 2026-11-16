@@ -27,6 +27,9 @@
     "blockCount": "Block count",
     "labels": "Detected labels"
   },
+  "views": {
+    "output": "Converted output"
+  },
   "examples": [
     {
       "label": "Convert a leaf certificate from PEM to DER",

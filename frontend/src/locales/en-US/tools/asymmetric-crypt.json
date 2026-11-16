@@ -39,7 +39,6 @@
     "order": "Ciphertext order"
   },
   "views": {
-    "summary": "Summary",
     "output": "Output"
   },
   "examples": [

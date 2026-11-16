@@ -87,8 +87,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.docker-compose-gen.views.summary') },
-  { id: 'compose', label: t('tools.docker-compose-gen.views.compose') },
+  { id: 'summary' },
+  { id: 'compose' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

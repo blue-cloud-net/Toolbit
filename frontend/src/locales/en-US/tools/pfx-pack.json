@@ -16,7 +16,6 @@
     "length": "Size"
   },
   "views": {
-    "summary": "Summary",
     "output": "PKCS#12 output"
   },
   "examples": [

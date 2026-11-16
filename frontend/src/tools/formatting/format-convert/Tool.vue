@@ -84,8 +84,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.format-convert.views.summary') },
-  { id: 'output', label: t('tools.format-convert.views.output') },
+  { id: 'summary' },
+  { id: 'output' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

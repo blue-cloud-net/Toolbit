@@ -75,8 +75,8 @@ const stats = computed<StatGridItem[]>(() => {
 
 /** 结果页签：摘要 / 产物。 */
 const views: ResultView[] = [
-  { id: 'summary', label: t('tools.jwk-xml-convert.views.summary') },
-  { id: 'output', label: t('tools.jwk-xml-convert.views.output') },
+  { id: 'summary' },
+  { id: 'output' },
 ]
 
 /** 当前页签；默认停在「摘要」。 */

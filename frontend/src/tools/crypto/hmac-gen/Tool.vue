@@ -87,8 +87,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.hmac-gen.views.summary') },
-  { id: 'mac', label: t('tools.hmac-gen.views.mac') },
+  { id: 'summary' },
+  { id: 'mac' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

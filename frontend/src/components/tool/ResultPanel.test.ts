@@ -3,6 +3,7 @@
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { h } from 'vue'
 
 import ResultPanel from '@/components/tool/ResultPanel.vue'
 import { i18n } from '@/i18n'
@@ -96,5 +97,72 @@ describe('ResultPanel', () => {
     })
 
     expect(wrapper.text()).toContain('输入较大')
+  })
+
+  it('两个视图时同页平铺，不渲染页签', () => {
+    const wrapper = mount(ResultPanel, {
+      ...mountOptions,
+      props: {
+        state: 'success',
+        text: 'x',
+        views: [
+          { id: 'summary', label: '摘要' },
+          { id: 'output', label: '产物' },
+        ],
+      },
+      slots: {
+        view: (params: { viewId: string }) => h('div', { class: 'view' }, params.viewId),
+      },
+    })
+
+    expect(wrapper.find('.el-tabs').exists()).toBe(false)
+    expect(wrapper.findAll('.view').map((node) => node.text())).toEqual(['summary', 'output'])
+  })
+
+  it('单个视图时同样平铺，不渲染页签', () => {
+    const wrapper = mount(ResultPanel, {
+      ...mountOptions,
+      props: {
+        state: 'success',
+        text: 'x',
+        views: [{ id: 'summary', label: '摘要' }],
+      },
+      slots: {
+        view: (params: { viewId: string }) => h('div', { class: 'view' }, params.viewId),
+      },
+    })
+
+    expect(wrapper.find('.el-tabs').exists()).toBe(false)
+    expect(wrapper.findAll('.view').map((node) => node.text())).toEqual(['summary'])
+  })
+
+  it('三个及以上视图时渲染页签', () => {
+    const wrapper = mount(ResultPanel, {
+      ...mountOptions,
+      props: {
+        state: 'success',
+        text: 'x',
+        views: [
+          { id: 'summary', label: '摘要' },
+          { id: 'chain', label: '证书链' },
+          { id: 'pem', label: 'PEM' },
+        ],
+      },
+      slots: {
+        view: (params: { viewId: string }) => h('div', { class: 'view' }, params.viewId),
+      },
+    })
+
+    expect(wrapper.find('.el-tabs').exists()).toBe(true)
+  })
+
+  it('无视图时直接给文本结果', () => {
+    const wrapper = mount(ResultPanel, {
+      ...mountOptions,
+      props: { state: 'success', text: 'SGVsbG8=' },
+    })
+
+    expect(wrapper.find('.el-tabs').exists()).toBe(false)
+    expect(wrapper.find('pre').text()).toBe('SGVsbG8=')
   })
 })

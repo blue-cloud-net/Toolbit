@@ -31,6 +31,9 @@
     "timezone": "使用的时区",
     "occurrences": "接下来的触发时刻"
   },
+  "views": {
+    "expression": "Cron 表达式"
+  },
   "examples": [
     {
       "label": "每天午夜执行",

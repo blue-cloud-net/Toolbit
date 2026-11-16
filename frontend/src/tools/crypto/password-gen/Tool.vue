@@ -91,8 +91,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.password-gen.views.summary') },
-  { id: 'passwords', label: t('tools.password-gen.views.passwords') },
+  { id: 'summary' },
+  { id: 'passwords' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

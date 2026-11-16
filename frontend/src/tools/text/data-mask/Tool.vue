@@ -99,8 +99,8 @@ const tableRows0 = computed<DataTableRow[]>(() =>
 
 /** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.data-mask.views.summary') },
-  { id: 'masked', label: t('tools.data-mask.views.masked') },
+  { id: 'summary' },
+  { id: 'masked' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

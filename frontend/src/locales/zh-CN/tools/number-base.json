@@ -19,7 +19,12 @@
   },
   "results": {
     "output": "转换结果",
-    "outputHint": "大整数不会丢精度。"
+    "outputHint": "大整数不会丢精度。",
+    "from": "源进制",
+    "to": "目标进制"
+  },
+  "views": {
+    "result": "结果"
   },
   "examples": [
     {

@@ -46,7 +46,6 @@
     }
   ],
   "views": {
-    "summary": "Summary",
     "output": "Converted output"
   }
 }

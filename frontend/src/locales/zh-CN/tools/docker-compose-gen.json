@@ -36,7 +36,6 @@
     }
   ],
   "views": {
-    "summary": "摘要",
     "compose": "Compose 文件"
   }
 }

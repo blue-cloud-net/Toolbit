@@ -39,7 +39,6 @@
     }
   ],
   "views": {
-    "summary": "Summary",
     "digest": "File digest"
   }
 }

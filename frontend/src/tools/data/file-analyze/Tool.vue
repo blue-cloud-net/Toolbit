@@ -81,8 +81,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.file-analyze.views.summary') },
-  { id: 'digest', label: t('tools.file-analyze.views.digest') },
+  { id: 'summary' },
+  { id: 'digest' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

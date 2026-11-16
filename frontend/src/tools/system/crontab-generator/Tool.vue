@@ -97,8 +97,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.crontab-generator.views.summary') },
-  { id: 'expression', label: t('tools.crontab-generator.views.expression') },
+  { id: 'summary' },
+  { id: 'expression' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

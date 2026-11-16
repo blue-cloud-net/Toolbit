@@ -22,7 +22,11 @@
     }
   },
   "results": {
-    "mac": "认证码"
+    "mac": "认证码",
+    "algorithm": "算法"
+  },
+  "views": {
+    "mac": "HMAC 值"
   },
   "examples": [
     {

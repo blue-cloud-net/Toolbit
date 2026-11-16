@@ -106,8 +106,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.curl-generator.views.summary') },
-  { id: 'command', label: t('tools.curl-generator.views.command') },
+  { id: 'summary' },
+  { id: 'command' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

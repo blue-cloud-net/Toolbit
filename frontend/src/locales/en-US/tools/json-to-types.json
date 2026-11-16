@@ -45,7 +45,6 @@
     }
   ],
   "views": {
-    "summary": "Summary",
     "output": "Type definitions"
   }
 }

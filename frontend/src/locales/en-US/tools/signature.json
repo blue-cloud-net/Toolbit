@@ -41,7 +41,13 @@
   "results": {
     "output": "Result",
     "valid": "Signature is valid",
-    "invalid": "Signature is not valid"
+    "invalid": "Signature is not valid",
+    "algorithm": "Algorithm",
+    "hash": "Digest",
+    "validity": "Verdict"
+  },
+  "views": {
+    "signature": "Signature"
   },
   "examples": [
     {

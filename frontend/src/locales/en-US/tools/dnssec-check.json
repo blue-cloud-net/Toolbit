@@ -26,7 +26,6 @@
     "output": "The chain of trust walks up from the domain, at most three levels, and reports whether each level publishes a DS record."
   },
   "views": {
-    "summary": "Summary",
     "raw": "Raw JSON"
   },
   "faq": [

@@ -38,7 +38,6 @@
     "output": "优先走 RDAP（HTTPS，结构化），失败时回退到 whois 43 端口；两条路径都要出网。"
   },
   "views": {
-    "summary": "摘要",
     "raw": "原始 JSON"
   },
   "faq": [

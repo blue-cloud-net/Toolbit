@@ -118,8 +118,8 @@ const resultText = computed(() => {
 
 /** 结果页签：摘要 / 密文。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.symmetric-crypt.views.summary') },
-  { id: 'output', label: t('tools.symmetric-crypt.views.output') },
+  { id: 'summary' },
+  { id: 'output' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

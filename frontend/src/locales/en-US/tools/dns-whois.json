@@ -38,7 +38,6 @@
     "output": "RDAP over HTTPS is tried first, then the whois port 43 as a fallback; both need network access."
   },
   "views": {
-    "summary": "Summary",
     "raw": "Raw JSON"
   },
   "faq": [

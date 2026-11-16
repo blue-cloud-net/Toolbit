@@ -49,7 +49,6 @@
     }
   ],
   "views": {
-    "summary": "Summary",
     "masked": "Masked text"
   }
 }

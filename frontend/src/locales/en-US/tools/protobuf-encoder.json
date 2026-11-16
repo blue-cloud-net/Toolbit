@@ -28,7 +28,6 @@
     }
   },
   "views": {
-    "summary": "Summary",
     "output": "Encoded output"
   },
   "results": {

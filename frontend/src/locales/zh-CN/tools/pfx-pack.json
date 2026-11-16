@@ -16,7 +16,6 @@
     "length": "容器字节数"
   },
   "views": {
-    "summary": "摘要",
     "output": "PKCS#12 产物"
   },
   "examples": [

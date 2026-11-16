@@ -100,8 +100,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 解码结果。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.jwt-codec.views.summary') },
-  { id: 'decoded', label: t('tools.jwt-codec.views.decoded') },
+  { id: 'summary' },
+  { id: 'decoded' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

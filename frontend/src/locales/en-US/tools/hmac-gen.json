@@ -22,7 +22,11 @@
     }
   },
   "results": {
-    "mac": "Authentication code"
+    "mac": "Authentication code",
+    "algorithm": "Algorithm"
+  },
+  "views": {
+    "mac": "HMAC value"
   },
   "examples": [
     {

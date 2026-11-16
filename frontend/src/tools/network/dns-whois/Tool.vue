@@ -83,8 +83,8 @@ const faq = computed<FaqItem[]>(() => tm('tools.dns-whois.faq') as FaqItem[])
 
 /** 结果页签：摘要 / 原始 JSON。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.dns-whois.views.summary') },
-  { id: 'raw', label: t('tools.dns-whois.views.raw') },
+  { id: 'summary' },
+  { id: 'raw' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

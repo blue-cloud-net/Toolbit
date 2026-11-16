@@ -36,7 +36,6 @@
     }
   ],
   "views": {
-    "summary": "Summary",
     "compose": "Compose file"
   }
 }

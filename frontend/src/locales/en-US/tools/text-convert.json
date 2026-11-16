@@ -28,6 +28,9 @@
     "style": "Style applied",
     "words": "Words detected"
   },
+  "views": {
+    "output": "Converted text"
+  },
   "examples": [
     {
       "label": "Kebab case to camel case",

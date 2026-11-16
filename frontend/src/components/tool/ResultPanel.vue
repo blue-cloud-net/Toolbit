@@ -7,6 +7,11 @@
  * 结果以结构化组件（`DataTable` / `StatGrid` 等）呈现且覆盖同样内容时，
  * 工具页可置 `hide-text` 不再渲染原始文本块；此时 `text` **仅**作为
  * 复制 / 下载 / 回填的数据源，能力不随之消失。
+ *
+ * **分区渲染规则**：`views` 声明结果的分区（`id` + 可选的页签标题）。
+ * - ≤ 2 个分区（常见的「摘要 + 产物」）**直接平铺**在同一页：摘要在上、产物在下，
+ *   不渲染页签 —— 结果一眼可见，不必来回切页签。
+ * - ≥ 3 个分区才渲染页签（页签标题来自 `views[].label`）。
  */
 import { ElAlert } from 'element-plus/es/components/alert/index'
 import 'element-plus/es/components/alert/style/css'
@@ -39,8 +44,8 @@ export interface Verdict {
 export interface ResultView {
   /** 视图标识。 */
   id: string
-  /** 页签标题。 */
-  label: string
+  /** 页签标题；**可选**——平铺模式（≤ 2 个分区）不渲染页签，标题无人使用。 */
+  label?: string
 }
 
 /** 当前选中的视图标识。 */
@@ -55,6 +60,9 @@ const currentView = computed(() => {
   const found = list.find((item) => item.id === activeView.value)
   return (found ?? list[0]!).id
 })
+
+/** 平铺视图：≤ 2 个分区时按顺序直接展示，不分页签。 */
+const flatViews = computed(() => (props.views.length <= 2 ? props.views : []))
 
 /** 选中视图。 */
 function selectView(id: string): void {
@@ -264,27 +272,10 @@ watch(
         </ul>
       </ElAlert>
 
-      <ElTabs
-        v-if="views.length > 0"
-        class="result__tabs"
-        :model-value="currentView"
-        @tab-change="onTabChange"
-      >
-        <ElTabPane
-          v-for="view in views"
-          :key="view.id"
-          :label="view.label"
-          :name="view.id"
-        >
-          <slot
-            v-if="view.id === currentView"
-            name="view"
-            :view-id="view.id"
-          />
-        </ElTabPane>
-      </ElTabs>
-
-      <template v-else>
+      <!--
+        没有分区：直接给文本结果。
+      -->
+      <template v-if="views.length === 0">
         <pre
           v-if="!hideText && text !== ''"
           class="result__output"
@@ -296,6 +287,45 @@ watch(
           {{ t('tools.common.result.emptyOutput') }}
         </p>
       </template>
+
+      <!--
+        ≤ 2 个分区（摘要 / 产物）直接平铺：不分页签，摘要在上、产物在下。
+        工具页按分区 id 分发内容，因此每个分区各渲染一个出口。
+      -->
+      <div
+        v-else-if="flatViews.length > 0"
+        class="result__sections"
+      >
+        <slot
+          v-for="view in flatViews"
+          :key="view.id"
+          name="view"
+          :view-id="view.id"
+        />
+      </div>
+
+      <!--
+        ≥ 3 个分区才分页签：页签标题取 `views[].label`。
+      -->
+      <ElTabs
+        v-else
+        class="result__tabs"
+        :model-value="currentView"
+        @tab-change="onTabChange"
+      >
+        <ElTabPane
+          v-for="view in views"
+          :key="view.id"
+          :label="view.label ?? view.id"
+          :name="view.id"
+        >
+          <slot
+            v-if="view.id === currentView"
+            name="view"
+            :view-id="view.id"
+          />
+        </ElTabPane>
+      </ElTabs>
 
       <slot name="extra" />
     </template>
@@ -430,5 +460,13 @@ watch(
 /* 多视图页签：间距交给 ElTabs，这里只保留外层间距。 */
 .result__tabs {
   margin-top: var(--tb-space-1);
+}
+
+/* 平铺分区（摘要 + 产物）：上下排列，区块之间留白。 */
+.result__sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-3);
+  min-width: 0;
 }
 </style>

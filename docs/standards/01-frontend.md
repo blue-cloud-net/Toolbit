@@ -200,7 +200,7 @@ ToolPageLayout
 | `ValidityTrack` | 有效期时间轴（按剩余天数推算已过去的比例，语义色仅 success / warning / danger） |
 | `KeyValueTable` | 键值对展示（逐字段复制、语义色、可选 `hint` / `mono`） |
 | `StatGrid` | 少量关键指标的卡片网格（网段、掩码、耗时、成败台数） |
-| `ProductText` | **产物**文本展示：顶部一行标题 + 复制 / 下载，下方等宽文本块（超高可滚动）。供结果页签里的「产物」使用——密文、PEM、十六进制、生成的区域文件等**本质就是文本**的内容，**禁止**硬拆成表格 |
+| `ProductText` | **产物**文本展示：顶部一行标题 + 复制 / 下载，下方等宽文本块（超高可滚动）。供结果区的「产物」使用——密文、PEM、十六进制、生成的区域文件等**本质就是文本**的内容，**禁止**硬拆成表格 |
 | `WarningList` | 警告 / 提示列表（单列等宽文本 + 逐条复制）。结果区里的 `warnings` / `notes` / `hints` 一律走它，**禁止**再手写 `<ul>` |
 | `summary.ts`（工具函数） | `buildSummary(source, fields, { yes, no })` 按字段清单生成 `StatGridItem[]`（支持 `a.b` 点路径、`mono`、`level` / `levelBy` / `booleanLevel`、`wide`）；`listRows(values, key)` 把字符串数组转成单列表格行 |
 | `DataTable` | 多记录列表表格（列定义 + 行数据 + 逐行复制 + 滚动区 + 语义色 / 彩色标签）；`copyColumns` 指定内嵌复制列（按钮贴值右侧，`copyColumn` 仍然兼容），`badgeCopy` 指定「点击徽标即复制」的列，`nowrap` 指定**禁止换行**的列；`clickable` 让整行可点击（触发 `row-click`，行获得 `role="button"` 与键盘焦点），用于「表格 → 选中该条目」这类行内导航 |
@@ -274,6 +274,8 @@ ToolPageLayout
   会逐个校验这条规则，**禁止**绕过（改用变量拼 key 只会把问题藏起来）。
 - 页签名（`ResultPanel` 的 `views`）**必须**放在语言包**顶层**的 `views` 分组，
   **禁止**塞进 `options`——放错层级时 `t()` 取不到，界面会显示原始键名。
+  `views` 的**每个 `id`** 都**必须**有对应词条，即使该工具只有两个分区（两个分区平铺、不显示页签标题），
+  词条仍然**必须**存在——`views` 是结果分区的**唯一声明**。
 - 详见 [docs/i18n.md](../i18n.md)。
 
 ---
@@ -419,11 +421,14 @@ ToolPageLayout
 - **多字段结果禁止压成文本。** 少量字段（网段、掩码、指纹、结论……）**必须**用 `KeyValueTable`
   或 `StatGrid`；多条记录（证书链、吊销条目、DNS 记录、扩展、各解析器）**必须**用 `DataTable`
   或 `CertChainTable`。**禁止**在 `resultText` 里拼 `key: value` 行再把结构化信息塞进单一文本块。
-- **产物文本与摘要分离。** PEM / DER / 十六进制 / 生成的配置等「产物」放独立页签（`ResultPanel` 的 `views`）
-  并提供 `DownloadButton`；默认页签**必须**停在「摘要」。
-- **产物页签里用 `ProductText`，不要裸 `<pre>`。** `ProductText` 自带标签行与复制 / 下载按钮；
+- **摘要与产物同页展示，不拆页签。** `ResultPanel` 的 `views` **≤ 2 个分区**时（常见的「摘要 + 产物」）
+  **必须**平铺在同一页：摘要在上、产物在下；**禁止**为这两个分区开页签（结果一眼可见，不必来回切页签）。
+- **三个及以上分区才用页签。** `ResultPanel` 的 `views` ≥ 3 时才渲染页签，页签标题取 `views[].label`，
+  默认停在第一个分区。**平铺模式下 `label` 不参与渲染，可以省略**（`label` 是可选字段）；
+  省略时页签回落到 `id`，所以 ≥ 3 分区的工具**必须**提供 `label`。
+- **产物区用 `ProductText`，不要裸 `<pre>`。** `ProductText` 自带标签行与复制 / 下载按钮；
   只有确属「就是一段文本」时才直接写 `<pre class="product">`（如 HTML 预览这类需要保留原始排版的场景）。
-- **摘要页签里的字段用 `summary.ts` 生成。** `buildSummary(data, fields, { yes, no })` 支持点路径取值与
+- **摘要区的字段用 `summary.ts` 生成。** `buildSummary(data, fields, { yes, no })` 支持点路径取值与
   布尔值的语义色（`booleanLevel` / `levelBy`），**禁止**在工具页手写 `label / value` 数组再逐个判断空值。
 - **警告与提示用 `WarningList`。** `warnings` / `notes` / `hints` 一律走它并由它负责逐条复制，
   **禁止**在结果区手写 `<ul>` 或 `class="detail"` 之类的自造列表。

@@ -27,6 +27,9 @@
     "blockCount": "块数",
     "labels": "识别到的标签"
   },
+  "views": {
+    "output": "转换结果"
+  },
   "examples": [
     {
       "label": "把叶证书的 PEM 转成 DER",

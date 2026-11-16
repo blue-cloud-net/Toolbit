@@ -44,6 +44,9 @@
     "shell": "目标 Shell",
     "placeholders": "占位符"
   },
+  "views": {
+    "command": "命令"
+  },
   "examples": [
     {
       "label": "普通 GET 请求",

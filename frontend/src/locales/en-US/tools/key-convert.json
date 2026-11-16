@@ -18,7 +18,6 @@
     "format": "Format"
   },
   "views": {
-    "summary": "Summary",
     "pem": "PEM output"
   },
   "examples": [

@@ -47,9 +47,5 @@
       "q": "Does the tool download missing certificates?",
       "a": "No, it is purely local; use the certificate chain fetcher for downloads."
     }
-  ],
-  "views": {
-    "summary": "Summary",
-    "pem": "Certificate chain PEM"
-  }
+  ]
 }

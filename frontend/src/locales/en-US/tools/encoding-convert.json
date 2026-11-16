@@ -29,6 +29,9 @@
     "encoding": "Output encoding",
     "detected": "Detected source charset"
   },
+  "views": {
+    "output": "Output"
+  },
   "examples": [
     {
       "label": "GBK to UTF-8",

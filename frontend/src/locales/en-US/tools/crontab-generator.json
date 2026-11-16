@@ -31,6 +31,9 @@
     "timezone": "Timezone used",
     "occurrences": "Next trigger times"
   },
+  "views": {
+    "expression": "Cron expression"
+  },
   "examples": [
     {
       "label": "Every day at midnight",

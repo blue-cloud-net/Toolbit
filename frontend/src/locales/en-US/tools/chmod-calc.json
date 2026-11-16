@@ -32,6 +32,9 @@
     "octal": "Octal permissions",
     "symbolic": "Symbolic form"
   },
+  "views": {
+    "octal": "Octal"
+  },
   "examples": [
     {
       "label": "Common octal permissions",

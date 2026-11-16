@@ -19,7 +19,12 @@
   },
   "results": {
     "output": "Result",
-    "outputHint": "Large integers keep full precision."
+    "outputHint": "Large integers keep full precision.",
+    "from": "Source base",
+    "to": "Target base"
+  },
+  "views": {
+    "result": "Result"
   },
   "examples": [
     {

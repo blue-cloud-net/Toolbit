@@ -32,6 +32,9 @@
     "octal": "八进制权限",
     "symbolic": "符号形式"
   },
+  "views": {
+    "octal": "八进制"
+  },
   "examples": [
     {
       "label": "常见八进制权限",

@@ -49,8 +49,14 @@ const LITERAL_KEY = /t\(\s*'tools\.(?!common\.)([a-z0-9-]+)\.([A-Za-z0-9_.-]+)'\
 /** 字面量键引用：`t('tools.common.<path>')` —— 工具页通用 chrome。 */
 const COMMON_KEY = /t\(\s*'tools\.common\.([A-Za-z0-9_.-]+)'\s*\)/g
 
-/** 模板字面量键引用：`t('tools.<slug>.' + name)` 这类无法静态求值，跳过。 */
-const DYNAMIC_KEY = /t\(\s*`tools\./
+/**
+ * 模板字面量键引用：`t(`tools.<slug>.<prefix>.${name}`)`。
+ *
+ * 变量部分算不出具体 key，但**静态前缀**（`<slug>.<prefix>`）是可以求值的：
+ * 只要该前缀对应的**分组**真实存在，展开后的 key 就不会落到「原始键名」上。
+ * 因此这里**不**整文件跳过，而是逐个校验前缀（见下方「动态键静态前缀」测试）。
+ */
+const DYNAMIC_KEY = /t\(\s*`tools\.(?!common\.)([a-z0-9-]+)\.([A-Za-z0-9_.-]+?)\.\$\{/g
 
 /** 读取词条中的叶子路径集合。 */
 function leafPaths(value: unknown, prefix = ''): Set<string> {
@@ -66,14 +72,17 @@ function leafPaths(value: unknown, prefix = ''): Set<string> {
   return paths
 }
 
-/** 收集工具页里所有字面量键引用：slug + 路径。 */
+/**
+ * 收集工具页里所有字面量键引用：slug + 路径。
+ *
+ * **不再**因为文件里出现模板字面量键就整文件跳过 —— 那会让同一文件里
+ * 几十条**可以静态求出**的字面量引用失去校验（曾有 34 个文件 / 857 条引用
+ * 因此无人看管，导致 12 个工具的 `views` 词条缺失却无人发现）。
+ * 动态键本身另由「动态键静态前缀」测试兜底。
+ */
 function literalUsages(): Array<{ slug: string; path: string; file: string }> {
   const usages: Array<{ slug: string; path: string; file: string }> = []
   for (const [file, source] of Object.entries(TOOL_SOURCES)) {
-    if (DYNAMIC_KEY.test(source)) {
-      // 含模板字面量键（依赖运行时变量），静态校验不适用。
-      continue
-    }
     for (const match of source.matchAll(LITERAL_KEY)) {
       const slug = match[1]
       const path = match[2]
@@ -129,14 +138,58 @@ describe('工具词条引用', () => {
   })
 })
 
+/**
+ * 动态键的**静态前缀**引用：`t(`tools.<slug>.<prefix>.${name}`)`。
+ *
+ * 变量部分无法静态求值，但前缀必须是一个真实存在的**对象分组**——
+ * 否则展开后的 key 一定落空、界面显示原始键名。
+ * 这条校验是「不整文件跳过」的配套：动态键与字面量键各有各的兜底。
+ */
+describe('工具页动态键静态前缀', () => {
+  /** slug + 前缀（去重）。 */
+  const prefixes = (() => {
+    const seen = new Map<string, { slug: string; prefix: string; file: string }>()
+    for (const [file, source] of Object.entries(TOOL_SOURCES)) {
+      for (const match of source.matchAll(DYNAMIC_KEY)) {
+        const slug = match[1]
+        const prefix = match[2]
+        if (slug !== undefined && prefix !== undefined) {
+          seen.set(`${slug}.${prefix}`, { slug, prefix, file })
+        }
+      }
+    }
+    return [...seen.entries()].map(([key, value]) => ({ key, ...value }))
+  })()
+
+  it('存在动态键引用', () => {
+    expect(prefixes.length).toBeGreaterThan(0)
+  })
+
+  it.each(prefixes)('$key 的分组在语言包中存在', ({ slug, prefix }) => {
+    const messages = TOOL_MESSAGES[`/src/locales/zh-CN/tools/${slug}.json`]
+    expect(messages, `工具 ${slug} 缺少 zh-CN 词条`).toBeDefined()
+
+    // 逐段下钻，前缀的**每一段**都必须是对象分组（而不是叶子字符串）。
+    let node: unknown = messages
+    for (const part of prefix.split('.')) {
+      expect(
+        node !== null && typeof node === 'object' && part in (node as Record<string, unknown>),
+        `zh-CN/tools/${slug}.json 缺少分组 "${prefix}"（下钻到 "${part}" 时失败），界面会显示原始键名`,
+      ).toBe(true)
+      node = (node as Record<string, unknown>)[part]
+    }
+    expect(
+      node !== null && typeof node === 'object',
+      `zh-CN/tools/${slug}.json 的 "${prefix}" 必须是对象分组，展开后的键才能存在`,
+    ).toBe(true)
+  })
+})
+
 describe('工具页通用 chrome 引用', () => {
   /** `tools.common.*` 的字面量引用路径（去重）。 */
   const paths = (() => {
     const seen = new Set<string>()
     for (const source of Object.values(TOOL_SOURCES)) {
-      if (DYNAMIC_KEY.test(source)) {
-        continue
-      }
       for (const match of source.matchAll(COMMON_KEY)) {
         const path = match[1]
         if (path !== undefined) {

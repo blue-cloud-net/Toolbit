@@ -127,8 +127,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 差异明细。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.text-diff.views.summary') },
-  { id: 'diff', label: t('tools.text-diff.views.diff') },
+  { id: 'summary' },
+  { id: 'diff' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

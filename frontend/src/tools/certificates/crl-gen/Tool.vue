@@ -100,8 +100,8 @@ const faq = computed<FaqItem[]>(() => tm('tools.crl-gen.faq') as FaqItem[])
 
 /** 结果页签：摘要 / CRL。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.crl-gen.views.summary') },
-  { id: 'crl', label: t('tools.crl-gen.views.crl') },
+  { id: 'summary' },
+  { id: 'crl' },
 ])
 
 /** 当前页签。 */

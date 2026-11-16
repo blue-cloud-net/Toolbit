@@ -61,7 +61,6 @@
     }
   ],
   "views": {
-    "summary": "Summary",
     "pattern": "Generated pattern"
   }
 }

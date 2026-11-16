@@ -83,8 +83,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.totp.views.summary') },
-  { id: 'code', label: t('tools.totp.views.code') },
+  { id: 'summary' },
+  { id: 'code' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

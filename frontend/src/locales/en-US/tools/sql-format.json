@@ -75,7 +75,6 @@
     }
   ],
   "views": {
-    "summary": "Summary",
     "output": "Formatted output"
   }
 }

@@ -72,8 +72,8 @@ const faq = computed<FaqItem[]>(() => tm('tools.ocsp-request.faq') as FaqItem[])
 
 /** 结果页签：摘要 / 请求内容。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.ocsp-request.views.summary') },
-  { id: 'der', label: t('tools.ocsp-request.views.der') },
+  { id: 'summary' },
+  { id: 'der' },
 ])
 
 /** 当前页签。 */

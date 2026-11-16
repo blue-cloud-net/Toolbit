@@ -79,8 +79,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.ssh-keygen.views.summary') },
-  { id: 'key', label: t('tools.ssh-keygen.views.key') },
+  { id: 'summary' },
+  { id: 'key' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

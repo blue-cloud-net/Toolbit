@@ -22,7 +22,15 @@
     "outputHint": "The result can be copied directly.",
     "route": "Conversion route",
     "lossy": "Information lost",
-    "lossyHint": "The target format cannot express part of the content."
+    "lossyHint": "The target format cannot express part of the content.",
+    "from": "Source format",
+    "to": "Target format",
+    "lossyYes": "Information lost",
+    "lossyNo": "No information lost",
+    "lossyReason": "Loss detail"
+  },
+  "views": {
+    "output": "Output"
   },
   "examples": [
     {

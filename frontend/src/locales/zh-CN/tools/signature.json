@@ -41,7 +41,13 @@
   "results": {
     "output": "结果",
     "valid": "验签通过",
-    "invalid": "验签未通过"
+    "invalid": "验签未通过",
+    "algorithm": "算法",
+    "hash": "摘要算法",
+    "validity": "验签结论"
+  },
+  "views": {
+    "signature": "签名"
   },
   "examples": [
     {

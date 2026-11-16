@@ -48,7 +48,6 @@
     }
   ],
   "views": {
-    "summary": "Summary",
     "key": "Private key"
   }
 }

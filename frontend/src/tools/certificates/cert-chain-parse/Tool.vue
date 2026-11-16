@@ -69,8 +69,8 @@ const running = computed(() => state.value === 'loading')
 
 /** 结果页签：摘要 / 链 PEM。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.cert-chain-parse.views.summary') },
-  { id: 'pem', label: t('tools.cert-chain-parse.views.pem') },
+  { id: 'summary' },
+  { id: 'pem' },
 ])
 
 /** 当前页签。 */

@@ -61,8 +61,8 @@ const resultText = computed(() =>
 
 /** 结果页签：摘要 / 区域文件。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.caa-gen.views.summary') },
-  { id: 'zone', label: t('tools.caa-gen.views.zone') },
+  { id: 'summary' },
+  { id: 'zone' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

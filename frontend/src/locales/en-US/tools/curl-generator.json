@@ -44,6 +44,9 @@
     "shell": "Target shell",
     "placeholders": "Placeholders"
   },
+  "views": {
+    "command": "Command"
+  },
   "examples": [
     {
       "label": "Plain GET request",

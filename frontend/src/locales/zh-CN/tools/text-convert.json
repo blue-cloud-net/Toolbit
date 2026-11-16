@@ -28,6 +28,9 @@
     "style": "实际风格",
     "words": "切分出的词元"
   },
+  "views": {
+    "output": "转换结果"
+  },
   "examples": [
     {
       "label": "连字符转驼峰",

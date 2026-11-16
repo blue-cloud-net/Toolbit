@@ -106,8 +106,8 @@ const resultText = computed(() => data.value?.output ?? '')
 
 /** 结果页签：摘要 / 编码结果。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.protobuf-encoder.views.summary') },
-  { id: 'output', label: t('tools.protobuf-encoder.views.output') },
+  { id: 'summary' },
+  { id: 'output' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

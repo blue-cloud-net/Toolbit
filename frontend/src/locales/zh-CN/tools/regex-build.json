@@ -61,7 +61,6 @@
     }
   ],
   "views": {
-    "summary": "摘要",
     "pattern": "生成的表达式"
   }
 }

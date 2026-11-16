@@ -69,7 +69,6 @@
     }
   ],
   "views": {
-    "summary": "Summary",
     "decoded": "Decoded payload"
   }
 }

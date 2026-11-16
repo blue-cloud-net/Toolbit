@@ -14,7 +14,6 @@
     "format": "Output format"
   },
   "views": {
-    "summary": "Summary",
     "output": "Output"
   },
   "examples": [

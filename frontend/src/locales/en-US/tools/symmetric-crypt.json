@@ -44,7 +44,6 @@
     }
   },
   "views": {
-    "summary": "Summary",
     "output": "Ciphertext"
   },
   "results": {

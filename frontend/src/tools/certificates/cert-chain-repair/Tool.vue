@@ -70,8 +70,8 @@ const faq = computed<FaqItem[]>(() => tm('tools.cert-chain-repair.faq') as FaqIt
 
 /** 结果页签：摘要 / 补全后的链。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.cert-chain-repair.views.summary') },
-  { id: 'chain', label: t('tools.cert-chain-repair.views.chain') },
+  { id: 'summary' },
+  { id: 'chain' },
 ])
 
 /** 当前页签。 */

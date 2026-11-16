@@ -22,7 +22,15 @@
     "outputHint": "结果可直接复制。",
     "route": "转换路径",
     "lossy": "信息丢失",
-    "lossyHint": "目标格式无法表达部分内容。"
+    "lossyHint": "目标格式无法表达部分内容。",
+    "from": "源格式",
+    "to": "目标格式",
+    "lossyYes": "有信息丢失",
+    "lossyNo": "无信息丢失",
+    "lossyReason": "丢失说明"
+  },
+  "views": {
+    "output": "输出"
   },
   "examples": [
     {

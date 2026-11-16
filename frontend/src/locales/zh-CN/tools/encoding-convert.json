@@ -29,6 +29,9 @@
     "encoding": "输出编码",
     "detected": "探测到的源字符集"
   },
+  "views": {
+    "output": "输出"
+  },
   "examples": [
     {
       "label": "GBK 转 UTF-8",

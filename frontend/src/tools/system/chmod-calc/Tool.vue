@@ -91,8 +91,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.chmod-calc.views.summary') },
-  { id: 'octal', label: t('tools.chmod-calc.views.octal') },
+  { id: 'summary' },
+  { id: 'octal' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

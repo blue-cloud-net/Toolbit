@@ -18,7 +18,12 @@
     }
   },
   "results": {
-    "key": "操作结果"
+    "key": "操作结果",
+    "algorithm": "算法",
+    "format": "格式"
+  },
+  "views": {
+    "pem": "PEM"
   },
   "examples": [
     {

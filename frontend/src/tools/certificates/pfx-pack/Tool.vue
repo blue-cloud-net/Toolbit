@@ -75,8 +75,8 @@ const stats = computed<StatGridItem[]>(() => {
 
 /** 结果页签：摘要 / 产物。 */
 const views: ResultView[] = [
-  { id: 'summary', label: t('tools.pfx-pack.views.summary') },
-  { id: 'output', label: t('tools.pfx-pack.views.output') },
+  { id: 'summary' },
+  { id: 'output' },
 ]
 
 /** 当前页签；默认停在「摘要」。 */

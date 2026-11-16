@@ -26,7 +26,6 @@
     "output": "The host names found by the reverse lookup are resolved forward again, so mismatches between forward and reverse records become visible."
   },
   "views": {
-    "summary": "Summary",
     "raw": "Raw JSON"
   },
   "faq": [

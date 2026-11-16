@@ -123,8 +123,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary', label: t('tools.signature.views.summary') },
-  { id: 'signature', label: t('tools.signature.views.signature') },
+  { id: 'summary' },
+  { id: 'signature' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */

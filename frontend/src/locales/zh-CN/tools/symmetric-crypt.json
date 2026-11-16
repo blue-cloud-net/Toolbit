@@ -44,7 +44,6 @@
     }
   },
   "views": {
-    "summary": "摘要",
     "output": "密文"
   },
   "results": {

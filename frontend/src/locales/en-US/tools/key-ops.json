@@ -18,7 +18,12 @@
     }
   },
   "results": {
-    "key": "Result"
+    "key": "Result",
+    "algorithm": "Algorithm",
+    "format": "Format"
+  },
+  "views": {
+    "pem": "PEM"
   },
   "examples": [
     {
