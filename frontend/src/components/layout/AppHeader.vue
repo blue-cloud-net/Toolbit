@@ -17,7 +17,7 @@ import BrandMark from '@/components/common/BrandMark.vue'
 import SettingsMenu from '@/components/layout/SettingsMenu.vue'
 import SearchTrigger from '@/components/search/SearchTrigger.vue'
 import { REPO_URL } from '@/config/site'
-import { usePrefsStore } from '@/stores/prefs'
+import { usePrefsStore, type ThemeMode } from '@/stores/prefs'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -53,15 +53,41 @@ const fullscreenLabel = computed(() =>
   isFullscreen.value ? t('common.actions.exitFullscreen') : t('common.actions.enterFullscreen'),
 )
 
-/** 当前实际生效的主题。 */
-const isDark = computed(() => prefs.resolvedTheme === 'dark')
+/**
+ * 主题模式的循环顺序。
+ *
+ * 顶栏按钮在三种模式间循环：**跟随系统 → 浅色 → 深色 → 跟随系统**。
+ *
+ * 原来的两态快切（浅色 ↔ 深色）一旦点过，就再也回不到「跟随系统」——
+ * 手机上用户被迫固定主题，系统夜间模式也就不再跟随。
+ * 三态循环把「跟随系统」放回随手可达，且图标直接反映**当前模式**。
+ */
+const THEME_CYCLE: readonly ThemeMode[] = ['system', 'light', 'dark']
 
+/** 下一个要切到的模式。 */
+const nextTheme = computed<ThemeMode>(() => {
+  const index = THEME_CYCLE.indexOf(prefs.theme)
+  return THEME_CYCLE[(index + 1) % THEME_CYCLE.length] ?? 'system'
+})
+
+/** 主题按钮图标：反映**当前模式**（跟随系统用显示器图标）。 */
+const themeIcon = computed(() => {
+  if (prefs.theme === 'system') {
+    return 'lucide:monitor'
+  }
+  return prefs.theme === 'dark' ? 'lucide:moon' : 'lucide:sun'
+})
+
+/** 主题按钮的无障碍标签：当前模式 + 下一步会切到什么。 */
 const themeToggleLabel = computed(() =>
-  isDark.value ? t('common.theme.toLight') : t('common.theme.toDark'),
+  t('common.theme.cycle', {
+    current: t(`common.theme.${prefs.theme}`),
+    next: t(`common.theme.${nextTheme.value}`),
+  }),
 )
 
-function toggleTheme(): void {
-  prefs.setTheme(isDark.value ? 'light' : 'dark')
+function cycleTheme(): void {
+  prefs.setTheme(nextTheme.value)
 }
 
 /**
@@ -94,7 +120,7 @@ const railMode = computed(() => prefs.sidebarCollapsed && !isNarrow.value)
  */
 const toggleIcon = computed(() => {
   const collapsed = isNarrow.value ? !prefs.mobileNavOpen : prefs.sidebarCollapsed
-  return collapsed ? 'panel-expand' : 'panel-collapse'
+  return collapsed ? 'lucide:panel-left-open' : 'lucide:panel-left-close'
 })
 
 function goHome(): void {
@@ -179,7 +205,7 @@ onBeforeUnmount(() => {
             :aria-label="t('common.github.label')"
           >
             <AppIcon
-              name="github"
+              name="tabler:brand-github"
               :size="18"
             />
           </a>
@@ -194,7 +220,7 @@ onBeforeUnmount(() => {
           :title="fullscreenLabel"
           @click="toggleFullscreen"
         >
-          <AppIcon :name="isFullscreen ? 'fullscreen-exit' : 'fullscreen'" />
+          <AppIcon :name="isFullscreen ? 'lucide:minimize' : 'lucide:maximize'" />
         </button>
 
         <button
@@ -202,9 +228,9 @@ onBeforeUnmount(() => {
           class="header__icon-button"
           :aria-label="themeToggleLabel"
           :title="themeToggleLabel"
-          @click="toggleTheme"
+          @click="cycleTheme"
         >
-          <AppIcon :name="isDark ? 'sun' : 'moon'" />
+          <AppIcon :name="themeIcon" />
         </button>
 
         <SettingsMenu />

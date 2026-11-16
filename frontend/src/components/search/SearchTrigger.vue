@@ -47,7 +47,7 @@ function openPalette(): void {
     @click="openPalette"
   >
     <AppIcon
-      name="search"
+      name="lucide:search"
       :size="16"
     />
     <span class="search-trigger__text">{{ t('common.actions.search') }}</span>

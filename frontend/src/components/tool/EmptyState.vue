@@ -17,9 +17,9 @@ withDefaults(
     /** 补充提示。 */
     hint?: string
     /** 图标名。 */
-    icon?: 'document' | 'search' | 'star' | 'clock'
+    icon?: 'lucide:file-text' | 'lucide:search' | 'lucide:star' | 'lucide:clock'
   }>(),
-  { hint: '', icon: 'document' },
+  { hint: '', icon: 'lucide:file-text' },
 )
 
 const { t } = useI18n()

@@ -137,7 +137,7 @@ onBeforeUnmount(() => {
     >
       <div class="palette__input-row">
         <AppIcon
-          name="search"
+          name="lucide:search"
           :size="18"
           class="palette__icon"
         />

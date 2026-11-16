@@ -37,14 +37,14 @@ const failed = ref(false)
 const tipText = computed(() => props.label ?? t('common.actions.copy'))
 
 /** 图标：默认复制，成功 / 失败短暂切换（全局提示由 `ElMessage` 负责）。 */
-const iconName = computed<'copy' | 'check' | 'alert'>(() => {
+const iconName = computed<'lucide:copy' | 'lucide:check' | 'lucide:triangle-alert'>(() => {
   if (copied.value) {
-    return 'check'
+    return 'lucide:check'
   }
   if (failed.value) {
-    return 'alert'
+    return 'lucide:triangle-alert'
   }
-  return 'copy'
+  return 'lucide:copy'
 })
 
 let timer: ReturnType<typeof setTimeout> | null = null

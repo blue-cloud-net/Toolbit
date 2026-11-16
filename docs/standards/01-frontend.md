@@ -166,6 +166,10 @@ ToolPageLayout
 - 顶栏右段固定为 GitHub、全屏、主题、设置四个入口；GitHub 是**外链**
   （新标签页 + `rel="noopener noreferrer"`），地址取 `frontend/src/config/site.ts` 的 `REPO_URL`，
   悬浮提示**必须**说明「可自部署」（局域网 Docker 部署、数据不出内网）。
+- 顶栏的主题按钮**必须**在「跟随系统 → 浅色 → 深色」三态间循环，
+  图标分别用显示器 / 太阳 / 月亮并反映**当前**模式。
+  两态快切（浅色 ↔ 深色）一旦点过就再也回不到「跟随系统」，
+  手机上等于把用户锁死在固定主题。
 - 移动端运行按钮**必须**吸底。
 - 「一次取回全量、之后纯本地检索」的工具页（查表类）**不设** `RunBar`：
   页面进入即取数，键入即筛选，没有需要触发的动作。
@@ -369,6 +373,23 @@ ToolPageLayout
   绑定到 `:style`，再在样式里用 `var(--tb-tone)` 取色。
 - 新增工具**必须**在 `TOOL_TONES` 登记色调，否则会沿用分类色，与同分类其他工具撞色。
 
+### 8.7 图标来源
+
+- 图标**必须**来自 **Iconify** 生态（<https://iconify.design/>），经 `@iconify/vue` 的**离线**
+  入口（`@iconify/vue/offline`）渲染；**禁止**再手写内联 path 图标表。
+- 图标集**必须**风格一致：24×24 网格、纯描边、圆角端点。当前为 `lucide`（主用，ISC）
+  与 `tabler`（补齐 Lucide 缺的领域图标，MIT），两者描边宽度均为 2。
+- 图标名格式是 `图标集:图标名`（如 `lucide:key`），**必须**真实存在于对应图标集；
+  不存在的名字**必须**在构建期失败，而不是渲染空白。
+- 图标数据**必须**裁剪后随包发布：全量集合约 2 MB，会击穿体积预算（§11）。
+  裁剪脚本是 `scripts/gen-icon-data.mjs`，产物为 `frontend/src/icons/icon-data.json`，
+  由 `pnpm gen:icons` 生成（`dev` / `build` 前自动执行）。
+- **禁止**运行时访问 Iconify API —— 离线可用是硬要求。
+- 统一出口是 `frontend/src/components/common/AppIcon.vue`：
+  组件**禁止**直接内联 SVG path，**必须**经它渲染。
+- 新增工具**必须**在 `frontend/src/tools/toolIcons.ts` 登记图标名，且**必须**与同分类其他工具不同 ——
+  侧栏子项与折叠态悬浮菜单靠它区分条目。
+
 ---
 
 ## 9. 表单与输入
@@ -429,7 +450,7 @@ ToolPageLayout
 
 - **必须**路由级懒加载。
 - **必须**按分类拆 chunk（`manualChunks`）。
-- **禁止**引入图标字体、Web 字体。
+- **禁止**引入图标字体、Web 字体；图标只走 SVG（Iconify 离线集合，见 §8.7）。
 - **图表库只允许 `chart.js` v4**，且仅用于统计页：
   - **只**注册折线（line）与柱状（bar）两种图表；
   - **必须**在统计页 chunk 内引入，**不得**进入初始 JS 或任何工具 chunk；

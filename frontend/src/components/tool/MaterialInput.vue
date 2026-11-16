@@ -474,7 +474,7 @@ function onClear(): void {
       >
         <span class="material-input__badge">
           <AppIcon
-            name="upload"
+            name="lucide:upload"
             :size="22"
           />
         </span>
@@ -511,7 +511,7 @@ function onClear(): void {
           class="material-input__file"
         >
           <AppIcon
-            name="document"
+            name="lucide:file-text"
             :size="12"
           />
           <span class="material-input__file-name">{{ item.name }}</span>
@@ -524,7 +524,7 @@ function onClear(): void {
             @click="removeFile(index)"
           >
             <AppIcon
-              name="close"
+              name="lucide:x"
               :size="11"
             />
           </button>

@@ -45,9 +45,15 @@ backend/testdata/
 # ---- 部署编排、文档与脚本（运行时由 compose / 文档提供，不进镜像）----
 deployments/
 docs/
-scripts/
 **/*.md
 Makefile
+
+# scripts/ 大部分不进镜像，但**必须**放行图标裁剪脚本：
+# frontend 的 prebuild 会执行 `node ../scripts/gen-icon-data.mjs`，
+# 缺失它则 pnpm build 直接失败（见 deployments/Dockerfile 的 frontend 阶段）。
+# 注意用 scripts/* 而不是 scripts/ —— 目录整体被排除时，下面的 ! 例外不生效。
+scripts/*
+!scripts/gen-icon-data.mjs
 
 # ---- 环境与密钥（绝不烘进镜像）----
 **/.env

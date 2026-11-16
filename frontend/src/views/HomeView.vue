@@ -95,7 +95,7 @@ const groupedTools = computed(() => {
       category: {
         slug: '__other__',
         order: Number.MAX_SAFE_INTEGER,
-        icon: 'document',
+        icon: 'lucide:file-text',
       },
       tools: others,
     })
@@ -129,7 +129,7 @@ const isSearching = computed(() => keyword.value.trim() !== '')
         >
           <template #prefix>
             <AppIcon
-              name="search"
+              name="lucide:search"
               :size="16"
             />
           </template>

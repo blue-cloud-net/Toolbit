@@ -101,7 +101,7 @@ watch(
           aria-hidden="true"
         >
           <AppIcon
-            name="lock"
+            name="lucide:lock"
             :size="20"
           />
         </span>
@@ -208,7 +208,7 @@ watch(
         >
           {{ t('common.footer.versionLink') }}
           <AppIcon
-            name="external"
+            name="lucide:external-link"
             :size="12"
           />
         </a>
@@ -220,7 +220,7 @@ watch(
         >
           {{ t('common.footer.github') }}
           <AppIcon
-            name="external"
+            name="lucide:external-link"
             :size="12"
           />
         </a>

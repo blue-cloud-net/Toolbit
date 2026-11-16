@@ -57,7 +57,7 @@ const toneVars = computed(() => toneStyle(tone.value))
     <span class="category-header__more">
       {{ t('home.viewAll') }}
       <AppIcon
-        name="chevron"
+        name="lucide:chevron-right"
         :size="14"
       />
     </span>

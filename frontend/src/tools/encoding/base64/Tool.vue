@@ -322,7 +322,7 @@ function onKeydown(event: KeyboardEvent): void {
               @click="reverse"
             >
               <AppIcon
-                name="swap"
+                name="lucide:arrow-left-right"
                 :size="16"
               />
             </ElButton>

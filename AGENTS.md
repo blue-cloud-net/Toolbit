@@ -42,6 +42,7 @@
 | `backend/catalog/tools.yaml` | **工具元数据单一事实来源** | — |
 | `backend/catalog/embed.go` | 把 `tools.yaml` 内嵌进二进制（`//go:embed`，作为外部文件的兵底） | 标准库 |
 | `frontend/` | Vue 前端 | — |
+| `frontend/src/icons/` | 图标集合装载（Iconify **离线**渲染，无网络请求、无图标字体）与裁剪产物 `icon-data.json` | `@iconify/vue` |
 | `deployments/` | Dockerfile / docker-compose.yml / .env.example | — |
 | `scripts/` | 文档与一致性校验脚本（`check-docs.mjs`）与铜锁构建脚本（`build-tongsuo.sh`） | 标准库 |
 | `docs/` | 文档（`standards/` `api/` `_templates/`） | — |
@@ -64,6 +65,7 @@ go vet ./...
 
 # 前端（在 frontend/ 下）
 pnpm install
+pnpm gen:icons     # 裁剪 Iconify 图标集合（dev/build 前会自动执行）
 pnpm lint
 pnpm type-check
 pnpm test

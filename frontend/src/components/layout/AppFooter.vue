@@ -60,7 +60,7 @@ const version = APP_VERSION
         >
           {{ t('common.footer.github') }}
           <AppIcon
-            name="external"
+            name="lucide:external-link"
             :size="12"
           />
           <span class="tb-sr-only">{{ t('common.footer.externalHint') }}</span>

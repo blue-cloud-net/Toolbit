@@ -260,7 +260,7 @@ onBeforeUnmount(() => {
           @click="toggleFavorite"
         >
           <AppIcon
-            :name="favorite ? 'star-filled' : 'star'"
+            :name="favorite ? 'tabler:star-filled' : 'lucide:star'"
             :size="20"
           />
         </button>
@@ -274,7 +274,7 @@ onBeforeUnmount(() => {
           @click="copyLink"
         >
           <AppIcon
-            name="link"
+            name="lucide:link"
             :size="20"
           />
         </button>
@@ -302,7 +302,7 @@ onBeforeUnmount(() => {
         role="note"
       >
         <AppIcon
-          name="shield-check"
+          name="lucide:shield-check"
           :size="18"
         />
         <div class="tool-page__security-text">
@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
           >
             {{ t('tools.common.sections.usage') }}
             <AppIcon
-              name="chevron"
+              name="lucide:chevron-right"
               :size="16"
               class="tool-page__section-chevron"
               :class="{ 'tool-page__section-chevron--open': usageOpen }"
@@ -395,7 +395,7 @@ onBeforeUnmount(() => {
           >
             {{ t('tools.common.sections.faq') }}
             <AppIcon
-              name="chevron"
+              name="lucide:chevron-right"
               :size="16"
               class="tool-page__section-chevron"
               :class="{ 'tool-page__section-chevron--open': faqOpen }"

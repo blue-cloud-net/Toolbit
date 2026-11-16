@@ -93,25 +93,25 @@ function matchFilter(tool: { slug: string }): boolean {
 const shortcuts = computed(() => [
   {
     name: 'home',
-    icon: 'all-tools' as const,
+    icon: 'lucide:layout-grid' as const,
     label: t('common.nav.allTools'),
     count: catalog.visibleTools.length,
   },
   {
     name: 'recent',
-    icon: 'clock' as const,
+    icon: 'lucide:clock' as const,
     label: t('common.nav.recent'),
     count: prefs.recent.length,
   },
   {
     name: 'favorites',
-    icon: 'star' as const,
+    icon: 'lucide:star' as const,
     label: t('common.nav.favorites'),
     count: prefs.favorites.length,
   },
   {
     name: 'stats',
-    icon: 'chart' as const,
+    icon: 'lucide:chart-line' as const,
     label: t('common.nav.stats'),
     count: 0,
   },
@@ -437,7 +437,7 @@ onBeforeUnmount(() => {
               @click="toggleAllCategories"
             >
               <AppIcon
-                name="chevron"
+                name="lucide:chevron-right"
                 :size="14"
                 class="sidebar__chevron"
                 :class="{ 'sidebar__chevron--open': hasExpanded }"
@@ -498,7 +498,7 @@ onBeforeUnmount(() => {
             <AppIcon
               class="sidebar__chevron"
               :class="{ 'sidebar__chevron--open': isExpanded(group.cat.slug) }"
-              name="chevron"
+              name="lucide:chevron-right"
               :size="13"
             />
           </button>
@@ -568,7 +568,7 @@ onBeforeUnmount(() => {
                 @click="toggleFavorite(tool.slug)"
               >
                 <AppIcon
-                  :name="isFavorite(tool.slug) ? 'star-filled' : 'star'"
+                  :name="isFavorite(tool.slug) ? 'tabler:star-filled' : 'lucide:star'"
                   :size="16"
                 />
               </button>

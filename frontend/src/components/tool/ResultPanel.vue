@@ -68,10 +68,10 @@ function onTabChange(name: string | number): void {
 
 /** 结论级别 → 图标名。 */
 const VERDICT_ICONS = {
-  success: 'check',
-  danger: 'close',
-  warning: 'alert',
-  info: 'document',
+  success: 'lucide:check',
+  danger: 'lucide:circle-x',
+  warning: 'lucide:triangle-alert',
+  info: 'lucide:file-text',
 } as const
 
 const props = withDefaults(
@@ -232,7 +232,7 @@ watch(
       v-if="state === 'idle'"
       :title="t('tools.common.result.idle')"
       :hint="t('tools.common.result.idleHint')"
-      icon="document"
+      icon="lucide:file-text"
     />
 
     <LoadingSkeleton

@@ -127,6 +127,16 @@ RUN --mount=type=cache,target=/pnpm-store \
 
 COPY frontend/ ./
 
+# 图标裁剪脚本：frontend 的 prebuild 会跑 `node ../scripts/gen-icon-data.mjs`，
+# 它扫描 frontend/src 里用到的图标名，从 @iconify-json/* 裁出精简集合，
+# 产物写回 frontend/src/icons/icon-data.json。
+#
+# 必须随 frontend/ 一起 COPY：脚本在仓库根的 scripts/ 下（仓库是**单一**
+# 前端构建单元，脚本跨目录调用），少了它 pnpm build 会直接 MODULE_NOT_FOUND。
+# 依赖 @iconify-json/lucide 与 @iconify-json/tabler 是 devDependencies，
+# pnpm install --frozen-lockfile 默认会装上。
+COPY scripts/gen-icon-data.mjs /src/scripts/gen-icon-data.mjs
+
 # pnpm build = vite build（类型检查在 make verify 里单独跑，构建不做二次校验）。
 RUN pnpm build
 

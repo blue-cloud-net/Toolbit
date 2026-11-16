@@ -47,7 +47,8 @@
     "light": "Light",
     "dark": "Dark",
     "toDark": "Switch to the dark theme",
-    "toLight": "Switch to the light theme"
+    "toLight": "Switch to the light theme",
+    "cycle": "Theme: {current} (tap to switch to {next})"
   },
   "accent": {
     "label": "Accent",

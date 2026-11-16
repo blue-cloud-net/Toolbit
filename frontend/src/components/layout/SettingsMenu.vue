@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
       :aria-expanded="open"
       @click="toggle"
     >
-      <AppIcon name="settings" />
+      <AppIcon name="lucide:settings" />
     </button>
 
     <div
@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
           @click="close"
         >
           <AppIcon
-            name="close"
+            name="lucide:x"
             :size="16"
           />
         </button>
@@ -217,7 +217,7 @@ onBeforeUnmount(() => {
           >
             <AppIcon
               v-if="opt.value !== 'system'"
-              :name="opt.value === 'dark' ? 'moon' : 'sun'"
+              :name="opt.value === 'dark' ? 'lucide:moon' : 'lucide:sun'"
               :size="15"
             />
             <span>{{ opt.label }}</span>
@@ -243,7 +243,7 @@ onBeforeUnmount(() => {
           >
             <AppIcon
               v-if="currentAccent === opt.value"
-              name="check"
+              name="lucide:check"
               :size="14"
             />
             <span class="tb-sr-only">{{ opt.label }}</span>
@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
           >
             <AppIcon
               v-if="currentLocale === opt.value"
-              name="check"
+              name="lucide:check"
               :size="15"
             />
             <span>{{ opt.label }}</span>
@@ -289,7 +289,7 @@ onBeforeUnmount(() => {
           @click="askClear"
         >
           <AppIcon
-            name="refresh"
+            name="lucide:refresh-cw"
             :size="15"
           />
           <span>{{ t('common.settings.clearCache') }}</span>
@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
           @click="showAbout"
         >
           <AppIcon
-            name="document"
+            name="lucide:file-text"
             :size="15"
           />
           <span>{{ t('common.about.title') }}</span>

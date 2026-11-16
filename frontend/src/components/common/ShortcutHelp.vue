@@ -45,7 +45,7 @@ const ITEMS = [
           @click="open = false"
         >
           <AppIcon
-            name="close"
+            name="lucide:x"
             :size="16"
           />
         </button>
