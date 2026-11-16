@@ -389,6 +389,19 @@ ToolPageLayout
   绑定到 `:style`，再在样式里用 `var(--tb-tone)` 取色。
 - 新增工具**必须**在 `TOOL_TONES` 登记色调，否则会沿用分类色，与同分类其他工具撞色。
 
+### 8.6.1 Element Plus 样式接入
+
+- 组件样式**必须**确认真的打进产物，不能只看「import 了 `style/css`」：
+  Element Plus 的 `radio/style/css.mjs` **只**引了 `el-radio.css`，
+  `el-radio-button.css` 不在其中 —— 不单独引入的话，
+  分段控件（`ElRadioButton`）会退化成两个原生单选圆点。
+  该文件在 `styles/element-overrides.css` 里**统一引入一次**。
+- 主题变量覆盖**必须**写在 `:root:root` 作用域下（见本文件开头说明），
+  否则会被 Element 自带的主题变量盖掉。
+- 深色主题下控件描边**必须**用 `--tb-border-strong`：
+  `--tb-border`（#1F2937）与卡片底色（#111827）只差几个色阶，
+  输入框、下拉框、单选 / 复选框的边框会等于消失。
+
 ### 8.7 图标来源
 
 - 图标**必须**来自 **Iconify** 生态（<https://iconify.design/>），经 `@iconify/vue` 的**离线**

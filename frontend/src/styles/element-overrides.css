@@ -1,4 +1,4 @@
-/**
+/*
  * Element Plus 覆盖。
  *
  * 只覆盖配色、圆角与提示气泡的内容排版，不改组件结构。
@@ -10,6 +10,18 @@
  * 组件的 `style/css` 是随组件模块按需引入的，加载时机在 `main.ts` 之后，
  * 同特异度的 `:root` 会被 Element 自带的主题变量盖掉。
  */
+
+/*
+ * 分段控件（`ElRadioButton`）的样式。
+ *
+ * Element Plus 的 `radio/style/css.mjs` **只**引了 `el-radio.css`，
+ * `el-radio-button.css` 不在其中 —— 不单独引入的话，
+ * 分段控件会退化成两个原生单选圆点（`__original-radio` 没有 `opacity: 0`）。
+ *
+ * 这里统一引入一次：`ElRadioButton` 用在材料输入与三个工具页，
+ * 逐个文件引入会重复四次。
+ */
+@import 'element-plus/theme-chalk/el-radio-button.css';
 
 /* 顶栏外部链接提示（`.el-popper.tb-hint`）：标题 + 说明两行 */
 .el-popper.tb-hint {
@@ -55,6 +67,15 @@
   --el-border-color-extra-light: var(--tb-border);
   --el-border-color-hover: var(--tb-border-strong);
 
+  /*
+   * 分段控件（`ElRadioButton`）选中态的文字色。
+   *
+   * Element 默认用 `--el-color-white`（白字），但深色主题的主色本身是**浅色**
+   * （`--tb-primary: #a5b4fc`），白字压在浅色底上几乎看不清；
+   * 必须改用与主色配套的 `--tb-primary-contrast`（深色主题下是近黑）。
+   */
+  --el-radio-button-checked-text-color: var(--tb-primary-contrast);
+
   --el-bg-color: var(--tb-bg-elevated);
   --el-bg-color-page: var(--tb-bg);
   --el-bg-color-overlay: var(--tb-bg-elevated);
@@ -89,6 +110,21 @@
   --el-color-primary-light-8: color-mix(in srgb, var(--tb-primary) 20%, #000000);
   --el-color-primary-light-9: color-mix(in srgb, var(--tb-primary) 10%, #000000);
   --el-mask-color: rgb(0 0 0 / 60%);
+
+  /*
+   * 控件描边在深色下必须看得见。
+   *
+   * `--tb-border`（#1f2937）与卡片底色 `--tb-bg-elevated`（#111827）
+   * 只差几个色阶，对比度约 1.2:1 —— 输入框、下拉框、单选/复选框的边框
+   * 在深色页面上等于消失，用户会以为控件没边框、甚至没渲染出来。
+   * 因此深色主题下把控件描边提到 `--tb-border-strong`（#334155），
+   * hover 再往上提一档，交互反馈才看得出来。
+   */
+  --el-border-color: var(--tb-border-strong);
+  --el-border-color-light: var(--tb-border-strong);
+  --el-border-color-lighter: var(--tb-border);
+  --el-border-color-extra-light: var(--tb-border);
+  --el-border-color-hover: color-mix(in srgb, var(--tb-border-strong) 55%, var(--tb-text-tertiary));
 }
 
 /* ── 工具表单控件的排版对齐 ─────────────────────────────────────────
