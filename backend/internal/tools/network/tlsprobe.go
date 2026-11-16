@@ -52,11 +52,27 @@ type TLSProbeOptions struct {
 	// Depth 是链深度上限。
 	Depth int
 	// Versions 是允许的协议版本名。
+	//
+	// 它**只在普通 TLS 下有意义**：NTLS 与 RFC 8998 的协议版本由各自
+	// 的模式固定，混用会被上游拒绝。
 	Versions []string
 	// Ciphers 是允许的密码套件名。
 	Ciphers []string
+	// CipherList 是原样的 OpenSSL cipher list 字符串（如 `aRSA`）。
+	//
+	// 它用于按算法族筛套件；与 Ciphers 互不影响。
+	CipherList string
 	// TimeoutMs 是总超时。
 	TimeoutMs int
+	// Mode 是协议模式；零值是普通 TLS。
+	Mode tlssvc.Mode
+	// Curves 是密钥交换组白名单；为空表示用库默认。
+	Curves []string
+	// Signatures 是签名算法白名单；为空表示用库默认。
+	//
+	// 它是**选证书**的关键：TLS 1.3 由客户端的 `signature_algorithms`
+	// 扩展决定服务端出示哪张证书。
+	Signatures []string
 }
 
 // TLSProgress 是一次进度通知。
@@ -103,8 +119,14 @@ type TLSProbeResult struct {
 	PeerSignatureAlgorithm string `json:"peerSignatureAlgorithm"`
 	// Certificates 是服务端发送的证书链（已解析的展示形态）。
 	Certificates []TLSChainCert `json:"certificates"`
+	// EncCertificates 是 NTLS 的加密证书链（已解析的展示形态）。
+	//
+	// 非 NTLS 连接恒为空切片。
+	EncCertificates []TLSChainCert `json:"encCertificates"`
 	// ChainDER 是服务端发送的证书链原始 DER（叶 → 根）。
 	ChainDER [][]byte `json:"-"`
+	// EncChainDER 是 NTLS 加密证书链的原始 DER（叶 → 根）。
+	EncChainDER [][]byte `json:"-"`
 	// ChainValid 报告链是否通过验证（含主机名匹配）。
 	ChainValid bool `json:"chainValid"`
 	// ChainErrors 是链验证的错误列表。
@@ -125,6 +147,9 @@ func ValidateTLSProbe(opts *TLSProbeOptions) error {
 	}
 	if opts.Depth < 0 || opts.Depth > maxChainDepth {
 		return tools.InvalidField("depth", []string{"0..10"}, opts.Depth)
+	}
+	if opts.Mode != tlssvc.ModeTLS && len(opts.Versions) > 0 {
+		return tools.InvalidField("versions", []string{"普通 TLS 下才可指定"}, opts.Versions[0])
 	}
 	for _, v := range opts.Versions {
 		if tlssvc.VersionName(wireOfVersionName(v)) == "" {
@@ -224,11 +249,15 @@ func TLSProbe(
 	session, hsErr := tlssvc.Handshake(ctx, raw, tlssvc.Options{
 		// SNI 缺省时用主机名：直接按 IP 建连时对端拿不到域名，
 		// 多数站点会因此选错证书或直接拒绝握手。
-		ServerName:       trimOr(opts.SNI, host),
-		MinVersion:       minVersion,
-		MaxVersion:       maxVersion,
-		CipherSuites:     suites,
-		HandshakeTimeout: timeout,
+		ServerName:          trimOr(opts.SNI, host),
+		MinVersion:          minVersion,
+		MaxVersion:          maxVersion,
+		CipherSuites:        suites,
+		CipherList:          opts.CipherList,
+		Curves:              opts.Curves,
+		SignatureAlgorithms: opts.Signatures,
+		HandshakeTimeout:    timeout,
+		Mode:                opts.Mode,
 	})
 	if hsErr != nil {
 		return nil, mapHandshakeError(hsErr)
@@ -240,7 +269,7 @@ func TLSProbe(
 		Host:                   host,
 		Port:                   port,
 		Addr:                   addr.String(),
-		Protocol:               "TLS",
+		Protocol:               state.Protocol,
 		NegotiatedVersion:      state.VersionName,
 		NegotiatedVersionWire:  state.Version,
 		CipherSuite:            state.CipherName,
@@ -248,6 +277,7 @@ func TLSProbe(
 		KeyExchangeGroup:       state.KeyExchangeGroup,
 		PeerSignatureAlgorithm: state.PeerSignatureAlgorithm,
 		Certificates:           []TLSChainCert{},
+		EncCertificates:        []TLSChainCert{},
 		ChainErrors:            []string{},
 	}
 
@@ -262,6 +292,16 @@ func TLSProbe(
 	result.ChainDER = peers
 	for _, der := range peers {
 		result.Certificates = append(result.Certificates, chainCertOf(der))
+	}
+
+	// NTLS：加密证书链单独取、单独验。
+	encPeers := state.PeerEncCertificates
+	if len(encPeers) > depth {
+		encPeers = encPeers[:depth]
+	}
+	result.EncChainDER = encPeers
+	for _, der := range encPeers {
+		result.EncCertificates = append(result.EncCertificates, chainCertOf(der))
 	}
 
 	report(PhaseChain, 3)

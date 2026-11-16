@@ -8,12 +8,26 @@
     "sni": "SNI",
     "mode": "Mode",
     "checks": "Checks",
-    "clients": "Handshake simulation"
+    "clients": "Handshake simulation",
+    "probes": "Credential profiles"
   },
   "options": {
     "modeQuick": "Quick (protocols + certificate)",
     "modeFull": "Full (all checks)",
-    "clientsAll": "Leave empty for every client"
+    "clientsAll": "Leave empty for every client",
+    "probesAll": "Leave empty for every profile"
+  },
+  "probes": {
+    "tls-default": "Default TLS (server picks the certificate)",
+    "tls-rsa": "RSA single certificate",
+    "tls-ecdsa": "ECC single certificate",
+    "rfc8998": "ShangMi TLS 1.3 (RFC 8998)",
+    "ntls": "ShangMi dual certificate (NTLS)"
+  },
+  "roles": {
+    "leaf": "Leaf",
+    "sign": "Signing certificate",
+    "enc": "Encryption certificate"
   },
   "checks": {
     "protocols": "Protocol versions",
@@ -102,6 +116,9 @@
     "mustStaple": "must-staple",
     "sctCount": "Embedded SCT",
     "chainError": "Chain error",
+    "profile": "Profile",
+    "protocol": "Protocol",
+    "role": "Role",
     "protocolVersion": "Version",
     "protocolStatus": "Result",
     "protocolCipher": "Negotiated cipher",

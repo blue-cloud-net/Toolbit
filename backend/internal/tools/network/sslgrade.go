@@ -98,6 +98,10 @@ func weakKey(cert ScanCertificate) bool {
 }
 
 // protocolsScore 计算协议象限得分。
+//
+// 国密协议按**折算档**计入：RFC 8998 是国密 TLS 1.3 严格模式，计入 TLS 1.3 档；
+// NTLS（TLCP）是独立的国密协议，形态上更接近 TLS 1.2，计入 TLS 1.2 档。
+// 折算只影响评级，不改变协议矩阵里的真实结论。
 func protocolsScore(protocols []ProtocolResult, issues *[]GradeIssue) int {
 	best := ""
 	for _, item := range protocols {
@@ -107,8 +111,18 @@ func protocolsScore(protocols []ProtocolResult, issues *[]GradeIssue) int {
 		switch item.Version {
 		case "TLS1.3":
 			best = "TLS1.3"
+		case "RFC8998":
+			// 国密 TLS 1.3 严格模式：与 TLS 1.3 同档。
+			if best != "TLS1.3" {
+				best = "TLS1.3"
+			}
 		case "TLS1.2":
 			if best != "TLS1.3" {
+				best = "TLS1.2"
+			}
+		case "NTLS1.1":
+			// NTLS（TLCP）：按 TLS 1.2 档折算。
+			if best != "TLS1.3" && best != "TLS1.2" {
 				best = "TLS1.2"
 			}
 		case "TLS1.1", "TLS1.0":

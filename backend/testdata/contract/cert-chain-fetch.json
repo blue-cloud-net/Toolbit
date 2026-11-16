@@ -36,11 +36,22 @@
       "name": "端口不在白名单",
       "request": {
         "host": "example.com",
-        "port": 8443
+        "port": 8080
       },
       "expect": {
         "code": 400,
         "errorCode": "SSRF_BLOCKED"
+      }
+    },
+    {
+      "name": "未知凭据画像被拒绝",
+      "request": {
+        "host": "example.com",
+        "probes": ["no-such-probe"]
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
       }
     }
   ]

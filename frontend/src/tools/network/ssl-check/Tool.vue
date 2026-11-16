@@ -28,6 +28,7 @@ import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
+import SubTabs, { type SubTab } from '@/components/tool/SubTabs.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { localizeError, type LocalizedError } from '@/i18n/errors'
@@ -171,6 +172,28 @@ interface GradeIssue {
   detail?: string
 }
 
+/** 抓到的一条证书链。 */
+interface FetchedChain {
+  id: string
+  protocol: string
+  version: string
+  cipher: string
+  role: string
+  chainPem: string
+  chain: ChainInfo | null
+  certificate: ScanCertificate
+}
+
+/** 单个画像的探测结论。 */
+interface ProbeOutcome {
+  id: string
+  supported: boolean
+  reason?: string
+  protocol?: string
+  cipher?: string
+  version?: string
+}
+
 /** 四象限得分。 */
 interface GradeCategories {
   certificate: number
@@ -202,6 +225,8 @@ interface ScanResult {
   revocation: RevocationResult
   hsts: HSTSResult
   grade: GradeResult
+  chains: FetchedChain[]
+  probes: ProbeOutcome[]
 }
 
 /** 服务端帧。 */
@@ -243,6 +268,9 @@ const CLIENT_IDS = [
   'go',
 ] as const
 
+/** 可选的凭据画像（与后端 `ProbeIDs` 保持一致）。 */
+const PROBE_IDS = ['tls-default', 'tls-rsa', 'tls-ecdsa', 'rfc8998', 'ntls'] as const
+
 const { t, tm } = useI18n()
 
 const host = ref(DEFAULT_EXAMPLE.host)
@@ -251,6 +279,7 @@ const sni = ref(DEFAULT_EXAMPLE.sni)
 const mode = ref<'quick' | 'full'>('full')
 const selectedChecks = ref<string[]>([...CHECK_IDS])
 const selectedClients = ref<string[]>([])
+const selectedProbes = ref<string[]>([])
 
 /** 结果区状态。 */
 const controlState = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -296,6 +325,79 @@ const views = computed<ResultView[]>(() => [
 ])
 
 const activeView = ref('summary')
+
+/** 链的页签项：多链时在页签内再分一层页签。 */
+const chainTabs = computed<SubTab[]>(() =>
+  (data.value?.chains ?? []).map((chain, index) => ({
+    key: `${chain.id}-${chain.role}-${index}`,
+    label: chainLabel(chain),
+  })),
+)
+
+/** 链的页签标题：画像 + 角色。 */
+function chainLabel(chain: FetchedChain): string {
+  const profile = t(`tools.ssl-check.probes.${chain.id}`)
+  const role = t(`tools.ssl-check.roles.${chain.role}`)
+  return `${profile} · ${role}`
+}
+
+/** 按链索引取链。 */
+function chainAt(index: number): FetchedChain | undefined {
+  return data.value?.chains[index]
+}
+
+/** 证书：按链给出叶证书摘要。 */
+function chainCertRows(chain: FetchedChain): KeyValueRow[] {
+  const cert = chain.certificate
+  const yes = t('common.states.yes')
+  const no = t('common.states.no')
+  return [
+    { label: t('tools.ssl-check.results.profile'), value: t(`tools.ssl-check.probes.${chain.id}`) },
+    { label: t('tools.ssl-check.results.protocol'), value: `${chain.protocol} ${chain.version}` },
+    { label: t('tools.ssl-check.results.role'), value: t(`tools.ssl-check.roles.${chain.role}`) },
+    { label: t('tools.ssl-check.results.certSubject'), value: cert.subject },
+    { label: t('tools.ssl-check.results.certIssuer'), value: cert.issuer },
+    { label: t('tools.ssl-check.results.certSerial'), value: cert.serial },
+    { label: t('tools.ssl-check.results.certValidFrom'), value: cert.notBefore },
+    { label: t('tools.ssl-check.results.certValidTo'), value: cert.notAfter },
+    { label: t('tools.ssl-check.results.certDaysRemaining'), value: cert.daysRemaining.toFixed(1) },
+    { label: t('tools.ssl-check.results.certKey'), value: certKeyText(cert) },
+    { label: t('tools.ssl-check.results.certSignature'), value: cert.signatureAlgorithm },
+    { label: t('tools.ssl-check.results.certSanCount'), value: String(cert.sanCount) },
+    {
+      label: t('tools.ssl-check.results.certSanMatches'),
+      value: cert.sanMatchesHost ? yes : no,
+      level: cert.sanMatchesHost ? ('success' as const) : ('danger' as const),
+    },
+    {
+      label: t('tools.ssl-check.results.chainValid'),
+      value: cert.chainValid ? yes : no,
+      level: cert.chainValid ? ('success' as const) : ('danger' as const),
+    },
+    {
+      label: t('tools.ssl-check.results.verified'),
+      value: cert.verified ? yes : no,
+      level: cert.verified ? ('success' as const) : ('warning' as const),
+    },
+    { label: t('tools.ssl-check.results.mustStaple'), value: cert.mustStaple ? yes : no },
+    { label: t('tools.ssl-check.results.sctCount'), value: String(cert.sctCount) },
+  ]
+}
+
+/** 公钥的展示文本。 */
+function certKeyText(cert: ScanCertificate): string {
+  const parts: string[] = []
+  if (cert.keyAlgorithm) {
+    parts.push(cert.keyAlgorithm)
+  }
+  if (cert.keyBits > 0) {
+    parts.push(String(cert.keyBits))
+  }
+  if (cert.curve) {
+    parts.push(cert.curve)
+  }
+  return parts.join(' ')
+}
 
 /** 摘要：端点与协商结果。 */
 const sessionStats = computed<StatGridItem[]>(() => {
@@ -349,44 +451,6 @@ const issueRows = computed<KeyValueRow[]>(() =>
   })),
 )
 
-/** 证书：摘要键值。 */
-const certRows = computed<KeyValueRow[]>(() => {
-  const cert = data.value?.certificate
-  if (!cert) {
-    return []
-  }
-  const yes = t('common.states.yes')
-  const no = t('common.states.no')
-  return [
-    { label: t('tools.ssl-check.results.certSubject'), value: cert.subject },
-    { label: t('tools.ssl-check.results.certIssuer'), value: cert.issuer },
-    { label: t('tools.ssl-check.results.certSerial'), value: cert.serial },
-    { label: t('tools.ssl-check.results.certValidFrom'), value: cert.notBefore },
-    { label: t('tools.ssl-check.results.certValidTo'), value: cert.notAfter },
-    { label: t('tools.ssl-check.results.certDaysRemaining'), value: cert.daysRemaining.toFixed(1) },
-    { label: t('tools.ssl-check.results.certKey'), value: `${cert.keyAlgorithm}${cert.keyBits > 0 ? ` ${cert.keyBits}` : ''}${cert.curve ? ` ${cert.curve}` : ''}` },
-    { label: t('tools.ssl-check.results.certSignature'), value: cert.signatureAlgorithm },
-    { label: t('tools.ssl-check.results.certSanCount'), value: String(cert.sanCount) },
-    {
-      label: t('tools.ssl-check.results.certSanMatches'),
-      value: cert.sanMatchesHost ? yes : no,
-      level: cert.sanMatchesHost ? ('success' as const) : ('danger' as const),
-    },
-    {
-      label: t('tools.ssl-check.results.chainValid'),
-      value: cert.chainValid ? yes : no,
-      level: cert.chainValid ? ('success' as const) : ('danger' as const),
-    },
-    {
-      label: t('tools.ssl-check.results.verified'),
-      value: cert.verified ? yes : no,
-      level: cert.verified ? ('success' as const) : ('danger' as const),
-    },
-    { label: t('tools.ssl-check.results.mustStaple'), value: cert.mustStaple ? yes : no },
-    { label: t('tools.ssl-check.results.sctCount'), value: String(cert.sctCount) },
-  ]
-})
-
 /** 证书：链错误。 */
 const chainErrorRows = computed<KeyValueRow[]>(() =>
   (data.value?.certificate.chainErrors ?? []).map((code) => ({
@@ -395,7 +459,6 @@ const chainErrorRows = computed<KeyValueRow[]>(() =>
     level: 'danger' as const,
   })),
 )
-
 /** 证书链 PEM 全文。 */
 const chainPem = computed(() =>
   (data.value?.chain?.chain ?? []).map((cert) => cert.pem.trimEnd()).join('\n\n'),
@@ -619,6 +682,7 @@ function run(): void {
         mode: mode.value,
         checks: selectedChecks.value,
         ...(selectedClients.value.length === 0 ? {} : { clients: selectedClients.value }),
+        ...(selectedProbes.value.length === 0 ? {} : { probes: selectedProbes.value }),
       }),
     )
   }
@@ -672,6 +736,7 @@ function reset(): void {
   mode.value = 'full'
   selectedChecks.value = [...CHECK_IDS]
   selectedClients.value = []
+  selectedProbes.value = []
   running.value = false
   controlState.value = 'idle'
   data.value = null
@@ -770,6 +835,19 @@ function reset(): void {
             </ElSelect>
           </label>
 
+          <div class="field">
+            <span class="field__label">{{ t('tools.ssl-check.fields.probes') }}</span>
+            <div class="checks">
+              <ElCheckbox
+                v-for="id in PROBE_IDS"
+                :key="id"
+                :model-value="selectedProbes.includes(id)"
+                :label="t(`tools.ssl-check.probes.${id}`)"
+                @change="selectedProbes = selectedProbes.includes(id) ? selectedProbes.filter((item) => item !== id) : [...selectedProbes, id]"
+              />
+            </div>
+          </div>
+
           <p
             v-if="progressText !== ''"
             class="prose"
@@ -823,7 +901,14 @@ function reset(): void {
           </template>
 
           <template v-else-if="viewId === 'cert' && data">
-            <KeyValueTable :rows="certRows" />
+            <SubTabs :tabs="chainTabs">
+              <template #panel="{ index }">
+                <KeyValueTable
+                  v-if="chainAt(index)"
+                  :rows="chainCertRows(chainAt(index)!)"
+                />
+              </template>
+            </SubTabs>
             <KeyValueTable
               v-if="chainErrorRows.length > 0"
               class="stack"
@@ -831,11 +916,18 @@ function reset(): void {
             />
           </template>
 
-          <CertChainTable
-            v-else-if="viewId === 'chain' && data && data.chain"
-            :chain="data.chain.chain"
-            :missing-root="data.chain.missingRoot"
-          />
+          <SubTabs
+            v-else-if="viewId === 'chain' && data"
+            :tabs="chainTabs"
+          >
+            <template #panel="{ index }">
+              <CertChainTable
+                v-if="chainAt(index)?.chain"
+                :chain="chainAt(index)!.chain!.chain"
+                :missing-root="chainAt(index)!.chain!.missingRoot"
+              />
+            </template>
+          </SubTabs>
 
           <DataTable
             v-else-if="viewId === 'protocols' && data"

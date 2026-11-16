@@ -3,7 +3,6 @@ package network
 import (
 	"bytes"
 	"context"
-	"encoding/pem"
 	"fmt"
 	"io"
 	"net"
@@ -57,51 +56,61 @@ type leafURLs struct {
 // 链的解析**完全复用** `pkisvc.OrderChain`：`ssl-check` 的 `chain` 字段与
 // `cert-chain-parse` 的响应是同一份结构，前端因此可以复用同一个组件。
 func analyzeCertificate(probe *TLSProbeResult, host string) (ScanCertificate, *pkisvc.ChainInfo, leafURLs) {
-	var summary ScanCertificate
+	summary := certificateOf(
+		probe.Certificates,
+		probe.ChainValid, probe.Verified, probe.ImplicitTrust, probe.ChainErrors, host,
+	)
 	var urls leafURLs
-	summary.ChainValid = probe.ChainValid
-	summary.Verified = probe.Verified
-	summary.ImplicitTrust = probe.ImplicitTrust
-	summary.ChainErrors = probe.ChainErrors
-
 	if len(probe.Certificates) > 0 && probe.Certificates[0].Info != nil {
-		leaf := probe.Certificates[0].Info
-		summary.Subject = leaf.SubjectText
-		summary.Issuer = leaf.IssuerText
-		summary.Serial = leaf.Serial
-		summary.NotBefore = leaf.NotBefore.UTC().Format(time.RFC3339)
-		summary.NotAfter = leaf.NotAfter.UTC().Format(time.RFC3339)
-		summary.DaysRemaining = daysUntil(leaf.NotAfter)
-		summary.KeyAlgorithm = leaf.PublicKey.Algorithm
-		summary.KeyBits = leaf.PublicKey.Bits
-		summary.Curve = leaf.PublicKey.Curve
-		summary.SignatureAlgorithm = leaf.SignatureAlgorithm
-		summary.SanCount = len(leaf.SAN)
-		summary.SanMatchesHost = sanMatchesHost(leaf.SAN, host)
-		summary.IsCa = leaf.IsCA
-		summary.SelfSigned = leaf.SelfSigned
-		urls = extractLeafURLs(leaf)
-		for _, ext := range leaf.Extensions {
-			switch ext.OID {
-			case oidSCTList:
-				summary.SctCount += sctCountOf(ext.Value)
-			case oidTLSFeature:
-				summary.MustStaple = mustStapleOf(ext.Value)
-			}
+		urls = extractLeafURLs(probe.Certificates[0].Info)
+	}
+	return summary, chainInfoOfDER(probe.ChainDER), urls
+}
+
+// certificateOf 从证书链的展示形态生成叶证书摘要与链验证结论。
+//
+// 它是「链 → 摘要」的唯一出口：`cert-chain-fetch` 与 `ssl-check`
+// 都用它，因此两条链（NTLS 的签名链与加密链）的摘要口径完全一致。
+func certificateOf(
+	certs []TLSChainCert, chainValid, verified, implicitTrust bool, chainErrors []string, host string,
+) ScanCertificate {
+	summary := ScanCertificate{
+		ChainValid:    chainValid,
+		Verified:      verified,
+		ImplicitTrust: implicitTrust,
+		ChainErrors:   chainErrors,
+	}
+	if summary.ChainErrors == nil {
+		summary.ChainErrors = []string{}
+	}
+	if len(certs) == 0 || certs[0].Info == nil {
+		return summary
+	}
+
+	leaf := certs[0].Info
+	summary.Subject = leaf.SubjectText
+	summary.Issuer = leaf.IssuerText
+	summary.Serial = leaf.Serial
+	summary.NotBefore = leaf.NotBefore.UTC().Format(time.RFC3339)
+	summary.NotAfter = leaf.NotAfter.UTC().Format(time.RFC3339)
+	summary.DaysRemaining = daysUntil(leaf.NotAfter)
+	summary.KeyAlgorithm = leaf.PublicKey.Algorithm
+	summary.KeyBits = leaf.PublicKey.Bits
+	summary.Curve = leaf.PublicKey.Curve
+	summary.SignatureAlgorithm = leaf.SignatureAlgorithm
+	summary.SanCount = len(leaf.SAN)
+	summary.SanMatchesHost = sanMatchesHost(leaf.SAN, host)
+	summary.IsCa = leaf.IsCA
+	summary.SelfSigned = leaf.SelfSigned
+	for _, ext := range leaf.Extensions {
+		switch ext.OID {
+		case oidSCTList:
+			summary.SctCount += sctCountOf(ext.Value)
+		case oidTLSFeature:
+			summary.MustStaple = mustStapleOf(ext.Value)
 		}
 	}
-
-	certs, err := pkisvc.ParseCertificates(joinPEM(probe.ChainDER), true)
-	if err != nil || len(certs) == 0 {
-		return summary, nil, urls
-	}
-	defer closeCertificates(certs)
-
-	ordered, orderErr := pkisvc.OrderChain(certs, nil)
-	if orderErr != nil {
-		return summary, nil, urls
-	}
-	return summary, ordered, urls
+	return summary
 }
 
 // daysUntil 返回距离目标时刻的天数（小数，保留 1 位）。
@@ -109,15 +118,6 @@ func daysUntil(at time.Time) float64 {
 	hours := time.Until(at).Hours()
 	days := float64(int(hours/24*10)) / 10
 	return days
-}
-
-// joinPEM 把 DER 列表拼成 PEM bundle。
-func joinPEM(chain [][]byte) []byte {
-	var buf bytes.Buffer
-	for _, der := range chain {
-		buf.WriteString(pemCert(der))
-	}
-	return buf.Bytes()
 }
 
 // sanMatchesHost 判断 SAN 是否覆盖目标主机。
@@ -256,10 +256,26 @@ func (s *scanner) scanFeatures(negotiated ScanNegotiated, cert ScanCertificate) 
 		Id: "ocspStapling", Label: "OCSP 装订", Status: FeatureUnavailable,
 		Detail: "当前 TLS 引擎未暴露装订响应（上游 tongsuo-go I-23），吊销结论以下方的主动查询为准",
 	})
-	features = append(features, FeatureResult{
-		Id: "secureRenegotiation", Label: "安全重协商", Status: FeatureUnavailable,
-		Detail: "当前 TLS 引擎未暴露重协商状态（上游 tongsuo-go I-26）",
-	})
+
+	// 安全重协商：上游已提供原生 RFC 5746 标志（v0.10.0 起）。
+	//
+	// 该标志只说明「原生层报告支持」，**不**表示服务端接受主动重协商。
+	renegotiation := FeatureResult{Id: "secureRenegotiation", Label: "安全重协商", Status: FeatureNotSupported}
+	if state, err := s.probe(tlssvc.Options{
+		ServerName:       s.sni,
+		NextProtos:       alpnProtos,
+		HandshakeTimeout: probeTimeout,
+	}); err == nil {
+		if state.SecureRenegotiation {
+			renegotiation.Status = FeatureSupported
+		}
+		renegotiation.Detail = "原生 RFC 5746 标志（不表示服务端接受主动重协商）"
+	} else {
+		renegotiation.Status = FeatureUnavailable
+		renegotiation.Detail = reasonOf(err)
+	}
+	features = append(features, renegotiation)
+
 	features = append(features, FeatureResult{
 		Id: "compression", Label: "TLS 层压缩", Status: FeatureUnavailable,
 		Detail: "当前 TLS 引擎未暴露压缩状态（上游 tongsuo-go I-26）",
@@ -605,9 +621,4 @@ func scanWarnings(result *ScanResult) []toolerr.Warning {
 		warnings = append(warnings, toolerr.NewWarning(toolerr.WarnExpiredCert, nil))
 	}
 	return warnings
-}
-
-// pemCert 把 DER 编成 PEM 文本。
-func pemCert(der []byte) string {
-	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
 }

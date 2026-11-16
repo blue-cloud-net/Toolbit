@@ -18,13 +18,40 @@ var cipherBitsPattern = regexp.MustCompile(`(?:AES|ARIA|CAMELLIA|SM4)[_-]?(128|1
 //
 // 每个版本单独建连、单独握手，`MinVersion == MaxVersion` 强制锁定版本；
 // 这样「服务端是否还接受 TLS 1.1」才是一个可以回答的问题。
+//
+// 矩阵末尾追加两行**国密协议**：RFC 8998（国密 TLS 1.3 严格模式）与
+// NTLS（TLCP 双证书）。它们不是 TLS 版本，而是独立的握手模式，
+// 因此单独探测。
 func (s *scanner) scanProtocols() []ProtocolResult {
 	versions := tlssvc.Versions()
-	out := make([]ProtocolResult, 0, len(versions))
+	out := make([]ProtocolResult, 0, len(versions)+2)
 	for _, version := range versions {
 		out = append(out, s.probeProtocol(version))
 	}
+	out = append(out, s.probeModeProtocol("RFC8998", tlssvc.VersionTLS13, tlssvc.ModeRFC8998))
+	out = append(out, s.probeModeProtocol("NTLS1.1", tlssvc.VersionNTLS, tlssvc.ModeNTLS))
 	return out
+}
+
+// probeModeProtocol 探测一个**协议模式**（而非 TLS 版本）。
+//
+// 模式自带协议约束（版本 / 套件 / 组 / 签名算法），因此不额外裁剪参数；
+// 握手成功即代表该模式可用。
+func (s *scanner) probeModeProtocol(name string, wire uint16, mode tlssvc.Mode) ProtocolResult {
+	result := ProtocolResult{Version: name, VersionWire: wire}
+	state, err := s.probe(tlssvc.Options{
+		ServerName:       s.sni,
+		NextProtos:       alpnProtos,
+		HandshakeTimeout: probeTimeout,
+		Mode:             mode,
+	})
+	if err != nil {
+		result.Reason = reasonOf(err)
+		return result
+	}
+	result.Supported = true
+	result.NegotiatedCipher = state.CipherName
+	return result
 }
 
 // probeProtocol 探测单个协议版本。
@@ -53,13 +80,16 @@ func (s *scanner) probeProtocol(version tlssvc.Version) ProtocolResult {
 // scanCiphers 对每个受支持的协议版本逐套件探测。
 //
 // 只在**已确认支持**的版本上做，避免把「版本本身就不支持」误读成「所有套件都不支持」。
+//
+// 匹配按**版本名**而不是 wire 值：RFC 8998 与 TLS 1.3 共用 wire 值 0x0304，
+// 按 wire 匹配会把「仅支持国密 TLS 1.3」误当成「支持普通 TLS 1.3」。
 func (s *scanner) scanCiphers(protocols []ProtocolResult) []CipherResult {
 	versions := tlssvc.Versions()
 	out := make([]CipherResult, 0, maxCiphersPerVersion)
 	for i, version := range versions {
 		supported := false
 		for _, item := range protocols {
-			if item.VersionWire == version.Wire && item.Supported {
+			if item.Version == version.Name && item.Supported {
 				supported = true
 				break
 			}

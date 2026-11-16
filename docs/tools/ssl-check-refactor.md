@@ -121,6 +121,7 @@ api → tools → { cryptosvc, pkisvc, tlssvc } → tongsuo-go
 | 文件 | 职责 |
 | --- | --- |
 | `tlsprobe.go` | 从 `sslcheck.go` 抽出的**底层**握手（`cert-chain-fetch` 继续复用） |
+| `tlsprofiles.go` | **凭据画像层**：五个画像（`tls-default` / `tls-rsa` / `tls-ecdsa` / `rfc8998` / `ntls`）与并发探测，两个工具共用 |
 | `sslscan.go` | `ScanOptions` / `ScanResult` / `ScanTLS` 总编排与进度事件 |
 | `sslscan_protocol.go` | 协议版本矩阵 |
 | `sslscan_cipher.go` | 套件枚举、分级表、逐套件探测 |
@@ -131,7 +132,42 @@ api → tools → { cryptosvc, pkisvc, tlssvc } → tongsuo-go
 
 ---
 
-## 4. 依赖变更：`tongsuo-go` v0.9.0
+## 3.4 国密与多证书（v0.11.0 起）
+
+### 3.4.1 三种握手模式
+
+`tlssvc.Options.Mode` 表达协议模式，三者互斥：
+
+| 模式 | 协议 | 凭据 | 上游约束 |
+| --- | --- | --- | --- |
+| `ModeTLS` | TLS 1.0 – TLS 1.3 | 单证书 | 版本范围由调用方裁剪 |
+| `ModeNTLS` | NTLS（TLCP） | **双证书**（签名 + 加密） | 版本固定为 `NTLSVersion`（`0x0101`） |
+| `ModeRFC8998` | 国密 TLS 1.3 | 单张 SM2 证书 | TLS 1.3 + SM4 套件 + curveSM2 + sm2sig_sm3 |
+
+RFC 8998 与 NTLS **不可混用**：前者要求单证书，后者要求双证书。
+
+### 3.4.2 凭据画像
+
+一个「画像」= 一种「服务端出示哪张证书」的握手参数组合。
+nginx 的多算法单证书部署必须**分别握手**才能逐张取到：
+
+| 画像 | 收窄方式 |
+| --- | --- |
+| `tls-default` | 不收窄：服务端按自己的偏好选证书（**兼容字段的来源**） |
+| `tls-rsa` | 套件族 `aRSA` + RSA 签名算法白名单 |
+| `tls-ecdsa` | 套件族 `aECDSA` + ECDSA 签名算法白名单 |
+| `rfc8998` | `Mode: ModeRFC8998` |
+| `ntls` | `Mode: ModeNTLS` |
+
+约束通过**签名算法白名单**生效：TLS 1.3 由客户端的 `signature_algorithms`
+扩展决定服务端出示哪张证书；TLS 1.2 则由服务端在候选套件里挑一张与白名单相符的。
+
+链按**叶证书**去重：同一张证书被多个画像命中时只保留一份，
+且保留**更具体**的画像标识（`tls-rsa` 优于 `tls-default`）。
+
+---
+
+## 4. 依赖变更：`tongsuo-go` v0.9.0 → v0.10.0
 
 ### 4.1 为什么必须升级
 
@@ -147,9 +183,18 @@ api → tools → { cryptosvc, pkisvc, tlssvc } → tongsuo-go
 | `Config.CipherSuites` / `CurvePreferences` / `SignatureAlgorithms` / `NextProtos` | ✅ | 精确裁剪，TLS 1.3 套件可单独探测 |
 | `Verification` = `VerifyNone` / `VerifyReport` / `VerifyStrict` | ✅ | 探测用 `VerifyReport`：失败不中断握手，但保留失败码 |
 
+`v0.10.0` 进一步补上**国密**与**可观测性**：
+
+| 能力 | v0.10.0 | 对本设计的意义 |
+| --- | --- | --- |
+| `Config.RFC8998` | ✅ | 国密 TLS 1.3 严格模式（SM4 套件 + curveSM2 + sm2sig_sm3 + 单证书） |
+| `ConnectionState.SecureRenegotiation` | ✅ | `features.secureRenegotiation` 从「不可测」变为**真实判定** |
+| `Config.CaptureSCT` + `ConnectionState.SignedCertificateTimestamps` | ✅ | TLS 扩展 SCT 快照（**尚未接入**，见上游台账 I-24） |
+| `Config.Diagnostics` | ✅ | 有序握手诊断 / trace / keylog（本版未启用） |
+
 ### 4.2 升级影响面
 
-`v0.5.0 → v0.9.0` 跨 4 个 MINOR，已知破坏点：
+`v0.5.0 → v0.10.0` 跨 5 个 MINOR，已知破坏点：
 
 | 变更 | 影响 | 处置 |
 | --- | --- | --- |
@@ -157,7 +202,10 @@ api → tools → { cryptosvc, pkisvc, tlssvc } → tongsuo-go
 | `x509.Name.Add` 改为**追加**（原为插到头部） | 多 RDN 的 DN 构造顺序变化 → 证书 DER 变化 | 生成夹具与契约数据可能需重生成；逐项比对 |
 | `sym.Options.Padding` 对所有分组模式生效 | `cryptosvc/sym.go` 的拦截表可能过时 | 改为调用 `sym.Supports` / `sym.Paddings` |
 | `x509` 对象签名后不可变 | `pkisvc/certgen.go` 等 | 确认无「先签名再加扩展」的路径 |
-| `HandshakeError` / `Config` 新增字段 | keyed literal | 编译期报错即可发现 |
+| `HandshakeError` / `Config` / `ConnectionState` 新增字段 | keyed literal | 编译期报错即可发现 |
+
+`v0.9.0 → v0.10.0` 的破坏点**仅**是新增字段（unkeyed struct literal 需迁移），
+现有代码全用 keyed literal，无需修改。
 
 ### 4.3 失败即回退
 
@@ -185,6 +233,8 @@ WebSocket `result` 帧的 `data`（下列字段全部**恒存在**，数组恒�
 | `revocation` | object | `{ ocspStapled, ocsp[], crl[] }`，每项 `{ url, status, thisUpdate?, nextUpdate?, error? }` |
 | `hsts` | object | `{ present, maxAge, includeSubDomains, preload, error? }` |
 | `grade` | object | `{ letter, score, categories, caps[], issues[] }`（见 §10） |
+| `chains` | array | 抓到的全部证书链（见 §5.3） |
+| `probes` | array | 各凭据画像的探测结论 `[{ id, supported, reason?, protocol?, cipher?, version? }]` |
 | `warnings` | array | 沿用现有 `toolerr.Warning` 信封 |
 
 ### 5.1 稳定标识
@@ -199,12 +249,12 @@ WebSocket `result` 帧的 `data`（下列字段全部**恒存在**，数组恒�
 | `alpnH2` | 支持 HTTP/2 | 提供 `h2,http/1.1`，读 `NegotiatedProtocol` |
 | `sessionResumption` | 支持会话恢复 | 同一 ClientSessionCache 连续两次握手 |
 | `ocspStapling` | 携带 OCSP 装订响应 | 依赖上游，见 §13 |
-| `secureRenegotiation` | 安全重协商（RFC 5746） | 依赖上游 |
-| `compression` | TLS 层压缩（CRIME 面） | 依赖上游 |
+| `secureRenegotiation` | 安全重协商（RFC 5746） | 读 `ConnectionState.SecureRenegotiation`（**v0.10.0 起已接入**） |
+| `compression` | TLS 层压缩（CRIME 面） | 依赖上游，见 §13 |
 | `mustStaple` | 证书声明 must-staple | 读证书扩展 |
 
-前 3 项之外的项在当前版本**恒为** `unavailable` 并带 `detail` 说明原因，
-绝不返回「不支持」——「没测到」与「不支持」是两种结论。
+`sessionResumption`、`ocspStapling` 与 `compression` 在当前版本**恒为** `unavailable`
+并带 `detail` 说明原因，绝不返回「不支持」——「没测到」与「不支持」是两种结论。
 
 ### 5.2 `certificate` 摘要字段
 
@@ -219,6 +269,32 @@ WebSocket `result` 帧的 `data`（下列字段全部**恒存在**，数组恒�
 | `sanCount` / `sanMatchesHost` | SAN 覆盖与主机名匹配 |
 | `isCa` / `selfSigned` | 布尔 |
 | `sctCount` | 证书内嵌 SCT 数量 |
+
+### 5.3 证书链（`chains[]`）
+
+一条**链** = 一次握手拿到的一条证书链：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | string | 画像标识（见 §3.4.2） |
+| `protocol` | string | `TLS` / `NTLS` / `RFC8998` |
+| `version` | string | 协商出的版本短名 |
+| `cipher` | string | 协商出的套件名 |
+| `role` | string | `leaf` / `sign` / `enc` |
+| `chainPem` | string | 该链的 PEM（叶证书在前） |
+| `chain` | object | `pkisvc.ChainInfo`（与 `cert-chain-parse` 同构） |
+| `certificate` | object | 叶证书摘要与链验证结论 |
+
+`role` ∈ `leaf`（普通单证书） | `sign`（NTLS 签名证书） | `enc`（NTLS 加密证书）。
+
+**不再有「凭据集」这一层**：一个画像可能产出多条链（NTLS 的签名链与加密链），
+多个画像也可能命中同一张叶证书（已去重）。因此直接以「链」为单位输出。
+
+链已按**叶证书**去重：同一张证书被多个画像命中时只保留一份，
+且保留**更具体**的画像标识（`tls-rsa` 优于 `tls-default`）。
+
+> 前端「证书」与「证书链」两个页签在有多条链时**按链分开显示**
+> （页签内再分一层页签）。单条链时不显示这层页签。
 
 ---
 
@@ -238,10 +314,12 @@ WebSocket `result` 帧的 `data`（下列字段全部**恒存在**，数组恒�
 | `mode` | string | 否 | `quick` \| `full`，默认 `full` |
 | `checks` | array | 否 | 缺省全开；可选 `protocols` `ciphers` `features` `clients` `cert` `revocation` `caa` `hsts` |
 | `clients` | array | 否 | 客户端画像 id 列表；缺省用内置全部 |
+| `probes` | array | 否 | 凭据画像 id 列表；缺省跑全部（见 §3.4.2） |
 | `budgetMs` | int | 否 | 总预算，默认 `60000`，上限 `180000` |
 
 `mode: quick` 等价于 `checks: ["protocols","cert"]`，用于「只看一眼」的场景。
-`checks` 中出现未知标识返回 `INVALID_FIELD`，**不**静默忽略。
+`checks` 中出现未知标识返回 `INVALID_FIELD`，**不**静默忽略；
+`probes` 同样如此。
 
 ### 6.2 服务端帧
 
@@ -283,6 +361,21 @@ resolve → connect → handshake → certificate → protocols → ciphers
 
 `SSLv3`（`0x0300`）不入矩阵：OpenSSL 3.x 无该协议，返回 `unavailable` 并在文档标注。
 
+### 7.1.1 国密协议行（v0.11.0 起）
+
+矩阵末尾追加两行**协议模式**（不是 TLS 版本，因此单独探测）：
+
+| 顺序 | 名称 | wire | 探测方式 |
+| --- | --- | --- | --- |
+| 5 | `RFC8998` | `0x0304` | `Mode: ModeRFC8998` |
+| 6 | `NTLS1.1` | `0x0101` | `Mode: ModeNTLS` |
+
+> `RFC8998` 与 TLS 1.3 **共用** wire 值 `0x0304`（它协商出的就是 TLS 1.3）。
+> 因此**套件矩阵必须按版本名匹配**，不能按 wire 值匹配——
+> 否则「仅支持国密 TLS 1.3」会被误当成「支持普通 TLS 1.3」。
+> `NTLS1.1` 的 wire 值是铜锁自定义的协议标识，**不是** IANA 的 TLS 版本号，
+> 也**不能**参与 `MinVersion` / `MaxVersion` 的区间折叠。
+
 ### 7.2 套件
 
 1. 对每个**受支持**的协议版本调用 `EnumerateCipherSuites(version)` 取全量；
@@ -300,12 +393,13 @@ TLS 1.0 / 1.1 只探测「是否会因为遗留套件而被整体降级」。
 
 | 阶段 | 上限 |
 | --- | --- |
-| 协议 | 4 |
+| 协议 | 4（TLS）+ 2（国密） |
 | 套件 | 40 × 受支持版本数（实际按 §7.2 压缩到 ~30） |
 | 特性 | 3（ALPN + 会话恢复 2 次） |
 | 客户端模拟 | 画像数（默认 12） |
+| 凭据画像 | 4（除基线外的附加画像，并发执行） |
 | 出网附加 | 5（HSTS 1 + OCSP ≤2 + CRL ≤2） |
-| 合计 | **≈ 50 次握手 + 5 次 HTTP** |
+| 合计 | **≈ 50 次握手 + 5 次 HTTP**（含凭据画像时再 +4 次并发握手） |
 
 ---
 

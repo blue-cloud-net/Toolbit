@@ -115,6 +115,11 @@ type ScanOptions struct {
 	Checks []string
 	// Clients 是要模拟的客户端画像 id；为空表示全部。
 	Clients []string
+	// Probes 是要探测的凭据画像 id；为空表示全部。
+	//
+	// 它决定「证书阶段」会额外握手几次：每个画像一次，用来发现同一站点上
+	// 的多算法单证书与 NTLS 双证书。
+	Probes []string
 	// BudgetMs 是总预算；0 表示默认值。
 	BudgetMs int
 }
@@ -387,6 +392,13 @@ type ScanResult struct {
 	Hsts HSTSResult `json:"hsts"`
 	// Grade 是综合评级。
 	Grade GradeResult `json:"grade"`
+	// Chains 是抓到的全部证书链。
+	//
+	// 单证书站点恒为 1 条；多算法部署（nginx 的 RSA + ECDSA + SM2 并存）
+	// 每种算法各一条；NTLS 站点有两条（签名链 + 加密链）。
+	Chains []FetchedChain `json:"chains"`
+	// Probes 是各凭据画像的探测结论。
+	Probes []ProbeOutcome `json:"probes"`
 }
 
 // ValidateScanOptions 校验扫描参数。
@@ -419,6 +431,9 @@ func ValidateScanOptions(opts *ScanOptions) error {
 		if _, ok := profiles[id]; !ok {
 			return tools.InvalidField("clients", ClientProfileIDs(), id)
 		}
+	}
+	if _, err := ValidateProbeIDs(opts.Probes); err != nil {
+		return err
 	}
 	if opts.BudgetMs < 0 || opts.BudgetMs > maxScanBudgetMs {
 		return tools.InvalidField("budgetMs", []string{"0..180000"}, opts.BudgetMs)
@@ -562,6 +577,8 @@ func ScanTLS(
 		Clients:    []ClientResult{},
 		Caa:        CAAResult{Records: []string{}, Violations: []string{}},
 		Revocation: RevocationResult{Ocsp: []RevocationEntry{}, Crl: []RevocationEntry{}},
+		Chains:     []FetchedChain{},
+		Probes:     []ProbeOutcome{},
 	}
 
 	// 阶段 1：基础握手 + 证书链。
@@ -591,6 +608,25 @@ func ScanTLS(
 	result.Certificate = certInfo
 	result.Chain = chainInfo
 	s.chainDER = main.ChainDER
+
+	// 基线链（扫描主握手）**始终**输出：即使不跑证书检查，
+	// 「证书」与「证书链」两个页签也要有内容。
+	result.Chains = FetchedChainsOfProbe(ProbeTLSDefault, main, host)
+	result.Probes = []ProbeOutcome{{
+		Id:        ProbeTLSDefault,
+		Supported: true,
+		Protocol:  main.Protocol,
+		Cipher:    main.CipherSuite,
+		Version:   main.NegotiatedVersion,
+	}}
+
+	// 阶段 1b：按凭据画像追加探测，发现同一站点上的其它证书
+	// （nginx 的 RSA / ECDSA / SM2 多算法单证书，以及 NTLS 双证书）。
+	if checks[CheckCert] {
+		extra, outcomes := s.scanExtraChains(host, port, opts.Probes, opts.Depth)
+		result.Chains = dedupeFetchedChains(append(result.Chains, extra...))
+		result.Probes = append(result.Probes, outcomes...)
+	}
 	s.report(ScanPhaseCertificate, "")
 
 	if checks[CheckProtocols] {
@@ -622,8 +658,69 @@ func ScanTLS(
 	return result, warnings, nil
 }
 
-// countSteps 统计本次扫描会上报的进度步数。
+// scanExtraChains 探测附加凭据画像，返回额外抓到的链与各画像结论。
 //
+// 基线画像（tls-default）由扫描主握手提供，不重复探测；
+// 其余画像各握手一次，用于发现同一站点上的其它算法证书与 NTLS 双证书。
+//
+// 附加画像**全部失败**不算扫描失败：基线握手已经成功，
+// 说明目标可达，只是它不接受那些协议。
+func (s *scanner) scanExtraChains(
+	host string, port int, probes []string, depth int,
+) ([]FetchedChain, []ProbeOutcome) {
+	wanted := AdditionalProbeIDs()
+	if len(probes) > 0 {
+		ids, err := ValidateProbeIDs(probes)
+		if err == nil {
+			// 去掉基线画像：它由扫描主握手提供，不重复探测。
+			wanted = nil
+			for _, id := range ids {
+				if id == ProbeTLSDefault {
+					continue
+				}
+				wanted = append(wanted, id)
+			}
+		}
+	}
+	if len(wanted) == 0 {
+		return nil, nil
+	}
+
+	extra, outcomes, err := ProbeCredentials(s.ctx, s.guard, CredentialProbeOptions{
+		Host:      host,
+		Port:      port,
+		SNI:       s.sni,
+		Depth:     depth,
+		Probes:    wanted,
+		TimeoutMs: int(scanProbeTimeout(s.ctx)),
+	})
+	for _, outcome := range outcomes {
+		s.reportItem(ScanPhaseCertificate, outcome.Id)
+	}
+	if err != nil {
+		// 附加画像全失败不影响整体扫描结论。
+		s.reportItem(ScanPhaseCertificate, "failed")
+	}
+	return extra, outcomes
+}
+
+// scanProbeTimeout 从扫描上下文推导单次画像探测的超时。
+func scanProbeTimeout(ctx context.Context) time.Duration {
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		return profileProbeTimeout
+	}
+	remaining := time.Until(deadline)
+	if remaining <= 0 {
+		return time.Millisecond
+	}
+	if remaining > profileProbeTimeout {
+		return profileProbeTimeout
+	}
+	return remaining
+}
+
+// countSteps 统计本次扫描会上报的进度步数。//
 // 固定步骤 5 步（解析 / 建连 / 握手 / 证书 / 评级）；出网附加检查
 // （吊销 / CAA / HSTS）合并在同一个阶段内，只算一步。
 func countSteps(checks map[string]bool) int {

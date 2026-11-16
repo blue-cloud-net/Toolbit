@@ -134,9 +134,13 @@ WebSocket：`GET /api/v1/tools/ssl-check/stream`。协议细节见 [../README.md
 | `mode` | string | 否 | `quick` \| `full`，默认 `full` |
 | `checks` | array | 否 | 要执行的检查项，缺省按 `mode` 推导 |
 | `clients` | array | 否 | 要模拟的客户端画像 id，缺省跑全部 |
+| `probes` | array | 否 | 要探测的凭据画像 id，缺省跑全部 |
 | `budgetMs` | int | 否 | 总预算，默认 `60000`，上限 `180000` |
 
 `checks` 合法取值：`protocols` `ciphers` `features` `clients` `cert` `revocation` `caa` `hsts`。
+
+`probes` 合法取值：`tls-default` `tls-rsa` `tls-ecdsa` `rfc8998` `ntls`
+（含义见 [certificates.md §cert-chain-fetch](certificates.md#cert-chain-fetch)）。
 
 `mode: quick` 等价于 `checks: ["protocols", "cert"]`。
 
@@ -173,6 +177,17 @@ resolve → connect → handshake → certificate → protocols → ciphers
 | `revocation` | object | `{ ocsp[], crl[] }`，每项 `{ url, status, thisUpdate?, nextUpdate?, error? }` |
 | `hsts` | object | `{ present, maxAge, includeSubDomains, preload, error? }` |
 | `grade` | object | `{ letter, score, categories, caps[], issues[] }` |
+| `chains` | array | 抓到的全部证书链，结构同 `cert-chain-fetch` 的 `chains[]` |
+| `probes` | array | 各凭据画像的探测结论 `[{ id, supported, reason?, protocol?, cipher?, version? }]` |
+
+> `chains` 恒至少有**一条**（基线握手的那条），即使未启用 `cert` 检查。
+> 启用 `cert` 检查时会**追加**其余画像抓到的链。
+> `chains` 已按叶证书去重；`tls-default` 与算法画像命中同一张证书时
+> 只保留**更具体**的那个标识。
+> 附加画像全部失败**不**影响扫描结论：基线握手已经成功，说明目标可达。
+>
+> 前端「证书」与「证书链」两个页签在 `chains` 有多条时**按链分开显示**
+> （页签内再分一层页签），每条链一项。
 
 `certificate` 字段：
 
@@ -207,9 +222,28 @@ resolve → connect → handshake → certificate → protocols → ciphers
 `clients[].reason` ∈ `noCommonVersion` `noCommonCipher` `noCommonGroup`
 `handshakeFailure` `network` `timeout`。
 
+`probes[].id` ∈ `tls-default` `tls-rsa` `tls-ecdsa` `rfc8998` `ntls`；
+`probes[].reason` 取值同上。
+
 > 归因靠**逐步放宽**的对照握手（版本 → 套件 → 组）得出，**不**匹配错误文本，
 > 也不依赖上游的握手错误分类（上游在错误线程上取原生错误队列，见
 > [../../upstream/tongsuo-go-issues.md](../../upstream/tongsuo-go-issues.md) I-28）。
+
+#### 国密协议
+
+协议矩阵除 TLS 1.0 – TLS 1.3 外，还包含两行**国密协议**：
+
+| `protocols[].version` | `versionWire` | 含义 |
+| --- | --- | --- |
+| `RFC8998` | `0x0304` | 国密 TLS 1.3 严格模式（RFC 8998）：TLS 1.3 + SM4 套件 + curveSM2 + sm2sig_sm3 + 单张 SM2 证书 |
+| `NTLS1.1` | `0x0101` | 国密 TLCP：同时使用签名证书与加密证书 |
+
+> `RFC8998` 与 TLS 1.3 **共用** wire 值 `0x0304`（它协商出的就是 TLS 1.3），
+> 因此前端必须按 `version` **名称**区分两行，**不能**按 wire 值匹配。
+> `NTLS1.1` 的 wire 值是铜锁自定义的协议标识，**不是** IANA 的 TLS 版本号。
+>
+> 协议象限评分对国密协议**折算**：RFC 8998 计入 TLS 1.3 档（100 分），
+> NTLS 计入 TLS 1.2 档（90 分）。折算只影响评级，不改变协议矩阵里的真实结论。
 
 #### 评级规则
 
@@ -218,7 +252,7 @@ resolve → connect → handshake → certificate → protocols → ciphers
 | 象限 | 计分要点 |
 | --- | --- |
 | `certificate` | 链可信 / 主机名匹配为前提；剩余有效期 ≥30 天、密钥强度、签名算法强度各扣分 |
-| `protocols` | 最高支持档：TLS 1.3 = 100、TLS 1.2 = 90、TLS 1.1 / 1.0 = 20 |
+| `protocols` | 最高支持档：TLS 1.3 = 100、TLS 1.2 = 90、TLS 1.1 / 1.0 = 20；RFC 8998 按 TLS 1.3 档、NTLS 按 TLS 1.2 档折算 |
 | `keyExchange` | ECDHE/X25519 = 100；RSA 密钥交换 = 20；HSTS 命中 +5（封顶 100） |
 | `cipherStrength` | AEAD = 100；CBC = 80；RC4 / 3DES = 20 |
 

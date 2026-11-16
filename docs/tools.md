@@ -278,7 +278,7 @@
 | PKCS#7 打包 | `p7b-pack` | 生成 `.p7b` |
 | PKCS#7 提取 | `p7b-extract` | 从 `.p7b` 取证书 |
 | CAA 生成 | `caa-gen` | 生成 CAA 记录 |
-| 证书链获取 | `cert-chain-fetch` | 从服务器抓取证书链 |
+| 证书链获取 | `cert-chain-fetch` | 从服务器抓取证书链（支持 RSA / ECC / 国密单证书与 NTLS 双证书） |
 | 证书透明度查询 | `ct-search` | 查询 CT 日志 |
 | 域名验证 | `domain-verify` | 验证域名所有权 |
 | OID 查询 | `oid-lookup` | 浏览 OID 树，查看官方名称、说明与来源，并按名称或中文关键词检索 |
@@ -1061,7 +1061,7 @@
 | 工具 | slug | 一句话用途 |
 | --- | --- | --- |
 | CIDR 计算 | `cidr-calc` | 子网地址换算与可视化 |
-| SSL 证书检测 | `ssl-check` | 多轮握手扫描：协议 / 套件矩阵、客户端握手模拟、证书链全量分析与四象限评级 |
+| SSL 证书检测 | `ssl-check` | 多轮握手扫描：协议 / 套件矩阵（含 RFC 8998 与 NTLS）、客户端握手模拟、证书链全量分析与四象限评级 |
 | DNS 查询 | `dns-lookup` | 多服务器（主用 / 备用 / TCP / DoT / DoH）对比查询各类 DNS 记录 |
 | DNS 服务器大全 | `dns-servers` | 常用公共 DNS 的 UDP / TCP / DoT / DoH 端点清单（键入即时筛选） |
 | WHOIS 查询 | `dns-whois` | 域名 / IP 的注册信息（RDAP 优先，whois 回退） |

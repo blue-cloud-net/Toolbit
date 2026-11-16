@@ -8,12 +8,26 @@
     "sni": "SNI",
     "mode": "检测模式",
     "checks": "检查项",
-    "clients": "握手模拟"
+    "clients": "握手模拟",
+    "probes": "凭据画像"
   },
   "options": {
     "modeQuick": "快速（协议 + 证书）",
     "modeFull": "完整（全部检查）",
-    "clientsAll": "留空表示全部客户端"
+    "clientsAll": "留空表示全部客户端",
+    "probesAll": "留空表示全部画像"
+  },
+  "probes": {
+    "tls-default": "默认 TLS（服务端自选证书）",
+    "tls-rsa": "RSA 单证书",
+    "tls-ecdsa": "ECC 单证书",
+    "rfc8998": "国密 TLS 1.3（RFC 8998）",
+    "ntls": "国密双证书（NTLS）"
+  },
+  "roles": {
+    "leaf": "叶证书",
+    "sign": "签名证书",
+    "enc": "加密证书"
   },
   "checks": {
     "protocols": "协议版本",
@@ -102,6 +116,9 @@
     "mustStaple": "must-staple",
     "sctCount": "内嵌 SCT",
     "chainError": "链错误",
+    "profile": "凭据画像",
+    "protocol": "协议",
+    "role": "角色",
     "protocolVersion": "版本",
     "protocolStatus": "结论",
     "protocolCipher": "协商套件",

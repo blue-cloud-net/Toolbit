@@ -85,7 +85,7 @@
 
 | 项 | 取值 |
 | --- | --- |
-| 端口白名单 | `43`（whois）、`53`（自定义 DNS）、`80`（`domain-verify` 的 `http-file`）、`443`、`853`（DoT） |
+| 端口白名单 | `43`（whois）、`53`（自定义 DNS）、`80`（`domain-verify` 的 `http-file`）、`443`、`853`（DoT）、`8443` / `9443`（国密 TLS / NTLS 探测） |
 | 重定向上限 | 3 跳 |
 | 禁止网段 | 见 [../api/tools/network.md](../api/tools/network.md) 的「出网安全」表 |
 | 放行机制 | `TOOLBIT_NETWORK_ALLOWLIST`（精确主机名或 `*.suffix`），命中后**仅**跳过私网校验 |

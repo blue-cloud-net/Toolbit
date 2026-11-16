@@ -212,6 +212,8 @@ type streamInput struct {
 	Checks []string `json:"checks"`
 	// Clients 是要模拟的客户端画像。
 	Clients []string `json:"clients"`
+	// Probes 是要探测的凭据画像。
+	Probes []string `json:"probes"`
 	// BudgetMs 是总预算。
 	BudgetMs int `json:"budgetMs"`
 }
@@ -226,6 +228,7 @@ func (in *streamInput) toOptions() network.ScanOptions {
 		Mode:     in.Mode,
 		Checks:   in.Checks,
 		Clients:  in.Clients,
+		Probes:   in.Probes,
 		BudgetMs: in.BudgetMs,
 	}
 }

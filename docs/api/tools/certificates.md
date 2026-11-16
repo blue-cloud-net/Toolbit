@@ -809,6 +809,10 @@ ASN.1 结构树可视化。
 
 从目标主机获取证书链（需出网）。
 
+> 工具按**凭据画像**分别握手：同一站点可能同时挂多张不同算法的单证书
+> （nginx 的 RSA + ECDSA + SM2 并存），也可能提供 NTLS 的签名 + 加密双证书。
+> 只有分别握手才能把它们全部取到。
+
 ### 请求
 
 JSON：`POST /api/v1/tools/cert-chain-fetch`。
@@ -819,15 +823,52 @@ JSON：`POST /api/v1/tools/cert-chain-fetch`。
 | `port` | number | 否 | 默认 `443` |
 | `serverName` | string | 否 | SNI，缺省用 `host` |
 | `timeoutMs` | int | 否 | 超时，默认 `30000` |
+| `depth` | int | 否 | 链深度上限，默认 `5`，最大 `10` |
+| `probes` | array | 否 | 要探测的凭据画像，缺省为全部 |
+
+`probes` 的合法取值：
+
+| 取值 | 含义 |
+| --- | --- |
+| `tls-default` | 不加约束的 TLS 基线：服务端按自己的偏好选证书 |
+| `tls-rsa` | 收窄到 RSA 认证的套件与签名算法 |
+| `tls-ecdsa` | 收窄到 ECDSA 认证的套件与签名算法 |
+| `rfc8998` | 国密 TLS 1.3 严格模式（RFC 8998，单 SM2 证书） |
+| `ntls` | 国密 TLCP 双证书（签名证书 + 加密证书） |
+
+> 出现未知取值返回 `INVALID_FIELD`，**不**静默忽略。
 
 ### 响应
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `host` / `port` | string / number | 回显目标 |
-| `chainPem` | string | 完整链 PEM（叶证书在前） |
-| `chain` | array | `[{ pem, info, trusted }]`，`info` 与 `cert-parse` 一致 |
-| `chainSummary` | object | `{ count, subject, issuer, notBefore, notAfter, selfSigned, chainValid, chainErrors[], verified }` |
+| `chainPem` | string | **首条链**的完整链 PEM（叶证书在前） |
+| `chainSummary` | object | **首条链**的 `{ count, subject, issuer, notBefore, notAfter, selfSigned, chainValid, chainErrors[], verified }` |
+| `probes` | array | 各画像的探测结论 `[{ id, supported, reason?, protocol?, cipher?, version? }]` |
+| `chains` | array | 抓到的全部证书链，见下 |
+
+`chains[]` 的每一项：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | string | 凭据画像标识 |
+| `protocol` | string | 协议模式名（`TLS` / `NTLS` / `RFC8998`） |
+| `version` | string | 协商出的版本短名 |
+| `cipher` | string | 协商出的套件名 |
+| `role` | string | 链的角色：`leaf` / `sign` / `enc` |
+| `chainPem` | string | 该链的 PEM（叶证书在前） |
+| `chain` | object | 该链的解析结果，**与 `cert-chain-parse` 同构**（`count` / `chain[]` / `ordered` / `missingRoot` / `selfSigned`） |
+| `certificate` | object | 该链的叶证书摘要与链验证结论 |
+
+`chains[].role` 取值：`leaf`（普通单证书）、`sign`（NTLS 签名证书）、
+`enc`（NTLS 加密证书）。
+
+> **兼容字段**（`chainPem` / `chainSummary`）取**第一条链**，
+> 与旧版「一次握手拿到的链」语义一致。
+> `chains` 已按叶证书去重：同一张证书被多个画像命中时只保留一份，
+> 且保留**更具体**的画像标识（`tls-rsa` 优于 `tls-default`）。
+> NTLS 的签名链与加密链叶证书不同，因此**两条都在** `chains` 里。
 
 ### 错误
 
@@ -835,8 +876,11 @@ JSON：`POST /api/v1/tools/cert-chain-fetch`。
 `NETWORK_DISABLED`、`INVALID_DOMAIN`、`INVALID_FIELD`。
 
 > 私网 / 环回 / 链路本地地址**一律**被拦截（`SSRF_BLOCKED`）。
-> 端口只允许固定白名单（43 / 53 / 80 / 443 / 853），其它端口同样返回 `SSRF_BLOCKED`。
+> 端口只允许固定白名单（43 / 53 / 80 / 443 / 853 / 8443 / 9443），
+> 其它端口同样返回 `SSRF_BLOCKED`。
 > 只返回服务端在 TLS 握手中**实际发送**的证书，工具**不**补链。
+> 全部画像都失败时返回**第一个**有代表性的错误：策略类错误
+> （`SSRF_BLOCKED` / `NETWORK_DISABLED`）优先于握手失败。
 
 ---
 

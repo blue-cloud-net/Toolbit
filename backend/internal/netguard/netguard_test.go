@@ -76,7 +76,7 @@ func TestValidateAddrRejectsInvalid(t *testing.T) {
 func TestAllowedPort(t *testing.T) {
 	t.Parallel()
 
-	for _, port := range []int{43, 53, 80, 443, 853} {
+	for _, port := range []int{43, 53, 80, 443, 853, 8443, 9443} {
 		if !AllowedPort(port) {
 			t.Errorf("端口 %d 应当在白名单内", port)
 		}

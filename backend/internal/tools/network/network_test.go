@@ -342,7 +342,7 @@ func TestChainFetchValidate(t *testing.T) {
 	if err := (&ChainFetchRequest{Host: "example.com"}).Validate(); err != nil {
 		t.Fatalf("合法请求不应报错：%v", err)
 	}
-	if err := (&ChainFetchRequest{Host: "example.com", Port: 8443}).Validate(); err != nil {
+	if err := (&ChainFetchRequest{Host: "example.com", Port: 8080}).Validate(); err != nil {
 		t.Fatalf("端口白名单由 netguard 裁决，字段校验不应拦截：%v", err)
 	}
 	if err := (&ChainFetchRequest{Host: "example.com", Port: 70000}).Validate(); err == nil {
@@ -368,7 +368,7 @@ func TestChainFetchBlocksNonWhitelistedPort(t *testing.T) {
 	t.Parallel()
 
 	guard := netguard.New(netguard.Config{Enabled: true})
-	_, err := ChainFetch(context.Background(), guard, &ChainFetchRequest{Host: "example.com", Port: 8443})
+	_, err := ChainFetch(context.Background(), guard, &ChainFetchRequest{Host: "example.com", Port: 8080})
 	assertCode(t, err, toolerr.CodeSSRFBlocked)
 }
 

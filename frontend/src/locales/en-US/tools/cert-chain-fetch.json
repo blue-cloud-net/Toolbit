@@ -6,9 +6,24 @@
     "host": "Host",
     "port": "Port",
     "serverName": "SNI",
-    "timeoutMs": "Timeout (ms)"
+    "timeoutMs": "Timeout (ms)",
+    "probes": "Credential profiles"
   },
-  "options": {},
+  "options": {
+    "probesAll": "Leave empty for all profiles"
+  },
+  "probes": {
+    "tls-default": "Default TLS (server picks the certificate)",
+    "tls-rsa": "RSA single certificate",
+    "tls-ecdsa": "ECC single certificate",
+    "rfc8998": "ShangMi TLS 1.3 (RFC 8998)",
+    "ntls": "ShangMi dual certificate (NTLS)"
+  },
+  "roles": {
+    "leaf": "Leaf",
+    "sign": "Signing certificate",
+    "enc": "Encryption certificate"
+  },
   "results": {
     "output": "Chain PEM",
     "summary": "Chain summary",
@@ -16,10 +31,24 @@
     "count": "Certificates",
     "subject": "Subject",
     "issuer": "Issuer",
+    "serial": "Serial",
     "validity": "Validity",
     "chainValid": "Chain valid",
     "verified": "Verified against system roots",
-    "chainErrors": "Chain errors"
+    "chainErrors": "Chain errors",
+    "chainCount": "Chains",
+    "profile": "Profile",
+    "protocol": "Protocol",
+    "role": "Role",
+    "certKey": "Public key",
+    "certSignature": "Signature algorithm",
+    "probeStatus": "Profile outcome"
+  },
+  "views": {
+    "summary": "Summary",
+    "cert": "Certificate",
+    "chain": "Chain",
+    "pem": "Certificate PEM"
   },
   "examples": [
     {
@@ -28,13 +57,22 @@
     }
   ],
   "hints": {
-    "port": "Only fixed ports are allowed (43 / 53 / 80 / 443 / 853).",
-    "private": "Private, loopback and link-local addresses are always blocked."
+    "port": "Only fixed ports are allowed (43 / 53 / 80 / 443 / 853 / 8443 / 9443).",
+    "private": "Private, loopback and link-local addresses are always blocked.",
+    "probes": "Each profile performs its own handshake: nginx multi-algorithm deployments need one handshake per algorithm, and NTLS is a separate protocol."
   },
   "faq": [
     {
       "q": "Is this the chain the server really sends?",
       "a": "Yes. Only certificates presented during the TLS handshake are returned; nothing is added."
+    },
+    {
+      "q": "Why are there several certificate chains?",
+      "a": "A single site may serve several single-algorithm certificates (nginx with RSA + ECDSA + SM2). The tool handshakes once per profile to collect them all, and each chain gets its own tab; a certificate matched by several profiles is listed only once."
+    },
+    {
+      "q": "Why does NTLS need two certificates?",
+      "a": "NTLS (TLCP) uses a signing certificate and an encryption certificate; both are sent by the server during the handshake. The tool returns them as two separate chains."
     },
     {
       "q": "What if the chain is incomplete?",
@@ -44,9 +82,5 @@
       "q": "Are fetched certificates stored?",
       "a": "No. Responses are discarded immediately and never written to storage or logs."
     }
-  ],
-  "views": {
-    "summary": "Summary",
-    "pem": "PEM Certificates"
-  }
+  ]
 }

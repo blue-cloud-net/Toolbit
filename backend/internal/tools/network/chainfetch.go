@@ -2,7 +2,6 @@ package network
 
 import (
 	"context"
-	"strings"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/netguard"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
@@ -18,6 +17,12 @@ type ChainFetchRequest struct {
 	ServerName string `json:"serverName"`
 	// TimeoutMs 是超时。
 	TimeoutMs int `json:"timeoutMs"`
+	// Depth 是链深度上限；0 表示默认（5）。
+	Depth int `json:"depth"`
+	// Probes 是要探测的凭据画像；空表示全部。
+	//
+	// 合法取值见 ProbeIDs()。
+	Probes []string `json:"probes"`
 }
 
 // ChainSummary 是证书链的摘要。
@@ -48,61 +53,105 @@ type ChainFetchResult struct {
 	Host string `json:"host"`
 	// Port 是目标端口。
 	Port int `json:"port"`
-	// ChainPem 是整条链的 PEM（叶证书在前）。
+	// ChainPem 是全部链的 PEM 拼接（叶证书在前）。
 	ChainPem string `json:"chainPem"`
-	// Chain 是逐张证书的明细。
-	Chain []TLSChainCert `json:"chain"`
-	// ChainSummary 是链摘要。
+	// Chains 是抓到的全部证书链。
+	//
+	// 单证书站点恒为 1 条；多算法部署（nginx 的 RSA + ECDSA + SM2 并存）
+	// 每种算法各一条；NTLS 站点有两条（签名链 + 加密链）。
+	Chains []FetchedChain `json:"chains"`
+	// ChainSummary 是**首条链**的摘要（兼容字段）。
 	ChainSummary ChainSummary `json:"chainSummary"`
+	// Probes 是各画像的探测结论。
+	Probes []ProbeOutcome `json:"probes"`
 }
 
 // Validate 做字段级校验。
 func (r *ChainFetchRequest) Validate() error {
-	return ValidateTLSProbe(&TLSProbeOptions{
+	if err := ValidateTLSProbe(&TLSProbeOptions{
 		Host: r.Host, Port: r.Port, SNI: r.ServerName, TimeoutMs: r.TimeoutMs,
-	})
+		Depth: r.Depth,
+	}); err != nil {
+		return err
+	}
+	if _, err := ValidateProbeIDs(r.Probes); err != nil {
+		return err
+	}
+	return nil
 }
 
 // ChainFetch 从目标主机抓取证书链。
+//
+// 它按**凭据画像**分别握手：同一站点可能同时提供 RSA / ECDSA / SM2
+// 多张单证书（nginx 的多算法部署），也可能提供 NTLS 的签名 + 加密双证书。
+// 只有分别握手才能把它们全部取到。
+//
+// 兼容字段（`chainPem` / `chainSummary`）取**第一条链**，
+// 与旧版「一次握手拿到的链」保持同一语义；全部链见 `chains`。
 func ChainFetch(ctx context.Context, g *netguard.Guard, req *ChainFetchRequest) (tools.Result, error) {
-	probe, err := TLSProbe(ctx, g, TLSProbeOptions{
-		Host:      req.Host,
-		Port:      req.Port,
-		SNI:       req.ServerName,
-		TimeoutMs: req.TimeoutMs,
-	}, nil)
+	if err := requireNetwork(g); err != nil {
+		return tools.Result{}, err
+	}
+	host, err := normalizeHost(req.Host)
+	if err != nil {
+		return tools.Result{}, err
+	}
+	port, err := normalizePort(req.Port, 443)
 	if err != nil {
 		return tools.Result{}, err
 	}
 
-	var builder strings.Builder
-	for _, cert := range probe.Certificates {
-		builder.WriteString(strings.TrimRight(cert.Pem, "\n"))
-		builder.WriteString("\n")
-	}
-
-	summary := ChainSummary{
-		Count:       len(probe.Certificates),
-		ChainValid:  probe.ChainValid,
-		ChainErrors: probe.ChainErrors,
-		Verified:    probe.Verified,
-	}
-	if len(probe.Certificates) > 0 && probe.Certificates[0].Info != nil {
-		leaf := probe.Certificates[0].Info
-		summary.Subject = leaf.SubjectText
-		summary.Issuer = leaf.IssuerText
-		summary.NotBefore = leaf.NotBefore.UTC().Format("2006-01-02T15:04:05Z")
-		summary.NotAfter = leaf.NotAfter.UTC().Format("2006-01-02T15:04:05Z")
-		summary.SelfSigned = leaf.SelfSigned
+	chains, outcomes, err := ProbeCredentials(ctx, g, CredentialProbeOptions{
+		Host:      host,
+		Port:      port,
+		SNI:       req.ServerName,
+		Depth:     req.Depth,
+		Probes:    req.Probes,
+		TimeoutMs: req.TimeoutMs,
+	})
+	if err != nil {
+		return tools.Result{}, err
 	}
 
 	result := ChainFetchResult{
-		Host:         probe.Host,
-		Port:         probe.Port,
-		ChainPem:     builder.String(),
-		Chain:        probe.Certificates,
-		ChainSummary: summary,
+		Host:         host,
+		Port:         port,
+		Probes:       outcomes,
+		Chains:       chains,
+		ChainSummary: ChainSummary{ChainErrors: []string{}},
 	}
-	warnings := chainWarnings(probe, summary)
+	if result.Probes == nil {
+		result.Probes = []ProbeOutcome{}
+	}
+
+	// 兼容字段：取第一条链。
+	primary := chains[0]
+	result.ChainPem = primary.ChainPem
+	result.ChainSummary = chainSummaryOf(primary)
+
+	warnings := chainWarnings(primary, host)
 	return tools.Result{Data: result, Warnings: warnings}, nil
+}
+
+// chainSummaryOf 从链的叶证书摘要导出兼容用的链摘要。
+func chainSummaryOf(chain FetchedChain) ChainSummary {
+	cert := chain.Certificate
+	summary := ChainSummary{
+		Count:       0,
+		Subject:     cert.Subject,
+		Issuer:      cert.Issuer,
+		NotBefore:   cert.NotBefore,
+		NotAfter:    cert.NotAfter,
+		SelfSigned:  cert.SelfSigned,
+		ChainValid:  cert.ChainValid,
+		ChainErrors: cert.ChainErrors,
+		Verified:    cert.Verified,
+	}
+	if chain.Chain != nil {
+		summary.Count = chain.Chain.Count
+	}
+	if summary.ChainErrors == nil {
+		summary.ChainErrors = []string{}
+	}
+	return summary
 }

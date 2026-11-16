@@ -38,6 +38,7 @@
 | I-20 | 0.7.0 | `CRLBuilder.RevokeSerial` / `RevokeSerialHex` |
 | I-22 | 0.7.0 | `ChangePassword` / `ChangePasswordWithOptions` 支持外部容器 |
 | I-28 | 0.9.0 | 原生错误队列在**原生操作线程**上采集 |
+| I-26（部分） | 0.10.0 | `ConnectionState.SecureRenegotiation`（原生 RFC 5746 标志）——**已接入** `ssl-check`；压缩状态仍未暴露 |
 
 仍为**真缺口**（上游未有实现）：I-05、I-08、I-13、I-21、I-23、I-24、I-25、I-27。
 
@@ -534,6 +535,11 @@ TLS 扩展形式的 SCT 尚未展示。
 
 ## I-26 不暴露 secure renegotiation / 压缩 / heartbeat 状态
 
+> **状态（0.10.0）**：安全重协商**已补齐**——
+> `ConnectionState.SecureRenegotiation` 提供原生 RFC 5746 标志，
+> Toolbit 已接入 `ssl-check` 的 `features.secureRenegotiation`。
+> 压缩与 heartbeat 状态**仍未暴露**，本条**保留**。
+
 **现象**　`ConnectionState` 不报告：是否支持安全重协商（RFC 5746）、
 是否协商了 TLS 层压缩（CRIME 面）、是否启用了 heartbeat 扩展。
 
@@ -541,8 +547,8 @@ TLS 扩展形式的 SCT 尚未展示。
 
 **验收**　对开启压缩的服务端握手，`ConnectionState` 能报告压缩已启用。
 
-**下游影响**　Toolbit 的 `ssl-check` 把 `features.secureRenegotiation` 与
-`features.compression` 标为 `unavailable`。
+**下游影响**　Toolbit 的 `ssl-check` 已把 `features.secureRenegotiation`
+改为**真实判定**；`features.compression` 仍标为 `unavailable`。
 
 ---
 

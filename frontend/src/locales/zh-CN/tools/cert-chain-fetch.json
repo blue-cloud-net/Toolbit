@@ -6,9 +6,24 @@
     "host": "主机",
     "port": "端口",
     "serverName": "SNI",
-    "timeoutMs": "超时（毫秒）"
+    "timeoutMs": "超时（毫秒）",
+    "probes": "凭据画像"
   },
-  "options": {},
+  "options": {
+    "probesAll": "留空表示全部画像"
+  },
+  "probes": {
+    "tls-default": "默认 TLS（服务端自选证书）",
+    "tls-rsa": "RSA 单证书",
+    "tls-ecdsa": "ECC 单证书",
+    "rfc8998": "国密 TLS 1.3（RFC 8998）",
+    "ntls": "国密双证书（NTLS）"
+  },
+  "roles": {
+    "leaf": "叶证书",
+    "sign": "签名证书",
+    "enc": "加密证书"
+  },
   "results": {
     "output": "证书链 PEM",
     "summary": "链摘要",
@@ -16,10 +31,24 @@
     "count": "证书数量",
     "subject": "主体",
     "issuer": "签发者",
+    "serial": "序列号",
     "validity": "有效期",
     "chainValid": "链校验",
     "verified": "已通过系统信任验证",
-    "chainErrors": "链错误"
+    "chainErrors": "链错误",
+    "chainCount": "证书链数量",
+    "profile": "凭据画像",
+    "protocol": "协议",
+    "role": "角色",
+    "certKey": "公钥",
+    "certSignature": "签名算法",
+    "probeStatus": "画像结论"
+  },
+  "views": {
+    "summary": "摘要",
+    "cert": "证书",
+    "chain": "证书链",
+    "pem": "证书 PEM"
   },
   "examples": [
     {
@@ -28,13 +57,22 @@
     }
   ],
   "hints": {
-    "port": "只允许固定端口（43 / 53 / 80 / 443 / 853）。",
-    "private": "私有、环回、链路本地地址一律被拦截。"
+    "port": "只允许固定端口（43 / 53 / 80 / 443 / 853 / 8443 / 9443）。",
+    "private": "私有、环回、链路本地地址一律被拦截。",
+    "probes": "每个画像单独握手一次：nginx 的多算法单证书需要分别握手才能逐张取到；NTLS 则是另一套协议。"
   },
   "faq": [
     {
       "q": "和服务端实际发送的链一样吗？",
       "a": "一样。工具只读取 TLS 握手中服务端发来的证书，不额外补链。"
+    },
+    {
+      "q": "为什么会有多条证书链？",
+      "a": "同一站点可能同时挂多张不同算法的单证书（nginx 的 RSA + ECDSA + SM2）。工具按画像分别握手，把它们全部取回来，每条链单独一页签展示；同一张证书被多个画像命中时只展示一份。"
+    },
+    {
+      "q": "NTLS 为什么要两张证书？",
+      "a": "NTLS（TLCP）同时使用签名证书与加密证书，两张都由服务端在握手中发出。工具会把它们分成两条链返回。"
     },
     {
       "q": "链不完整怎么办？",
@@ -44,9 +82,5 @@
       "q": "会保存我抓的证书吗？",
       "a": "不会。响应即用即弃，不落库也不写日志。"
     }
-  ],
-  "views": {
-    "summary": "摘要",
-    "pem": "PEM 证书"
-  }
+  ]
 }

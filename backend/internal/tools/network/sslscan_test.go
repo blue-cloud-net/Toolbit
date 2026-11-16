@@ -198,8 +198,80 @@ func TestScanTLSRejectsUnknownCheck(t *testing.T) {
 	if err == nil {
 		t.Fatal("未知客户端画像应被拒绝")
 	}
+	if err = ValidateScanOptions(&ScanOptions{Host: "example.com", Probes: []string{"nope"}}); err == nil {
+		t.Fatal("未知凭据画像应被拒绝")
+	}
 	if err = ValidateScanOptions(&ScanOptions{Host: "example.com", BudgetMs: 999999}); err == nil {
 		t.Fatal("超预算应被拒绝")
+	}
+}
+
+// TestScanTLSIncludesGMProtocols 断言协议矩阵含国密协议两行。
+func TestScanTLSIncludesGMProtocols(t *testing.T) {
+	host, port, cleanup := selfSignedServer(t, tlssvc.VersionTLS12)
+	defer cleanup()
+
+	guard := newScanGuard(t, port)
+	result, _, err := ScanTLS(context.Background(), guard, ScanOptions{
+		Host:     host,
+		Port:     port,
+		SNI:      "localhost",
+		Mode:     ScanModeQuick,
+		Checks:   []string{CheckProtocols, CheckCert},
+		BudgetMs: 30000,
+	}, nil)
+	if err != nil {
+		t.Fatalf("扫描失败：%v", err)
+	}
+
+	seen := map[string]ProtocolResult{}
+	for _, item := range result.Protocols {
+		seen[item.Version] = item
+	}
+	for _, name := range []string{"RFC8998", "NTLS1.1"} {
+		if _, ok := seen[name]; !ok {
+			t.Errorf("协议矩阵缺少 %s 行：%+v", name, result.Protocols)
+		}
+	}
+	// 普通 TLS 服务端不支持国密协议：结论必须是「不支持」而不是「不可判定」。
+	if item, ok := seen["NTLS1.1"]; ok && item.Supported {
+		t.Error("普通 TLS 服务端不应报告支持 NTLS")
+	}
+}
+
+// TestScanTLSReturnsChains 断言扫描结果带证书链与画像结论。
+func TestScanTLSReturnsChains(t *testing.T) {
+	host, port, cleanup := selfSignedServer(t, tlssvc.VersionTLS12)
+	defer cleanup()
+
+	guard := newScanGuard(t, port)
+	result, _, err := ScanTLS(context.Background(), guard, ScanOptions{
+		Host:     host,
+		Port:     port,
+		SNI:      "localhost",
+		Mode:     ScanModeQuick,
+		Checks:   []string{CheckProtocols, CheckCert},
+		BudgetMs: 30000,
+	}, nil)
+	if err != nil {
+		t.Fatalf("扫描失败：%v", err)
+	}
+
+	if len(result.Chains) == 0 {
+		t.Fatal("未返回证书链")
+	}
+	if len(result.Probes) == 0 {
+		t.Fatal("未返回画像结论")
+	}
+	// 基线画像必定成功。
+	found := false
+	for _, outcome := range result.Probes {
+		if outcome.Id == ProbeTLSDefault && outcome.Supported {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("基线画像应成功：%+v", result.Probes)
 	}
 }
 
