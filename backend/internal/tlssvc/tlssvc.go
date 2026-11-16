@@ -14,10 +14,12 @@ import (
 	"context"
 	"errors"
 	"net"
+	"strings"
 	"time"
 
 	"github.com/blue-cloud-net/tongsuo-go/meta"
 	tsTLS "github.com/blue-cloud-net/tongsuo-go/tls"
+	tsX509 "github.com/blue-cloud-net/tongsuo-go/x509"
 )
 
 // 协议版本（IANA wire 值）。
@@ -36,7 +38,44 @@ const (
 	// 它**仅用于对外说明**：Tongsuo 基于 OpenSSL 3.x 兼容层，协议本身已被移除，
 	// 无法作为探测目标。见 docs/tools/ssl-check-refactor.md §7.1。
 	VersionSSL30 uint16 = 0x0300
+
+	// VersionNTLS 是 NTLS（TLCP，国密双证书）的 wire 值。
+	//
+	// 它**不是** IANA 分配的 TLS 版本号，而是铜锁自定义的协议标识；
+	// 数值小于所有 TLS 版本，因此**不能**与 TLS 版本混用同一个
+	// MinVersion / MaxVersion 区间。
+	VersionNTLS uint16 = 0x0101
 )
+
+// Mode 是一次握手的协议模式。
+//
+// 三种模式互斥：RFC 8998 严格模式只允许 TLS 1.3 单证书，
+// 与 NTLS 双证书在语义上冲突（上游同样禁止两者同时开启）。
+type Mode uint8
+
+const (
+	// ModeTLS 是普通 TLS（TLS 1.0 – TLS 1.3，单证书）。
+	ModeTLS Mode = iota
+	// ModeNTLS 是 NTLS（TLCP，国密双证书：签名证书 + 加密证书）。
+	ModeNTLS
+	// ModeRFC8998 是国密 TLS 1.3 严格模式（RFC 8998）。
+	//
+	// 该模式固定 TLS 1.3、SM4 套件（TLS_SM4_GCM_SM3 / TLS_SM4_CCM_SM3）、
+	// curveSM2 密钥交换组与 sm2sig_sm3 签名算法，并要求单张 SM2 证书。
+	ModeRFC8998
+)
+
+// String 返回模式的展示名。
+func (m Mode) String() string {
+	switch m {
+	case ModeNTLS:
+		return "NTLS"
+	case ModeRFC8998:
+		return "RFC8998"
+	default:
+		return "TLS"
+	}
+}
 
 // defaultHandshakeTimeout 是单次握手的默认超时。
 const defaultHandshakeTimeout = 5 * time.Second
@@ -49,7 +88,11 @@ type Version struct {
 	Name string
 }
 
-// Versions 返回可探测的协议版本（由高到低，顺序稳定）。
+// Versions 返回可探测的 TLS 协议版本（由高到低，顺序稳定）。
+//
+// 它**不包含** NTLS：NTLS 的 wire 值远小于全部 TLS 版本，
+// 混入版本区间会让「MinVersion / MaxVersion」折叠出错误区间。
+// NTLS 与 RFC 8998 各自是独立的握手模式，见 Mode。
 func Versions() []Version {
 	return []Version{
 		{Wire: VersionTLS13, Name: "TLS1.3"},
@@ -60,7 +103,12 @@ func Versions() []Version {
 }
 
 // VersionName 把 wire 值转成短名；未知版本返回空串。
+//
+// NTLS 有独立的短名 `NTLS1.1`。
 func VersionName(wire uint16) string {
+	if wire == VersionNTLS {
+		return "NTLS1.1"
+	}
 	for _, v := range Versions() {
 		if v.Wire == wire {
 			return v.Name
@@ -122,6 +170,9 @@ type Options struct {
 	// ServerName 是 SNI；为空时不发送 SNI（由上游从对端地址推导并丢弃 IP 字面量）。
 	ServerName string
 	// MinVersion 是协议版本下限；0 表示不限制。
+	//
+	// 它只在 ModeTLS 下有意义：ModeNTLS 由上游强制 NTLS 版本，
+	// ModeRFC8998 由上游强制 TLS 1.3。
 	MinVersion uint16
 	// MaxVersion 是协议版本上限；0 表示不限制。
 	MaxVersion uint16
@@ -130,6 +181,12 @@ type Options struct {
 	// TLS 1.3 的套件用 `TLS_` 前缀名，走 `set_ciphersuites`；
 	// 经典名走 `set_cipher_list`。两者可混用。
 	CipherSuites []string
+	// CipherList 是**原样的** OpenSSL cipher list 字符串（如 `aRSA` / `aECDSA`）。
+	//
+	// 它用于「按算法族筛套件」的探测场景：族名不是具体套件名，
+	// 无法按名反查，因此单独走一条通道。与 CipherSuites 同时存在时，
+	// 两者都会下发给原生层。
+	CipherList string
 	// Curves 是密钥交换组白名单；为空表示用库默认。
 	Curves []string
 	// SignatureAlgorithms 是签名算法白名单；为空表示用库默认。
@@ -138,6 +195,8 @@ type Options struct {
 	NextProtos []string
 	// HandshakeTimeout 是握手超时；0 表示用默认值。
 	HandshakeTimeout time.Duration
+	// Mode 是协议模式；零值是普通 TLS。
+	Mode Mode
 }
 
 // State 是一次**成功**握手的观测快照。
@@ -146,7 +205,7 @@ type Options struct {
 type State struct {
 	// Version 是协商出的协议版本 wire 值。
 	Version uint16
-	// VersionName 是版本短名（如 `TLS1.2`）。
+	// VersionName 是版本短名（如 `TLS1.2`、`NTLS1.1`）。
 	VersionName string
 	// CipherSuite 是协商出的套件 wire 值。
 	CipherSuite uint16
@@ -159,7 +218,23 @@ type State struct {
 	// PeerSignatureAlgorithm 是对端握手签名算法；上游未报告时为空。
 	PeerSignatureAlgorithm string
 	// PeerCertificates 是对端证书链的 DER（叶 → 根）。
+	//
+	// NTLS 下它是**签名证书链**；加密证书链见 PeerEncCertificates。
 	PeerCertificates [][]byte
+	// PeerEncCertificates 是 NTLS 对端**加密证书链**的 DER（叶 → 根）。
+	//
+	// 非 NTLS 连接恒为空切片。
+	PeerEncCertificates [][]byte
+	// NTLS 报告本次连接是否协商成 NTLS。
+	NTLS bool
+	// Protocol 是协议模式名（`TLS` / `NTLS` / `RFC8998`）。
+	Protocol string
+	// SecureRenegotiation 是原生 RFC 5746 安全重协商标志。
+	//
+	// 它表示「原生层报告支持」，**不**表示服务端接受主动重协商。
+	SecureRenegotiation bool
+	// SignedCertificateTimestamps 是 TLS 扩展携带的 SCT wire 编码。
+	SignedCertificateTimestamps [][]byte
 }
 
 // FailureReason 是握手失败的语义分类。
@@ -224,13 +299,19 @@ func (s *Session) Close() error {
 	return s.conn.Close()
 }
 
-// Handshake 在**已建立的连接**上完成一次 TLS 握手。
+// Handshake 在**已建立的连接**上完成一次 TLS / NTLS 握手。
 //
 // 成功时返回的 Session 接管 raw 的所有权，调用方只需 Close 它。
 // 失败时 raw 已被关闭，Session 为 nil。
 //
 // 对端证书**不在握手期校验**（`VerifyNone`）：探测工具必须能读到无效证书的细节，
 // 链验证由 `pkisvc` 在拿到证书后另行完成。
+//
+// opts.Mode 决定协议：
+//
+//   - ModeTLS：普通 TLS，版本范围由 opts.MinVersion / MaxVersion 决定；
+//   - ModeNTLS：国密 TLCP 双证书，版本由上游强制为 NTLS；
+//   - ModeRFC8998：国密 TLS 1.3 严格模式（RFC 8998），参数由上游强制。
 func Handshake(ctx context.Context, raw net.Conn, opts Options) (*Session, error) {
 	if raw == nil {
 		return nil, &HandshakeError{Reason: ReasonNetwork, Err: errors.New("nil connection")}
@@ -253,6 +334,21 @@ func Handshake(ctx context.Context, raw net.Conn, opts Options) (*Session, error
 		// 显式策略：只做协议层握手，不评估信任链。
 		Verification: tsTLS.VerifyNone,
 	}
+	if list := strings.TrimSpace(opts.CipherList); list != "" {
+		// 族名走经典 cipher list 通道；上游按 `TLS_` 前缀区分两条通道。
+		cfg.CipherSuites = append(cfg.CipherSuites, list)
+	}
+	switch opts.Mode {
+	case ModeNTLS:
+		// NTLS 只能以 NTLS 版本握手；上游要求版本上下界为 0 或 NTLSVersion。
+		cfg.Protocol = tsTLS.ProtocolNTLS
+		cfg.MinVersion = tsTLS.NTLSVersion
+		cfg.MaxVersion = tsTLS.NTLSVersion
+	case ModeRFC8998:
+		// 上游会强制 TLS 1.3 + SM4 套件 + curveSM2 + sm2sig_sm3 + 单证书，
+		// 并拒绝与 NTLS 双证书字段混用，因此这里不预设任何版本或套件。
+		cfg.RFC8998 = true
+	}
 
 	conn, err := tsTLS.Client(raw, cfg)
 	if err != nil {
@@ -267,26 +363,79 @@ func Handshake(ctx context.Context, raw net.Conn, opts Options) (*Session, error
 		return nil, classify(hsErr)
 	}
 
-	return &Session{conn: conn, state: snapshot(conn.ConnectionState())}, nil
+	return &Session{conn: conn, state: snapshot(conn, opts.Mode)}, nil
 }
 
 // snapshot 把上游状态转成本包的快照。
-func snapshot(in tsTLS.ConnectionState) State {
+//
+// NTLS 的签名链与加密链分别取自上游的两个访问器：上游按角色定位叶证书并
+// 逐级上溯成 leaf→root，因此这里拿到的已经是**按签发顺序排好**的链。
+func snapshot(conn *tsTLS.Conn, mode Mode) State {
+	raw := conn.ConnectionState()
 	state := State{
-		Version:                in.Version,
-		VersionName:            VersionName(in.Version),
-		CipherSuite:            in.CipherSuite,
-		CipherName:             in.CipherName,
-		ALPN:                   in.NegotiatedProtocol,
-		KeyExchangeGroup:       in.NegotiatedGroup,
-		PeerSignatureAlgorithm: in.PeerSignatureAlgorithm,
-		PeerCertificates:       in.PeerCertificates,
+		Version:                     raw.Version,
+		VersionName:                 VersionName(raw.Version),
+		CipherSuite:                 raw.CipherSuite,
+		CipherName:                  raw.CipherName,
+		ALPN:                        raw.NegotiatedProtocol,
+		KeyExchangeGroup:            raw.NegotiatedGroup,
+		PeerSignatureAlgorithm:      raw.PeerSignatureAlgorithm,
+		PeerCertificates:            raw.PeerCertificates,
+		PeerEncCertificates:         [][]byte{},
+		NTLS:                        raw.NTLS,
+		Protocol:                    mode.String(),
+		SecureRenegotiation:         raw.SecureRenegotiation,
+		SignedCertificateTimestamps: raw.SignedCertificateTimestamps,
 	}
 	if state.VersionName == "" {
 		// 上游在本机未识别的版本上用 CipherName 兜底不了，保留 wire 值即可。
-		state.VersionName = in.CipherName
+		state.VersionName = raw.CipherName
 	}
+	if !raw.NTLS {
+		return state
+	}
+
+	// NTLS：上游的原始 DER 栈是「签名叶 + 加密叶 + 共享中间证书」，
+	// 不能直接当作一条链。改用两个公开访问器，它们按角色重建 leaf→root。
+	signChain, signErr := conn.PeerCertificates()
+	if signErr == nil {
+		state.PeerCertificates = derOfCertificates(signChain)
+	}
+	closeCertificateHandles(signChain)
+
+	encChain, encErr := conn.PeerEncCertificates()
+	if encErr == nil {
+		state.PeerEncCertificates = derOfCertificates(encChain)
+	}
+	closeCertificateHandles(encChain)
 	return state
+}
+
+// derOfCertificates 把上游证书句柄转成独立 DER 副本。
+//
+// 输入切片中的句柄由调用方负责关闭；本函数只读不接管。
+func derOfCertificates(certs []*tsX509.Certificate) [][]byte {
+	out := make([][]byte, 0, len(certs))
+	for _, cert := range certs {
+		if cert == nil {
+			continue
+		}
+		der, err := cert.MarshalDER()
+		if err != nil {
+			continue
+		}
+		out = append(out, der)
+	}
+	return out
+}
+
+// closeCertificateHandles 释放上游证书句柄。
+func closeCertificateHandles(certs []*tsX509.Certificate) {
+	for _, cert := range certs {
+		if cert != nil {
+			_ = cert.Close()
+		}
+	}
 }
 
 // classifyConfig 把**配置期**失败（尚未发包）映射为语义分类。

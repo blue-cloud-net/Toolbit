@@ -29,6 +29,14 @@ type ServerOptions struct {
 	CipherSuites []string
 	// NextProtos 是 ALPN 协议列表。
 	NextProtos []string
+	// Mode 是协议模式；零值是普通 TLS。
+	Mode Mode
+	// SignCertPEM / SignKeyPEM 是 NTLS 的**签名**证书与私钥。
+	SignCertPEM []byte
+	SignKeyPEM  []byte
+	// EncCertPEM / EncKeyPEM 是 NTLS 的**加密**证书与私钥。
+	EncCertPEM []byte
+	EncKeyPEM  []byte
 }
 
 // Listen 在已有监听器上包一层 TLS。
@@ -83,29 +91,103 @@ func Serve(ln net.Listener, opts ServerOptions) error {
 
 // serverConfig 构造服务端配置，并返回释放凭据的函数。
 func serverConfig(opts ServerOptions) (*tsTLS.Config, func(), error) {
-	cert, err := tsX509.LoadCertificatePEM(opts.CertPEM)
-	if err != nil {
-		return nil, func() {}, fmt.Errorf("tlssvc: load server certificate: %w", err)
+	release := func() {}
+
+	switch opts.Mode {
+	case ModeNTLS:
+		return ntlsServerConfig(opts)
+	case ModeRFC8998:
+		cert, err := tsX509.LoadCertificatePEM(opts.CertPEM)
+		if err != nil {
+			return nil, release, fmt.Errorf("tlssvc: load server certificate: %w", err)
+		}
+		key, err := asym.LoadPrivateKeyPEM(opts.KeyPEM)
+		if err != nil {
+			_ = cert.Close()
+			return nil, release, fmt.Errorf("tlssvc: load server key: %w", err)
+		}
+		cfg := &tsTLS.Config{
+			Protocol:     tsTLS.ProtocolTLS,
+			Cert:         cert,
+			Key:          key,
+			NextProtos:   opts.NextProtos,
+			Verification: tsTLS.VerifyNone,
+			// RFC 8998 严格模式：TLS 1.3 + SM4 套件 + curveSM2 + sm2sig_sm3。
+			RFC8998: true,
+		}
+		release = func() {
+			_ = cert.Close()
+			_ = asym.Close(key)
+		}
+		return cfg, release, nil
+	default:
+		cert, err := tsX509.LoadCertificatePEM(opts.CertPEM)
+		if err != nil {
+			return nil, release, fmt.Errorf("tlssvc: load server certificate: %w", err)
+		}
+		key, err := asym.LoadPrivateKeyPEM(opts.KeyPEM)
+		if err != nil {
+			_ = cert.Close()
+			return nil, release, fmt.Errorf("tlssvc: load server key: %w", err)
+		}
+		cfg := &tsTLS.Config{
+			Protocol:     tsTLS.ProtocolTLS,
+			Cert:         cert,
+			Key:          key,
+			MinVersion:   opts.MinVersion,
+			MaxVersion:   opts.MaxVersion,
+			CipherSuites: opts.CipherSuites,
+			NextProtos:   opts.NextProtos,
+			Verification: tsTLS.VerifyNone,
+		}
+		release = func() {
+			_ = cert.Close()
+			_ = asym.Close(key)
+		}
+		return cfg, release, nil
 	}
-	key, err := asym.LoadPrivateKeyPEM(opts.KeyPEM)
+}
+
+// ntlsServerConfig 构造 NTLS（国密双证书）服务端配置。
+func ntlsServerConfig(opts ServerOptions) (*tsTLS.Config, func(), error) {
+	signCert, err := tsX509.LoadCertificatePEM(opts.SignCertPEM)
 	if err != nil {
-		_ = cert.Close()
-		return nil, func() {}, fmt.Errorf("tlssvc: load server key: %w", err)
+		return nil, func() {}, fmt.Errorf("tlssvc: load NTLS sign certificate: %w", err)
+	}
+	signKey, err := asym.LoadPrivateKeyPEM(opts.SignKeyPEM)
+	if err != nil {
+		_ = signCert.Close()
+		return nil, func() {}, fmt.Errorf("tlssvc: load NTLS sign key: %w", err)
+	}
+	encCert, err := tsX509.LoadCertificatePEM(opts.EncCertPEM)
+	if err != nil {
+		_ = signCert.Close()
+		_ = asym.Close(signKey)
+		return nil, func() {}, fmt.Errorf("tlssvc: load NTLS enc certificate: %w", err)
+	}
+	encKey, err := asym.LoadPrivateKeyPEM(opts.EncKeyPEM)
+	if err != nil {
+		_ = signCert.Close()
+		_ = asym.Close(signKey)
+		_ = encCert.Close()
+		return nil, func() {}, fmt.Errorf("tlssvc: load NTLS enc key: %w", err)
 	}
 
 	cfg := &tsTLS.Config{
-		Protocol:     tsTLS.ProtocolTLS,
-		Cert:         cert,
-		Key:          key,
-		MinVersion:   opts.MinVersion,
-		MaxVersion:   opts.MaxVersion,
-		CipherSuites: opts.CipherSuites,
+		Protocol:     tsTLS.ProtocolNTLS,
+		NTLS:         true,
+		SignCert:     signCert,
+		SignKey:      signKey,
+		EncCert:      encCert,
+		EncKey:       encKey,
 		NextProtos:   opts.NextProtos,
 		Verification: tsTLS.VerifyNone,
 	}
 	release := func() {
-		_ = cert.Close()
-		_ = asym.Close(key)
+		_ = signCert.Close()
+		_ = asym.Close(signKey)
+		_ = encCert.Close()
+		_ = asym.Close(encKey)
 	}
 	return cfg, release, nil
 }

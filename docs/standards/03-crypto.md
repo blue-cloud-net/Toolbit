@@ -199,6 +199,16 @@ SM2 密文的 `C1C3C2` / `C1C2C3` 顺序与 `04` 前缀在各实现间不统一�
 - **必须**：两个密码学层的句柄类型**互不通用**；跨层只传 PEM / DER 等**表示层**数据。
 - **必须**：`tlssvc` **不拨号**；它只接受已建立的 `net.Conn`，
   解析、私网校验与钉 IP 仍由 `netguard` 负责。
+- **必须**：`tlssvc` 的握手模式由 `tlssvc.Mode` 表达，三种模式互斥：
+  - `ModeTLS` —— 普通 TLS（TLS 1.0 – TLS 1.3，单证书）；
+  - `ModeNTLS` —— 国密 TLCP **双证书**（签名证书 + 加密证书）；
+  - `ModeRFC8998` —— 国密 TLS 1.3 **严格模式**（RFC 8998：
+    TLS 1.3 + SM4 套件 + curveSM2 + sm2sig_sm3 + 单张 SM2 证书）。
+
+  RFC 8998 与 NTLS 在语义上冲突（前者单证书、后者双证书），**不得**混用；
+  版本、套件与算法约束一律由上游强制，Toolbit **不**自行拼装。
+- **必须**：NTLS 的签名链与加密链**分别**取自上游的两个访问器
+  （`PeerCertificates` / `PeerEncCertificates`），不得把原始栈当成一条链。
 - **禁止**：在 tools 层直接 import `tongsuo-go`（由 `.golangci.yml` 的 `depguard` 拦截）。
 - **禁止**：用 Go 标准库 `crypto/*` 在 Toolbit 内实现或拼装密码学运算。
 - **例外（v0.7.0 起，v0.11.0 收窄）**：`crypto/tls` **可以作为 TLS 客户端**使用 —— 它是协议栈调用，
