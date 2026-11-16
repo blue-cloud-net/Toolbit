@@ -1,6 +1,6 @@
 # 上游依赖缺口台账（tongsuo-go）
 
-> 状态：Draft ｜ 适用版本：v0.11.0 ｜ 最后更新：2026-11-06
+> 状态：Draft ｜ 适用版本：v0.11.0 ｜ 最后更新：2026-11-12
 
 本文登记 Toolbit 在使用 [`tongsuo-go`](https://github.com/blue-cloud-net/tongsuo-go) 时遇到的**能力缺口**。
 
@@ -13,7 +13,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| tongsuo-go | v0.9.0（自 v0.5.0 升级；I-03 / I-04 已关闭并删除，其余复核结果见下方清单） |
+| tongsuo-go | v0.10.0（自 v0.9.0 升级；I-03 / I-04 已关闭并删除，其余复核结果见下方清单） |
 | Tongsuo | 8.5.0-pre1（OpenSSL 兼容层 3.5.4） |
 | 平台 | Linux / x86_64 / Go 1.27 |
 | 核实方式 | 直接阅读模块源码 + 运行最小复现程序 |
@@ -39,7 +39,13 @@
 | I-22 | 0.7.0 | `ChangePassword` / `ChangePasswordWithOptions` 支持外部容器 |
 | I-28 | 0.9.0 | 原生错误队列在**原生操作线程**上采集 |
 
-仍为**真缺口**（上游未有实现）：I-05、I-08、I-13、I-21、I-23 ~ I-27。
+仍为**真缺口**（上游未有实现）：I-05、I-08、I-13、I-21、I-23、I-24、I-25、I-27。
+
+> **I-24 状态变化（0.10.0）**：上游已提供 `Config.CaptureSCT` 与
+> `ConnectionState.SignedCertificateTimestamps`（TLS 扩展 SCT 快照）。
+> Toolbit **尚未接入**——它需要开启 `CaptureSCT` 并新增一个与
+> 「证书内嵌 SCT」区分开的计数字段，属于契约变更，留待下一版处理。
+> 因此 I-24 条目**保留**，但缺口描述已更新。
 
 ## 1. 缺口总览
 
@@ -66,9 +72,9 @@
 | I-21 | `x509.CreateCertificate` / `CreateSelfSigned` **立即签名**，之后无法再加扩展 | `cert-gen` | 0.6.0 |
 | I-22 | `pkcs12.ChangePassword` 无法对外部实现产出的容器改密 | `pfx-change-password` | 0.6.0 |
 | I-23 | `ConnectionState` 不含 OCSP 装订响应 | `ssl-check` | 待定 |
-| I-24 | `ConnectionState` 不含 SCT 列表 | `ssl-check` | 待定 |
+| I-24 | `ConnectionState` 不含 SCT 列表（上游 0.10.0 已提供，Toolbit 未接入） | `ssl-check` | 待定 |
 | I-25 | 无「会话已复用」标志与 ticket / session 控制 | `ssl-check` | 待定 |
-| I-26 | 不暴露 secure renegotiation / 压缩 / heartbeat 状态 | `ssl-check` | 待定 |
+| I-26 | 不暴露压缩 / heartbeat 状态（安全重协商已于 0.10.0 补齐） | `ssl-check` | 待定 |
 | I-27 | 无裸握手 / 心跳探测入口 | `ssl-check` | 待定 |
 | I-28 | 握手错误分类在**错误线程**上取原生错误队列 | `ssl-check` | 待定 |
 | I-29 | `x509` / `asym` 缺 OpenSSL **文本输出**封装（`X509_print` / `X509_REQ_print` / `X509_CRL_print` / `EVP_PKEY_print`） | `cert-parse` `csr-parse` `crl-parse` `key-parse` | 待定 |
@@ -486,6 +492,11 @@ PEM 块标签为 `RSA PUBLIC KEY` 的输入同样被显式拒绝。
 
 ## I-24 `ConnectionState` 不含 SCT 列表
 
+> **状态（0.10.0）**：上游**已补齐** `Config.CaptureSCT` 与
+> `ConnectionState.SignedCertificateTimestamps`（TLS 扩展 SCT wire 快照）。
+> Toolbit **尚未接入**（需新增一个与「证书内嵌 SCT」区分开的计数字段），
+> 因此本条**保留**。
+
 **现象**　TLS 扩展 `signed_certificate_timestamp`（RFC 6962）里的 SCT 列表
 不在 `ConnectionState` 中；证书**内嵌**的 SCT 扩展可由 `x509` 读到，
 但 TLS 握手中的那份拿不到。
@@ -495,7 +506,7 @@ PEM 块标签为 `RSA PUBLIC KEY` 的输入同样被显式拒绝。
 **验收**　对一个带 SCT 的服务端握手，列表非空且每项可按 RFC 6962 解析。
 
 **下游影响**　Toolbit 的 `ssl-check` 目前只统计证书内嵌的 SCT 数量，
-TLS 扩展形式的 SCT 标为 `unavailable`。
+TLS 扩展形式的 SCT 尚未展示。
 
 ---
 
