@@ -9,6 +9,35 @@
 
 ### Added
 
+- **国密（NTLS / RFC 8998）与多算法证书抓取**：`tongsuo-go` 升级至 v0.10.0，
+  `cert-chain-fetch` 与 `ssl-check` 支持国密协议与同一站点的多张证书
+  - `backend/internal/tlssvc` 支持三种握手模式：普通 TLS、**NTLS**（TLCP 国密双证书）、
+    **RFC 8998**（国密 TLS 1.3 严格模式）；`State` 新增 `PeerEncCertificates`
+    （NTLS 加密证书链）、`NTLS`、`Protocol`、`SecureRenegotiation`
+  - 新增共享的**凭据画像层** `backend/internal/tools/network/tlsprofiles.go`：
+    五个画像（`tls-default` / `tls-rsa` / `tls-ecdsa` / `rfc8998` / `ntls`）各自握手一次，
+    两个工具共用同一份实现
+  - `cert-chain-fetch` 响应新增 `chains[]` 与 `probes[]`：
+    nginx 的 RSA / ECDSA / SM2 多算法单证书会**逐张**抓回，
+    NTLS 的签名证书与加密证书作为两条链返回；
+    同一张证书被多个画像命中时按叶证书去重，只保留更具体的画像标识；
+    直接以「链」为单位返回，**不设「凭据集」中间层**
+  - `cert-chain-fetch` 的 `chainPem` 仍取**第一条链**（兼容旧调用方），
+    全部链见 `chains[]`
+  - `ssl-check` 的 `chains` 恒至少有**一条**（基线握手的那条），
+    启用 `cert` 检查时追加其余画像抓到的链
+  - 前端「证书」与「证书链」两个页签在多条链时**按链分开显示**
+    （页签内再分一层页签，单条链时不显示这层页签）
+  - 新增共享组件 `frontend/src/components/tool/SubTabs.vue`（结果区内的子页签容器）
+  - `cert-chain-fetch` 与 `ssl-check` 请求新增 `probes`（凭据画像）与 `depth`（链深度）
+  - `ssl-check` 协议矩阵新增 **RFC8998**（wire `0x0304`）与 **NTLS1.1**（wire `0x0101`）两行；
+    `secureRenegotiation` 特性改为**真实判定**（上游已提供原生 RFC 5746 标志），
+    不再是「不可测」
+  - 协议象限评分对国密协议折算：RFC 8998 计入 TLS 1.3 档，NTLS 计入 TLS 1.2 档
+  - 出网端口白名单新增 `8443` / `9443`（国密网关与 nginx 国密模块的常见端口）
+  - 升级 `tongsuo-go`：v0.9.0 → v0.10.0（RFC 8998 严格模式、有序握手诊断、
+    TLS 扩展 SCT 快照与安全重协商标志）
+
 - **统计体系（v0.9.0）**：匿名统计从「只落库」升级为「可读、可展示」
   - 新增 `0002` 迁移：`tool_calls` 增两个可空访客列（`visitor_key` / `ip_day_hash`），
     新增日聚合表 `stats_daily`、日访客去重表 `stats_daily_visitors` 与密钥表 `stats_secret`
