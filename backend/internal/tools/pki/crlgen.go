@@ -77,10 +77,19 @@ func (r *CRLGenRequest) Validate() error {
 }
 
 // CRLGen 签发证书吊销列表。
-func CRLGen(_ context.Context, req *CRLGenRequest) (tools.Result, error) {
+// CRLGen 生成证书吊销列表。
+//
+// 重操作：签名走 Session 的重操作许可（并发上限 2）。
+func CRLGen(ctx context.Context, req *CRLGenRequest) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
 		return tools.Result{}, err
 	}
+
+	release, err := tools.AcquireHeavy(ctx, "crl-gen")
+	if err != nil {
+		return tools.Result{}, err
+	}
+	defer release()
 
 	issuerCert, err := loadPemCertificate(req.IssuerCert)
 	if err != nil {

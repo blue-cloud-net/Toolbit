@@ -87,13 +87,11 @@ func SSHKeygen(ctx context.Context, req *SSHKeygenRequest) (tools.Result, error)
 		comment = defaultSSHComment
 	}
 
-	session := cryptosvc.FromContext(ctx)
-	if session != nil {
-		if err := session.Acquire(ctx); err != nil {
-			return tools.Result{}, err
-		}
-		defer session.Release("ssh-keygen")
+	release, err := tools.AcquireHeavy(ctx, "ssh-keygen")
+	if err != nil {
+		return tools.Result{}, err
 	}
+	defer release()
 
 	pair, err := pkisvc.Generate(algorithm, req.Bits, "")
 	if err != nil {

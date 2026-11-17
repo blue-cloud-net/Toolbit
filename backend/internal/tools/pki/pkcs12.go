@@ -52,10 +52,18 @@ func (r *PFXPackRequest) Validate() error {
 }
 
 // PFXPack 打包 PKCS#12。
-func PFXPack(_ context.Context, req *PFXPackRequest) (tools.Result, error) {
+//
+// 重操作：PBKDF2 与容器加密走 Session 的重操作许可（并发上限 2）。
+func PFXPack(ctx context.Context, req *PFXPackRequest) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
 		return tools.Result{}, err
 	}
+
+	release, err := tools.AcquireHeavy(ctx, "pfx-pack")
+	if err != nil {
+		return tools.Result{}, err
+	}
+	defer release()
 
 	cert, err := loadPemCertificate(req.Cert)
 	if err != nil {
@@ -199,10 +207,18 @@ func (r *PFXChangePasswordRequest) Validate() error {
 }
 
 // PFXChangePassword 修改 PKCS#12 口令。
-func PFXChangePassword(_ context.Context, req *PFXChangePasswordRequest) (tools.Result, error) {
+//
+// 重操作：PBKDF2 与容器重加密走 Session 的重操作许可（并发上限 2）。
+func PFXChangePassword(ctx context.Context, req *PFXChangePasswordRequest) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
 		return tools.Result{}, err
 	}
+
+	release, err := tools.AcquireHeavy(ctx, "pfx-change-password")
+	if err != nil {
+		return tools.Result{}, err
+	}
+	defer release()
 
 	source, isPEM, err := req.Container.Resolve()
 	if err != nil {

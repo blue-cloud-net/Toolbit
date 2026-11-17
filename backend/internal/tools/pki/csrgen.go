@@ -106,10 +106,19 @@ func (r *CSRGenRequest) Validate() error {
 }
 
 // CSRGen 生成 PKCS#10 证书签名请求。
-func CSRGen(_ context.Context, req *CSRGenRequest) (tools.Result, error) {
+// CSRGen 生成证书签名请求。
+//
+// 重操作：生成密钥与签名都走 Session 的重操作许可（并发上限 2）。
+func CSRGen(ctx context.Context, req *CSRGenRequest) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
 		return tools.Result{}, err
 	}
+
+	release, err := tools.AcquireHeavy(ctx, "csr-gen")
+	if err != nil {
+		return tools.Result{}, err
+	}
+	defer release()
 
 	material, err := resolveKeyMaterial(req.Key, req.ExistingPrivateKey)
 	if err != nil {
