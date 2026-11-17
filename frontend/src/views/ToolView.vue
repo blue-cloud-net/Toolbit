@@ -53,6 +53,9 @@ interface ToolModule {
   messages?: Record<Locale, Record<string, unknown>>
 }
 
+/** 加载序号：只有**最新一次**加载可以写入状态。 */
+let loadSeq = 0
+
 /** 加载工具组件与词条。 */
 async function load(): Promise<void> {
   // 已禁用的工具不加载组件：后端同样会返回 TOOL_DISABLED。
@@ -66,17 +69,30 @@ async function load(): Promise<void> {
     return
   }
 
+  // 捕获发起时的 slug 与加载序号：
+  // 懒加载是异步的，「A 慢 B 快」时 A 的 import 可能晚于 B 完成，
+  // 不校验就会把 A 的组件写进 B 的页面，并用 B 的 slug 登记 A 的词条。
+  const slug = props.slug
+  const seq = ++loadSeq
+
   loading.value = true
   try {
     const mod = (await loader()) as unknown as ToolModule
+    // 已有更新的加载发起、slug 已变、或工具已被禁用：丢弃本次结果。
+    if (seq !== loadSeq || slug !== props.slug || disabled.value) {
+      return
+    }
     if (mod.messages) {
       for (const lang of Object.keys(mod.messages) as Locale[]) {
-        registerToolMessages(lang, props.slug, mod.messages[lang])
+        registerToolMessages(lang, slug, mod.messages[lang])
       }
     }
     toolComponent.value = mod.default
   } finally {
-    loading.value = false
+    // 只有最新一次加载才负责结束 loading 状态。
+    if (seq === loadSeq) {
+      loading.value = false
+    }
   }
 }
 
@@ -97,7 +113,10 @@ watch(
   disabled,
   (isDisabled) => {
     if (isDisabled) {
+      // 让在途加载失效：禁止它回写组件与词条。
+      loadSeq += 1
       toolComponent.value = null
+      loading.value = false
       return
     }
     void load()
