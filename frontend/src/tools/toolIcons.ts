@@ -6,12 +6,18 @@
  * 因此新增工具不登记也不会出现空图标。
  *
  * 语义按「工具做什么」选取（解析 / 生成 / 转换 / 校验…），
- * 而不是按分类重复同一个图标 —— 侧栏子项与折叠态悬浮菜单都依赖它区分条目。
+ * 而不是按分类重复同一个图标 —— 侧栏子项、折叠态悬浮菜单、首页 / 分类页的
+ * 工具卡片与工具页标题都依赖它区分条目。
  *
  * 图标名是 **Iconify** 名（`图标集:图标名`），来自两套同风格集合：
  *
  *   - `lucide` —— 主用，24×24 网格、描边 2、圆角端点
  *   - `tabler` —— 补齐 Lucide 缺的领域图标（ASN.1 / Protobuf / HTML 等）
+ *
+ * 两个名字**禁止**渲染出同一个图形：Iconify 的 alias 只是父图标的别名，
+ * 挂到不同工具上看起来仍是同一个图标（如 `lucide:fingerprint` 与
+ * `lucide:fingerprint-pattern`）。由 `frontend/src/tools/toolIcons.test.ts`
+ * 按渲染结果校验。
  *
  * 图标数据由 `scripts/gen-icon-data.mjs` 在构建前裁剪，
  * 实际用到的图标名必须真实存在，否则该脚本会直接失败。
@@ -101,7 +107,7 @@ export const TOOL_ICONS: Record<string, IconName> = {
   // ── 数据 / Data ──
   timestamp: 'lucide:clock',
   'time-format': 'lucide:calendar',
-  'uuid-gen': 'lucide:fingerprint',
+  'uuid-gen': 'lucide:barcode',
   'date-calc': 'lucide:calendar-days',
   'country-code': 'lucide:map-pin',
   'cn-regions': 'lucide:map',

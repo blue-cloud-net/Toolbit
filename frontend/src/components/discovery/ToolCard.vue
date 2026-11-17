@@ -12,6 +12,7 @@ import { useCatalogStore } from '@/stores/catalog'
 import { getToolLoader, isImplemented } from '@/tools'
 import { categoryIcon } from '@/tools/categories'
 import { toolDescription, toolName } from '@/tools/meta'
+import { toolIcon } from '@/tools/toolIcons'
 import { toneStyle, toolTone } from '@/tools/tones'
 import type { ToolMeta } from '@/types/tools'
 
@@ -25,8 +26,8 @@ const catalog = useCatalogStore()
 
 const implemented = computed(() => isImplemented(props.tool.slug))
 
-/** 所属分类的图标名。 */
-const iconName = computed(() => categoryIcon(catalog.categoryMap.get(props.tool.category)?.icon))
+/** 工具图标名：按 slug 取专属图标，未登记时回落到所属分类图标。 */
+const iconName = computed(() => toolIcon(props.tool.slug, categoryIcon(catalog.categoryMap.get(props.tool.category)?.icon)))
 
 /** 图标色调：按工具登记，未登记时回落到所属分类。 */
 const tone = computed(() => toolTone(props.tool.slug, props.tool.category))

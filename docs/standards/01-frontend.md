@@ -429,7 +429,12 @@ ToolPageLayout
 - 统一出口是 `frontend/src/components/common/AppIcon.vue`：
   组件**禁止**直接内联 SVG path，**必须**经它渲染。
 - 新增工具**必须**在 `frontend/src/tools/toolIcons.ts` 登记图标名，且**必须**与同分类其他工具不同 ——
-  侧栏子项与折叠态悬浮菜单靠它区分条目。
+  侧栏子项、折叠态悬浮菜单、首页 / 分类页的**工具卡片**、工具页标题都靠它区分条目。
+- 工具卡片**必须**渲染**工具自己的**图标（`toolIcon(slug, 分类图标)`），**禁止**直接渲染分类图标 ——
+  否则同一分类下的卡片会整片重复。分类图标只用于分类卡、分类页标题与折叠态轨道。
+- 两个图标名**禁止**渲染出同一个图形：Iconify 的 alias 只是父图标的别名（如 `lucide:fingerprint`
+  就是 `lucide:fingerprint-pattern` 的别名），挂到不同工具上看起来仍是同一个图标。
+  由 `frontend/src/tools/toolIcons.test.ts` 按**渲染结果**校验（比较图形而非名字）。
 - 图标裁剪脚本 `scripts/gen-icon-data.mjs` 只统计**代码里**的字符串字面量：
   注释与文档字符串里提到的图标名不是引用，既不进产物也不参与校验。
 
