@@ -59,6 +59,10 @@ func HTMLFormat(req *HTMLFormatRequest) (HTMLFormatResult, error) {
 		return HTMLFormatResult{Valid: true}, nil
 	}
 
+	// 顶层节点之间没有兄弟链接（html.ParseFragment 的行为），
+	// 而「内联元素之间的空白」必须靠兄弟关系判断。
+	linkSiblings(nodes)
+
 	var out string
 	switch action(req.Action) {
 	case ActionMinify:
@@ -105,72 +109,260 @@ func formatHTML(nodes []*html.Node, indent int) string {
 	var buf bytes.Buffer
 
 	for _, node := range nodes {
-		writeHTMLNode(&buf, node, pad, 0)
+		writeHTMLNode(&buf, node, pad, 0, atom.Body, false)
 	}
 
 	return strings.TrimRight(buf.String(), "\n")
 }
 
+// HTML 元素的内容语义分组。
+//
+// 同一段文本在不同父元素下语义不同：统一地「去空白 + 转义」会
+// 改变脚本内容与展示结果，因此必须按父元素区分。
+var (
+	// htmlRawTextElements 的内容是**原始文本**：
+	// 不能转义，也不能加换行（换行会改变脚本内容）。
+	htmlRawTextElements = map[atom.Atom]bool{
+		atom.Script: true,
+		atom.Style:  true,
+	}
+
+	// htmlRCDATAElements 的内容是**文本**：
+	// 需要转义，但空白必须原样保留。
+	htmlRCDATAElements = map[atom.Atom]bool{
+		atom.Textarea: true,
+		atom.Title:    true,
+	}
+
+	// htmlPreserveWhitespaceElements 的空白必须原样保留。
+	htmlPreserveWhitespaceElements = map[atom.Atom]bool{
+		atom.Pre: true,
+	}
+
+	// htmlInlineElements 是**内联**元素：
+	// 它们之间的空白有意义，不能拆行、也不能裁掉。
+	htmlInlineElements = map[atom.Atom]bool{
+		atom.A: true, atom.Abbr: true, atom.B: true, atom.Bdi: true,
+		atom.Bdo: true, atom.Cite: true, atom.Code: true, atom.Data: true,
+		atom.Dfn: true, atom.Em: true, atom.I: true, atom.Kbd: true,
+		atom.Mark: true, atom.Q: true, atom.Ruby: true, atom.S: true,
+		atom.Samp: true, atom.Small: true, atom.Span: true, atom.Strong: true,
+		atom.Sub: true, atom.Sup: true, atom.Time: true, atom.U: true,
+		atom.Var: true,
+	}
+)
+
 // writeHTMLNode 递归写出 HTML 节点。
-func writeHTMLNode(buf *bytes.Buffer, node *html.Node, pad string, depth int) {
+//
+// parent 是父元素的 atom：文本的语义取决于父元素。
+// inlineMode 为真时整个子树保持在一行内（内联上下文）。
+func writeHTMLNode(buf *bytes.Buffer, node *html.Node, pad string, depth int,
+	parent atom.Atom, inlineMode bool) {
 	switch node.Type {
 	case html.TextNode:
-		text := strings.TrimSpace(node.Data)
-		if text == "" {
-			return
-		}
-		buf.WriteString(strings.Repeat(pad, depth))
-		buf.WriteString(escapeHTMLText(text))
-		buf.WriteString("\n")
+		writeHTMLText(buf, node, pad, depth, parent, inlineMode)
 
 	case html.CommentNode:
 		buf.WriteString(strings.Repeat(pad, depth))
 		buf.WriteString("<!--" + strings.TrimSpace(node.Data) + "-->")
-		buf.WriteString("\n")
+		if !inlineMode {
+			buf.WriteString("\n")
+		}
 
 	case html.DoctypeNode:
 		buf.WriteString(strings.Repeat(pad, depth))
 		buf.WriteString("<!DOCTYPE " + strings.TrimSpace(node.Data) + ">")
-		buf.WriteString("\n")
+		if !inlineMode {
+			buf.WriteString("\n")
+		}
 
 	case html.ElementNode:
-		inline := htmlHasOnlyText(node)
-
-		buf.WriteString(strings.Repeat(pad, depth))
-		buf.WriteString("<" + node.Data)
-		for _, attr := range node.Attr {
-			buf.WriteString(" " + attr.Key)
-			if attr.Val != "" {
-				buf.WriteString(`="` + escapeHTMLAttr(attr.Val) + `"`)
-			}
-		}
-		buf.WriteString(">")
-
-		if inline {
-			// 纯文本元素保持内联：换行会在内容里插入空白。
-			for child := node.FirstChild; child != nil; child = child.NextSibling {
-				if child.Type != html.TextNode {
-					continue
-				}
-				buf.WriteString(escapeHTMLText(strings.TrimSpace(child.Data)))
-			}
-		} else {
-			buf.WriteString("\n")
-			for child := node.FirstChild; child != nil; child = child.NextSibling {
-				writeHTMLNode(buf, child, pad, depth+1)
-			}
-			buf.WriteString(strings.Repeat(pad, depth))
-		}
-
-		if !voidElements[node.DataAtom] {
-			buf.WriteString("</" + node.Data + ">")
-		}
-		buf.WriteString("\n")
+		writeHTMLElement(buf, node, pad, depth, inlineMode)
 
 	case html.DocumentNode:
-		for child := node.FirstChild; child != nil; child = child.NextSibling {
-			writeHTMLNode(buf, child, pad, depth)
+		for _, child := range childNodes(node) {
+			writeHTMLNode(buf, child, pad, depth, parent, inlineMode)
 		}
+	}
+}
+
+// writeHTMLText 写出文本节点。
+func writeHTMLText(buf *bytes.Buffer, node *html.Node, pad string, depth int,
+	parent atom.Atom, inlineMode bool) {
+	switch {
+	case htmlRawTextElements[parent]:
+		// 原始文本（script / style）：原样写出，不转义也不加换行。
+		buf.WriteString(node.Data)
+		return
+
+	case htmlRCDATAElements[parent], htmlPreserveWhitespaceElements[parent]:
+		// 空白敏感（pre / textarea / title）：保留全部空白。
+		if node.Data == "" {
+			return
+		}
+		buf.WriteString(escapeHTMLText(node.Data))
+		return
+
+	case htmlInlineElements[parent]:
+		// 内联元素里的首尾空白有意义：原样保留。
+		buf.WriteString(escapeHTMLText(node.Data))
+		return
+
+	case inlineMode:
+		// 只含文本的块级元素：首尾空白无意义，裁掉。
+		text := strings.TrimSpace(node.Data)
+		if text == "" {
+			return
+		}
+		buf.WriteString(escapeHTMLText(text))
+		return
+	}
+
+	if strings.TrimSpace(node.Data) == "" {
+		// 纯空白文本：只有相邻兄弟是内联元素时才必须保留
+		// （内联元素之间的空格会影响展示结果）。
+		if !hasInlineSibling(node) {
+			return
+		}
+		buf.WriteString(strings.Repeat(pad, depth))
+		buf.WriteString(node.Data)
+		buf.WriteString("\n")
+		return
+	}
+
+	// 首尾空白：相邻内联元素一侧的空白必须保留。
+	lead, core, trail := splitEdgeWhitespace(node.Data)
+	if !prevIsInline(node) {
+		lead = ""
+	}
+	if !nextIsInline(node) {
+		trail = ""
+	}
+
+	buf.WriteString(strings.Repeat(pad, depth))
+	buf.WriteString(lead + escapeHTMLText(core) + trail)
+	buf.WriteString("\n")
+}
+
+// hasInlineSibling 判断文本节点的前后兄弟里是否有内联元素。
+func hasInlineSibling(node *html.Node) bool {
+	for _, sibling := range []*html.Node{node.PrevSibling, node.NextSibling} {
+		if sibling == nil {
+			continue
+		}
+		if sibling.Type == html.ElementNode && htmlInlineElements[sibling.DataAtom] {
+			return true
+		}
+	}
+	return false
+}
+
+// splitEdgeWhitespace 拆出文本首尾的空白。
+func splitEdgeWhitespace(text string) (lead, core, trail string) {
+	left := strings.TrimLeft(text, " \t\r\n\f")
+	core = strings.TrimRight(left, " \t\r\n\f")
+	lead = text[:len(text)-len(left)]
+	trail = left[len(core):]
+	return lead, core, trail
+}
+
+// prevIsInline 判断前一个兄弟是否是内联元素。
+func prevIsInline(node *html.Node) bool {
+	sibling := node.PrevSibling
+	return sibling != nil && sibling.Type == html.ElementNode &&
+		htmlInlineElements[sibling.DataAtom]
+}
+
+// nextIsInline 判断后一个兄弟是否是内联元素。
+func nextIsInline(node *html.Node) bool {
+	sibling := node.NextSibling
+	return sibling != nil && sibling.Type == html.ElementNode &&
+		htmlInlineElements[sibling.DataAtom]
+}
+
+// linkSiblings 把同一父节点下的子节点互相关联。
+//
+// html.ParseFragment 返回的顶层节点之间没有兄弟链接，
+// 而判断「内联元素之间的空白」需要它们。
+func linkSiblings(children []*html.Node) {
+	for i, node := range children {
+		if node == nil {
+			continue
+		}
+		if i > 0 {
+			node.PrevSibling = children[i-1]
+		}
+		if i+1 < len(children) {
+			node.NextSibling = children[i+1]
+		}
+	}
+}
+
+// childNodes 返回节点的子节点列表，并补齐兄弟链接。
+func childNodes(node *html.Node) []*html.Node {
+	children := make([]*html.Node, 0, 8)
+	for child := node.FirstChild; child != nil; child = child.NextSibling {
+		children = append(children, child)
+	}
+	linkSiblings(children)
+	return children
+}
+
+// writeHTMLElement 写出元素节点。
+func writeHTMLElement(buf *bytes.Buffer, node *html.Node, pad string, depth int,
+	inlineMode bool) {
+	raw := htmlRawTextElements[node.DataAtom]
+	preserve := htmlPreserveWhitespaceElements[node.DataAtom] ||
+		htmlRCDATAElements[node.DataAtom]
+	// 元素自身是否保持内联：显式内联元素、只含文本的元素，
+	// 或已经处于内联上下文中。
+	selfInline := inlineMode || htmlInlineElements[node.DataAtom] ||
+		htmlHasOnlyText(node)
+
+	buf.WriteString(strings.Repeat(pad, depth))
+	buf.WriteString("<" + node.Data)
+	for _, attr := range node.Attr {
+		buf.WriteString(" " + attr.Key)
+		if attr.Val != "" {
+			buf.WriteString(`="` + escapeHTMLAttr(attr.Val) + `"`)
+		}
+	}
+	buf.WriteString(">")
+
+	switch {
+	case raw:
+		// 原始文本：内容原样写出，不加换行与缩进。
+		for _, child := range childNodes(node) {
+			if child.Type == html.TextNode {
+				buf.WriteString(child.Data)
+			}
+		}
+
+	case preserve:
+		// 空白敏感：内容紧跟开始标签，不加换行与缩进。
+		for _, child := range childNodes(node) {
+			writeHTMLNode(buf, child, pad, depth, node.DataAtom, true)
+		}
+
+	case selfInline:
+		// 内联：子节点也保持内联，不换行。
+		for _, child := range childNodes(node) {
+			writeHTMLNode(buf, child, pad, depth, node.DataAtom, true)
+		}
+
+	default:
+		buf.WriteString("\n")
+		for _, child := range childNodes(node) {
+			writeHTMLNode(buf, child, pad, depth+1, node.DataAtom, false)
+		}
+		buf.WriteString(strings.Repeat(pad, depth))
+	}
+
+	if !voidElements[node.DataAtom] {
+		buf.WriteString("</" + node.Data + ">")
+	}
+	if !inlineMode {
+		buf.WriteString("\n")
 	}
 }
 
@@ -197,18 +389,41 @@ func htmlHasOnlyText(node *html.Node) bool {
 func minifyHTML(nodes []*html.Node) string {
 	var buf bytes.Buffer
 	for _, node := range nodes {
-		writeHTMLMinified(&buf, node)
+		writeHTMLMinified(&buf, node, atom.Body)
 	}
 	return buf.String()
 }
 
 // writeHTMLMinified 递归写出压缩后的 HTML 节点。
-func writeHTMLMinified(buf *bytes.Buffer, node *html.Node) {
+//
+// parent 是父元素的 atom：原始文本与空白敏感的元素内容不能动。
+func writeHTMLMinified(buf *bytes.Buffer, node *html.Node, parent atom.Atom) {
 	switch node.Type {
 	case html.TextNode:
-		text := strings.TrimSpace(node.Data)
-		if text != "" {
-			buf.WriteString(escapeHTMLText(text))
+		switch {
+		case htmlRawTextElements[parent]:
+			// 原始文本：原样写出。
+			buf.WriteString(node.Data)
+		case htmlRCDATAElements[parent], htmlPreserveWhitespaceElements[parent]:
+			// 空白敏感：保留全部空白。
+			buf.WriteString(escapeHTMLText(node.Data))
+		default:
+			lead, core, trail := splitEdgeWhitespace(node.Data)
+			if core == "" {
+				// 纯空白：相邻兄弟是内联元素时必须保留。
+				if hasInlineSibling(node) {
+					buf.WriteString(node.Data)
+				}
+				return
+			}
+			// 首尾空白：相邻内联元素一侧的空白必须保留。
+			if !prevIsInline(node) {
+				lead = ""
+			}
+			if !nextIsInline(node) {
+				trail = ""
+			}
+			buf.WriteString(lead + escapeHTMLText(core) + trail)
 		}
 
 	case html.CommentNode:
@@ -227,8 +442,8 @@ func writeHTMLMinified(buf *bytes.Buffer, node *html.Node) {
 		}
 		buf.WriteString(">")
 
-		for child := node.FirstChild; child != nil; child = child.NextSibling {
-			writeHTMLMinified(buf, child)
+		for _, child := range childNodes(node) {
+			writeHTMLMinified(buf, child, node.DataAtom)
 		}
 
 		if !voidElements[node.DataAtom] {
@@ -236,8 +451,8 @@ func writeHTMLMinified(buf *bytes.Buffer, node *html.Node) {
 		}
 
 	case html.DocumentNode:
-		for child := node.FirstChild; child != nil; child = child.NextSibling {
-			writeHTMLMinified(buf, child)
+		for _, child := range childNodes(node) {
+			writeHTMLMinified(buf, child, parent)
 		}
 	}
 }

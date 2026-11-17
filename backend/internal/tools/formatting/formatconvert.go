@@ -248,47 +248,137 @@ func parseStructuredYAML(text string) (*dataValue, bool, string, error) {
 		node = *node.Content[0]
 	}
 
-	value := fromYAMLNode(&node)
+	value, err := fromYAMLNode(newYAMLBudget(), &node)
+	if err != nil {
+		return nil, false, "", err
+	}
 	return value, false, "", nil
 }
 
+// YAML 转换的规模上限。
+//
+// YAML 的锚点/别名（anchor/alias）可以自引用或指数展开：
+// `a: &a [*a]` 是环，`b: &b [*a, *a]` + `c: [*b, *b]` 是指数展开。
+// 两者都会让朴素递归失控，因此必须设预算。
+//
+// 深度上限复用 yamlformat.go 的 maxYAMLDepth。
+const (
+	// maxYAMLConvertNodes 是 YAML 转换过程中允许访问的最大节点数。
+	//
+	// 指数展开会迅速超过这个上限。
+	maxYAMLConvertNodes = 50000
+)
+
+// yamlBudget 记录 YAML 转换过程中的规模与别名环。
+type yamlBudget struct {
+	// visiting 是**当前递归路径**上的节点。
+	//
+	// 别名指向路径上的节点即构成环。
+	visiting map[*yaml.Node]bool
+	// depth 是当前递归深度。
+	depth int
+	// nodes 是已访问的节点数。
+	nodes int
+}
+
+// newYAMLBudget 创建一个预算记录器。
+func newYAMLBudget() *yamlBudget {
+	return &yamlBudget{visiting: make(map[*yaml.Node]bool)}
+}
+
+// enter 进入节点：检测环、累加深度与节点数。
+func (b *yamlBudget) enter(node *yaml.Node) error {
+	if node == nil {
+		return SyntaxErr(toolerr.CodeInvalidYAML, SyntaxError{
+			Message: "YAML node is missing",
+		})
+	}
+	if b.visiting[node] {
+		return SyntaxErr(toolerr.CodeInvalidYAML, SyntaxError{
+			Message: "YAML alias forms a cycle",
+		})
+	}
+	if b.depth > maxYAMLDepth {
+		return SyntaxErr(toolerr.CodeInvalidYAML, SyntaxError{
+			Message: "YAML nesting is too deep",
+		})
+	}
+	b.nodes++
+	if b.nodes > maxYAMLConvertNodes {
+		return SyntaxErr(toolerr.CodeInvalidYAML, SyntaxError{
+			Message: "YAML expands to too many nodes",
+		})
+	}
+	b.visiting[node] = true
+	b.depth++
+	return nil
+}
+
+// leave 离开节点。
+func (b *yamlBudget) leave(node *yaml.Node) {
+	delete(b.visiting, node)
+	b.depth--
+}
+
 // fromYAMLNode 把 YAML 节点转成中间表示。
-func fromYAMLNode(node *yaml.Node) *dataValue {
+func fromYAMLNode(budget *yamlBudget, node *yaml.Node) (*dataValue, error) {
+	if err := budget.enter(node); err != nil {
+		return nil, err
+	}
+	defer budget.leave(node)
+
 	switch node.Kind {
 	case yaml.MappingNode:
 		out := &dataValue{kind: dataObject}
 		for i := 0; i+1 < len(node.Content); i += 2 {
+			value, err := fromYAMLNode(budget, node.Content[i+1])
+			if err != nil {
+				return nil, err
+			}
 			out.members = append(out.members, dataMember{
 				Key:   node.Content[i].Value,
-				Value: fromYAMLNode(node.Content[i+1]),
+				Value: value,
 			})
 		}
-		return out
+		return out, nil
 
 	case yaml.SequenceNode:
 		out := &dataValue{kind: dataArray}
 		for _, item := range node.Content {
-			out.items = append(out.items, fromYAMLNode(item))
+			value, err := fromYAMLNode(budget, item)
+			if err != nil {
+				return nil, err
+			}
+			out.items = append(out.items, value)
 		}
-		return out
+		return out, nil
 
 	case yaml.AliasNode:
-		return fromYAMLNode(node.Alias)
+		// 别名：解析到锚点节点。
+		//
+		// 锚点若在**当前路径**上就是环（`a: &a [*a]`），
+		// enter() 会直接拒绝。
+		if node.Alias == nil {
+			return nil, SyntaxErr(toolerr.CodeInvalidYAML, SyntaxError{
+				Message: "YAML alias has no anchor",
+			})
+		}
+		return fromYAMLNode(budget, node.Alias)
 
 	case yaml.ScalarNode:
 		switch node.Tag {
 		case "!!int", "!!float":
-			return &dataValue{kind: dataNumber, text: node.Value}
+			return &dataValue{kind: dataNumber, text: node.Value}, nil
 		case "!!bool":
-			return &dataValue{kind: dataBool, text: node.Value}
+			return &dataValue{kind: dataBool, text: node.Value}, nil
 		case "!!null":
-			return &dataValue{kind: dataNull}
+			return &dataValue{kind: dataNull}, nil
 		default:
-			return &dataValue{kind: dataString, text: node.Value}
+			return &dataValue{kind: dataString, text: node.Value}, nil
 		}
 
 	default:
-		return &dataValue{kind: dataNull}
+		return &dataValue{kind: dataNull}, nil
 	}
 }
 
