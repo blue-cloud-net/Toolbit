@@ -7,7 +7,8 @@
     "scenario": "Scenario",
     "ports": "Custom ports",
     "protocol": "Protocol",
-    "source": "Source address"
+    "source": "Source address",
+    "initialize": "Initialize (clear existing rules)"
   },
   "options": {
     "tool": {
@@ -62,6 +63,7 @@
   ],
   "hints": {
     "commands": "The output is command text that runs only on your own machine; the tool never touches the host firewall.",
+    "initialize": "By default only incremental rules are generated and the host's existing policies are left alone. Enabling initialization also emits `ufw reset`, which clears the current rules — back them up first.",
     "output": "The SSH scenario reminds you to keep the current session open so you do not lock yourself out."
   },
   "faq": [
