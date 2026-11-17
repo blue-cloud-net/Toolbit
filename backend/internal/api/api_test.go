@@ -260,6 +260,9 @@ func TestUnimplementedToolReturns501(t *testing.T) {
 //
 // 该清单从 catalog **派生**而不是硬编码：
 // 硬编码会在工具落地后失效（v0.4.0 与 v0.5.0 各踩过一次）。
+//
+// 流式工具与纯前端工具**不算**「未实现」：它们各有专门的端点形态
+// （分别是 405 与 404），不是 501。
 func unimplementedSlug(t *testing.T) string {
 	t.Helper()
 	cat, err := catalog.Load()
@@ -271,9 +274,12 @@ func unimplementedSlug(t *testing.T) string {
 		if _, ok := registry.Lookup(tool.Slug); ok {
 			continue
 		}
+		if streamOnlySlugs[tool.Slug] || clientOnlySlugs[tool.Slug] {
+			continue
+		}
 		return tool.Slug
 	}
-	t.Fatalf("catalog 中没有「已启用但未实现」的工具")
+	t.Skip("catalog 中没有「已启用但未实现」的工具")
 	return ""
 }
 

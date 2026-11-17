@@ -1,0 +1,46 @@
+{
+  "slug": "ct-search",
+  "description": "证书透明度查询的契约测试数据。出网用例需要真实外网，失败时只断言错误码；参数校验用例不需要外网。",
+  "cases": [
+    {
+      "name": "缺少域名",
+      "request": {},
+      "expect": {
+        "code": 400,
+        "errorCode": "MISSING_FIELD"
+      }
+    },
+    {
+      "name": "匹配方式不支持",
+      "request": {
+        "domain": "example.com",
+        "matchType": "bogus"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "域名带端口被拒绝",
+      "request": {
+        "domain": "example.com:443"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_DOMAIN"
+      }
+    },
+    {
+      "name": "条数超限",
+      "request": {
+        "domain": "example.com",
+        "limit": 1000
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    }
+  ]
+}

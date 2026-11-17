@@ -888,27 +888,40 @@ JSON：`POST /api/v1/tools/cert-chain-fetch`。
 
 查询证书透明度日志（需出网）。
 
-> **本版未实现**：catalog 保留登记，但后端不注册该 slug，
-> 调用返回 `501` + `NOT_IMPLEMENTED`。原因与后续计划见
-> [../../roadmap.md](../../roadmap.md) 的已知限制。
+> 出网经 **netguard** 守卫：主机固定为 CT 查询服务、端口固定 443，
+> 用户输入只影响查询参数（不存在把请求指向内网的路径）。
 
-### 请求（约定的未来契约）
+### 请求
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `domain` | string | 是 | 域名 |
 | `matchType` | string | 否 | `exact`（默认）\| `contains` \| `wildcard` |
-| `limit` | int | 否 | 返回条数，默认 20 |
+| `limit` | int | 否 | 返回条数，默认 20（1–100） |
+| `timeoutMs` | int | 否 | 超时，默认 `5000` |
 
-### 响应（约定的未来契约）
+### 响应
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `certs` | array | `[{ id, notBefore, notAfter, cn, issuer, serial }]` |
+| `domain` | string | 被查询的域名 |
+| `matchType` | string | 实际使用的匹配方式 |
+| `count` | int | 返回的条目数 |
+| `totalCount` | int | 匹配到的条目总数（可能大于 `count`） |
+| `truncated` | bool | 结果是否被条数上限截断 |
+| `entries` | array | `[{ id, issuerName, commonName, nameValue, notBefore, notAfter, entryTimestamp }]` |
+| `issuerNames` | array | 出现过的签发 CA（去重后按字典序） |
+| `earliestNotBefore` | string | 最早的生效时间 |
+| `latestNotAfter` | string | 最晚的失效时间 |
 
 ### 错误
 
-`NOT_IMPLEMENTED`。
+`MISSING_FIELD`、`INVALID_FIELD`、`INVALID_DOMAIN`、`UPSTREAM_ERROR`、
+`UPSTREAM_TIMEOUT`、`NETWORK_DISABLED`、`SSRF_BLOCKED`。
+
+> 匹配语义：`exact` 要求证书名**等于**域名；`contains` 要求证书名包含该域名
+> （按标签边界，`notexample.com` 不算包含 `example.com`）；
+> `wildcard` 只匹配子域。
 
 ---
 
