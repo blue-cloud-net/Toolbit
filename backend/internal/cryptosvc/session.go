@@ -100,6 +100,19 @@ func (s *Session) RegisterKey(k *PrivateKey) {
 	s.Defer(func() error { return k.Close() })
 }
 
+// RegisterPublicKey 把**独立加载**的公钥句柄登记到 Session。
+//
+// 请求结束时 Session 会自动释放它，因此 handler **不**需要（也不应）再手动关闭。
+//
+// ⚠️ 只适用于 LoadPublicKey 返回的独立句柄；
+// 由 PrivateKey 导出的公钥视图与私钥共享底层句柄，**不得**登记。
+func (s *Session) RegisterPublicKey(k *PublicKey) {
+	if s == nil || k == nil {
+		return
+	}
+	s.Defer(func() error { return k.Close() })
+}
+
 // AddWarning 追加一条警告。
 //
 // 警告**不**改变 HTTP 状态，只出现在响应的 meta.warnings 中。

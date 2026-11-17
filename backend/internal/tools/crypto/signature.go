@@ -153,6 +153,8 @@ func verifySignature(req *SignatureRequest, message []byte, hash string) (tools.
 	if err != nil {
 		return tools.Result{}, err
 	}
+	// 独立加载的公钥持有自己的原生句柄，必须显式释放。
+	defer func() { _ = pub.Close() }()
 
 	sig, err := req.Signature.Decode()
 	if err != nil {
