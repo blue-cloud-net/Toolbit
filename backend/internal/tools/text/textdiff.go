@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
 
@@ -113,8 +114,15 @@ const maxDiffInputBytes = 512 * 1024
 // maxDiffLines 是单侧的最大行数。
 const maxDiffLines = 20000
 
+// maxDiffCells 是 LCS 动态规划允许的**乘积**上限（行数 × 行数）。
+//
+// 完整的 LCS 矩阵需要 (n+1)×(m+1) 个单元：只限制单侧行数时，
+// 20000 × 20000 会分配约 3.2 GB。乘积上限把矩阵规模锁定在
+// maxDiffCells 个单元以内（按 int32 单元计算约 32 MB）。
+const maxDiffCells = 8_000_000
+
 // TextDiff 对比两段文本的差异。
-func TextDiff(_ context.Context, req *TextDiffRequest) (tools.Result, error) {
+func TextDiff(ctx context.Context, req *TextDiffRequest) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
 		return tools.Result{}, err
 	}
@@ -127,11 +135,11 @@ func TextDiff(_ context.Context, req *TextDiffRequest) (tools.Result, error) {
 	if mode == DiffModeJSON {
 		return diffJSON(req)
 	}
-	return diffText(req)
+	return diffText(ctx, req)
 }
 
 // diffText 做行级 LCS 对比。
-func diffText(req *TextDiffRequest) (tools.Result, error) {
+func diffText(ctx context.Context, req *TextDiffRequest) (tools.Result, error) {
 	leftLines := splitDiffLines(req.Left.Data)
 	rightLines := splitDiffLines(req.Right.Data)
 
@@ -140,7 +148,10 @@ func diffText(req *TextDiffRequest) (tools.Result, error) {
 		rightLines = trimLineSpace(rightLines)
 	}
 
-	ops := lcsDiff(leftLines, rightLines)
+	ops, err := lcsDiff(ctx, leftLines, rightLines)
+	if err != nil {
+		return tools.Result{}, err
+	}
 
 	lines := make([]DiffLine, 0, len(ops))
 	stat := DiffStat{}
@@ -216,19 +227,44 @@ type diffOp struct {
 
 // lcsDiff 用最长公共子序列对齐两段行。
 //
-// 实现是标准的动态规划回溯；为控制内存，滚动数组只保存一行。
-func lcsDiff(left, right []string) []diffOp {
+// 实现是标准的动态规划回溯。
+//
+// 矩阵规模受**乘积预算**限制：单侧行数再大，n×m 超过
+// maxDiffCells 时直接返回可控错误，而不是分配几 GB 内存。
+// 单元用 int32 存储，把预算内的峰值内存压到约 32 MB。
+//
+// 计算过程**响应 ctx 取消**：取消后立刻返回，不继续占用 CPU。
+func lcsDiff(ctx context.Context, left, right []string) ([]diffOp, error) {
 	n, m := len(left), len(right)
 	if n == 0 && m == 0 {
-		return []diffOp{}
+		return []diffOp{}, nil
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if int64(n)*int64(m) > maxDiffCells {
+		return nil, toolerr.Newf(toolerr.CodeTooLarge, map[string]any{
+			"field":      "left.data",
+			"reason":     "line count product exceeds the diff budget",
+			"maxCells":   maxDiffCells,
+			"leftLines":  n,
+			"rightLines": m,
+		})
 	}
 
 	// dp[i][j] 是 left[i:] 与 right[j:] 的 LCS 长度。
-	dp := make([][]int, n+1)
+	dp := make([][]int32, n+1)
 	for i := range dp {
-		dp[i] = make([]int, m+1)
+		dp[i] = make([]int32, m+1)
 	}
 	for i := n - 1; i >= 0; i-- {
+		if i%256 == 0 {
+			if err := ctx.Err(); err != nil {
+				return nil, toolerr.Newf(toolerr.CodeTimeout, map[string]any{
+					"reason": "diff computation canceled",
+				})
+			}
+		}
 		for j := m - 1; j >= 0; j-- {
 			if left[i] == right[j] {
 				dp[i][j] = dp[i+1][j+1] + 1
@@ -264,7 +300,7 @@ func lcsDiff(left, right []string) []diffOp {
 	for ; j < m; j++ {
 		ops = append(ops, diffOp{op: DiffOpInsert, leftNum: 0, rightNum: j + 1, text: right[j]})
 	}
-	return ops
+	return ops, nil
 }
 
 // splitDiffLines 按行切分文本。
