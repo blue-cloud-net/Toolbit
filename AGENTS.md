@@ -65,7 +65,7 @@ go vet ./...
 
 # 前端（在 frontend/ 下）
 pnpm install
-pnpm gen:icons     # 裁剪 Iconify 图标集合（dev/build 前会自动执行）
+pnpm gen:icons     # 裁剪 Iconify 图标集合（dev/build/test 前会自动执行）
 pnpm lint
 pnpm type-check
 pnpm test

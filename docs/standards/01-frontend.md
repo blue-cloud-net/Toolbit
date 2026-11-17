@@ -421,12 +421,17 @@ ToolPageLayout
   不存在的名字**必须**在构建期失败，而不是渲染空白。
 - 图标数据**必须**裁剪后随包发布：全量集合约 2 MB，会击穿体积预算（§11）。
   裁剪脚本是 `scripts/gen-icon-data.mjs`，产物为 `frontend/src/icons/icon-data.json`，
-  由 `pnpm gen:icons` 生成（`dev` / `build` 前自动执行）。
+  由 `pnpm gen:icons` 生成。生成时机**统一**由 `frontend/vite.config.ts` 里的
+  `iconDataPlugin` 触发（挂在 `configResolved`）：`dev` / `build` / `test`
+  都加载同一份 vite 配置，因此三者自动共享这一个触发点，
+  **禁止**再为每个命令各挂一个 `pre*` 钩子。
 - **禁止**运行时访问 Iconify API —— 离线可用是硬要求。
 - 统一出口是 `frontend/src/components/common/AppIcon.vue`：
   组件**禁止**直接内联 SVG path，**必须**经它渲染。
 - 新增工具**必须**在 `frontend/src/tools/toolIcons.ts` 登记图标名，且**必须**与同分类其他工具不同 ——
   侧栏子项与折叠态悬浮菜单靠它区分条目。
+- 图标裁剪脚本 `scripts/gen-icon-data.mjs` 只统计**代码里**的字符串字面量：
+  注释与文档字符串里提到的图标名不是引用，既不进产物也不参与校验。
 
 ---
 

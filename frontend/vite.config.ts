@@ -1,8 +1,10 @@
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath, URL } from 'node:url'
 
 import vue from '@vitejs/plugin-vue'
 import unocss from 'unocss/vite'
 import { defineConfig } from 'vite'
+import type { Plugin } from 'vite'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
@@ -33,8 +35,34 @@ const SHARED_LOCALE_RE = /\/src\/locales\/[^/]+\/(common|home|toolCommon|toolMet
  */
 const API_TARGET = process.env.TOOLBIT_API_TARGET ?? 'http://127.0.0.1:30234'
 
+/**
+ * 图标数据生成插件。
+ *
+ * 离线图标集合（`src/icons/icon-data.json`）由 `scripts/gen-icon-data.mjs`
+ * 从源码里**真正引用**的图标名裁剪而来，因此必须在读产物**之前**生成。
+ *
+ * 挂在 `configResolved` 上：它早于依赖预扫描与模块转换，
+ * 于是 `dev`（vite）、`build`（vite build）与 `test`（vitest 复用同一份
+ * `vite.config.ts`）**共用这一个触发点**，不必在 `package.json` 里
+ * 为每个命令各挂一个 `pre*` 钩子。
+ *
+ * 单独执行：`pnpm gen:icons`。
+ *
+ * @returns Vite 插件
+ */
+function iconDataPlugin(): Plugin {
+  const script = fileURLToPath(new URL('../scripts/gen-icon-data.mjs', import.meta.url))
+  return {
+    name: 'toolbit:icon-data',
+    configResolved() {
+      execFileSync(process.execPath, [script], { stdio: 'inherit' })
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
+    iconDataPlugin(),
     vue(),
     unocss(),
     Components({

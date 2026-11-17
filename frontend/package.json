@@ -9,8 +9,6 @@
   },
   "scripts": {
     "gen:icons": "node ../scripts/gen-icon-data.mjs",
-    "predev": "pnpm gen:icons",
-    "prebuild": "pnpm gen:icons",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
