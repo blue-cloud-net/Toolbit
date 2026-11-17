@@ -32,7 +32,9 @@ interface FaqItem {
 const { t, tm } = useI18n()
 
 const operation = ref<string>('encrypt')
-const key = ref(DEFAULT_EXAMPLE.key)
+// ⚠️ 初始密钥**必须**为空：默认填入公开的测试密钥会让用户
+// 只需上传文件就能得到「看起来正常、但密钥人人可知」的加密容器。
+const key = ref('')
 const keyEncoding = ref<string>('hex')
 const nonce = ref('')
 const nonceEncoding = ref<string>('hex')
@@ -93,7 +95,7 @@ function byteField(data: string, encoding: string): string {
 
 /** 运行当前输入。 */
 function run(): void {
-  if (!file.value) {
+  if (!file.value || key.value === '') {
     return
   }
   const form = new FormData()
@@ -116,7 +118,8 @@ function run(): void {
 /** 重置表单与结果。 */
 function reset(): void {
   operation.value = 'encrypt'
-  key.value = DEFAULT_EXAMPLE.key
+  // 重置后**不**回填公开测试密钥。
+  key.value = ''
   keyEncoding.value = 'hex'
   nonce.value = ''
   nonceEncoding.value = 'hex'
@@ -201,6 +204,10 @@ function fillExample(): void {
             />
           </label>
 
+          <p class="field__hint">
+            {{ t('tools.sm4-file-crypt.hints.key') }}
+          </p>
+
           <div class="field-row">
             <label class="field">
               <span class="field__label">{{ t('tools.sm4-file-crypt.fields.nonceEncoding') }}</span>
@@ -251,7 +258,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="!file"
+            :disabled="!file || key === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
