@@ -150,7 +150,7 @@ func verifyDNSToken(
 	if typ == DomainVerifyCNAME {
 		qtype = dnsRecordTypes["CNAME"]
 	}
-	expect := strings.ToLower(strings.TrimSuffix(result.Expected, "."))
+	expect := result.Expected
 
 	for _, srv := range servers {
 		answer := queryOneServer(ctx, g, srv, result.Domain, qtype, dns.TypeToString[qtype], timeout)
@@ -161,7 +161,7 @@ func verifyDNSToken(
 		}
 		for _, item := range answer.Answers {
 			outcome.Values = append(outcome.Values, item.Value)
-			if strings.ToLower(strings.TrimSuffix(item.Value, ".")) == expect {
+			if matchDNSValue(typ, item.Value, expect) {
 				outcome.Matched = true
 				result.Matched = true
 			}
@@ -169,6 +169,19 @@ func verifyDNSToken(
 		result.PerResolver = append(result.PerResolver, outcome)
 	}
 	return tools.Result{Data: result}, nil
+}
+
+// matchDNSValue 按记录类型比对期望值。
+//
+// CNAME 是**域名**：按 DNS 规则忽略大小写与末尾的点。
+// TXT 是**任意文本**：必须精确比对——
+// 把 TXT 也归一化会把大小写不同或多末尾点的令牌误判为匹配。
+func matchDNSValue(typ, actual, expect string) bool {
+	if typ == DomainVerifyCNAME {
+		return strings.EqualFold(strings.TrimSuffix(actual, "."),
+			strings.TrimSuffix(expect, "."))
+	}
+	return actual == expect
 }
 
 // verifyHTTPFile 拉取站点文件比对内容。

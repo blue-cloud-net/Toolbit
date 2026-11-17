@@ -3,6 +3,7 @@ package system
 import (
 	"context"
 	"net"
+	"strconv"
 	"strings"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
@@ -326,16 +327,24 @@ func firewallRuleFamily(source string) string {
 }
 
 // buildUFWCommand 生成 ufw 命令。
+//
+// ufw 的语法是 `ufw allow [proto] to [port]`：
+// `ufw allow tcp 443` 里的 `tcp` 会被当成**应用名**而不是协议，
+// 生成的规则与预期不符。端口与协议必须用 `to` 连接。
+//
+// 带来源时用 `from` 子句：`ufw allow proto to port from source`。
 func buildUFWCommand(rule FirewallRule) string {
 	parts := []string{"ufw allow"}
 	if rule.Protocol != "any" && rule.Protocol != "" {
 		parts = append(parts, rule.Protocol)
 	}
 	if rule.Port != "any" {
+		parts = append(parts, "to")
 		parts = append(parts, rule.Port)
 	}
 	if rule.Source != "" {
-		parts = append(parts, "from", rule.Source)
+		parts = append(parts, "from")
+		parts = append(parts, rule.Source)
 	}
 	return strings.Join(parts, " ")
 }
@@ -415,6 +424,9 @@ func (r *FirewallRulesRequest) Validate() error {
 // isValidPortSpec 判断端口写法是否合法。
 //
 // 允许单个端口（80）与端口范围（8000-8100）。
+//
+// 端口号必须在 1–65535；范围的起点**不得大于**终点。
+// 此前只校验「全是数字」：0、999999 与倒序范围都能通过。
 func isValidPortSpec(spec string) bool {
 	if spec == "" {
 		return false
@@ -423,10 +435,19 @@ func isValidPortSpec(spec string) bool {
 	if len(parts) > 2 {
 		return false
 	}
+	numbers := make([]int, 0, 2)
 	for _, part := range parts {
 		if !isAllDigits(part) {
 			return false
 		}
+		value, err := strconv.Atoi(part)
+		if err != nil || value < 1 || value > 65535 {
+			return false
+		}
+		numbers = append(numbers, value)
+	}
+	if len(numbers) == 2 && numbers[0] > numbers[1] {
+		return false
 	}
 	return true
 }

@@ -407,7 +407,12 @@ func walkJSONDiff(path string, left, right any, changes *[]DiffChange) {
 		return
 	}
 
-	if formatJSONValue(left) != formatJSONValue(right) {
+	// 标量：先比**类型**再比值。
+	//
+	// 只比渲染文本会把不同类型的标量判成相同：
+	// 数字 1 与字符串 "1"、布尔 true 与字符串 "true"、
+	// null 与字符串 "null" 的渲染结果一样。
+	if !sameJSONValue(left, right) {
 		*changes = append(*changes, DiffChange{
 			Path: path, Op: DiffOpUpdate,
 			Left: formatJSONValue(left), Right: formatJSONValue(right),
@@ -415,13 +420,75 @@ func walkJSONDiff(path string, left, right any, changes *[]DiffChange) {
 	}
 }
 
+// sameJSONValue 判断两个 JSON 标量的类型与值是否相同。
+//
+// 数字按**数值**比较：1 与 1.0 是同一个值（只是写法不同）；
+// 字符串按**原文**比较（JSON 字符串没有大小写折叠）。
+func sameJSONValue(left, right any) bool {
+	leftNum, leftIsNum := left.(json.Number)
+	rightNum, rightIsNum := right.(json.Number)
+	if leftIsNum || rightIsNum {
+		if !leftIsNum || !rightIsNum {
+			return false
+		}
+		return sameJSONNumber(leftNum, rightNum)
+	}
+
+	leftKind := jsonValueKind(left)
+	rightKind := jsonValueKind(right)
+	if leftKind != rightKind {
+		return false
+	}
+	switch leftKind {
+	case "null":
+		return true
+	case "string":
+		return left.(string) == right.(string)
+	case "bool":
+		return left.(bool) == right.(bool)
+	default:
+		return formatJSONValue(left) == formatJSONValue(right)
+	}
+}
+
+// sameJSONNumber 比较两个数字字面量。
+//
+// 优先按数值比较：1 与 1.0 相等。
+// 无法转成浮点数（超大整数）时退回**字面量**比较。
+func sameJSONNumber(left, right json.Number) bool {
+	leftFloat, leftErr := left.Float64()
+	rightFloat, rightErr := right.Float64()
+	if leftErr == nil && rightErr == nil {
+		return leftFloat == rightFloat
+	}
+	return left.String() == right.String()
+}
+
+// jsonValueKind 返回 JSON 值的类型标识。
+func jsonValueKind(value any) string {
+	switch value.(type) {
+	case nil:
+		return "null"
+	case string:
+		return "string"
+	case json.Number:
+		return "number"
+	case bool:
+		return "bool"
+	default:
+		return "other"
+	}
+}
+
 // formatJSONValue 把 JSON 值渲染成稳定的单行文本。
+//
+// 字符串**保留引号**：否则字符串 "1" 与数字 1 的展示无法区分。
 func formatJSONValue(value any) string {
 	switch typed := value.(type) {
 	case nil:
 		return "null"
 	case string:
-		return typed
+		return jsonQuoteString(typed)
 	case json.Number:
 		return typed.String()
 	case bool:
@@ -436,6 +503,15 @@ func formatJSONValue(value any) string {
 		}
 		return string(raw)
 	}
+}
+
+// jsonQuoteString 把字符串渲染成带引号的 JSON 字面量。
+func jsonQuoteString(value string) string {
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return `""`
+	}
+	return string(raw)
 }
 
 // Validate 做字段级校验。

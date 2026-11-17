@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -32,7 +33,8 @@ const (
 
 // normalizeHost 规范化并校验主机名。
 //
-// 允许 IP 字面量与域名；**不**允许带协议前缀、路径或端口 —— 端口另有字段。
+// 允许 IP 字面量（含 **IPv6**）与域名；
+// **不**允许带协议前缀、路径或端口 —— 端口另有字段。
 func normalizeHost(host string) (string, error) {
 	h := strings.TrimSpace(host)
 	if h == "" {
@@ -40,6 +42,11 @@ func normalizeHost(host string) (string, error) {
 	}
 	if len(h) > maxHostLength {
 		return "", invalidHost()
+	}
+	// IP 字面量先单独判定：IPv6 里必然有冒号，
+	// 直接用字符黑名单会把合法的 IPv6 地址全部拒掉。
+	if addr, err := netip.ParseAddr(h); err == nil {
+		return addr.String(), nil
 	}
 	if strings.ContainsAny(h, "/:@?#\\ \t\r\n") {
 		return "", invalidHost()
