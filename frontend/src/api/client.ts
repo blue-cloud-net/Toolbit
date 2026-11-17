@@ -129,7 +129,8 @@ export async function request<T>(
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const { signal, cleanup } = withTimeout(options.signal, timeoutMs)
 
-  let response: Response
+  let response: Response | undefined
+  let envelope: Envelope<T>
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...init,
@@ -140,28 +141,33 @@ export async function request<T>(
         ...init.headers,
       },
     })
+
+    // ⚠️ 响应体必须在**同一个 try** 里读取：
+    // fetch 收到响应头就已完成，超时计时器与外部取消监听不能提前清理。
+    // 否则响应头立即返回但 body 慢传 / 悬挂时，超时完全失效，
+    // 卸载时的外部取消也传不到内部 signal。
+    envelope = (await response.json()) as Envelope<T>
   } catch (err) {
-    cleanup()
     if (signal.aborted) {
       if (options.signal?.aborted) {
         throw toCancelError()
       }
       throw new ApiError(0, 'TIMEOUT', 'request timeout')
     }
+    if (err instanceof ApiError) {
+      throw err
+    }
+    // 响应体不是合法 JSON。
+    if (err instanceof SyntaxError) {
+      throw new ApiError(
+        response?.status ?? 0,
+        'INVALID_RESPONSE',
+        `unexpected response body (status ${response?.status ?? 0})`,
+      )
+    }
     throw toApiError(err)
   } finally {
     cleanup()
-  }
-
-  let envelope: Envelope<T>
-  try {
-    envelope = (await response.json()) as Envelope<T>
-  } catch {
-    throw new ApiError(
-      response.status,
-      'INVALID_RESPONSE',
-      `unexpected response body (status ${response.status})`,
-    )
   }
 
   if (!response.ok || envelope.code !== 0 || envelope.error !== null) {
@@ -226,46 +232,48 @@ export async function fetchCatalog(
     headers['If-None-Match'] = catalogCache.etag
   }
 
-  let response: Response
+  let response: Response | undefined
+  let envelope: Envelope<CatalogResponse>
   try {
     response = await fetch(`${API_BASE}/api/v1/tools`, {
       method: 'GET',
       signal,
       headers,
     })
+
+    // 304：内容未变，复用缓存（没有响应体可读）。
+    if (response.status === 304 && catalogCache.data !== null) {
+      return { data: catalogCache.data, meta: catalogCache.meta }
+    }
+
+    // 响应体在同一个 try 里读取：超时与取消一直有效。
+    envelope = (await response.json()) as Envelope<CatalogResponse>
   } catch (err) {
-    cleanup()
     if (signal.aborted) {
       if (options.signal?.aborted) {
         throw toCancelError()
       }
       throw new ApiError(0, 'TIMEOUT', 'request timeout')
     }
+    if (err instanceof ApiError) {
+      throw err
+    }
+    if (err instanceof SyntaxError) {
+      throw new ApiError(
+        response?.status ?? 0,
+        'INVALID_RESPONSE',
+        `unexpected response body (status ${response?.status ?? 0})`,
+      )
+    }
     throw toApiError(err)
   } finally {
     cleanup()
   }
 
-  // 304：内容未变，复用缓存。
-  if (response.status === 304 && catalogCache.data !== null) {
-    return { data: catalogCache.data, meta: catalogCache.meta }
-  }
-
-  let envelope: Envelope<CatalogResponse>
-  try {
-    envelope = (await response.json()) as Envelope<CatalogResponse>
-  } catch {
-    throw new ApiError(
-      response.status,
-      'INVALID_RESPONSE',
-      `unexpected response body (status ${response.status})`,
-    )
-  }
-
-  if (!response.ok || envelope.code !== 0 || envelope.error !== null) {
+  if (!response || !response.ok || envelope.code !== 0 || envelope.error !== null) {
     const payload = envelope.error
     throw new ApiError(
-      envelope.code || response.status,
+      envelope.code || response?.status || 0,
       payload?.code ?? 'INTERNAL_ERROR',
       envelope.message || 'request failed',
       payload?.params ?? {},
@@ -390,6 +398,20 @@ export function callToolBinary(
     xhr.responseType = 'blob'
     xhr.timeout = timeoutMs
     xhr.setRequestHeader('Accept', 'application/octet-stream, application/json')
+
+    // ⚠️ 访客标识与调用方自定义头**必须**一并带上：
+    // 缺了 X-Visitor-Id，同一浏览器的文件工具会落到 IP 回退口径，
+    // 与 JSON 工具的访客统计对不上。
+    //
+    // ⚠️ **不要**手动设置 Content-Type：
+    // 浏览器需要自己补 multipart 的 boundary（见下方 send 处的说明）。
+    const headers: Record<string, string> = {
+      ...visitorHeaders(),
+      ...options.headers,
+    }
+    for (const [name, value] of Object.entries(headers)) {
+      xhr.setRequestHeader(name, value)
+    }
 
     const signal = options.signal
     const onAbort = (): void => {

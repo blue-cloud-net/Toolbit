@@ -28,24 +28,53 @@ const visitorId = ref<string>(readVisitorId())
  *
  * 生成失败（无 crypto 或存储不可用）时返回空串：
  * 此时服务端会回退到按 IP 的日盐哈希去重，功能不受影响。
+ *
+ * ⚠️ **整个**存储访问（含取 localStorage 本身与 getItem）都必须在 try 里：
+ * 受限 iframe 与浏览器存储策略下，访问 localStorage 会抛 SecurityError。
+ * 本模块被 API 客户端静态导入，一旦这里抛出，
+ * **整个前端模块依赖树**都会初始化失败。
  */
 function readVisitorId(): string {
-  if (typeof localStorage === 'undefined') {
-    return ''
-  }
-  const stored = localStorage.getItem(VISITOR_STORAGE_KEY)
+  const stored = readStorage(VISITOR_STORAGE_KEY)
   if (stored && /^[A-Za-z0-9_-]{1,64}$/.test(stored)) {
     return stored
   }
   const created = createVisitorId()
   if (created) {
-    try {
-      localStorage.setItem(VISITOR_STORAGE_KEY, created)
-    } catch {
-      // 存储不可写（隐私模式等）：标识只在本次会话内有效。
-    }
+    writeStorage(VISITOR_STORAGE_KEY, created)
   }
   return created
+}
+
+/**
+ * 安全地读取一个存储项。
+ *
+ * 访问 localStorage 本身（getter）也可能抛 SecurityError。
+ */
+function readStorage(key: string): string {
+  try {
+    if (typeof localStorage === 'undefined') {
+      return ''
+    }
+    return localStorage.getItem(key) ?? ''
+  } catch {
+    // 存储不可读（受限 iframe、存储策略）：按「没有旧值」处理。
+    return ''
+  }
+}
+
+/**
+ * 安全地写入一个存储项。
+ */
+function writeStorage(key: string, value: string): void {
+  try {
+    if (typeof localStorage === 'undefined') {
+      return
+    }
+    localStorage.setItem(key, value)
+  } catch {
+    // 存储不可写（隐私模式等）：标识只在本次会话内有效。
+  }
 }
 
 /** 生成一个随机 UUID。 */

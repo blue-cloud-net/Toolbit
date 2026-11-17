@@ -45,7 +45,12 @@ describe('ResultPanel', () => {
       ...mountOptions,
       props: {
         state: 'error',
-        error: { code: 'INVALID_BASE64', text: 'Base64 串非法。', requestId: 'req-9' },
+        error: {
+          code: 'INVALID_BASE64',
+          text: 'Base64 串非法。',
+          params: {},
+          requestId: 'req-9',
+        },
       },
     })
 
