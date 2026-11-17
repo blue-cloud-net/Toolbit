@@ -53,6 +53,9 @@ func (s *Server) handleMultipartTool(
 	// 7. 请求体上限。
 	httpx.LimitBody(c, tool.MaxBodyBytes)
 
+	// 7b. 字节计数器：分块传输时 ContentLength 是 -1。
+	httpx.CountBody(c)
+
 	// 8. 表单解码（**流式**，不落盘）。
 	reader, err := tools.NewMultipartReader(c.Request)
 	if err != nil {
@@ -121,7 +124,7 @@ func (s *Server) handleMultipartTool(
 
 	meta := httpx.MetaOf(c)
 	meta.DurationMs = time.Since(start).Milliseconds()
-	meta.InputBytes = c.Request.ContentLength
+	meta.InputBytes = httpx.RequestBytes(c)
 	meta.OutputBytes = written
 	meta.Warnings = warnings
 	httpx.SetMeta(c, meta)

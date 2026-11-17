@@ -109,8 +109,10 @@ type envelope struct {
 
 // metaPayload 是信封中的元信息。
 type metaPayload struct {
-	DurationMs int64            `json:"durationMs"`
-	Warnings   []warningPayload `json:"warnings"`
+	DurationMs  int64            `json:"durationMs"`
+	InputBytes  int64            `json:"inputBytes"`
+	OutputBytes int64            `json:"outputBytes"`
+	Warnings    []warningPayload `json:"warnings"`
 }
 
 // warningPayload 是单条警告。
