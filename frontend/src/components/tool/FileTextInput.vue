@@ -7,7 +7,7 @@
  */
 import { ElUpload, type UploadFile } from 'element-plus/es/components/upload/index'
 import 'element-plus/es/components/upload/style/css'
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const model = defineModel<string>({ required: true })
@@ -28,16 +28,45 @@ const { t } = useI18n()
 
 const error = ref('')
 
+/**
+ * 读取版本号。
+ *
+ * 每次选择文件都递增：读取完成时只接受**当前版本**的结果。
+ * 先选 A 后选 B 而 A 晚完成时，旧实现会用 A 覆盖 B——
+ * 用户以为跑的是 B，实际输入的是 A。
+ */
+let readVersion = 0
+
+/** 组件是否仍在挂载。 */
+let mounted = true
+
+onBeforeUnmount(() => {
+  mounted = false
+  // 递增版本：卸载后完成的读取不再回写。
+  readVersion += 1
+})
+
 /** 读取文件内容。 */
 async function readFile(file: File): Promise<void> {
   error.value = ''
+  readVersion += 1
+  const version = readVersion
+
   if (file.size > props.maxBytes) {
     error.value = t('tools.common.file.tooLarge', { size: Math.round(props.maxBytes / 1024) })
     return
   }
   try {
-    model.value = await file.text()
+    const text = await file.text()
+    // 过期结果：期间又选了别的文件，或组件已卸载。
+    if (version !== readVersion || !mounted) {
+      return
+    }
+    model.value = text
   } catch {
+    if (version !== readVersion || !mounted) {
+      return
+    }
     error.value = t('tools.common.file.readFailed')
   }
 }
@@ -61,7 +90,14 @@ function onChange(upload: UploadFile): void {
       :accept="accept"
       :on-change="onChange"
     >
-      <span class="file-text__hint">{{ t('tools.common.file.dropHint') }}</span>
+      <!-- label 同样要落到 DOM：否则读屏用户只听到通用提示。 -->
+      <span class="file-text__hint">
+        <span
+          v-if="props.label"
+          class="file-text__label"
+        >{{ props.label }}</span>
+        <span>{{ t('tools.common.file.dropHint') }}</span>
+      </span>
     </ElUpload>
 
     <p

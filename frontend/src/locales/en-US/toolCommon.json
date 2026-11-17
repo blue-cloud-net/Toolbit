@@ -238,7 +238,8 @@
   },
   "editor": {
     "line": "Line {line}, column {column}",
-    "stats": "{chars} chars / {bytes} bytes / {lines} lines"
+    "stats": "{chars} chars / {bytes} bytes / {lines} lines",
+    "tabCapture": "Tab indents (turn off to leave with Tab)"
   },
   "run": {
     "hint": "Shortcut: Ctrl / ⌘ + Enter",

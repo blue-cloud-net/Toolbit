@@ -16,8 +16,14 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { ElCheckbox } from 'element-plus/es/components/checkbox/index'
+import 'element-plus/es/components/checkbox/style/css'
+
 /** 行号窄轨最多渲染的行数；超出部分不再编号，避免超大输入拖慢渲染。 */
 const MAX_GUTTER_LINES = 20000
+
+/** 缩进宽度（空格数）。 */
+const INDENT = '  '
 
 const model = defineModel<string>({ required: true })
 
@@ -61,6 +67,14 @@ const withLineNumbers = computed(() => props.showLineNumbers && props.wrap !== '
 
 const textarea = ref<HTMLTextAreaElement | null>(null)
 const gutter = ref<HTMLElement | null>(null)
+
+/**
+ * 是否捕获 Tab 键。
+ *
+ * 捕获后 Tab 插入缩进、**不再**移动焦点：只用键盘的用户会因此
+ * **无法离开**编辑框。因此提供开关，关闭后 Tab 恢复为焦点导航。
+ */
+const tabCaptures = ref(true)
 
 /** 光标位置（1 基）。 */
 const cursorLine = ref(1)
@@ -120,6 +134,15 @@ function syncGutter(): void {
 /** 处理按键：Tab 缩进、Ctrl / ⌘ + Enter 运行。 */
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Tab' && !props.readonly) {
+    // Shift+Tab **不**插入缩进：它是「向前移动焦点」的约定键，
+    // 捕获它会让键盘用户彻底无法离开编辑框。
+    if (event.shiftKey) {
+      return
+    }
+    // 捕获开关关闭时，Tab 恢复为常规焦点导航。
+    if (!tabCaptures.value) {
+      return
+    }
     event.preventDefault()
     insertIndent()
     return
@@ -131,7 +154,12 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
-/** 在光标处插入两个空格。 */
+/**
+ * 在光标处插入缩进。
+ *
+ * 选中了多行时**按行缩进**：逐行前移缩进，原文不被替换。
+ * 此前无论选区多大都只插入两个空格，多行选区直接被清空。
+ */
 function insertIndent(): void {
   const el = textarea.value
   if (!el) {
@@ -140,12 +168,33 @@ function insertIndent(): void {
 
   const start = el.selectionStart
   const end = el.selectionEnd
-  model.value = `${model.value.slice(0, start)}  ${model.value.slice(end)}`
+  const text = model.value
+
+  if (start !== end) {
+    const lineStart = text.lastIndexOf('\n', start - 1) + 1
+    const lineEnd = text.indexOf('\n', end)
+    const tail = lineEnd === -1 ? text.length : lineEnd
+    const block = text.slice(lineStart, tail)
+    const indented = block
+      .split('\n')
+      .map((line) => (line === '' ? line : INDENT + line))
+      .join('\n')
+
+    model.value = text.slice(0, lineStart) + indented + text.slice(tail)
+
+    void Promise.resolve().then(() => {
+      el.selectionStart = lineStart
+      el.selectionEnd = lineStart + indented.length
+    })
+    return
+  }
+
+  model.value = `${text.slice(0, start)}${INDENT}${text.slice(end)}`
 
   // 光标位置在 Vue 渲染后才会更新，这里主动修正。
   void Promise.resolve().then(() => {
-    el.selectionStart = start + 2
-    el.selectionEnd = start + 2
+    el.selectionStart = start + INDENT.length
+    el.selectionEnd = start + INDENT.length
   })
 }
 
@@ -216,6 +265,18 @@ watch(lineCount, (count) => {
       <span class="code-editor__status-item">
         {{ t('tools.common.editor.stats', { chars: charCount, bytes: byteCount, lines: lineCount }) }}
       </span>
+      <label
+        v-if="!readonly"
+        class="code-editor__status-item code-editor__tab-toggle"
+      >
+        <ElCheckbox
+          v-model="tabCaptures"
+          size="small"
+          :aria-label="t('tools.common.editor.tabCapture')"
+        >
+          {{ t('tools.common.editor.tabCapture') }}
+        </ElCheckbox>
+      </label>
     </footer>
 
     <p

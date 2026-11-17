@@ -62,6 +62,21 @@ function onMenuCommand(key: string | number | object): void {
   emit('fill', index)
 }
 
+/**
+ * 单示例按钮：同时发出 `fill(0)` 与 `example`。
+ *
+ * 只有一个示例时按钮不是下拉菜单，此前只发 `example`：
+ * 只监听 `fill` 的工具（传入单条 EXAMPLES）收不到任何事件，
+ * 点「填入示例」毫无反应。
+ *
+ * 两个事件各发给一类工具（没有工具同时监听两者），
+ * 因此不会重复填入。
+ */
+function fillSingleExample(): void {
+  emit('fill', 0)
+  emit('example')
+}
+
 /** 处理按键：`Ctrl / ⌘ + Enter` 触发运行（焦点在工具页任意控件内均有效）。 */
 function onKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) {
@@ -122,7 +137,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
       <ElButton
         v-else-if="showExample"
         size="default"
-        @click="emit('example')"
+        @click="fillSingleExample"
       >
         {{ t('common.actions.example') }}
       </ElButton>

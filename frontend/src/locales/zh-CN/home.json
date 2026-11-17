@@ -13,6 +13,7 @@
   "disabled": "已下线",
   "disabledHint": "该工具已被停用，暂不可用。",
   "enabledOnly": "只看已上线",
+  "catalogFailed": "工具目录加载失败，请检查网络后重试。",
   "enabledProgress": "已上线 {done} / {total}",
   "recentEmpty": "还没有使用记录。打开任意工具后会自动出现在这里。",
   "favoritesEmpty": "还没有收藏。在工具页点击星标即可加入收藏。",

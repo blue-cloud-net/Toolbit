@@ -68,6 +68,11 @@ const filteredCount = computed(
     ).length,
 )
 
+/** 重新拉取目录（目录加载失败时的重试入口）。 */
+async function retryCatalog(): Promise<void> {
+  await catalog.load(true)
+}
+
 /**
  * 按分类分组的工具。
  *
@@ -137,12 +142,20 @@ const isSearching = computed(() => keyword.value.trim() !== '')
       </label>
     </section>
 
-    <p
+    <div
       v-if="catalog.error"
       class="home__error"
     >
-      {{ t('common.states.failed') }}：{{ catalog.error }}
-    </p>
+      <p>
+        {{ t('home.catalogFailed') }}
+      </p>
+      <ElButton
+        size="small"
+        @click="retryCatalog"
+      >
+        {{ t('common.actions.retry') }}
+      </ElButton>
+    </div>
     <p
       v-else-if="catalog.loading"
       class="home__loading"

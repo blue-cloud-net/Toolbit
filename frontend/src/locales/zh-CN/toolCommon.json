@@ -238,7 +238,8 @@
   },
   "editor": {
     "line": "行 {line}, 列 {column}",
-    "stats": "{chars} 字符 / {bytes} 字节 / {lines} 行"
+    "stats": "{chars} 字符 / {bytes} 字节 / {lines} 行",
+    "tabCapture": "Tab 缩进（关闭后可用 Tab 离开）"
   },
   "run": {
     "hint": "快捷键：Ctrl / ⌘ + Enter",

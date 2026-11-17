@@ -141,8 +141,16 @@ export function useCommandPalette() {
 
   /** 目录是否仍在加载。 */
   const loading = computed(
-    () => catalog.loading || (!catalog.loaded && catalog.visibleTools.length === 0),
+    () =>
+      catalog.loading ||
+      // ⚠️ 目录**加载失败**时 loaded 仍为 false：
+      // 若把「未加载」一律当成「加载中」，失败后命令面板会**永远**
+      // 显示「加载中」，既没有错误提示也没有重试入口。
+      (!catalog.loaded && catalog.error === null && catalog.visibleTools.length === 0),
   )
+
+  /** 目录加载是否失败。 */
+  const failed = computed(() => catalog.error !== null)
 
   /** 打开面板并重置状态。 */
   function show(): void {
@@ -190,6 +198,7 @@ export function useCommandPalette() {
     items,
     results,
     loading,
+    failed,
     show,
     hide,
     toggle,
