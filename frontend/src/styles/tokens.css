@@ -23,8 +23,11 @@
   /*
    * 品牌标识（Toolbit 徽标）：**固定靛蓝，不随主色切换**。
    * 徽标是品牌锚点，12 组主色任意组合下都保持同一识别度。
+   *
+   * 取值与 `frontend/public/favicon.svg` 的渐变一致（indigo-400 → indigo-600），
+   * 改这里必须同步改那份矢量源，否则页内徽标与标签页图标会分家。
    */
-  --tb-brand-from: #6366f1;
+  --tb-brand-from: #818cf8;
   --tb-brand-to: #4338ca;
   --tb-brand-fg: #ffffff;
 
@@ -448,3 +451,4 @@
   --tb-primary-soft: #232b36;
   --tb-primary-contrast: #0b0f17;
 }
+

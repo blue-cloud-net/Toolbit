@@ -58,6 +58,17 @@
 
 ### Changed
 
+- **品牌标识换新**：顶栏徽标与标签页图标改用**交叉的扳手 + 闪电**（AI 重绘稿重新矢量化）
+  - `frontend/public/favicon.svg` 为唯一矢量源；`favicon-32.png` / `favicon.ico` /
+    `apple-touch-icon.png` / `app-icon-512.png` 均由它渲染，不手工维护第二套图形
+  - `frontend/src/components/common/BrandMark.vue`：顶栏品牌标识组件，内联同一份轮廓，
+    字形用 `<g transform>` 缩放，底板是独立 `<rect rx>`
+  - 徽标配色仍**固定靛蓝**（`--tb-brand-from: #6366f1` → `--tb-brand-to: #312e81`），
+    **不随主色切换** —— 徽标是品牌锚点
+  - 备选方案存档为 `frontend/public/logo-alt.png`（立体透视版 3D 渲染稿），
+    **不参与线上渲染**
+  - `docs/standards/01-frontend.md` §8.5 同步更新徽标语义、栅格产物清单与矢量结构约束
+
 - **铜锁（Tongsuo）升级至 8.5.0**：镜像与 CI 统一使用 8.5.0
   - `deployments/Dockerfile` 的 `TONGSUO_VERSION` / `TONGSUO_URL` / `TONGSUO_SHA256`
     同步更新；构建期自查新增版本断言（`openssl version` 必须报告 `Tongsuo 8.5.0`）
