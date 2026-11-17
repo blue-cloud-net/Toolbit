@@ -28,7 +28,7 @@
 | `bits` | int | RSA 时是 | 1024 / 2048（默认）/ 3072 / 4096 |
 | `curve` | string | EC / SM2 时是 | `P-256` \| `P-384` \| `P-521` \| `SM2` |
 | `privateFormat` | string | 否 | `pkcs8`（默认）\| `pkcs1` |
-| `publicFormat` | string | 否 | `spki`（默认）；`pkcs1` **暂不支持**（上游无导出入口，见 [I-14](../../upstream/tongsuo-go-issues.md#i-14-asym-缺-rsa-pkcs1-公钥的导出--加载入口)） |
+| `publicFormat` | string | 否 | `spki`（默认）；`pkcs1` **暂不支持**（本项目尚未接入，见 [Toolbit 接入计划](../../roadmap.md#71-tongsuo-go-能力接入与边界整理)） |
 | `encrypt` | object | 否 | `{ cipher, passphrase }`；`cipher` ∈ `AES-256-CBC` \| `DES-EDE3-CBC` |
 | `count` | int | 否 | 生成数量；当前**只支持 1**（响应结构只能表达一把密钥），其余取值返回 `INVALID_FIELD` |
 
@@ -211,9 +211,9 @@ JWK / PEM / XML 之间的密钥格式转换。
 `INVALID_JWK`、`INVALID_KEY`、`INVALID_XML`、`UNSUPPORTED_FORMAT`。
 
 > XML 采用 .NET `RSAKeyValue` 表达，**只支持 RSA**
-> （见 [I-13](../../upstream/tongsuo-go-issues.md#i-13-xmlrsa-仅支持-rsa)）；
+> （见 [Toolbit 接入计划](../../roadmap.md#71-tongsuo-go-能力接入与边界整理)）；
 > JWK **只支持 RSA 与 EC**，不支持 OKP（Ed25519 / X25519，
-> 见 [I-12](../../upstream/tongsuo-go-issues.md#i-12-jwk-不支持-okp-ed25519--x25519-与对称密钥)）。
+> 见 [Toolbit 接入计划](../../roadmap.md#71-tongsuo-go-能力接入与边界整理)）。
 >
 > JWK 导出私钥时**必须**包含 `d` 成员，且需显式 `keyType: "private"`。
 
