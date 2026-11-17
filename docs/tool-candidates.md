@@ -1,10 +1,10 @@
 # 工具候选清单
 
-> 状态：Stable ｜ 适用版本：v0.11.0+ ｜ 最后更新：2026-10-30
+> 状态：Stable ｜ 适用版本：v0.12.0+ ｜ 最后更新：2026-11-17
 
 本文记录**候选工具**的能力定义、目标分类、与既有工具的关系、依赖、实现边界与优先级，并标注**落地状态**。
 
-与 [roadmap.md](roadmap.md) §9.1 的关系：§9.1 记录 v0.8.0 评审后仍未实现的候选工具，本文记录其后的全部批次并给出优先级与边界，是候选工具的**唯一记录处**。
+与 [roadmap.md](roadmap.md) §10.1 的关系：§10.1 记录 v0.8.0 评审后仍未实现的候选工具，本文记录其后的全部批次并给出优先级与边界，是候选工具的**唯一记录处**。
 
 **约定**
 
@@ -14,10 +14,9 @@
 - 本表**不记录**任何外部项目名称（[../AGENTS.md](../AGENTS.md) §5 禁止清单）。
 - 成本口径：**S** ≈ 半个工作日，**M** ≈ 1–2 天，**L** ≈ 3 天以上。
 
-> **当前状态**：本文列出的候选已于 v0.8.0 **全部交付**，slug 均已在 catalog 登记；
+> **历史状态**：本文历史批次的候选已于 v0.8.0 **全部交付**，slug 均已在 catalog 登记；
 > 批次 C（§2.1）的两个 Protobuf 工具随后交付，slug 也已在 catalog 登记。
-> 下表保留能力定义与取舍理由，作为交付记录与后续增强的输入；**待办候选为零**，
-> 新一批候选评审后再补充。
+> 下表保留能力定义与取舍理由，作为交付记录与后续增强的输入；历史批次已完成；**新增待办7项**见§6。
 
 ---
 
@@ -27,7 +26,7 @@
 
 | slug | 分类 | 能力 | 与既有工具的关系 | 依赖 | 成本 | 优先级 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `text-diff` | 文本 | 文本与 JSON 差异对比：JSON 模式按结构化路径标注增删改，文本模式按行级 LCS 标注 | 无；[roadmap.md](roadmap.md) §9.1 的 `json-diff` 并入本项，不单独登记 | 零新依赖 | M | P0 |
+| `text-diff` | 文本 | 文本与 JSON 差异对比：JSON 模式按结构化路径标注增删改，文本模式按行级 LCS 标注 | 无；[roadmap.md](roadmap.md) §10.1 的 `json-diff` 并入本项，不单独登记 | 零新依赖 | M | P0 |
 | `nginx-config` | 系统 | Nginx 可视化配置生成：全局 / 站点双模式，覆盖反向代理、负载均衡、SSL、Gzip、CORS、WebSocket | 无；与 `curl-generator` 同属「配置生成」族，共享参数区组件 | 零新依赖 | M | P0 |
 | `firewall-rules` | 系统 | 防火墙规则生成：按场景拼装 iptables / UFW / nftables 规则，支持批量导出 | 无；与 `nginx-config` 同族 | 零新依赖 | M | P0 |
 | `regex-validate` | 文本 | 正则表达式语法校验：只校验不匹配，输出是否合法、错误位置与方言提示 | 与 `regex-tester` 共用同一条 RE2 编译路径与方言判定，不重复实现方言逻辑 | 零新依赖 | S | P0 |
@@ -64,11 +63,11 @@
 | `id-validator` | 数据 | 身份证 / 统一社会信用代码 / 手机号 / 银行卡 / 邮编 的校验位计算与规范化 | 无；Toolbit 目前无校验类工具 | 零新依赖 | S | P0 |
 | `data-mask` | 文本 | 敏感数据脱敏：手机号、身份证、银行卡、姓名、邮箱 | 无；契合「无存储、隐私优先」定位 | 零新依赖 | S–M | P0 |
 | `password-policy` | 加密 | 口令策略合规检查：长度、字符类、历史、有效期 | 与 `password-gen` 的策略模板成对 | 零新依赖 | S | P1 |
-| `totp` | 加密 | TOTP / HOTP 生成与校验 | [roadmap.md](roadmap.md) §9.1 已列；需 RFC 6238 / 4226 标准向量 | 复用 `hmac-gen` 的 HMAC 能力 | M | P1 |
+| `totp` | 加密 | TOTP / HOTP 生成与校验 | [roadmap.md](roadmap.md) §10.1 已列；需 RFC 6238 / 4226 标准向量 | 复用 `hmac-gen` 的 HMAC 能力 | M | P1 |
 | `csv-convert` | 数据 | JSON ↔ CSV 转换，CSV 格式化与合法性校验 | 补 `format-convert` 的 CSV 缺口（现覆盖 JSON / YAML / TOML / XML） | 零新依赖 | M | P1 |
-| `json-to-types` | 数据 | JSON 转语言类型定义（TypeScript / Go / Rust / Java） | [roadmap.md](roadmap.md) §9.1 已列 | 零新依赖 | M | P1 |
+| `json-to-types` | 数据 | JSON 转语言类型定义（TypeScript / Go / Rust / Java） | [roadmap.md](roadmap.md) §10.1 已列 | 零新依赖 | M | P1 |
 | `docker-compose-gen` | 系统 | 由服务定义生成 compose 配置 | 与 `docker-run-convert` 分工：本工具只做「服务定义 → compose」，命令级互转由 `docker-run-convert` 承担 | 零新依赖 | M | P1 |
-| `color-convert` | 格式化 | 颜色格式转换（HEX / RGB / HSL / OKLCH）与对比度检查 | [roadmap.md](roadmap.md) §9.1 已列 | 零新依赖 | S | P1 |
+| `color-convert` | 格式化 | 颜色格式转换（HEX / RGB / HSL / OKLCH）与对比度检查 | [roadmap.md](roadmap.md) §10.1 已列 | 零新依赖 | S | P1 |
 | `archive-inspect` | 数据 | ZIP / TAR / GZIP 内容查看与条目清单 | 扩充 `gzip-deflate`；**必须**限制条目数与解压体积 | 零新依赖 | M | P2 |
 | `file-analyze` | 数据 | 文件类型识别与元数据提取（魔数、MIME、大小、摘要） | `mimetype` 已在依赖树，提升为直接依赖 | 零新依赖 | S | P2 |
 | `text-stats` | 文本 | 字数 / 行数 / 字符统计，中英文分别计数 | 无 | 零新依赖 | S | P2 |
@@ -76,7 +75,7 @@
 | `ip-range-expand` | 网络 | IP 段与 CIDR 互转、批量展开 | **已并入 `cidr-calc`**（互转能力与 `cidr-calc` 重复，展开能力作为 `expand` 选项并入） | 零新依赖 | S–M | P2 |
 | `id-generator` | 数据 | UUID / ULID / 雪花 ID / NanoID 统一生成 | 扩充 `uuid-gen` 优于新增 slug | 零新依赖 | S | P2 |
 | `mock-data` | 数据 | 按字段类型生成假数据 | 无 | 零新依赖 | M | P2 |
-| `lookup-table` | 系统 | 速查表：端口号、Linux 退出码、时间戳格式 | [roadmap.md](roadmap.md) §9.1 已列；**已落地并拆成** `common-ports` / `exit-code` / `time-format` | 零新依赖 | S | P2 |
+| `lookup-table` | 系统 | 速查表：端口号、Linux 退出码、时间戳格式 | [roadmap.md](roadmap.md) §10.1 已列；**已落地并拆成** `common-ports` / `exit-code` / `time-format` | 零新依赖 | S | P2 |
 | `markdown-convert` | 文档 | Markdown 与 HTML 互转 | 复用既有 `goldmark` 依赖 | 零新依赖 | S | P2 |
 | `html-escape` | 编码 | HTML 实体编解码 | 补 `html-format` 的实体方向 | 零新依赖 | S | P2 |
 
@@ -152,10 +151,26 @@
 
 | 主题 | 文档 |
 | --- | --- |
-| 候选工具的来源与历史批次 | [roadmap.md](roadmap.md) §9.1 |
+| 候选工具的来源与历史批次 | [roadmap.md](roadmap.md) §10.1 |
 | 新增工具的完整流程 | [../AGENTS.md](../AGENTS.md) §8 |
 | 已交付工具的产品规格 | [tools.md](tools.md) |
 | 工具元数据唯一事实来源 | [`backend/catalog/tools.yaml`](../backend/catalog/tools.yaml) |
 | 上游依赖缺口 | [upstream/tongsuo-go-issues.md](upstream/tongsuo-go-issues.md) |
 | 密码学实现约束 | [standards/03-crypto.md](standards/03-crypto.md) |
 | 文档写作约定 | [standards/09-docs.md](standards/09-docs.md) |
+
+## 6. 产品扩展批次（待实施）
+
+以下暂定slug尚未登记或实现；正式交付前完成能力、依赖与契约评审。版本与退出标准以[路线图§6](roadmap.md)为准；既有工具增强不新增slug，JSONPath并入`json-format`。
+
+| 编号 / 版本 | 暂定slug | 分类 | 能力与边界 |
+| --- | --- | --- | --- |
+| N01 / v0.12.0 | `json-schema-validate` | 数据 | 用户数据Schema校验，版本明确、错误路径、禁远程引用；与API Schema自动生成分开 |
+| N02 / v0.12.0 | `mail-domain-check` | 网络 | SPF/DKIM/DMARC及MX语义检查；限制DNS递归预算；首版不探测SMTP |
+| N03 / v0.12.0 | `idn-convert` | 编码 | Unicode/Punycode互转，声明IDNA配置；逐标签定位；不承诺同形攻击检测 |
+| N04 / v0.13.0 | `list-compare` | 文本 | 集合交并差、重复和缺失；显式大小写/空白/顺序规则 |
+| N05 / v0.13.0 | `semver-check` | 数据 | 一种明确方言的版本比较与范围满足，覆盖预发布 |
+| N06 / v0.13.0 | `css-format` | 格式化 | 保留语义的格式化/压缩；不请求外部资源 |
+| N07 / v0.13.0 | `xml-schema-validate` | 格式化 | XML/XSD校验；禁外部实体/远程引用，限制递归与体积；先评估安全解析依赖 |
+
+计划新增7项，当前目录104项，交付后预计111项；候选不提前进入实现统计。R01图片元数据、R02图片转换、R03无障碍配色和R04文本转义在v0.14.0完成评审，默认后移1.x；如提前纳入，先修订路线图、版本与数量预测。
