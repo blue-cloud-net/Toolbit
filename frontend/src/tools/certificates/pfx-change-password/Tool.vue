@@ -178,6 +178,7 @@ function fillExample(): void {
             v-else-if="viewId === 'output' && data"
             :label="t('tools.pfx-change-password.views.output')"
             :content="data.base64"
+            :base64="data.base64"
             filename="bundle.p12"
             mime="application/x-pkcs12"
           />

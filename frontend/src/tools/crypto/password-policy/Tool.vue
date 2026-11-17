@@ -24,40 +24,7 @@ import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/crypto/password-policy/example'
-
-/** 一条检查项。 */
-interface PolicyCheck {
-  /** 检查项代码。 */
-  code: string
-  /** 是否通过。 */
-  passed: boolean
-  /** 说明。 */
-  message: string
-}
-
-/** 后端 password-policy 工具的响应。 */
-interface PasswordPolicyResult {
-  /** 是否通过整体策略。 */
-  passed: boolean
-  /** 强度评分（0-100）。 */
-  score: number
-  /** 强度等级。 */
-  strength: string
-  /** 明细检查项。 */
-  checks: PolicyCheck[]
-  /** 改进建议。 */
-  suggestions: string[]
-  /** 生效的策略。 */
-  policy: {
-    minLength: number
-    maxLength: number
-    requireUpper: boolean
-    requireLower: boolean
-    requireDigit: boolean
-    requireSymbol: boolean
-    maxRepeatRun: number
-  }
-}
+import type { PasswordPolicyResult } from '@/types/crypto'
 
 /** 常见问题条目。 */
 interface FaqItem {
@@ -98,7 +65,7 @@ const verdict = computed(() => {
   if (!data.value) {
     return null
   }
-  if (data.value.passed) {
+  if (data.value.compliant) {
     return { level: 'success' as const, label: t('tools.password-policy.results.passed') }
   }
   return { level: 'danger' as const, label: t('tools.password-policy.results.failed') }
@@ -121,7 +88,7 @@ const columns = computed<DataTableColumn[]>(() => [
 /** 表格行；通过与否用彩色标签表达。 */
 const rows = computed<DataTableRow[]>(() =>
   (data.value?.checks ?? []).map((check) => ({
-    key: check.code,
+    key: check.check,
     cells: {
       result: check.passed
         ? t('tools.password-policy.results.passed')
