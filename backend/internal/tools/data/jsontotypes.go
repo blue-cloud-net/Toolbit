@@ -94,9 +94,16 @@ func JSONToTypes(_ context.Context, req *JSONToTypesRequest) (tools.Result, erro
 			lines = append(lines, gen.types[name])
 			lines = append(lines, "")
 		}
-		lines = append(lines, "pub type Root = "+rootType+";")
+		// 根类型名与别名同名时**不能**再输出别名：
+		// `pub struct Root` 与 `pub type Root = Root` 同时存在无法编译。
+		if rootType != rootName {
+			lines = append(lines, "pub type "+rootName+" = "+rootType+";")
+		}
 	case LangJava:
-		lines = append(lines, "import java.util.List;", "import java.util.Map;", "")
+		lines = append(lines,
+			"import java.util.ArrayList;",
+			"import java.util.List;",
+			"import java.util.Map;", "")
 		for _, name := range gen.order {
 			lines = append(lines, gen.types[name])
 			lines = append(lines, "")
@@ -184,7 +191,7 @@ func (g *typeGenerator) inferArray(name string, value []any) string {
 		elementType = g.union(itemTypes)
 	}
 
-	g.addType(name, g.renderTypeAlias(name, g.arrayOf(elementType)))
+	g.addType(name, g.renderArrayAlias(name, elementType))
 	return name
 }
 
@@ -240,17 +247,24 @@ func (g *typeGenerator) renderObject(name string, fields []string) string {
 	}
 }
 
-// renderTypeAlias 渲染类型别名。
-func (g *typeGenerator) renderTypeAlias(name, target string) string {
+// renderArrayAlias 渲染数组类型别名。
+//
+// 元素类型必须先映射到目标语言的类型名：
+// Rust 的 `number` 要变成 `f64`，Java 的 `number` 要变成 `Double`。
+func (g *typeGenerator) renderArrayAlias(name, element string) string {
 	switch g.language {
 	case LangGo:
-		return "type " + name + " " + target
+		return "type " + name + " []" + g.goType(element)
 	case LangRust:
-		return "pub type " + name + " = " + target + ";"
+		return "pub type " + name + " = Vec<" + g.rustType(element) + ">;"
 	case LangJava:
-		return "public class " + name + " {}"
+		return "public class " + name + " extends ArrayList<" +
+			g.javaBoxedType(element) + "> {}"
 	default:
-		return "export type " + name + " = " + target + ";"
+		if element == "null" {
+			return "export type " + name + " = Array<null>;"
+		}
+		return "export type " + name + " = " + g.tsType(element) + "[];"
 	}
 }
 
@@ -343,17 +357,21 @@ func (g *typeGenerator) javaType(name string) string {
 	}
 }
 
-// arrayOf 包装成数组类型。
-func (g *typeGenerator) arrayOf(element string) string {
-	switch g.language {
-	case LangGo:
-		return "[]" + element
-	case LangRust:
-		return "Vec<" + element + ">"
-	case LangJava:
-		return "List<" + element + ">"
+// javaBoxedType 把类型名转成 Java 的**装箱**类型。
+//
+// 泛型参数不能用基本类型（List<double> 非法），必须用包装类。
+func (g *typeGenerator) javaBoxedType(name string) string {
+	switch name {
+	case "string":
+		return "String"
+	case "number":
+		return "Double"
+	case "boolean":
+		return "Boolean"
+	case "null":
+		return "Object"
 	default:
-		return element + "[]"
+		return name
 	}
 }
 
