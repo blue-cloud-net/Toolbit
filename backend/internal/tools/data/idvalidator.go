@@ -224,7 +224,11 @@ func fillUSCCResult(result *IDValidateResult, value string) {
 		sum += pos * usccWeights[i]
 	}
 
-	expected := rune(usccCharSet[31-sum%31])
+	// 校验位下标是 (31 - sum%31) % 31：
+	//
+	// 省略末尾的 % 31 时，sum%31 == 0 会得到下标 31，
+	// 而字符集只有 31 个字符（合法下标 0–30）→ 越界 panic。
+	expected := rune(usccCharSet[(31-sum%31)%31])
 	if rune(value[17]) != expected {
 		result.Issue = "校验位不匹配"
 		result.CheckDigit = string(expected)

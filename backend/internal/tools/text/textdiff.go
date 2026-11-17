@@ -330,11 +330,12 @@ func trimLineSpace(lines []string) []string {
 // decodeJSONValue 解析 JSON 文本。
 //
 // 用 json.Number 保留数字原文，避免 `1` 与 `1.0` 被判成不同值。
+//
+// 只接受**单个** JSON 值：尾随内容（第二个值或垃圾字符）必须报错，
+// 否则输入被静默截断而用户不知情。
 func decodeJSONValue(text string) (any, error) {
-	decoder := json.NewDecoder(strings.NewReader(text))
-	decoder.UseNumber()
 	var value any
-	if err := decoder.Decode(&value); err != nil {
+	if err := tools.ParseSingleJSON(text, &value); err != nil {
 		return nil, err
 	}
 	return value, nil

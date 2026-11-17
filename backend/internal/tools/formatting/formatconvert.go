@@ -3,7 +3,10 @@ package formatting
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
+	"math"
 	"strconv"
 	"strings"
 
@@ -175,12 +178,16 @@ func parseStructured(format, text string) (*dataValue, bool, string, error) {
 }
 
 // parseStructuredJSON 解析 JSON。
+//
+// 只接受**单个** JSON 值：尾随内容必须报错。
 func parseStructuredJSON(text string) (*dataValue, bool, string, error) {
-	dec := json.NewDecoder(strings.NewReader(text))
-	dec.UseNumber()
-
 	var raw any
-	if err := dec.Decode(&raw); err != nil {
+	if err := tools.ParseSingleJSON(text, &raw); err != nil {
+		if tools.IsTrailingJSON(err) {
+			return nil, false, "", SyntaxErr(toolerr.CodeInvalidJSON, SyntaxError{
+				Message: "trailing content after JSON value",
+			})
+		}
 		se := jsonSyntaxError(text, err)
 		return nil, false, "", SyntaxErr(toolerr.CodeInvalidJSON, se)
 	}
@@ -433,13 +440,16 @@ func fromTOMLValueAny(raw any) *dataValue {
 //
 // XML **没有**「无序对象」的概念，根元素固定是对象，
 // 重复的同名子元素被收进数组。
+//
+// 属性与混合内容在中间表示里无处安放：这类输入会被标记为**有损**，
+// 而不是默默丢掉还声称无损。
 func parseStructuredXML(text string) (*dataValue, bool, string, error) {
 	tokens, synErr := tokenizeXML(text)
 	if synErr != nil {
 		return nil, false, "", SyntaxErr(toolerr.CodeInvalidXML, *synErr)
 	}
 
-	root, children := xmlTree(tokens)
+	root, children, lossy := xmlTree(tokens)
 	if root == "" {
 		return &dataValue{kind: dataNull}, false, "", nil
 	}
@@ -447,6 +457,9 @@ func parseStructuredXML(text string) (*dataValue, bool, string, error) {
 	value := &dataValue{kind: dataObject}
 	for _, child := range children {
 		value.members = append(value.members, dataMember{Key: child.name, Value: child.value})
+	}
+	if lossy {
+		return value, true, "XML attributes and mixed content are not preserved", nil
 	}
 	return value, false, "", nil
 }
@@ -539,7 +552,13 @@ func writeJSONValue(buf *bytes.Buffer, value *dataValue, indent int, pretty bool
 	case dataString:
 		buf.WriteString(jsonQuote(value.text))
 	case dataNumber:
-		buf.WriteString(value.text)
+		// 数字字面量必须先转成**合法 JSON 数字**：
+		// YAML 的 0x10 / 0o17 / .inf / .nan 直接写入会产出非法 JSON。
+		literal, err := jsonNumberLiteral(value.text)
+		if err != nil {
+			return err
+		}
+		buf.WriteString(literal)
 	case dataBool:
 		buf.WriteString(value.text)
 	default:
@@ -555,6 +574,95 @@ func jsonQuote(s string) string {
 		return `""`
 	}
 	return string(encoded)
+}
+
+// jsonNumberLiteral 把数字字面量转成**合法 JSON 数字**。
+//
+// YAML 的字面量比 JSON 丰富：
+//
+//	0x10   十六进制 → 16
+//	0o17   八进制   → 15
+//	0b101  二进制   → 5
+//	.inf / .nan     → 非有限值，JSON 无法表示
+//
+// 非法或不可表示的值**明确报错**，而不是写出非法 JSON。
+func jsonNumberLiteral(text string) (string, error) {
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" {
+		return "", tools.InvalidField("input", "numeric literal", "empty")
+	}
+	// 已经是合法 JSON 数字：原样输出（保留大整数精度）。
+	if isJSONNumber(trimmed) {
+		return trimmed, nil
+	}
+	// YAML 的进制前缀。
+	if value, ok := parseYAMLInt(trimmed); ok {
+		return strconv.FormatInt(value, 10), nil
+	}
+	// 非有限值（.inf / -.inf / .nan）：JSON 无法表示。
+	if value, err := strconv.ParseFloat(trimmed, 64); err == nil {
+		if math.IsInf(value, 0) || math.IsNaN(value) {
+			return "", tools.InvalidField("input",
+				"finite number", "non-finite number "+trimmed)
+		}
+		return strconv.FormatFloat(value, 'g', -1, 64), nil
+	}
+	return "", tools.InvalidField("input", "numeric literal", trimmed)
+}
+
+// isJSONNumber 报告字面量是否是合法 JSON 数字。
+//
+// 注意：JSON 解码器读「0x10」时只会消费「0」，剩下的「x10」是尾随内容：
+// 因此必须确认解码器**恰好**消费完整个字面量。
+func isJSONNumber(text string) bool {
+	if text == "" {
+		return false
+	}
+	dec := json.NewDecoder(strings.NewReader(text))
+	var number json.Number
+	if err := dec.Decode(&number); err != nil {
+		return false
+	}
+	// 必须恰好消费完整个字面量（末尾空白除外）。
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return false
+	}
+	return number.String() == text
+}
+
+// parseYAMLInt 解析 YAML 的进制前缀整数。
+func parseYAMLInt(text string) (int64, bool) {
+	sign := int64(1)
+	body := text
+	switch {
+	case strings.HasPrefix(body, "-"):
+		sign = -1
+		body = body[1:]
+	case strings.HasPrefix(body, "+"):
+		body = body[1:]
+	}
+	base := 0
+	switch {
+	case strings.HasPrefix(body, "0x"), strings.HasPrefix(body, "0X"):
+		base = 16
+		body = body[2:]
+	case strings.HasPrefix(body, "0o"), strings.HasPrefix(body, "0O"):
+		base = 8
+		body = body[2:]
+	case strings.HasPrefix(body, "0b"), strings.HasPrefix(body, "0B"):
+		base = 2
+		body = body[2:]
+	default:
+		return 0, false
+	}
+	if body == "" {
+		return 0, false
+	}
+	value, err := strconv.ParseInt(body, base, 64)
+	if err != nil {
+		return 0, false
+	}
+	return sign * value, true
 }
 
 // renderStructuredYAML 渲染成 YAML。
@@ -671,6 +779,11 @@ func renderStructuredXML(value *dataValue, indent int, pretty bool) (string, err
 	if len(value.members) == 0 {
 		return "", fmt.Errorf("xml requires a root element")
 	}
+	// JSON 键可以直接是「1」「a b」「<」等，它们**不是**合法的 XML Name：
+	// 直接拼标签会产出语法非法的 XML。渲染前先校验。
+	if err := validateXMLNames(value, "root"); err != nil {
+		return "", err
+	}
 
 	var buf bytes.Buffer
 	writeXMLMembers(&buf, value, "root", indent, pretty, 0)
@@ -723,6 +836,51 @@ func escapeConvertXMLText(s string) string {
 		">", "&gt;",
 	)
 	return replacer.Replace(s)
+}
+
+// validateXMLNames 校验中间表示里的键能否当作 XML 元素名。
+//
+// XML Name 的规则：首字符是字母、下划线或冒号；
+// 其余字符是字母、数字、连字符、点、下划线或冒号。
+func validateXMLNames(value *dataValue, name string) error {
+	if !isXMLName(name) {
+		return tools.InvalidField("input", "XML-compatible element name", name)
+	}
+	switch value.kind {
+	case dataObject:
+		for _, m := range value.members {
+			if err := validateXMLNames(m.Value, m.Key); err != nil {
+				return err
+			}
+		}
+	case dataArray:
+		for _, item := range value.items {
+			if err := validateXMLNames(item, name); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// isXMLName 报告字符串是否是合法的 XML 元素名。
+func isXMLName(name string) bool {
+	if name == "" {
+		return false
+	}
+	for i, r := range name {
+		switch {
+		case r == '_' || r == ':':
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z':
+		case (r >= '0' && r <= '9') || r == '-' || r == '.':
+			if i == 0 {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // sortStrings 按字典序排序字符串切片。

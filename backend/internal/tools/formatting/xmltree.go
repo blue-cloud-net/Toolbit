@@ -24,14 +24,22 @@ type xmlFrame struct {
 //
 // 返回根元素名与它的子节点列表。XML **没有**「无序对象」的概念：
 // 根元素固定，同名的重复子元素按出现顺序保留为多个成员。
-func xmlTree(tokens []xmlToken) (string, []xmlChild) {
+//
+// lossy 报告转换过程中**丢失了信息**（属性、混合内容）：
+// 中间表示只能表达「键 → 值」，装不下 XML 的属性与混合内容。
+func xmlTree(tokens []xmlToken) (string, []xmlChild, bool) {
 	var stack []*xmlFrame
 	var root string
 	var roots []xmlChild
+	lossy := false
 
 	for _, tok := range tokens {
 		switch tok.kind {
 		case xmlTokenStart:
+			if len(tok.attrs) > 0 {
+				// 属性在中间表示里无处安放：信息丢失。
+				lossy = true
+			}
 			stack = append(stack, &xmlFrame{name: tok.text})
 
 		case xmlTokenEnd:
@@ -42,6 +50,10 @@ func xmlTree(tokens []xmlToken) (string, []xmlChild) {
 			stack = stack[:len(stack)-1]
 
 			child := xmlChild{name: current.name, value: frameValue(current)}
+			if current.hasText && len(current.children) > 0 {
+				// 混合内容（文本与子元素并存）：文本被丢弃。
+				lossy = true
+			}
 
 			if len(stack) == 0 {
 				root = current.name
@@ -65,7 +77,7 @@ func xmlTree(tokens []xmlToken) (string, []xmlChild) {
 		}
 	}
 
-	return root, roots
+	return root, roots, lossy
 }
 
 // frameValue 把一个 XML 元素帧转成中间表示的节点。
