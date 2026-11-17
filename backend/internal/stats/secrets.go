@@ -2,7 +2,6 @@ package stats
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -28,7 +27,7 @@ const SecretSize = 32
 // 删除统计库会导致密钥变化，访客键随之改变，累计访客「重置」。
 //
 // 本包**不**依赖密码学层：哈希由调用方（api 层）用 cryptosvc 计算，
-// 本包只负责密钥的生成与持久化。
+// 密钥的随机源也由**装配层**注入（见 Options.RandomBytes）。
 func (s *Store) Secret(ctx context.Context) ([]byte, error) {
 	s.secretOnce.Do(func() {
 		s.secretValue, s.secretErr = s.initSecret(ctx)
@@ -58,8 +57,11 @@ func (s *Store) loadOrCreateSecret(ctx context.Context) ([]byte, error) {
 	}
 
 	// 密钥不存在：生成后写入。
-	secret := make([]byte, SecretSize)
-	if _, err := rand.Read(secret); err != nil {
+	//
+	// 随机源由装配层注入：实例密钥是 HMAC 的密钥，属于密码学用途，
+	// 必须走 cryptosvc（AGENTS.md §4.15），不能用标准库 crypto/rand。
+	secret, err := s.randomBytes(SecretSize)
+	if err != nil {
 		return nil, fmt.Errorf("生成实例密钥失败: %w", err)
 	}
 	if _, err := s.db.ExecContext(ctx,

@@ -14,7 +14,7 @@ import (
 // newTestStore 创建一个临时目录上的统计库。
 func newTestStore(t *testing.T) *Store {
 	t.Helper()
-	store, err := Open(filepath.Join(t.TempDir(), "stats.db"))
+	store, err := Open(filepath.Join(t.TempDir(), "stats.db"), Options{})
 	if err != nil {
 		t.Fatalf("打开统计库失败: %v", err)
 	}
@@ -51,7 +51,7 @@ func TestMigrationIsIdempotent(t *testing.T) {
 
 	// 重复打开同一个库，迁移不应报错，也不应重复应用。
 	for i := 0; i < 3; i++ {
-		store, err := Open(path)
+		store, err := Open(path, Options{})
 		if err != nil {
 			t.Fatalf("第 %d 次打开失败: %v", i+1, err)
 		}
@@ -67,7 +67,7 @@ func TestMigrationIsIdempotent(t *testing.T) {
 }
 
 func TestOpenFailsOnEmptyPath(t *testing.T) {
-	if _, err := Open(""); err == nil {
+	if _, err := Open("", Options{}); err == nil {
 		t.Error("空路径应当返回错误")
 	}
 }
@@ -80,7 +80,7 @@ func TestWritable(t *testing.T) {
 }
 
 func TestWritableFailsAfterClose(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "stats.db"))
+	store, err := Open(filepath.Join(t.TempDir(), "stats.db"), Options{})
 	if err != nil {
 		t.Fatalf("打开统计库失败: %v", err)
 	}

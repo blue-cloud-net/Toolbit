@@ -24,6 +24,7 @@ import (
 	"github.com/blue-cloud-net/Toolbit/backend/internal/buildinfo"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/catalog"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/config"
+	"github.com/blue-cloud-net/Toolbit/backend/internal/cryptosvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/netguard"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/pkicli"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/stats"
@@ -99,7 +100,11 @@ func run() error {
 		writer *stats.Writer
 	)
 	if cfg.StatsEnabled {
-		store, err = stats.Open(cfg.DBPath)
+		// 实例密钥是 HMAC 的密钥，属于密码学用途：
+		// 随机源由**装配层**注入 cryptosvc，stats 包自己不碰密码学层。
+		store, err = stats.Open(cfg.DBPath, stats.Options{
+			RandomBytes: cryptosvc.RandomBytes,
+		})
 		if err != nil {
 			return fmt.Errorf("初始化统计库失败: %w", err)
 		}

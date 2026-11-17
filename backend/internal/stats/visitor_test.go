@@ -11,7 +11,7 @@ import (
 func TestSecretIsStable(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "stats.db")
 
-	store, err := Open(path)
+	store, err := Open(path, Options{})
 	if err != nil {
 		t.Fatalf("打开统计库失败: %v", err)
 	}
@@ -33,7 +33,7 @@ func TestSecretIsStable(t *testing.T) {
 	_ = store.Close()
 
 	// 重新打开同一数据库，密钥应保持不变（累计访客因此可跨重启延续）。
-	store2, err := Open(path)
+	store2, err := Open(path, Options{})
 	if err != nil {
 		t.Fatalf("重新打开统计库失败: %v", err)
 	}
