@@ -201,6 +201,20 @@ func FirewallRules(_ context.Context, req *FirewallRulesRequest) (tools.Result, 
 // initialize 为真时才生成「清空现有规则」的初始化命令：
 // 默认只生成**增量**规则，避免拷贝执行时意外清空宿主机策略。
 func buildFirewallCommands(toolName string, rules []FirewallRule, initialize bool) []string {
+	// 端口规则同时允许 TCP / UDP 时拆成两条，避免省略必要的协议条件。
+	expanded := make([]FirewallRule, 0, len(rules))
+	for _, rule := range rules {
+		if rule.Port != "any" && (rule.Protocol == "any" || rule.Protocol == "") {
+			for _, protocol := range []string{"tcp", "udp"} {
+				copyRule := rule
+				copyRule.Protocol = protocol
+				expanded = append(expanded, copyRule)
+			}
+		} else {
+			expanded = append(expanded, rule)
+		}
+	}
+	rules = expanded
 	commands := []string{}
 
 	switch toolName {
@@ -283,11 +297,11 @@ func buildFirewalldCommands(rules []FirewallRule) []string {
 			commands = append(commands,
 				"firewall-cmd --permanent --direct --add-rule ipv4 filter INPUT 0 -j DROP",
 				"firewall-cmd --permanent --direct --add-rule ipv6 filter INPUT 0 -j DROP")
+		case rule.Source != "":
+			commands = append(commands, buildFirewalldRichRule(rule))
 		case rule.Port == "any":
 			// 允许全部入站：把 zone 的默认目标改回 ACCEPT。
 			commands = append(commands, "firewall-cmd --permanent --set-target=ACCEPT")
-		case rule.Source != "":
-			commands = append(commands, buildFirewalldRichRule(rule))
 		default:
 			if service := firewalldService(rule.Port); service != "" {
 				commands = append(commands, "firewall-cmd --permanent --add-service="+service)
@@ -308,10 +322,10 @@ func buildFirewalldRichRule(rule FirewallRule) string {
 		parts = append(parts, `source address="`+rule.Source+`"`)
 	}
 	if rule.Port != "any" {
-		parts = append(parts, `port port="`+rule.Port+`"`)
+		parts = append(parts, `port port="`+rule.Port+`" protocol="`+rule.Protocol+`"`)
 	}
-	if rule.Protocol != "any" && rule.Protocol != "" {
-		parts = append(parts, `protocol="`+rule.Protocol+`"`)
+	if rule.Port == "any" && rule.Protocol != "any" && rule.Protocol != "" {
+		parts = append(parts, `protocol value="`+rule.Protocol+`"`)
 	}
 	parts = append(parts, "accept")
 	return "firewall-cmd --permanent --add-rich-rule='" + strings.Join(parts, " ") + "'"
@@ -320,43 +334,44 @@ func buildFirewalldRichRule(rule FirewallRule) string {
 // firewallRuleFamily 按来源地址判断地址族。
 func firewallRuleFamily(source string) string {
 	ip := net.ParseIP(source)
+	if ip == nil {
+		ip, _, _ = net.ParseCIDR(source)
+	}
 	if ip != nil && ip.To4() == nil {
 		return "ipv6"
 	}
 	return "ipv4"
 }
 
-// buildUFWCommand 生成 ufw 命令。
-//
-// ufw 的语法是 `ufw allow [proto] to [port]`：
-// `ufw allow tcp 443` 里的 `tcp` 会被当成**应用名**而不是协议，
-// 生成的规则与预期不符。端口与协议必须用 `to` 连接。
-//
-// 带来源时用 `from` 子句：`ufw allow proto to port from source`。
+// buildUFWCommand 按 UFW 的完整规则语法生成命令，范围端口使用冒号。
 func buildUFWCommand(rule FirewallRule) string {
 	parts := []string{"ufw allow"}
 	if rule.Protocol != "any" && rule.Protocol != "" {
-		parts = append(parts, rule.Protocol)
+		parts = append(parts, "proto", rule.Protocol)
 	}
+	source := rule.Source
+	if source == "" {
+		source = "any"
+	}
+	parts = append(parts, "from", source, "to", "any")
 	if rule.Port != "any" {
-		parts = append(parts, "to")
-		parts = append(parts, rule.Port)
-	}
-	if rule.Source != "" {
-		parts = append(parts, "from")
-		parts = append(parts, rule.Source)
+		parts = append(parts, "port", strings.ReplaceAll(rule.Port, "-", ":"))
 	}
 	return strings.Join(parts, " ")
 }
 
 // buildIPTablesCommand 生成 iptables 命令。
 func buildIPTablesCommand(rule FirewallRule) string {
-	parts := []string{"iptables -A INPUT"}
+	command := "iptables -A INPUT"
+	if firewallRuleFamily(rule.Source) == "ipv6" {
+		command = "ip6tables -A INPUT"
+	}
+	parts := []string{command}
 	if rule.Protocol != "any" && rule.Protocol != "" {
 		parts = append(parts, "-p", rule.Protocol)
 	}
 	if rule.Port != "any" {
-		parts = append(parts, "--dport", rule.Port)
+		parts = append(parts, "--dport", strings.ReplaceAll(rule.Port, "-", ":"))
 	}
 	if rule.Source != "" {
 		parts = append(parts, "-s", rule.Source)
@@ -375,7 +390,11 @@ func buildNFTablesRule(rule FirewallRule) string {
 		parts = append(parts, "dport "+rule.Port+" ")
 	}
 	if rule.Source != "" {
-		parts = append(parts, "ip saddr "+rule.Source+" ")
+		family := "ip"
+		if firewallRuleFamily(rule.Source) == "ipv6" {
+			family = "ip6"
+		}
+		parts = append(parts, family+" saddr "+rule.Source+" ")
 	}
 	parts = append(parts, "accept")
 	return strings.Join(parts, "")
@@ -413,6 +432,11 @@ func (r *FirewallRulesRequest) Validate() error {
 	for _, port := range r.Ports {
 		if !isValidPortSpec(port) {
 			return tools.InvalidField("ports", "port or port range", "invalid format")
+		}
+	}
+	if r.Source != "" && net.ParseIP(r.Source) == nil {
+		if _, _, err := net.ParseCIDR(r.Source); err != nil {
+			return tools.InvalidField("source", "IP address or CIDR", "invalid format")
 		}
 	}
 	if len(r.Source) > 64 {

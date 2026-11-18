@@ -142,7 +142,7 @@ func TestFirewallAcceptsValidPortRange(t *testing.T) {
 	}
 	commands := result.Data.(FirewallRulesResult).Commands
 	joined := strings.Join(commands, "\n")
-	if !strings.Contains(joined, "to 8000:8100") && !strings.Contains(joined, "to 8000-8100") {
+	if !strings.Contains(joined, "port 8000:8100") && !strings.Contains(joined, "port 8000-8100") {
 		t.Errorf("端口范围未出现在命令里：\n%s", joined)
 	}
 }
@@ -158,7 +158,39 @@ func TestFirewallUFWUsesCorrectSyntax(t *testing.T) {
 		t.Fatalf("生成防火墙规则失败：%v", err)
 	}
 	joined := strings.Join(result.Data.(FirewallRulesResult).Commands, "\n")
-	if !strings.Contains(joined, "ufw allow tcp to 443") {
+	if !strings.Contains(joined, "ufw allow proto tcp from any to any port 443") {
 		t.Errorf("UFW 命令语法不正确：\n%s", joined)
+	}
+}
+
+// TestFirewallTargetSyntax 覆盖各工具的范围、来源地址与 rich rule 协议位置。
+func TestFirewallTargetSyntax(t *testing.T) {
+	for _, test := range []struct{ tool, want string }{
+		{FirewallToolUFW, "ufw allow proto tcp from 2001:db8::/32 to any port 8000:8100"},
+		{FirewallToolIPTables, "--dport 8000:8100"},
+		{FirewallToolFirewalld, `rule family="ipv6" source address="2001:db8::/32" port port="8000-8100" protocol="tcp" accept`},
+		{FirewallToolNFTables, "tcp dport 8000-8100 ip6 saddr 2001:db8::/32 accept"},
+	} {
+		result, err := FirewallRules(t.Context(), &FirewallRulesRequest{Tool: test.tool, Ports: []string{"8000-8100"}, Protocol: "tcp", Source: "2001:db8::/32"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		output := strings.Join(result.Data.(FirewallRulesResult).Commands, "\n")
+		if !strings.Contains(output, test.want) {
+			t.Errorf("%s: %s", test.tool, output)
+		}
+	}
+}
+
+// TestFirewallSourceValidation 拒绝不能作为地址写入命令的来源字符串。
+func TestFirewallSourceValidation(t *testing.T) {
+	_, err := FirewallRules(t.Context(), &FirewallRulesRequest{Source: "invalid-source"})
+	if err == nil {
+		t.Fatal("非法来源地址应被拒绝")
+	}
+	rule := FirewallRule{Action: "allow", Port: "any", Protocol: "any", Source: "192.0.2.0/24"}
+	output := strings.Join(buildFirewalldCommands([]FirewallRule{rule}), "\n")
+	if strings.Contains(output, "set-target=ACCEPT") || !strings.Contains(output, `source address="192.0.2.0/24"`) {
+		t.Fatalf("来源限制丢失：%s", output)
 	}
 }

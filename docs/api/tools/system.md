@@ -1,6 +1,6 @@
 # 系统 API
 
-> 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-10-29
+> 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-11-18
 
 覆盖 **8** 个系统类工具。端点均为 `POST /api/v1/tools/{slug}`，全部为 `light` 档位。
 
@@ -222,6 +222,9 @@ Unix 权限计算与解释。
 | `protocol` | string | 否 | `tcp` `udp` `any`，默认 `tcp` |
 | `source` | string | 否 | 来源地址或网段 |
 | `initialize` | bool | 否 | 是否输出**清空现有规则**的初始化命令，默认 `false` |
+
+> 端口范围在 UFW / iptables 中输出为 `起始:结束`，在 firewalld / nftables 中输出为 `起始-结束`。
+> 来源为 IPv6 时使用相应地址族；端口规则选择 `any` 协议时分别生成 TCP 与 UDP 规则。
 
 ### 响应
 

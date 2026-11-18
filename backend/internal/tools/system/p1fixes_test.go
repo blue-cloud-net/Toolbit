@@ -27,7 +27,7 @@ func TestFirewallRulesUFWDoesNotReset(t *testing.T) {
 	if strings.Contains(joined, "reset") {
 		t.Errorf("UFW 命令包含清空规则的操作：\n%s", joined)
 	}
-	if !strings.Contains(joined, "ufw allow tcp to 443") {
+	if !strings.Contains(joined, "ufw allow proto tcp from any to any port 443") {
 		t.Errorf("UFW 命令缺少放行规则：\n%s", joined)
 	}
 }
