@@ -351,6 +351,7 @@ function onKeydown(event: KeyboardEvent): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'jwt-codec'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

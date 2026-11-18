@@ -166,6 +166,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'markdown-convert'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

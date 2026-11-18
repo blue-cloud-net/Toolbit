@@ -515,6 +515,7 @@ bindInput((value) => {
             :running="running"
             :disabled="runDisabled"
             :examples="EXAMPLES"
+            :slug="'qr-code'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

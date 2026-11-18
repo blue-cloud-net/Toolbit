@@ -259,6 +259,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'eml-parser'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

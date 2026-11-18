@@ -228,6 +228,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'archive-inspect'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

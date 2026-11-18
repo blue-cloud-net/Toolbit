@@ -211,6 +211,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'regex-validate'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

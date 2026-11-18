@@ -267,6 +267,7 @@ function onKeydown(event: KeyboardEvent): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'gzip-deflate'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

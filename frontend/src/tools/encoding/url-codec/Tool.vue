@@ -262,6 +262,7 @@ function onKeydown(event: KeyboardEvent): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'url-codec'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

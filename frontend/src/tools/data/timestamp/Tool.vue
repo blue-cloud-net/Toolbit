@@ -239,6 +239,7 @@ function onKeydown(event: KeyboardEvent): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'timestamp'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

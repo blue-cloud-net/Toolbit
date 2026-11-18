@@ -220,6 +220,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'xml-format'"
             @run="run"
             @reset="reset"
             @fill="fillExample"
