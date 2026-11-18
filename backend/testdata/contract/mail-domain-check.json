@@ -1,0 +1,63 @@
+{
+  "slug": "mail-domain-check",
+  "description": "邮件域名诊断的契约测试数据。检查本身需真实外网，因此本文件只覆盖可离线判定的校验路径。",
+  "cases": [
+    {
+      "name": "缺少域名",
+      "request": { "selectors": ["sel"] },
+      "expect": {
+        "code": 400,
+        "errorCode": "MISSING_FIELD"
+      }
+    },
+    {
+      "name": "缺少 selector",
+      "request": { "domain": "example.com" },
+      "expect": {
+        "code": 400,
+        "errorCode": "MISSING_FIELD"
+      }
+    },
+    {
+      "name": "域名格式非法",
+      "request": { "domain": "bad domain", "selectors": ["sel"] },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_DOMAIN"
+      }
+    },
+    {
+      "name": "selector 格式非法",
+      "request": { "domain": "example.com", "selectors": ["bad selector"] },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "selector 数量超限",
+      "request": { "domain": "example.com", "selectors": ["a", "b", "c", "d"] },
+      "expect": {
+        "code": 400,
+        "errorCode": "TOO_MANY_ITEMS"
+      }
+    },
+    {
+      "name": "服务器数量超限",
+      "request": {
+        "domain": "example.com",
+        "selectors": ["sel"],
+        "servers": [
+          { "proto": "udp", "addr": "1.1.1.1:53" },
+          { "proto": "udp", "addr": "8.8.8.8:53" },
+          { "proto": "udp", "addr": "9.9.9.9:53" },
+          { "proto": "udp", "addr": "223.5.5.5:53" }
+        ]
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "TOO_MANY_ITEMS"
+      }
+    }
+  ]
+}

@@ -92,6 +92,7 @@ const TASK_KEYWORDS: Record<string, string> = {
   'totp': '动态口令 验证码 2FA 双因素',
   'jwk-xml-convert': 'JWK 转换 密钥集',
   'json-to-types': '类型 定义 TS Go Rust Java 结构',
+  'json-schema-validate': 'JSON Schema 校验 验证 模式 约束',
   'csv-convert': 'CSV 表格 转换 JSON',
   'json-format': 'JSON 格式化 美化 压缩 校验',
   'yaml-format': 'YAML 格式化 美化 压缩 校验',
@@ -108,6 +109,7 @@ const TASK_KEYWORDS: Record<string, string> = {
   'regex-tester': '正则 测试 匹配',
   'regex-validate': '正则 校验 语法',
   'encoding-convert': '编码 转换 字符集 GBK',
+  'idn-convert': '国际化域名 IDN Punycode 转换 中文域名 编码',
   'base64': 'Base64 编码 解码',
   'gzip-deflate': 'gzip 压缩 解压 归档',
   'url-codec': 'URL 编码 解码 参数 转义 URL参数',
@@ -153,6 +155,7 @@ const TASK_KEYWORDS: Record<string, string> = {
   'cn-regions': '行政区划 省份 查询',
   'exit-code': '退出码 查询 含义',
   'websocket-test': 'WebSocket 测试 连接',
+  'mail-domain-check': '邮件 域名 SPF DKIM DMARC MX 策略 发信 检查',
 }
 
 /** 搜索索引条目。 */

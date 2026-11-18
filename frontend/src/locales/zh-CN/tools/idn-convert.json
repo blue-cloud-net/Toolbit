@@ -1,0 +1,94 @@
+{
+  "actions": {
+    "convert": "转换"
+  },
+  "fields": {
+    "input": "域名",
+    "direction": "转换方向",
+    "profile": "IDNA 配置"
+  },
+  "options": {
+    "direction": {
+      "auto": "自动判断",
+      "toAscii": "转 Punycode",
+      "toUnicode": "转 Unicode"
+    },
+    "profile": {
+      "uts46": "UTS #46（非过渡）",
+      "transitional": "UTS #46（过渡）",
+      "registration": "注册校验（RFC 5891 §4）"
+    }
+  },
+  "results": {
+    "output": "转换结果",
+    "direction": "实际方向",
+    "profile": "IDNA 配置",
+    "valid": "是否可用",
+    "labels": "逐标签结果",
+    "findings": "发现的问题",
+    "index": "序号",
+    "unicode": "Unicode",
+    "ascii": "Punycode",
+    "changed": "已转换",
+    "scripts": "书写系统",
+    "code": "问题代码",
+    "severity": "级别",
+    "label": "标签序号",
+    "detail": "说明",
+    "raw": "原始 JSON"
+  },
+  "examples": [
+    {
+      "label": "Unicode 转 Punycode",
+      "value": "bücher.example.com"
+    },
+    {
+      "label": "Punycode 转 Unicode",
+      "value": "xn--bcher-kva.example.com"
+    },
+    {
+      "label": "过渡映射对比",
+      "value": "faß.de"
+    }
+  ],
+  "hints": {
+    "direction": "「自动判断」按输入是否含非 ASCII 字符选择方向：含非 ASCII 就转 Punycode，纯 ASCII 就按还原 Unicode 处理。",
+    "profile": "UTS #46 非过渡是浏览器与 DNS 解析的常用口径；过渡映射会把 ß 写成 ss，用于兼容 IDNA2003。",
+    "mixed": "「脚本混用」只是形式提示：本工具不比对同形字符数据库，因此不能据此判定域名是否安全。",
+    "valid": "「是否可用」只反映域名在形式上有没有明确问题（如标签非法或超长），与安全无关。"
+  },
+  "severity": {
+    "error": "错误",
+    "warn": "警告",
+    "info": "提示"
+  },
+  "finding": {
+    "empty-label": "存在空标签。",
+    "invalid-label": "标签不符合所选 IDNA 配置。",
+    "label-too-long": "标签超过 63 字节上限。",
+    "domain-too-long": "域名超过 253 字节上限。",
+    "malformed-alabel": "A-label 格式不合法。",
+    "double-encoded": "疑似套了两层 xn-- 前缀。",
+    "hyphen-position": "连字符位置不符合规范。",
+    "mixed-scripts": "标签混用了多种书写系统。",
+    "no-change": "输入已经是目标形式。"
+  },
+  "faq": [
+    {
+      "q": "Punycode 是什么？",
+      "a": "把国际化域名转成纯 ASCII 的编码方式，形式为 xn-- 前缀加编码结果。DNS 只能传 ASCII，实际使用的都是这一形式。"
+    },
+    {
+      "q": "非过渡与过渡映射差在哪？",
+      "a": "差异体现在 ß 这类字符上：非过渡映射保留 ß（xn--fa-hia），过渡映射写成 ss（fass）。浏览器与 DNS 解析通常用非过渡。"
+    },
+    {
+      "q": "「脚本混用」说明域名是钓鱼网站吗？",
+      "a": "不能。混用只说明标签里出现了多种书写系统，是一种可疑形式，但本工具不做同形字符比对，给不出安全结论。"
+    },
+    {
+      "q": "为什么有的域名显示「不可用」？",
+      "a": "表示它在形式上有明确问题，例如标签非法、标签超长或存在空标签；这与是否安全无关。"
+    }
+  ]
+}

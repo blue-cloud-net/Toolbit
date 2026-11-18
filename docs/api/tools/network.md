@@ -746,6 +746,64 @@ HTTP 状态码查询（**不出网**）。
 
 ---
 
+## mail-domain-check
+
+邮件域名的 SPF / DKIM / DMARC / MX 部署诊断（需出网）。
+
+### 请求
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `domain` | string | 是 | 要检查的邮件域名 |
+| `selectors` | array | 是 | DKIM selector，1 ~ 3 个 |
+| `servers` | array | 否 | 自定义服务器 `[{ proto, addr }]`；`proto` ∈ `udp` \| `tcp` \| `dot` \| `doh`，最多 3 台；为空时用系统解析器 |
+| `timeoutMs` | int | 否 | 单次查询超时，默认 `20000` |
+
+### 响应
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `domain` | string | 被检查的域名 |
+| `selectors` | array | 被检查的 selector |
+| `perServer` | array | 逐台服务器的结论 `{ server, proto, latencyMs, queries, error, mx, spf, dmarc, dkim, findings }` |
+| `consistency` | object | `{ status, fields, notes }`；`status` ∈ `consistent` `different` `not-applicable` |
+| `budget` | object | `{ queriesUsed, queryLimit, serverCount, exhausted }` |
+
+`mx` 为 `{ status, records[], nullMx, findings[] }`，`records[]` 为 `{ priority, host }`；
+`spf` 为 `{ status, record, mechanisms[], includes[], redirect, all, lookupCount, lookupLimit, findings[] }`；
+`dmarc` 为 `{ status, record, policy, subdomainPolicy, alignment, pct, reportUris[], findings[] }`；
+`dkim[]` 为 `{ selector, status, record, keyType, keyBits, hashes[], revoked, findings[] }`。
+
+`status` ∈ `ok` `missing` `unknown`（**存在**不等于**有效**，**未知**不等于**通过**）；
+`findings[]` 为 `{ code, severity, target }`，`severity` ∈ `ok` `info` `warn` `error`。
+
+### 错误
+
+`MISSING_FIELD`、`INVALID_DOMAIN`、`INVALID_FIELD`、`TOO_MANY_ITEMS`、`DNS_ERROR`、
+`UPSTREAM_TIMEOUT`、`SSRF_BLOCKED`、`NETWORK_DISABLED`。
+
+> 出网统一经 `netguard`：用户指定的服务器同样要做私网与端口校验。
+> 各台服务器**并行**检查，每台服务器 12 次查询预算；SPF 的 `include` 只展开**一层**（最多 4 个）。
+> DKIM 公钥位数由 `encoding/asn1` 做**结构解析**得出，不涉及任何密钥运算。
+>
+> 首版**不探测 SMTP 端口**、**不取 HTTP 策略报告**；DMARC 的对齐要求需要实际发信域与
+> DKIM 域才能判定，本工具只报告策略要求。
+
+**状态的判定口径**
+
+| 情形 | `status` | 说明 |
+| --- | --- | --- |
+| 记录存在 | `ok` | 只说明记录在 DNS 上，**不代表配置有效** |
+| 记录不存在 | `missing` | 查询成功且应答里没有该记录（含 NXDOMAIN） |
+| 查询失败 | `unknown` | 超时、SERVFAIL、连接失败或预算用尽 —— **查不出来不等于没有** |
+
+> 主体域名返回 NXDOMAIN 说明**域名本身不存在**，此时会追加一条服务端级结论
+> `perServer[].findings`（`code` 为 `domain-not-found`），避免把域名写错误读成「什么都没配」。
+> `_dmarc.`、`sel._domainkey.` 等**子名字**返回 NXDOMAIN 只说明那条记录没配，
+> 不影响域名本身的判定。
+
+---
+
 ## 相关文档
 
 - [../README.md](../README.md) —— 通用信封、限流、WebSocket 协议

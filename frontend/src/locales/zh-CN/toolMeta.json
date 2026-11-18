@@ -215,6 +215,10 @@
     "name": "Protobuf 编码器",
     "description": "把字段规格或 protojson 编码成 protobuf 二进制数据，输出十六进制或 Base64。"
   },
+  "idn-convert": {
+    "name": "国际化域名转换",
+    "description": "在 Unicode 域名与 Punycode 之间互转，逐标签检查形式问题。"
+  },
   "json-format": {
     "name": "JSON 格式化",
     "description": "美化、压缩或校验 JSON 文本。"
@@ -331,6 +335,10 @@
     "name": "文件类型识别",
     "description": "识别文件类型、提取魔数与摘要，用于核对下载到的文件是否与预期一致。"
   },
+  "json-schema-validate": {
+    "name": "JSON Schema 校验",
+    "description": "用 JSON Schema 校验 JSON 实例，按字段路径列出不满足的位置与原因。"
+  },
   "id-generator": {
     "name": "ID 生成",
     "description": "统一生成 UUID、ULID、雪花 ID 与 NanoID。"
@@ -394,6 +402,10 @@
   "dns-ptr": {
     "name": "PTR 反向解析",
     "description": "把 IP 反查成主机名，并校验反向与正向是否一致。"
+  },
+  "mail-domain-check": {
+    "name": "邮件域名策略诊断",
+    "description": "检查域名的 SPF、DKIM、DMARC 与 MX 部署情况，并对比多台 DNS 服务器的结论。"
   },
   "websocket-test": {
     "name": "WebSocket 测试",

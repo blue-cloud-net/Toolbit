@@ -89,6 +89,7 @@ export const TOOL_ICONS: Record<string, IconName> = {
   'html-escape': 'lucide:tag',
   'protobuf-decoder': 'tabler:binary-tree-2',
   'protobuf-encoder': 'lucide:git-merge',
+  'idn-convert': 'lucide:waypoints',
 
   // ── 格式化 / Formatting ──
   'json-format': 'lucide:braces',
@@ -125,6 +126,7 @@ export const TOOL_ICONS: Record<string, IconName> = {
   'archive-inspect': 'lucide:folder-search',
   'file-analyze': 'lucide:file-search',
   'id-generator': 'lucide:contact-round',
+  'json-schema-validate': 'lucide:code',
 
   // ── 系统 / System ──
   'curl-generator': 'lucide:terminal',
@@ -144,6 +146,7 @@ export const TOOL_ICONS: Record<string, IconName> = {
   'dns-whois': 'lucide:user-round-search',
   'dnssec-check': 'lucide:shield-ban',
   'dns-ptr': 'lucide:corner-down-left',
+  'mail-domain-check': 'lucide:check',
   'websocket-test': 'lucide:plug',
   'mime-lookup': 'lucide:file-question',
   'http-status': 'lucide:activity',

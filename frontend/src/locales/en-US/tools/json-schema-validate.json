@@ -1,0 +1,77 @@
+{
+  "actions": {
+    "validate": "Validate"
+  },
+  "fields": {
+    "schema": "JSON Schema",
+    "instance": "Instance",
+    "draft": "Dialect",
+    "assertFormat": "Assert format",
+    "maxErrors": "Max errors",
+    "schemaPlaceholder": "Paste the JSON Schema text",
+    "instancePlaceholder": "Paste the JSON text to validate"
+  },
+  "options": {
+    "draft": {
+      "auto": "Auto (from $schema)",
+      "draft7": "draft-07",
+      "2019-09": "draft/2019-09",
+      "2020-12": "draft/2020-12"
+    }
+  },
+  "results": {
+    "validity": "Result",
+    "passed": "Valid",
+    "failed": "Invalid, {count} problem(s)",
+    "dialect": "Effective dialect",
+    "dialectSource": "Dialect source",
+    "dialectSourceSchema": "The schema's $schema",
+    "dialectSourceDefault": "Default dialect",
+    "errorCount": "Violations",
+    "truncated": "Details truncated",
+    "size": "Input size",
+    "sizeValue": "Schema {schema} bytes / instance {instance} bytes",
+    "instancePath": "Instance location",
+    "schemaPath": "Schema location",
+    "keyword": "Keyword",
+    "params": "Constraint",
+    "raw": "Raw JSON"
+  },
+  "examples": [
+    {
+      "label": "Validate an object",
+      "value": "{\"name\": \"Alice\", \"age\": 30}"
+    },
+    {
+      "label": "Wrong type",
+      "value": "{\"age\": \"30\"}"
+    },
+    {
+      "label": "Missing required field",
+      "value": "{}"
+    }
+  ],
+  "hints": {
+    "draft": "When the schema declares $schema it wins; otherwise the selected dialect is used, and the default is the newest one, draft/2020-12.",
+    "format": "draft-07 asserts format by default; draft/2019-09 and draft/2020-12 only treat format as an annotation unless Assert format is checked.",
+    "remote": "A $ref pointing at another address is always rejected: this tool validates locally and never reaches out to any address."
+  },
+  "faq": [
+    {
+      "q": "Which JSON Schema versions are supported?",
+      "a": "draft-07, draft/2019-09 and draft/2020-12. The schema's own $schema wins; otherwise the selected dialect applies, and the default is draft/2020-12."
+    },
+    {
+      "q": "Why do I only see locations and not the values?",
+      "a": "The instance may hold sensitive data. The response only reports the failing location (a JSON Pointer), the keyword and the constraint; it never echoes literals from the instance."
+    },
+    {
+      "q": "Why are external schemas not supported?",
+      "a": "External references need network access, which would turn the server into an arbitrary fetcher and slow every validation down. To reuse content across files, merge it into a single schema first."
+    },
+    {
+      "q": "How many errors do I get?",
+      "a": "50 by default and 200 at most. Beyond that the details are marked as truncated, while the total violation count is still reported."
+    }
+  ]
+}

@@ -215,6 +215,10 @@
     "name": "Protobuf Encoder",
     "description": "Encode field specs or protojson into protobuf binary data, output as hex or Base64."
   },
+  "idn-convert": {
+    "name": "IDN Converter",
+    "description": "Convert between Unicode domain names and Punycode, checking each label for formal problems."
+  },
   "json-format": {
     "name": "JSON Formatter",
     "description": "Pretty-print, minify or validate JSON text."
@@ -331,6 +335,10 @@
     "name": "File Analyzer",
     "description": "Identify the file type, extract magic bytes and a digest to verify a downloaded file."
   },
+  "json-schema-validate": {
+    "name": "JSON Schema Validator",
+    "description": "Validate a JSON instance against a JSON Schema and list every mismatch by field path."
+  },
   "id-generator": {
     "name": "ID Generator",
     "description": "Generate UUID, ULID, snowflake IDs and NanoID in one place."
@@ -394,6 +402,10 @@
   "dns-ptr": {
     "name": "PTR Reverse Lookup",
     "description": "Turn an IP address into its host name and check that forward and reverse records agree."
+  },
+  "mail-domain-check": {
+    "name": "Mail Domain Diagnostics",
+    "description": "Check the SPF, DKIM, DMARC and MX setup of a domain and compare the results across DNS servers."
   },
   "websocket-test": {
     "name": "WebSocket Tester",

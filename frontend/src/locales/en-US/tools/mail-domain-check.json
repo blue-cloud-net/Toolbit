@@ -1,0 +1,124 @@
+{
+  "actions": {
+    "check": "Check"
+  },
+  "fields": {
+    "domain": "Mail domain",
+    "selectors": "DKIM selectors",
+    "servers": "Custom DNS servers"
+  },
+  "options": {
+    "proto": {
+      "udp": "Plain UDP",
+      "tcp": "Plain TCP",
+      "dot": "DNS over TLS",
+      "doh": "DNS over HTTPS"
+    }
+  },
+  "results": {
+    "title": "Mail domain diagnostics",
+    "domain": "Domain",
+    "serverCount": "Servers",
+    "queries": "Queries",
+    "consistency": "Agreement across servers",
+    "consistency_consistent": "Consistent",
+    "consistency_different": "Differences found",
+    "consistency_not-applicable": "Nothing to compare",
+    "differences": "Checks that differ",
+    "server": "Server",
+    "proto": "Protocol",
+    "latency": "Latency",
+    "severity": "Severity",
+    "code": "Code",
+    "target": "Subject",
+    "detail": "Detail",
+    "mx": "MX",
+    "spf": "SPF",
+    "dmarc": "DMARC",
+    "dkim": "DKIM",
+    "status_ok": "Configured",
+    "status_missing": "Missing",
+    "status_unknown": "Unknown",
+    "raw": "Raw JSON"
+  },
+  "examples": [
+    {
+      "label": "Check mail domain policy",
+      "value": "example.com"
+    },
+    {
+      "label": "Compare several DNS servers",
+      "value": "example.com"
+    }
+  ],
+  "hints": {
+    "servers": "One custom server per line, written as protocol and address, for example udp 8.8.8.8:53. Leave it empty to use the system resolvers; at most 3 servers are used.",
+    "scope": "This tool only looks at DNS: a record being present does not mean the setup is effective. It probes no SMTP port and fetches no HTTP policy report.",
+    "existence": "The verdict only reports whether a record exists, not whether mail is actually accepted, and not whether the sending domain aligns with the DKIM domain.",
+    "alignment": "DMARC alignment depends on the actual sending domain and the DKIM domain, which this tool cannot see, so it only reports the requested policy."
+  },
+  "severity": {
+    "ok": "Fine",
+    "info": "Info",
+    "warn": "Warning",
+    "error": "Error"
+  },
+  "finding": {
+    "domain-not-found": "The domain does not exist: the \"not configured\" results come from the domain itself not resolving, not from missing records.",
+    "mx-unknown": "The MX lookup failed, so this cannot be decided.",
+    "mx-missing": "No MX record: the domain usually cannot receive mail directly.",
+    "mx-null": "A null MX is present: all mail is explicitly rejected per RFC 7505.",
+    "mx-low-preference": "Every MX has a preference above 10, which senders may down-weight.",
+    "spf-unknown": "The SPF lookup failed, so this cannot be decided.",
+    "spf-missing": "No SPF record.",
+    "spf-multiple": "Several SPF records exist; the specification allows only one.",
+    "spf-invalid": "The SPF record is syntactically invalid.",
+    "spf-softfail": "Uses ~all: unauthorized mail soft-fails and most senders still deliver it.",
+    "spf-neutral": "Uses ?all: unauthorized mail is not restricted at all.",
+    "spf-no-all": "No all mechanism: nothing defines what happens to unauthorized mail.",
+    "spf-lookup-limit": "Too many mechanisms trigger DNS lookups, above the limit of 10 set by the specification.",
+    "spf-redirect": "Uses the redirect mechanism.",
+    "spf-include-truncated": "There are too many include targets and only some were expanded.",
+    "spf-include-unknown": "The lookup for an include target failed.",
+    "spf-include-missing": "An include target has no SPF record.",
+    "spf-include-invalid": "The SPF record of an include target is syntactically invalid.",
+    "spf-include-multiple": "An include target has several SPF records.",
+    "dmarc-unknown": "The DMARC lookup failed, so this cannot be decided.",
+    "dmarc-missing": "No DMARC record.",
+    "dmarc-multiple": "Several DMARC records exist; the specification allows only one.",
+    "dmarc-invalid": "The DMARC record is syntactically invalid.",
+    "dmarc-policy-reject": "Policy is reject: non-compliant mail is rejected.",
+    "dmarc-policy-quarantine": "Policy is quarantine: non-compliant mail is quarantined.",
+    "dmarc-policy-none": "Policy is none: it only monitors and takes no action.",
+    "dmarc-no-report": "No rua reporting address: compliance reports are never delivered.",
+    "dmarc-no-subdomain-policy": "No sp subdomain policy: subdomains inherit the parent policy.",
+    "dmarc-partial-pct": "pct is below 100: only part of the mail is covered by the policy.",
+    "dmarc-alignment-unverifiable": "Alignment cannot be decided by this tool.",
+    "dkim-unknown": "The DKIM lookup failed, so this cannot be decided.",
+    "dkim-missing": "This selector has no DKIM record.",
+    "dkim-invalid": "The DKIM record is syntactically invalid.",
+    "dkim-key-revoked": "The public key is empty: this DKIM key has been revoked.",
+    "dkim-key-unparsable": "The public key cannot be parsed, so its size is unknown.",
+    "dkim-key-weak": "The RSA public key is on the small side.",
+    "dkim-key-type": "The public key type is neither rsa nor ed25519.",
+    "dkim-hash-weak": "The allowed hash algorithms include sha1."
+  },
+  "faq": [
+    {
+      "q": "If every record exists, is the setup fine?",
+      "a": "No. Existence only says the record is in DNS; whether mail is accepted also depends on the receiver's policy, SPF alignment and the DKIM signature. This tool reports DNS-level facts only."
+    },
+    {
+      "q": "Why do I have to supply DKIM selectors?",
+      "a": "DKIM records are stored per selector, under a name like selector._domainkey.domain. Without the selector the record cannot be located, so the field is required."
+    },
+    {
+      "q": "What does it mean when servers disagree?",
+      "a": "Different resolvers return different records. Common causes are a DNS migration, stale records with a long TTL, or an inconsistent authoritative setup. The result lists which checks differ."
+    },
+    {
+      "q": "Does it send any mail?",
+      "a": "No. The tool only performs DNS queries, never connects to an SMTP port and never sends mail."
+    }
+  ]
+}

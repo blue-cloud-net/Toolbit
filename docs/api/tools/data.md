@@ -469,6 +469,51 @@ CSV 与 JSON 互转（CSV Converter）。
 
 ---
 
+## json-schema-validate
+
+用 JSON Schema 校验 JSON 实例（**不出网**）。
+
+### 请求
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `schema` | string | 是 | JSON Schema 文本，上限 256 KiB |
+| `instance` | string | 是 | 待校验的实例 JSON 文本，上限 512 KiB |
+| `draft` | string | 否 | `auto`（默认）`draft7` `2019-09` `2020-12`；大小写不敏感 |
+| `assertFormat` | bool | 否 | 是否强制启用 `format` 断言，默认 `false` |
+| `maxErrors` | int | 否 | 返回的明细条数上限，默认 `50`，上限 `200` |
+
+### 响应
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `valid` | bool | 实例是否满足 Schema |
+| `requestedDraft` | string | 请求里指定的方言选项 |
+| `dialect` | string | 实际生效的方言：`draft-07` `draft/2019-09` `draft/2020-12` 等 |
+| `dialectSource` | string | `$schema` 或 `default` |
+| `errors` | array | 明细 `{ instancePath, schemaPath, keyword, params }` |
+| `errorCount` | int | 发现的违规总数 |
+| `truncated` | bool | 明细是否被 `maxErrors` 截断 |
+| `stats` | object | `{ schemaBytes, instanceBytes }` |
+
+`instancePath` 与 `schemaPath` 都是 RFC 6901 的 JSON Pointer；
+`keyword` 是失败的关键字（`type` `required` `minLength` …）；
+`params` 只含**约束侧**信息（类型名、数量上限、缺失属性名），**不含**实例里的字面量。
+
+### 错误
+
+`MISSING_FIELD`、`INVALID_JSON`、`INVALID_FIELD`、`UNSUPPORTED_VERSION`、`TOO_LARGE`。
+
+> Schema 写了 `$schema` 时以它为准；没写时用 `draft` 指定的方言，`auto` 时用 draft/2020-12。
+> `$schema` 指向**未知方言**时返回 `UNSUPPORTED_VERSION`；指向**其它地址**的 `$ref` 返回
+> `INVALID_FIELD`（`reason` 为 `external-reference-not-allowed`）—— 本工具的装载器拒绝一切外部引用，
+> 既不联网也不读本地文件。
+>
+> `format` 断言的默认行为按方言：draft-07 断言；draft/2019-09 与 draft/2020-12 只当注解，
+> 需显式传 `assertFormat` 才会校验。
+
+---
+
 ## 相关文档
 
 - [../README.md](../README.md) —— 通用信封与通用类型

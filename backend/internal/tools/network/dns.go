@@ -96,6 +96,12 @@ type DNSServerError struct {
 	Code string `json:"code"`
 	// Message 是错误描述（不含用户输入）。
 	Message string `json:"message"`
+	// rcode 是应答的 DNS 返回码；没有应答时为 0。
+	//
+	// 该字段**不参与序列化**：它是内部判定依据，
+	// 用来区分「域名确实不存在」（NXDOMAIN）与「查询失败」，
+	// 不进对外契约。
+	rcode int
 }
 
 // DNSServerResult 是单台服务器的查询结果。
@@ -269,6 +275,7 @@ func queryOneServer(
 		result.Error = &DNSServerError{
 			Code:    "DNS_ERROR",
 			Message: dns.RcodeToString[resp.Rcode],
+			rcode:   resp.Rcode,
 		}
 		return result
 	}

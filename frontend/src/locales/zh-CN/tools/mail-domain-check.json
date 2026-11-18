@@ -1,0 +1,124 @@
+{
+  "actions": {
+    "check": "检查"
+  },
+  "fields": {
+    "domain": "邮件域名",
+    "selectors": "DKIM selector",
+    "servers": "自定义 DNS 服务器"
+  },
+  "options": {
+    "proto": {
+      "udp": "明文 UDP",
+      "tcp": "明文 TCP",
+      "dot": "DNS over TLS",
+      "doh": "DNS over HTTPS"
+    }
+  },
+  "results": {
+    "title": "邮件域名策略诊断",
+    "domain": "域名",
+    "serverCount": "服务器数",
+    "queries": "查询次数",
+    "consistency": "服务器间一致性",
+    "consistency_consistent": "一致",
+    "consistency_different": "存在差异",
+    "consistency_not-applicable": "无可比对象",
+    "differences": "存在差异的检查项",
+    "server": "服务器",
+    "proto": "协议",
+    "latency": "耗时",
+    "severity": "级别",
+    "code": "问题代码",
+    "target": "相关对象",
+    "detail": "说明",
+    "mx": "MX",
+    "spf": "SPF",
+    "dmarc": "DMARC",
+    "dkim": "DKIM",
+    "status_ok": "已配置",
+    "status_missing": "未配置",
+    "status_unknown": "无法判定",
+    "raw": "原始 JSON"
+  },
+  "examples": [
+    {
+      "label": "检查邮件域名策略",
+      "value": "example.com"
+    },
+    {
+      "label": "多台 DNS 服务器对比",
+      "value": "example.com"
+    }
+  ],
+  "hints": {
+    "servers": "自定义服务器每行一条，格式为「协议 地址」，例如 udp 8.8.8.8:53；留空时使用系统解析器，最多 3 台。",
+    "scope": "本工具只看 DNS 层：记录存在不等于配置有效，也不探测 SMTP 端口、不抓取 HTTP 策略报告。",
+    "existence": "结论只反映「记录在不在」，不反映邮件是否真的被接受，也不反映发信域与 DKIM 域是否对齐。",
+    "alignment": "DMARC 的对齐要求要结合实际发信域与 DKIM 域判断，本工具拿不到这些信息，因此只报告策略要求。"
+  },
+  "severity": {
+    "ok": "正常",
+    "info": "提示",
+    "warn": "警告",
+    "error": "错误"
+  },
+  "finding": {
+    "domain-not-found": "域名不存在：各检查项的「未配置」是因为域名本身解析不到，而不是因为记录没配。",
+    "mx-unknown": "MX 查询失败，无法判定。",
+    "mx-missing": "没有 MX 记录：该域名通常不能直接接收邮件。",
+    "mx-null": "存在 null MX：按 RFC 7505 显式拒收全部邮件。",
+    "mx-low-preference": "MX 优先级都大于 10，可能被发信方降权。",
+    "spf-unknown": "SPF 查询失败，无法判定。",
+    "spf-missing": "没有 SPF 记录。",
+    "spf-multiple": "存在多条 SPF 记录：按规范只应有一条。",
+    "spf-invalid": "SPF 记录语法非法。",
+    "spf-softfail": "使用 ~all：未授权邮件会被软失败，多数发信方仍会投递。",
+    "spf-neutral": "使用 ?all：不对未授权邮件作限制。",
+    "spf-no-all": "缺少 all 机制：未授权邮件的处理方式没有定义。",
+    "spf-lookup-limit": "会触发 DNS 查询的机制过多，超过规范规定的 10 次上限。",
+    "spf-redirect": "使用 redirect 机制。",
+    "spf-include-truncated": "include 目标过多，只展开了一部分。",
+    "spf-include-unknown": "include 目标的查询失败。",
+    "spf-include-missing": "include 目标没有 SPF 记录。",
+    "spf-include-invalid": "include 目标的 SPF 记录语法非法。",
+    "spf-include-multiple": "include 目标存在多条 SPF 记录。",
+    "dmarc-unknown": "DMARC 查询失败，无法判定。",
+    "dmarc-missing": "没有 DMARC 记录。",
+    "dmarc-multiple": "存在多条 DMARC 记录：按规范只应有一条。",
+    "dmarc-invalid": "DMARC 记录语法非法。",
+    "dmarc-policy-reject": "策略为 reject：不符合的邮件会被拒收。",
+    "dmarc-policy-quarantine": "策略为 quarantine：不符合的邮件会被隔离。",
+    "dmarc-policy-none": "策略为 none：只做监测，不采取处置。",
+    "dmarc-no-report": "没有 rua 报告地址：收不到合规报告。",
+    "dmarc-no-subdomain-policy": "没有 sp 子域策略：子域会继承父域策略。",
+    "dmarc-partial-pct": "pct 小于 100：只有部分邮件受策略约束。",
+    "dmarc-alignment-unverifiable": "对齐要求无法由本工具判定。",
+    "dkim-unknown": "DKIM 查询失败，无法判定。",
+    "dkim-missing": "该 selector 没有 DKIM 记录。",
+    "dkim-invalid": "DKIM 记录语法非法。",
+    "dkim-key-revoked": "公钥为空：该 DKIM 密钥已撤销。",
+    "dkim-key-unparsable": "公钥无法解析，无法判断密钥位数。",
+    "dkim-key-weak": "RSA 公钥位数偏小。",
+    "dkim-key-type": "公钥类型不是 rsa 或 ed25519。",
+    "dkim-hash-weak": "允许的哈希算法包含 sha1。"
+  },
+  "faq": [
+    {
+      "q": "记录都存在就说明配置没问题吗？",
+      "a": "不是。存在只说明 DNS 上有这条记录，是否被接受还取决于收信方的策略、SPF 的对齐情况以及 DKIM 签名。本工具只报告 DNS 层的事实。"
+    },
+    {
+      "q": "为什么要填 DKIM selector？",
+      "a": "DKIM 记录按 selector 存放，名字形如 选择器._domainkey.域名。不知道 selector 就无法定位记录，因此这一项是必填的。"
+    },
+    {
+      "q": "多台服务器结论不一致说明什么？",
+      "a": "说明不同解析器给出的记录不同，常见原因是 DNS 正在切换、存在 TTL 较短的旧记录，或权威服务器本身配置不一致。差异集中在哪一项会列在结果里。"
+    },
+    {
+      "q": "会发邮件吗？",
+      "a": "不会。本工具只做 DNS 查询，不连接 SMTP 端口，也不会以任何形式发信。"
+    }
+  ]
+}

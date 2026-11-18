@@ -374,6 +374,50 @@ HTML 实体编解码（HTML Escape）。
 
 ---
 
+## idn-convert
+
+国际化域名（Unicode / Punycode）转换（**不出网**）。
+
+### 请求
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `input` | string | 是 | 待转换的域名，上限 512 个字符 |
+| `direction` | string | 否 | `auto`（默认）`toAscii` `toUnicode`；大小写不敏感 |
+| `profile` | string | 否 | `uts46`（默认）`transitional` `registration`；大小写不敏感 |
+
+### 响应
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `input` | string | 回显请求 |
+| `direction` | string | 实际方向：`toAscii` `toUnicode` |
+| `profile` | string | 实际使用的 IDNA 配置 |
+| `output` | string | 转换结果 |
+| `valid` | bool | 域名在形式上是否可用 |
+| `labels` | array | 逐标签明细 `{ index, unicode, ascii, changed, scripts }` |
+| `findings` | array | 问题列表 `{ code, severity, labelIndex, scripts }` |
+
+`severity` ∈ `error` `warn` `info`；`labelIndex` 为 `-1` 时表示与具体标签无关。
+`code` 取值：`empty-label`、`invalid-label`、`label-too-long`、`domain-too-long`、
+`malformed-alabel`、`double-encoded`、`hyphen-position`、`mixed-scripts`、`no-change`。
+
+### 错误
+
+`MISSING_FIELD`、`INVALID_FIELD`、`INVALID_ENCODING`、`TOO_LARGE`。
+
+> `direction` 为 `auto` 时：含非 ASCII 字符按 `toAscii` 处理，纯 ASCII 按 `toUnicode` 处理。
+> `uts46` 是 UTS #46 非过渡映射（`ß` 不变 `ss`）；`transitional` 是过渡映射（`ß` → `ss`）；
+> `registration` 是注册校验（RFC 5891 §4），不做映射、不符合就拒绝。
+>
+> 逐标签转换，因此错误能定位到具体标签；`xn--` 双重编码用**原始 Punycode** 解码独立判定，
+> 不受带校验的解码失败影响。
+>
+> 「脚本混用」只是形式提示：本工具**不比对同形字符数据库**，给不出安全结论。
+> 长度上限按 ASCII 形式计算：单标签 63 字节、整个域名 253 字节。
+
+---
+
 ## 相关文档
 
 - [../README.md](../README.md) —— 通用信封与通用类型

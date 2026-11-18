@@ -1,0 +1,101 @@
+{
+  "slug": "json-schema-validate",
+  "description": "JSON Schema 校验的契约测试数据。",
+  "cases": [
+    {
+      "name": "实例满足 Schema",
+      "request": {
+        "schema": "{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"}},\"required\":[\"name\"]}",
+        "instance": "{\"name\":\"toolbit\"}"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "valid": true, "dialect": "draft/2020-12" }
+      }
+    },
+    {
+      "name": "实例类型不符",
+      "request": {
+        "schema": "{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"}}}",
+        "instance": "{\"name\":123}"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "valid": false, "errorCount": 1 }
+      }
+    },
+    {
+      "name": "按 $schema 选择方言",
+      "request": {
+        "schema": "{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"string\"}",
+        "instance": "\"x\""
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "valid": true, "dialect": "draft-07", "dialectSource": "$schema" }
+      }
+    },
+    {
+      "name": "外部引用被拒绝",
+      "request": {
+        "schema": "{\"$ref\":\"https://example.com/schema.json\"}",
+        "instance": "{}"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "未知方言被拒绝",
+      "request": {
+        "schema": "{\"$schema\":\"https://example.com/unknown/schema\"}",
+        "instance": "{}"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "UNSUPPORTED_VERSION"
+      }
+    },
+    {
+      "name": "缺少 Schema",
+      "request": { "instance": "{}" },
+      "expect": {
+        "code": 400,
+        "errorCode": "MISSING_FIELD"
+      }
+    },
+    {
+      "name": "缺少实例",
+      "request": { "schema": "{}" },
+      "expect": {
+        "code": 400,
+        "errorCode": "MISSING_FIELD"
+      }
+    },
+    {
+      "name": "Schema 不是合法 JSON",
+      "request": { "schema": "{", "instance": "{}" },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_JSON"
+      }
+    },
+    {
+      "name": "实例不是合法 JSON",
+      "request": { "schema": "{}", "instance": "{\"a\":" },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_JSON"
+      }
+    },
+    {
+      "name": "未知方言选项",
+      "request": { "schema": "{}", "instance": "{}", "draft": "draft-03" },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    }
+  ]
+}
