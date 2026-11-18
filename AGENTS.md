@@ -118,6 +118,15 @@ make docker-down     # 停止并删除容器（保留数据卷）
     **编码**（hex / base64 / PEM）与**结构解析**（不涉及密钥运算的只读查看）。
     库缺能力时**先向上游提 issue**（登记于 [docs/upstream/tongsuo-go-issues.md](docs/upstream/tongsuo-go-issues.md)），
     **禁止**自行实现兜底。
+    - **例外（v0.7.0 起，v0.11.0 收窄）**：`crypto/tls` **可以作为 TLS 客户端**使用 —— 它是协议栈调用，
+      不是自行拼装原语。允许的用途仅限 **DoT / DoH** 与 `netguard` 的建连；
+      Toolbit **不**把它的输出当作自己的密码学结果，也**不**用它替代 `cryptosvc`。
+      证书链的验证仍走 `pkisvc.VerifyChain`。
+      **自 v0.11.0 起，`ssl-check` 与 `cert-chain-fetch` 的 TLS 握手一律走 `tlssvc`** ——
+      探测工具需要逐版本 / 逐套件裁剪，而标准库无法裁剪 TLS 1.3 套件，
+      且 `crypto/tls` 不暴露 ALPN、密钥交换组与对端握手签名算法。
+      详见 [docs/standards/03-crypto.md §8.0](docs/standards/03-crypto.md)；该例外同样由
+      `.golangci.yml` 的 `depguard` 规则固定（`no-stdlib-tls-handshake`）。
 16. **两个密码学层的句柄类型互不通用。** `cryptosvc.PrivateKey` 与 `pkisvc.PrivateKey` 各自持有原生句柄，
     都必须显式释放；跨层不得直接传递句柄，只能传 PEM / DER 等**表示层**数据。
     `tlssvc.State` 同样是**值快照**（不含句柄），可安全长期持有。
@@ -132,7 +141,8 @@ make docker-down     # 停止并删除容器（保留数据卷）
 - ❌ 在本仓库任何文件（README、docs、注释、提交信息、配置、测试）中提及任何**参考项目**的名称或路径。
 - ❌ 在日志或响应中输出私钥、口令、请求体、证书正文。
 - ❌ 用 Go 标准库 `crypto/*` 在 Toolbit 内实现或拼装密码学运算（编码与结构解析除外）。
-- ❌ 用 Go 标准库 `crypto/tls` 完成 TLS 握手（走 `tlssvc`）。
+- ❌ 用 Go 标准库 `crypto/tls` 完成 TLS 握手（走 `tlssvc`）；
+      仅 **DoT / DoH** 与 `netguard` 的建连路径可用标准库（§4.15 的例外）。
 - ❌ 为 `tongsuo-go` 的能力缺口自研兜底实现；缺口必须走上游 issue。
 - ❌ 把 `x509.Name.Add` 用于用户可控输入。
 - ❌ 跳过 `backend/internal/api` 分发器自行注册 `/api` 路由。
