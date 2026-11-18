@@ -135,6 +135,10 @@ function fillExample(): void {
   oaepHash.value = DEFAULT_EXAMPLE.oaepHash
   input.value = DEFAULT_EXAMPLE.input
   inputEncoding.value = DEFAULT_EXAMPLE.inputEncoding
+  // 密钥也一起填入：示例必须能直接跑通。
+  key.value = DEFAULT_EXAMPLE.key
+  keyFormat.value = DEFAULT_EXAMPLE.keyFormat
+  keyPassphrase.value = ''
   outputEncoding.value = 'base64'
   resetRun()
 }

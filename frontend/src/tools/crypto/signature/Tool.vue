@@ -191,6 +191,10 @@ function fillExample(): void {
   operation.value = DEFAULT_EXAMPLE.operation
   message.value = DEFAULT_EXAMPLE.message
   messageEncoding.value = DEFAULT_EXAMPLE.messageEncoding
+  // 签名私钥也一起填入：示例必须能直接跑通。
+  key.value = DEFAULT_EXAMPLE.privateKey
+  keyFormat.value = DEFAULT_EXAMPLE.privateKeyFormat
+  keyPassphrase.value = ''
   resetRun()
 }
 </script>
