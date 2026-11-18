@@ -78,7 +78,7 @@ const exampleLabels = computed<string[]>(() => {
     return fallback
   }
   const out: string[] = []
-  for (let index = 0; index < entries.length; index += 1) {
+  for (let index = 0; index < props.examples.length; index += 1) {
     const entry = entries[index] as { label?: unknown } | null
     const label = entry?.label
     out.push(typeof label === 'string' && label !== '' ? label : (fallback[index] ?? ''))
