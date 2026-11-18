@@ -4,7 +4,7 @@
 
 一个**前后端一体的 IT 工具箱网站**：前端 Vue 3 + TypeScript + Element Plus，后端 Go 1.25 + Gin，密码学能力全部经 [Tongsuo（铜锁）](https://www.tongsuo.net/) 原生库（通过 `github.com/blue-cloud-net/tongsuo-go` 封装）实现。
 
-v1 规划 **104 个工具**，覆盖国密算法（SM2 / SM3 / SM4）、密钥管理、X.509 与 PKI 全链路、编码格式化、文本处理、数据生成、系统与网络辅助、文档解析。
+v1 规划 **108 个工具**，覆盖国密算法（SM2 / SM3 / SM4）、密钥管理、X.509 与 PKI 全链路、编码格式化、文本处理、数据生成、系统与网络辅助、文档解析。
 
 所有工具在**服务端**计算（唯一例外：`websocket-test` 使用浏览器原生 `WebSocket`）。前端构建产物由 Go 进程直接以静态目录方式提供，**不部署 Nginx**。
 

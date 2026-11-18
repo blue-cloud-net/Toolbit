@@ -1,6 +1,6 @@
 # 文档索引
 
-> 状态：Stable ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-18
+> 状态：Stable ｜ 适用版本：v0.10.0 ｜ 最后更新：2026-11-18
 
 本目录是 Toolbit 的完整文档集。
 
@@ -35,10 +35,11 @@
 | 文档 | 说明 |
 | --- | --- |
 | [architecture.md](architecture.md) | 系统上下文、分层、关键决策 D1–D11 |
-| [tools.md](tools.md) | 104 个工具的产品规格与使用说明 |
+| [tools.md](tools.md) | 108 个工具的产品规格与使用说明 |
 | [tool-candidates.md](tool-candidates.md) | 未完成候选、增强与边界；交付后移除 |
 | [roadmap.md](roadmap.md) | 未完成版本、退出标准、1.x 展望与风险 |
 | [glossary.md](glossary.md) | 术语表 |
+| [third-party.md](third-party.md) | 第三方依赖的用途、许可、能力边界与基线 |
 
 ### 2.2.1 上游依赖
 
@@ -70,6 +71,7 @@
 | [api/errors.md](api/errors.md) | 错误码与警告全集 |
 | [api/admin.md](api/admin.md) | 健康、元信息、统计、探针、内部端点 |
 | [api/tools/crypto.md](api/tools/crypto.md) | 加密（10） |
+| [api/tools/credentials.md](api/tools/credentials.md) | 凭据（4） |
 | [api/tools/keys.md](api/tools/keys.md) | 密钥（7） |
 | [api/tools/certificates.md](api/tools/certificates.md) | 证书（24） |
 | [api/tools/encoding.md](api/tools/encoding.md) | 编码（9） |
