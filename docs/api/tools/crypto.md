@@ -1,6 +1,6 @@
 # 加密 API
 
-> 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-11-18
+> 状态：Stable ｜ 适用版本：v0.10.0 ｜ 最后更新：2026-11-18
 
 覆盖 **10** 个加密类工具。所有端点为 `POST /api/v1/tools/{slug}`，请求与响应使用[统一信封](../README.md)。
 
@@ -411,6 +411,7 @@ HMAC 计算。
 | --- | --- | --- |
 | `passwords` | array | 生成的密码列表 |
 | `entropyBits` | number | 单个密码的估算熵（bit） |
+| `entropyMethod` | string | 熵的计算方式：`charset` \| `passphrase` |
 | `template` | string | 实际套用的策略模板；未套用时为空串 |
 | `poolSize` | int | 字符池大小（剔除排除字符后的基数）；`passphrase` 模板下为 0 |
 
@@ -418,6 +419,20 @@ HMAC 计算。
 
 `INVALID_FIELD`、`MISSING_FIELD`。
 
+> **熵按生成过程的取值空间计算**，不是「任意用户口令的真实熵」。
+> 未启用「每类至少一个」时，取值空间是 `字符池大小 ^ 长度`；
+> 启用后，取值空间是「至少含每类一个字符」的字符串数，用**容斥原理**计算：
+>
+> ```text
+> N = Σ_{S ⊆ 类集} (-1)^|S| · (|P| − Σ_{i∈S} |C_i|)^L
+> ```
+>
+> 由于 `N ≤ |P|^L`，受约束时的报告值**低于**未约束的朴素公式，
+> 因此这个值对实际生成过程是**保守**的：它不夸大。
+> 例：两类字符（各 26 个）生成长度 4 的口令时，取值空间是
+> `52⁴ − 26⁴ − 26⁴ = 6397664`，而不是 `52⁴ = 7311616`。
+> 中间结果用 `big.Int` **精确**计算（大字符池与长口令会让 `|P|^L` 超出 `float64` 范围）。
+>
 > `customCharset` 与 `requireEachClass` **互斥**：同时提供返回 `INVALID_FIELD`。
 > 随机源是 Tongsuo 的 CSPRNG，字符选择使用**拒绝采样**避免模偏差。
 > **禁止**用 `math/rand`。
@@ -496,8 +511,9 @@ HMAC 计算。
 | --- | --- | --- |
 | `preset` | string | 生效的预设 |
 | `compliant` | bool | 是否满足整体策略 |
-| `score` | int | 强度评分（0–100） |
-| `strength` | string | 强度等级 |
+| `score` | int | **规则通过率**（0–100） |
+| `complianceLevel` | string | **规则通过率**的等级：`low` \| `medium` \| `high` \| `full` |
+| `notice` | string | 语义说明的稳定码；固定为 `compliance_is_not_guessability` |
 | `checks` | array | 检查项 `[{ check, passed, message }]` |
 | `suggestions` | array | 改进建议 |
 
@@ -506,6 +522,12 @@ HMAC 计算。
 `INVALID_FIELD`。
 
 > **纯规则检查**：不涉及密码学运算，也不存储口令；常见口令表内置在服务端。
+>
+> **`complianceLevel` 只反映规则通过率**，不掺入长度或其它因素：
+> 一条短但全部达标的口令与一条长但全部达标的口令得到同一个等级。
+> 它**不是**抗猜测强度 —— 全部规则都通过的口令依然可能是极易被猜中的弱口令，
+> 因此响应固定带上 `notice: compliance_is_not_guessability`。
+> 抗猜测强度请用独立的[口令强度评估](credentials.md#password-strength)。
 
 ---
 

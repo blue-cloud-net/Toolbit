@@ -22,10 +22,16 @@ export interface PasswordPolicyResult {
   preset: string
   /** 是否满足全部启用的检查项。 */
   compliant: boolean
-  /** 通过率，取值 0~100。 */
+  /** **规则通过率**，取值 0~100。 */
   score: number
-  /** 强度等级：weak / fair / good / strong。 */
-  strength: string
+  /**
+   * **规则通过率**的等级：low / medium / high / full。
+   *
+   * 它只反映策略检查的通过情况，**不是**抗猜测强度。
+   */
+  complianceLevel: string
+  /** 语义说明的稳定码；固定为 `compliance_is_not_guessability`。 */
+  notice: string
   /** 各项检查结果。 */
   checks: PolicyCheck[]
   /** 改进建议。 */

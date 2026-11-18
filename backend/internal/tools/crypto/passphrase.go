@@ -210,9 +210,10 @@ func generatePassphrases(ctx context.Context, req *PasswordGenRequest) (tools.Re
 	}
 
 	return tools.Result{Data: PasswordGenResult{
-		Passwords:   passwords,
-		EntropyBits: entropy,
-		Template:    PasswordTemplatePassphrase,
+		Passwords:     passwords,
+		EntropyBits:   entropy,
+		EntropyMethod: EntropyMethodPassphrase,
+		Template:      PasswordTemplatePassphrase,
 		// 可发音口令不使用字符池：熵来自单词表，不来自字符池大小。
 		PoolSize: 0,
 	}}, nil

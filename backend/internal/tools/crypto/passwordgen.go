@@ -2,7 +2,6 @@ package crypto
 
 import (
 	"context"
-	"math"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/cryptosvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
@@ -103,6 +102,11 @@ type PasswordGenResult struct {
 	Passwords []string `json:"passwords"`
 	// EntropyBits 是单个密码的估算熵（bit）。
 	EntropyBits float64 `json:"entropyBits"`
+	// EntropyMethod 是熵的计算方式：charset | passphrase。
+	//
+	// 它说明这个数**怎么算出来的**，避免调用方把它当成
+	// 「任意用户口令的真实熵」。
+	EntropyMethod string `json:"entropyMethod"`
 	// Template 是实际使用的策略模板。
 	Template string `json:"template"`
 	// PoolSize 是字符池大小；可发音口令为空。
@@ -212,16 +216,16 @@ func PasswordGen(ctx context.Context, req *PasswordGenRequest) (tools.Result, er
 		passwords = append(passwords, pwd)
 	}
 
-	entropy := 0.0
-	if len(pool) > 1 {
-		entropy = float64(req.Length) * math.Log2(float64(len(pool)))
-	}
+	// 熵按**取值空间**计算：启用「每类至少一个」时取值空间被约束，
+	// 报告值因此**低于**字符池 × 长度的朴素公式（保守，不夸大）。
+	entropy := estimateCharsetEntropy(req.Length, pool, classes, req.RequireEachClass)
 
 	return tools.Result{Data: PasswordGenResult{
-		Passwords:   passwords,
-		EntropyBits: entropy,
-		Template:    req.Template,
-		PoolSize:    len(pool),
+		Passwords:     passwords,
+		EntropyBits:   entropy,
+		EntropyMethod: EntropyMethodCharset,
+		Template:      req.Template,
+		PoolSize:      len(pool),
 	}}, nil
 }
 

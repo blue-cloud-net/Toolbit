@@ -4,6 +4,8 @@
  *
  * 输入只存在于组件局部状态；离开页面即丢弃，**不写**任何浏览器存储。
  */
+import { ElButton } from 'element-plus/es/components/button/index'
+import 'element-plus/es/components/button/style/css'
 import { ElCheckbox } from 'element-plus/es/components/checkbox/index'
 import 'element-plus/es/components/checkbox/style/css'
 import { ElInput } from 'element-plus/es/components/input/index'
@@ -14,6 +16,7 @@ import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
 import ResultPanel from '@/components/tool/ResultPanel.vue'
@@ -109,10 +112,27 @@ const verdict = computed(() => {
 
 const faq = computed<FaqItem[]>(() => tm('tools.password-policy.faq') as FaqItem[])
 
+const router = useRouter()
+
+/**
+ * 跳到口令强度评估。
+ *
+ * **只跳转，不携带口令**：口令不写进 URL、不进路由状态，
+ * 也不写任何浏览器存储（AGENTS.md §4.11）。
+ */
+function goToStrength(): void {
+  void router.push('/tools/password-strength')
+}
+
 /** 统计卡片。 */
 const stats = computed<StatGridItem[]>(() => [
   { label: t('tools.password-policy.results.score'), value: String(data.value?.score ?? 0) },
-  { label: t('tools.password-policy.results.strength'), value: data.value?.strength ?? '-' },
+  {
+    label: t('tools.password-policy.results.complianceLevel'),
+    value: data.value?.complianceLevel
+      ? t(`tools.password-policy.options.complianceLevels.${data.value.complianceLevel}`)
+      : '-',
+  },
 ])
 
 /** 表格列定义。 */
@@ -350,6 +370,17 @@ function fillExample(index: number): void {
               {{ suggestion }}
             </li>
           </ul>
+
+          <p class="notice">
+            {{ t('tools.password-policy.hints.notStrength') }}
+          </p>
+
+          <ElButton
+            class="strength-link"
+            @click="goToStrength"
+          >
+            {{ t('tools.password-policy.actions.evaluateStrength') }}
+          </ElButton>
         </template>
       </ResultPanel>
     </template>
@@ -382,5 +413,15 @@ function fillExample(index: number): void {
   padding-left: var(--tb-space-4);
   font-size: var(--tb-font-sm);
   color: var(--tb-text-secondary);
+}
+
+.notice {
+  margin: var(--tb-space-3) 0 0;
+  font-size: var(--tb-font-sm);
+  color: var(--tb-text-secondary);
+}
+
+.strength-link {
+  margin-top: var(--tb-space-2);
 }
 </style>
