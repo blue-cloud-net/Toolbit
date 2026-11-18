@@ -19,8 +19,10 @@ import { ElButton } from 'element-plus/es/components/button/index'
 import 'element-plus/es/components/button/style/css'
 import { ElTabPane, ElTabs } from 'element-plus/es/components/tabs/index'
 import 'element-plus/es/components/tabs/style/css'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+
+import { automaticRunKey } from '@/composables/runOrigin'
 
 import CopyButton from '@/components/tool/CopyButton.vue'
 import DownloadButton from '@/components/tool/DownloadButton.vue'
@@ -131,6 +133,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const root = ref<HTMLElement | null>(null)
+const automaticRun = inject(automaticRunKey, ref(false))
 
 const heading = computed(() => props.title ?? t('tools.common.sections.result'))
 
@@ -175,7 +178,7 @@ function shouldScrollIntoView(): boolean {
   }
   const rect = el.getBoundingClientRect()
   const viewport = window.innerHeight
-  return rect.top < 0 || rect.bottom > viewport
+  return rect.bottom <= 0 || rect.top >= viewport
 }
 
 /**
@@ -195,7 +198,7 @@ function prefersReducedMotion(): boolean {
 watch(
   () => props.state,
   async (next) => {
-    if (next !== 'success' && next !== 'error') {
+    if (automaticRun.value || (next !== 'success' && next !== 'error')) {
       return
     }
     await nextTick()

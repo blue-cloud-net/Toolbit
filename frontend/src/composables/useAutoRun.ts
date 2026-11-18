@@ -23,8 +23,9 @@
  * })
  * ```
  */
-import { onScopeDispose, watch, type WatchSource } from 'vue'
+import { getCurrentInstance, onScopeDispose, watch, type WatchSource } from 'vue'
 
+import { registerPendingRun, withAutomaticRun } from '@/composables/runOrigin'
 import { useCatalogStore } from '@/stores/catalog'
 
 /** 自动运行的防抖间隔（毫秒）。 */
@@ -66,6 +67,9 @@ export function useAutoRun(options: UseAutoRunOptions): void {
     return !(options.enabled && !options.enabled())
   }
 
+  const instance = getCurrentInstance()
+  const unregister = instance ? registerPendingRun(instance, clearTimer) : () => {}
+
   const stop = watch(
     options.watch,
     () => {
@@ -82,14 +86,15 @@ export function useAutoRun(options: UseAutoRunOptions): void {
         if (!autoRunEnabled()) {
           return
         }
-        options.run()
+        withAutomaticRun(options.run)
       }, debounceMs)
     },
-    { deep: true },
+    { deep: true, flush: 'sync' },
   )
 
   onScopeDispose(() => {
     clearTimer()
+    unregister()
     stop()
   })
 }

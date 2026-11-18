@@ -4,8 +4,9 @@
  * 四态：`idle` / `loading` / `success` / `error`。
  * 组件卸载或重复运行时**必须**中止上一次请求。
  */
-import { computed, onScopeDispose, ref, shallowRef } from 'vue'
+import { computed, getCurrentInstance, onScopeDispose, provide, ref, shallowRef } from 'vue'
 
+import { automaticRunKey, cancelPendingRuns, isAutomaticRun } from '@/composables/runOrigin'
 import { ApiError, callTool } from '@/api/client'
 import { localizeError, type LocalizedError } from '@/i18n/errors'
 import type { Meta } from '@/types/api'
@@ -21,6 +22,11 @@ export interface UseToolRunOptions {
 }
 
 export function useToolRun<T = unknown>(options: UseToolRunOptions) {
+  const instance = getCurrentInstance()
+  const automaticRun = ref(false)
+  if (getCurrentInstance()) {
+    provide(automaticRunKey, automaticRun)
+  }
   const state = ref<RunState>('idle')
   const data = shallowRef<T | null>(null)
   const meta = shallowRef<Meta | null>(null)
@@ -38,6 +44,7 @@ export function useToolRun<T = unknown>(options: UseToolRunOptions) {
 
   /** 回到初始态。 */
   function reset(): void {
+    cancelPendingRuns(instance)
     cancel()
     state.value = 'idle'
     data.value = null
@@ -47,7 +54,9 @@ export function useToolRun<T = unknown>(options: UseToolRunOptions) {
 
   /** 执行一次调用。 */
   async function run(payload: unknown): Promise<void> {
+    cancelPendingRuns(instance)
     cancel()
+    automaticRun.value = isAutomaticRun()
     const current = new AbortController()
     controller = current
 

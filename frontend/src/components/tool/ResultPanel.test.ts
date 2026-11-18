@@ -2,9 +2,10 @@
  * ResultPanel 组件测试：四态渲染。
  */
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
-import { h } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
+import { h, ref, nextTick } from 'vue'
 
+import { automaticRunKey } from '@/composables/runOrigin'
 import ResultPanel from '@/components/tool/ResultPanel.vue'
 import { i18n } from '@/i18n'
 
@@ -169,5 +170,33 @@ describe('ResultPanel', () => {
 
     expect(wrapper.find('.el-tabs').exists()).toBe(false)
     expect(wrapper.find('pre').text()).toBe('SGVsbG8=')
+  })
+})
+
+describe('结果滚动', () => {
+  it.each([
+    { automatic: true, top: 1000, bottom: 1200, reduce: false, expected: null },
+    { automatic: false, top: 100, bottom: 1200, reduce: false, expected: null },
+    { automatic: false, top: 1000, bottom: 1200, reduce: false, expected: 'smooth' },
+    { automatic: false, top: -200, bottom: -1, reduce: true, expected: 'auto' },
+  ])('运行来源与视口：%j', async ({ automatic, top, bottom, reduce, expected }) => {
+    const scroll = vi.fn()
+    const wrapper = mount(ResultPanel, {
+      props: { state: 'loading' },
+      global: { plugins: [i18n], provide: { [automaticRunKey as symbol]: ref(automatic) } },
+    })
+    const el = wrapper.element as HTMLElement
+    el.scrollIntoView = scroll
+    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ top, bottom } as DOMRect)
+    const media = vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: reduce } as MediaQueryList)
+    await wrapper.setProps({ state: 'success' })
+    await nextTick()
+    if (expected) {
+      expect(scroll).toHaveBeenCalledWith({ behavior: expected, block: 'nearest' })
+    } else {
+      expect(scroll).not.toHaveBeenCalled()
+    }
+    wrapper.unmount()
+    media.mockRestore()
   })
 })
