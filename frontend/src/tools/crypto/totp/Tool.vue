@@ -30,16 +30,22 @@ interface TOTPResult {
   operation: string
   /** 生成的验证码。 */
   code: string
-  /** 验证结果。 */
-  valid: boolean
-  /** 剩余有效秒数。 */
-  remaining: number
-  /** 用于验证的时间步。 */
+  /** 验证结果；generate 模式下为 null。 */
+  valid: boolean | null
+  /** 使用的摘要算法。 */
+  algorithm: string
+  /** 验证码位数。 */
+  digits: number
+  /** 时间步长（秒）。 */
+  period: number
+  /** 当前时间步计数器。 */
   counter: number
-  /** Base32 密钥（仅生成模式下返回）。 */
-  secret: string
-  /** 密钥对应的 otpauth URI。 */
-  uri: string
+  /** 当前时间步的起始时间。 */
+  validFrom: string
+  /** 当前时间步的结束时间。 */
+  validUntil: string
+  /** 当前时间步剩余秒数。 */
+  remainingSeconds: number
 }
 
 /** 常见问题条目。 */
@@ -73,9 +79,9 @@ const stats = computed(() =>
   buildSummary(
     data.value as unknown as Record<string, unknown> | null,
     [
-      { key: 'remaining', label: t('tools.totp.results.remaining') },
+      { key: 'remainingSeconds', label: t('tools.totp.results.remainingSeconds') },
       { key: 'counter', label: t('tools.totp.results.counter') },
-      { key: 'uri', label: t('tools.totp.results.uri'), wide: true },
+      { key: 'validUntil', label: t('tools.totp.results.validUntil'), wide: true },
     ],
     { yes: t('common.states.yes'), no: t('common.states.no') },
   ),
@@ -271,6 +277,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'totp'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

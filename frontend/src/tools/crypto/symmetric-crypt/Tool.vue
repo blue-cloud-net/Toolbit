@@ -63,7 +63,7 @@ const tag = ref('')
 const tagEncoding = ref<Encoding>('hex')
 const input = ref('')
 const inputEncoding = ref<Encoding>('utf8')
-const outputEncoding = ref<string>('base64')
+const outputEncoding = ref<Encoding>('base64')
 
 const {
   state,
@@ -76,9 +76,18 @@ const {
   useAsInput,
 } = useToolRun<SymmetricCryptResult>({ slug: 'symmetric-crypt' })
 
-/** 结果区的「作为新输入」：把结果回填到主输入框（仅内存，不写存储）。 */
+/**
+ * 结果区的「作为新输入」：把**密文**回填到主输入框（仅内存，不写存储）。
+ *
+ * ⚠️ 回填的不只是文本，还要同步**编码**与**操作**：
+ *   - 密文是按输出编码（如 base64）表示的，输入编码必须跟着变，
+ *     否则回填后按 UTF-8 解密只会得到乱码；
+ *   - 拿到密文的下一步是**解密**，操作必须切过去。
+ */
 bindInput((text) => {
   input.value = text
+  inputEncoding.value = outputEncoding.value
+  operation.value = 'decrypt'
 })
 
 const running = computed(() => state.value === 'loading')

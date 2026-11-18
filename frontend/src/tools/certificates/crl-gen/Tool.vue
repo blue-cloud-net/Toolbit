@@ -140,7 +140,21 @@ function run(): void {
       passphrase: issuerPassphrase.value,
     },
     revoked,
+    // 契约要求 nextUpdate 是 RFC 3339 时间戳：
+    // 「下次更新天数」控件必须真正参与请求，否则选 1 天与 3650 天没有区别。
+    nextUpdate: nextUpdateTimestamp(),
   })
+}
+
+/**
+ * 计算下次更新时间。
+ *
+ * 以当前时间为起点加天数，转成 RFC 3339。
+ */
+function nextUpdateTimestamp(): string {
+  const days = Math.max(1, nextUpdateDays.value || 1)
+  const at = new Date(Date.now() + days * 24 * 60 * 60 * 1000)
+  return at.toISOString()
 }
 
 /** 重置表单与结果。 */
