@@ -39,6 +39,18 @@ const openMs = ref<number | null>(null)
 const negotiated = ref('')
 const closeInfo = ref('')
 
+/**
+ * 是否曾经**连接成功**过。
+ *
+ * 关闭事件之后仍要保留终态：此前 onclose 无条件把阶段改成 closed，
+ * 握手失败（onerror）也被覆盖掉，结果区只剩一个空闲占位，
+ * 日志与关闭码全被隐藏。
+ */
+const everOpened = ref(false)
+
+/** 握手是否失败过。 */
+const handshakeFailed = ref(false)
+
 let socket: WebSocket | null = null
 let openedAt = 0
 
@@ -54,6 +66,9 @@ const state = computed<'idle' | 'loading' | 'success' | 'error'>(() => {
       return 'success'
     case 'error':
       return 'error'
+    case 'closed':
+      // 关闭后仍要展示结果：曾连接成功算成功，握手失败算失败。
+      return handshakeFailed.value ? 'error' : (everOpened.value ? 'success' : 'idle')
     default:
       return 'idle'
   }
@@ -61,7 +76,7 @@ const state = computed<'idle' | 'loading' | 'success' | 'error'>(() => {
 
 const resultText = computed(() => {
   const lines = [
-    `connected: ${String(phase.value === 'open' || phase.value === 'closed')}`,
+    `connected: ${String(everOpened.value)}`,
     `openMs: ${openMs.value === null ? '-' : String(openMs.value)}`,
     `protocol: ${negotiated.value === '' ? '-' : negotiated.value}`,
     `closed: ${closeInfo.value === '' ? '-' : closeInfo.value}`,
@@ -94,6 +109,8 @@ function connect(): void {
   closeInfo.value = ''
   negotiated.value = ''
   openMs.value = null
+  everOpened.value = false
+  handshakeFailed.value = false
   phase.value = 'connecting'
 
   const list = protocols.value
@@ -116,6 +133,7 @@ function connect(): void {
     openMs.value = Math.round(performance.now() - openedAt)
     negotiated.value = opened.protocol
     phase.value = 'open'
+    everOpened.value = true
     append(`> open (${openMs.value}ms)`)
     if (message.value !== '') {
       opened.send(message.value)
@@ -131,10 +149,13 @@ function connect(): void {
     if (phase.value !== 'closed') {
       phase.value = 'error'
     }
+    handshakeFailed.value = true
     append('! error')
   }
 
   opened.onclose = (event: CloseEvent) => {
+    // 关闭**不覆盖**终态：此前无条件置为 closed，
+    // 握手失败与日志都被抹掉，结果区只剩空闲占位。
     phase.value = 'closed'
     closeInfo.value = `${event.code} ${event.reason}`.trim()
     append(`- close ${closeInfo.value}`)
@@ -159,6 +180,8 @@ function reset(): void {
   openMs.value = null
   negotiated.value = ''
   closeInfo.value = ''
+  everOpened.value = false
+  handshakeFailed.value = false
 }
 </script>
 
