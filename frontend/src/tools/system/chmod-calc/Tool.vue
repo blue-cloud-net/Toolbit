@@ -69,14 +69,6 @@ const user = ref<PermBit[]>([])
 const group = ref<PermBit[]>([])
 const other = ref<PermBit[]>([])
 
-/**
- * 权限位是否已被**显式**编辑过。
- *
- * 未编辑过的类别**跟随** mode 变化（输入 755 时九个复选框自动对上）；
- * 编辑过的类别由复选框决定，与 mode 无关。
- */
-const bitsEdited = ref(false)
-
 const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<ChmodCalcResult>({
   slug: 'chmod-calc',
 })
@@ -136,7 +128,6 @@ function toggleBit(value: PermClass, bit: PermBit): void {
   } else {
     list.push(bit)
   }
-  bitsEdited.value = true
   // 复选框是**唯一**事实来源：数值形式同步重算，
   // 避免「界面勾选」与「实际生效权限」不一致。
   syncModeFromBits()
@@ -147,8 +138,8 @@ function toggleBit(value: PermClass, bit: PermBit): void {
  */
 function syncModeFromBits(): void {
   const octal =
-    classBitsToDigit(user.value) * 4 +
-    classBitsToDigit(group.value) * 2 +
+    classBitsToDigit(user.value) * 64 +
+    classBitsToDigit(group.value) * 8 +
     classBitsToDigit(other.value)
   mode.value = octal.toString(8).padStart(3, '0')
 }
@@ -245,18 +236,12 @@ useAutoRun({
   watch: [mode, user, group, other],
 })
 
-/** 数值权限变化时同步复选框（仅在用户没手动改过权限位时）。 */
-watch(mode, () => {
-  if (bitsEdited.value) {
-    return
-  }
-  syncBitsFromMode()
-})
+/** 数值与复选框始终同步；同步监听避免重置后留待执行的更新。 */
+watch(mode, syncBitsFromMode, { immediate: true, flush: 'sync' })
 
 /** 重置表单与结果。 */
 function reset(): void {
   mode.value = '755'
-  bitsEdited.value = false
   syncBitsFromMode()
   resetRun()
 }
@@ -268,7 +253,6 @@ function fillExample(index: number): void {
     return
   }
   mode.value = example.mode
-  bitsEdited.value = false
   syncBitsFromMode()
   resetRun()
 }
