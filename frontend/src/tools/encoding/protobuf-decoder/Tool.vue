@@ -26,6 +26,7 @@ import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
+import { useFileRead } from '@/composables/useFileRead'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/encoding/protobuf-decoder/example'
 
@@ -92,7 +93,8 @@ const {
   reset: resetRun,
 } = useToolRun<ProtobufDecodeResult>({ slug: 'protobuf-decoder' })
 
-const running = computed(() => state.value === 'loading')
+const { reading, readFailed, readAsBase64, cancelRead } = useFileRead()
+const running = computed(() => reading.value || state.value === 'loading')
 
 /** 可选的传输编码。 */
 const TRANSFER_ENCODINGS: readonly TransferEncoding[] = ['hex', 'base64', 'base64url']
@@ -204,55 +206,18 @@ const jsonNodes = computed<JsonNode[]>(() => {
   }
 })
 
-/** 读取文件并转成 Base64。 */
-function readAsBase64(target: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onerror = () => reject(new Error('cannot read file'))
-    reader.onload = () => {
-      const result = reader.result
-      if (typeof result !== 'string') {
-        reject(new Error('cannot read file'))
-        return
-      }
-      const comma = result.indexOf(',')
-      resolve(comma >= 0 ? result.slice(comma + 1) : result)
-    }
-    reader.readAsDataURL(target)
-  })
-}
-
-/**
- * 读取版本号。
- *
- * 每次选择文件都递增：先选 A 再选 B 而 A 晚完成时，
- * 旧读取会把 A 的内容写进输入框，覆盖用户实际选择的 B。
- */
-let readVersion = 0
-
-/** 导入文件后把内容填进输入框。 */
+/** 清空、替换、重置和卸载都会作废旧文件读取。 */
 watch(file, (target) => {
-  if (!target) {
-    return
-  }
-  readVersion += 1
-  const version = readVersion
-  void readAsBase64(target)
-    .then((encoded) => {
-      // 过期结果：期间又选了别的文件。
-      if (version !== readVersion) {
-        return
-      }
+  cancelRead()
+  resetRun()
+  if (!target) { return }
+  void readAsBase64(target).then((encoded) => {
+    if (encoded !== null && file.value === target) {
       input.value = encoded
       inputEncoding.value = 'base64'
-    })
-    .catch(() => {
-      if (version !== readVersion) {
-        return
-      }
-      input.value = ''
-    })
-})
+    }
+  })
+}, { flush: 'sync' })
 
 /** 运行当前输入。 */
 function run(): void {
@@ -270,6 +235,7 @@ function run(): void {
 
 /** 重置表单与结果。 */
 function reset(): void {
+  cancelRead()
   mode.value = 'wire'
   input.value = ''
   inputEncoding.value = 'hex'
@@ -285,6 +251,7 @@ function reset(): void {
 
 /** 填入指定示例。 */
 function fillExample(index: number): void {
+  cancelRead()
   const example = EXAMPLES[index]
   if (!example) {
     return
@@ -332,6 +299,12 @@ function fillExample(index: number): void {
             v-model="file"
             :label="t('tools.protobuf-decoder.fields.file')"
           />
+          <p
+            v-if="readFailed"
+            role="alert"
+          >
+            {{ t('tools.common.dropzone.readFailed') }}
+          </p>
 
           <p class="field__hint">
             {{ t('tools.protobuf-decoder.hints.input') }}

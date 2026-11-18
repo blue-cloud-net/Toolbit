@@ -8,7 +8,7 @@ import { ElCheckbox } from 'element-plus/es/components/checkbox/index'
 import 'element-plus/es/components/checkbox/style/css'
 import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
@@ -18,6 +18,7 @@ import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
+import { useFileRead } from '@/composables/useFileRead'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/data/archive-inspect/example'
 
@@ -69,7 +70,8 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<A
   slug: 'archive-inspect',
 })
 
-const running = computed(() => state.value === 'loading')
+const { reading, readFailed, readAsBase64, cancelRead } = useFileRead()
+const running = computed(() => reading.value || state.value === 'loading')
 
 /** 结果文本：条目清单。 */
 const resultText = computed(() => {
@@ -118,40 +120,24 @@ const rows = computed<DataTableRow[]>(() =>
   })),
 )
 
-/** 读取文件并转成 Base64。 */
-function readAsBase64(target: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onerror = () => reject(new Error('cannot read file'))
-    reader.onload = () => {
-      const result = reader.result
-      if (typeof result !== 'string') {
-        reject(new Error('cannot read file'))
-        return
-      }
-      // 去掉 data URL 前缀，只保留 Base64 正文。
-      const comma = result.indexOf(',')
-      resolve(comma >= 0 ? result.slice(comma + 1) : result)
-    }
-    reader.readAsDataURL(target)
-  })
-}
+/** 选择变化同步作废读取与旧请求。 */
+watch(file, () => { cancelRead(); resetRun() }, { flush: 'sync' })
 
-/** 运行当前输入。 */
+/** 运行时捕获参数，重置或卸载后读取结果不再生效。 */
 async function run(): Promise<void> {
-  if (!file.value) {
-    return
-  }
-  const encoded = await readAsBase64(file.value)
-  await execute({
-    data: encoded,
-    format: format.value,
-    includeContent: includeContent.value,
-  })
+  const target = file.value
+  if (!target) { return }
+  resetRun()
+  const selectedFormat = format.value
+  const selectedContent = includeContent.value
+  const encoded = await readAsBase64(target)
+  if (encoded === null || file.value !== target) { return }
+  await execute({ data: encoded, format: selectedFormat, includeContent: selectedContent })
 }
 
 /** 重置表单与结果。 */
 function reset(): void {
+  cancelRead()
   file.value = null
   format.value = ''
   includeContent.value = false
@@ -160,6 +146,7 @@ function reset(): void {
 
 /** 填入指定示例。 */
 function fillExample(index: number): void {
+  cancelRead()
   const example = EXAMPLES[index]
   if (!example) {
     return
@@ -180,6 +167,12 @@ function fillExample(index: number): void {
             v-model="file"
             :label="t('tools.archive-inspect.fields.data')"
           />
+          <p
+            v-if="readFailed"
+            role="alert"
+          >
+            {{ t('tools.common.dropzone.readFailed') }}
+          </p>
         </template>
 
         <template #options>

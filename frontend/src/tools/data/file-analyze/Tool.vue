@@ -6,7 +6,7 @@
  */
 import { ElInput } from 'element-plus/es/components/input/index'
 import 'element-plus/es/components/input/style/css'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import FileDropZone from '@/components/tool/FileDropZone.vue'
@@ -17,6 +17,7 @@ import StatGrid from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { buildSummary } from '@/components/tool/summary'
+import { useFileRead } from '@/composables/useFileRead'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/data/file-analyze/example'
 
@@ -58,7 +59,8 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<F
   slug: 'file-analyze',
 })
 
-const running = computed(() => state.value === 'loading')
+const { reading, readFailed, readAsBase64, cancelRead } = useFileRead()
+const running = computed(() => reading.value || state.value === 'loading')
 
 /** 结果文本：摘要。 */
 const resultText = computed(() => data.value?.digest ?? '')
@@ -90,100 +92,25 @@ const activeView = ref('summary')
 
 const faq = computed<FaqItem[]>(() => tm('tools.file-analyze.faq') as FaqItem[])
 
-/**
- * 读取文件并转成 Base64。
- *
- * ⚠️ 读取过程必须**可取消**且**可识别过期**：
- *   - 读取发生在发请求之前，此前 running 还是 false，
- *     用户点「重置」停不下它；旧读取完成后仍会发请求，
- *     且 file.value 可能已被重置为 null 而抛错；
- *   - 快速选择 A 再选 B 时，A 晚完成会用 A 覆盖 B。
- *
- * 因此这里接受一个 AbortSignal 与版本号：
- * 取消或版本过期时拒绝，调用方据此放弃本次运行。
- */
-function readAsBase64(target: File, signal: AbortSignal, version: number): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    const onAbort = (): void => {
-      reader.abort()
-      reject(new DOMException('aborted', 'AbortError'))
-    }
-    if (signal.aborted) {
-      reject(new DOMException('aborted', 'AbortError'))
-      return
-    }
-    signal.addEventListener('abort', onAbort, { once: true })
+/** 选择变化同步作废读取与旧请求，避免清空后仍发送。 */
+watch(file, () => { cancelRead(); resetRun() }, { flush: 'sync' })
 
-    reader.onerror = () => {
-      signal.removeEventListener('abort', onAbort)
-      reject(new Error('cannot read file'))
-    }
-    reader.onload = () => {
-      signal.removeEventListener('abort', onAbort)
-      // 过期结果：期间又选了别的文件。
-      if (version !== readVersion) {
-        reject(new DOMException('stale', 'AbortError'))
-        return
-      }
-      const result = reader.result
-      if (typeof result !== 'string') {
-        reject(new Error('cannot read file'))
-        return
-      }
-      const comma = result.indexOf(',')
-      resolve(comma >= 0 ? result.slice(comma + 1) : result)
-    }
-    reader.readAsDataURL(target)
-  })
-}
-
-/** 读取版本号：每次运行 / 重置都递增。 */
-let readVersion = 0
-
-/** 当前读取的取消器。 */
-let readController: AbortController | null = null
-
-/** 运行当前输入。 */
+/** 运行时捕获输入快照；读取完成后再次确认文件仍有效。 */
 async function run(): Promise<void> {
   const target = file.value
-  if (!target) {
-    return
-  }
-  // 取消上一次未完成的读取。
-  readController?.abort()
-  const controller = new AbortController()
-  readController = controller
-  readVersion += 1
-  const version = readVersion
+  if (!target) { return }
+  resetRun()
   const name = fileName.value || target.name
-
-  try {
-    const encoded = await readAsBase64(target, controller.signal, version)
-    // 读取期间可能已被重置或换文件。
-    if (version !== readVersion || file.value !== target) {
-      return
-    }
-    await execute({
-      data: encoded,
-      fileName: name,
-      digestAlgorithm: digestAlgorithm.value,
-    })
-  } catch (err) {
-    // 取消与过期不是错误：静默忽略。
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return
-    }
-    resetRun()
-  }
+  const digest = digestAlgorithm.value
+  const encoded = await readAsBase64(target)
+  if (encoded === null || file.value !== target) { return }
+  await execute({ data: encoded, fileName: name, digestAlgorithm: digest })
 }
 
 /** 重置表单与结果。 */
 function reset(): void {
-  // 取消在途读取：否则它完成后仍会发请求。
-  readController?.abort()
-  readController = null
-  readVersion += 1
+  cancelRead()
+  cancelRead()
   file.value = null
   fileName.value = ''
   digestAlgorithm.value = 'SHA256'
@@ -192,6 +119,7 @@ function reset(): void {
 
 /** 填入指定示例。 */
 function fillExample(index: number): void {
+  cancelRead()
   const example = EXAMPLES[index]
   if (!example) {
     return
@@ -212,6 +140,12 @@ function fillExample(index: number): void {
             v-model="file"
             :label="t('tools.file-analyze.fields.data')"
           />
+          <p
+            v-if="readFailed"
+            role="alert"
+          >
+            {{ t('tools.common.dropzone.readFailed') }}
+          </p>
         </template>
 
         <template #options>

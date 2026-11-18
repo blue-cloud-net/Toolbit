@@ -7,7 +7,7 @@
  */
 import { ElUpload, type UploadFile } from 'element-plus/es/components/upload/index'
 import 'element-plus/es/components/upload/style/css'
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const model = defineModel<string>({ required: true })
@@ -45,6 +45,14 @@ onBeforeUnmount(() => {
   // 递增版本：卸载后完成的读取不再回写。
   readVersion += 1
 })
+
+/** 外部编辑或清空后，旧文件读取不再回写。 */
+function cancelRead(): void {
+  readVersion += 1
+  error.value = ''
+}
+watch(model, cancelRead, { flush: 'sync' })
+defineExpose({ cancelRead })
 
 /** 读取文件内容。 */
 async function readFile(file: File): Promise<void> {
