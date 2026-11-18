@@ -24,7 +24,7 @@ import ValidationHint from '@/components/tool/ValidationHint.vue'
 import { buildSummary } from '@/components/tool/summary'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
-import { useValidation } from '@/composables/useValidation'
+import { useValidation, type ValidationFormat } from '@/composables/useValidation'
 import { EXAMPLES } from '@/tools/encoding/encoding-convert/example'
 
 /** 后端 encoding-convert 工具的响应。 */
@@ -132,9 +132,24 @@ function run(): void {
   })
 }
 
-/** 输入即时校验：纯前端语法检查，不发请求、不写存储。 */
+/**
+ * 输入即时校验：纯前端语法检查，不发请求、不写存储。
+ *
+ * ⚠️ 只对**真实的传输格式**做校验：十六进制与 Base64。
+ * 输入是普通 UTF-8 文本时**不**做任何校验 ——
+ * 否则「你好，世界!」会被提示成「Base64 非法」，
+ * 而「Hello」又会被提示成「Base64 有效」，都与实际处理无关。
+ */
 const { validation } = useValidation(input, {
-  format: computed(() => (inputEncoding.value === 'hex' ? 'hex' : 'base64')),
+  format: computed<ValidationFormat>(() => {
+    if (inputEncoding.value === 'hex') {
+      return 'hex'
+    }
+    if (inputEncoding.value === 'base64' || inputEncoding.value === 'base64url') {
+      return 'base64'
+    }
+    return 'none'
+  }),
 })
 
 /** 输入变化后自动运行（catalog 的 autoRun 为 true 时生效）。 */
@@ -274,6 +289,7 @@ function onKeydown(event: KeyboardEvent): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'encoding-convert'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

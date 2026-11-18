@@ -56,9 +56,15 @@ const {
   slug: 'number-base',
 })
 
-/** 结果区的「作为新输入」：把结果回填到主输入框（仅内存，不写存储）。 */
+/**
+ * 结果区的「作为新输入」：把结果回填到主输入框（仅内存，不写存储）。
+ *
+ * 回填时必须同步更新 `from`：回填的是**目标进制**的产物，
+ * 不改 from 的话，下一次转换会把上一次的输出当成源进制再转一遍。
+ */
 bindInput((text) => {
   value.value = text
+  from.value = to.value
 })
 
 const resultText = computed(() => data.value?.result ?? '')
@@ -101,14 +107,18 @@ function run(): void {
 }
 
 /** 输入变化后自动运行（catalog 的 autoRun 为 true 时生效）。 */
-/** 快速参考条目：点击后填入输入框。 */
-const quickRefItems = [
-    { label: '十进制前缀', value: '0x' },
-    { label: '二进制前缀', value: '0b' },
-    { label: '八进制前缀', value: '0o' },
-    { label: '十六进制数字', value: '0123456789ABCDEF' },
-    { label: '二进制数字', value: '01' },
-  ]
+/**
+ * 快速参考条目：点击后填入输入框。
+ *
+ * 标签取自 i18n 词条（不硬编码中文），切换语言立即生效。
+ */
+const quickRefItems = computed(() => [
+    { label: t('tools.number-base.quick.hexPrefix'), value: '0x' },
+    { label: t('tools.number-base.quick.binaryPrefix'), value: '0b' },
+    { label: t('tools.number-base.quick.octalPrefix'), value: '0o' },
+    { label: t('tools.number-base.quick.hexDigits'), value: '0123456789ABCDEF' },
+    { label: t('tools.number-base.quick.binaryDigits'), value: '01' },
+  ])
 
 /** 把速查条目填入输入框。 */
 function applyQuickRef(text: string): void {

@@ -28,8 +28,8 @@ interface HTMLEscapeResult {
   mode: string
   /** 转义 / 反转义结果。 */
   output: string
-  /** 处理的实体数量。 */
-  entityCount: number
+  /** 被替换的字符数（后端字段名是 changedCount）。 */
+  changedCount: number
 }
 
 /** 常见问题条目。 */
@@ -59,7 +59,7 @@ const stats = computed(() =>
   buildSummary(
     data.value as unknown as Record<string, unknown> | null,
     [
-      { key: 'entityCount', label: t('tools.html-escape.results.entityCount') },
+      { key: 'changedCount', label: t('tools.html-escape.results.entityCount') },
     ],
     { yes: t('common.states.yes'), no: t('common.states.no') },
   ),
@@ -153,6 +153,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'html-escape'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

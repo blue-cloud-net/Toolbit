@@ -222,17 +222,34 @@ function readAsBase64(target: File): Promise<string> {
   })
 }
 
+/**
+ * 读取版本号。
+ *
+ * 每次选择文件都递增：先选 A 再选 B 而 A 晚完成时，
+ * 旧读取会把 A 的内容写进输入框，覆盖用户实际选择的 B。
+ */
+let readVersion = 0
+
 /** 导入文件后把内容填进输入框。 */
 watch(file, (target) => {
   if (!target) {
     return
   }
+  readVersion += 1
+  const version = readVersion
   void readAsBase64(target)
     .then((encoded) => {
+      // 过期结果：期间又选了别的文件。
+      if (version !== readVersion) {
+        return
+      }
       input.value = encoded
       inputEncoding.value = 'base64'
     })
     .catch(() => {
+      if (version !== readVersion) {
+        return
+      }
       input.value = ''
     })
 })
@@ -413,6 +430,7 @@ function fillExample(index: number): void {
             :running="running"
             :disabled="input === ''"
             :examples="EXAMPLES"
+            :slug="'protobuf-decoder'"
             @run="run"
             @reset="reset"
             @fill="fillExample"
