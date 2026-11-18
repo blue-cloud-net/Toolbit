@@ -1,6 +1,6 @@
 # API 总览
 
-> 状态：Stable ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-18
+> 状态：Stable ｜ 适用版本：v0.10.0 ｜ 最后更新：2026-11-18
 
 本文描述 Toolbit 的 HTTP 接口约定。所有工具共用**一个分发端点**，请求与响应结构由 catalog 驱动。
 
@@ -9,6 +9,7 @@
 | 文件 | 分类 | 工具数 |
 | --- | --- | --- |
 | [crypto.md](tools/crypto.md) | 加密 | 10 |
+| [credentials.md](tools/credentials.md) | 凭据 | 4 |
 | [keys.md](tools/keys.md) | 密钥 | 7 |
 | [certificates.md](tools/certificates.md) | 证书 | 24 |
 | [encoding.md](tools/encoding.md) | 编码 | 9 |

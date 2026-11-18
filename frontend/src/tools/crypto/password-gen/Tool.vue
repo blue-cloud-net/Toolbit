@@ -13,8 +13,11 @@ import { ElInputNumber } from 'element-plus/es/components/input-number/index'
 import 'element-plus/es/components/input-number/style/css'
 import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
+import { ElButton } from 'element-plus/es/components/button/index'
+import 'element-plus/es/components/button/style/css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 
 import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
@@ -30,6 +33,8 @@ import { DEFAULT_EXAMPLE } from '@/tools/crypto/password-gen/example'
 interface PasswordGenResult {
   passwords: string[]
   entropyBits: number
+  /** 熵的计算方式：charset | passphrase。 */
+  entropyMethod?: string
   template?: string
   poolSize?: number
 }
@@ -108,10 +113,27 @@ const entropyText = computed(() => {
   if (typeof data.value?.poolSize === 'number' && data.value.poolSize > 0) {
     parts.push(`${t('tools.password-gen.results.poolSize')}: ${data.value.poolSize}`)
   }
+  if (data.value?.entropyMethod) {
+    parts.push(
+      `${t('tools.password-gen.results.entropyMethod')}: ${t(`tools.password-gen.options.entropyMethods.${data.value.entropyMethod}`)}`,
+    )
+  }
   return parts.join(' · ')
 })
 
 const faq = computed<FaqItem[]>(() => tm('tools.password-gen.faq') as FaqItem[])
+
+const router = useRouter()
+
+/**
+ * 跳到口令强度评估。
+ *
+ * **只跳转，不携带生成结果**：口令不写进 URL、不进路由状态，
+ * 也不写任何浏览器存储（AGENTS.md §4.11）。
+ */
+function goToStrength(): void {
+  void router.push('/tools/password-strength')
+}
 
 /** 切换某个字符集是否启用。 */
 function toggleCharset(name: string): void {
@@ -359,6 +381,7 @@ function fillExample(): void {
             v-else-if="viewId === 'passwords' && data"
             :label="t('tools.password-gen.views.passwords')"
             :content="(data.passwords ?? []).join('\n')"
+            filename="passwords.txt"
           />
         </template>
       </ResultPanel>
@@ -368,6 +391,17 @@ function fillExample(): void {
       >
         {{ entropyText }}
       </p>
+
+      <p class="prose">
+        {{ t('tools.password-gen.hints.entropyNote') }}
+      </p>
+
+      <ElButton
+        class="strength-link"
+        @click="goToStrength"
+      >
+        {{ t('tools.password-gen.actions.evaluateStrength') }}
+      </ElButton>
     </template>
 
     <template #usage>
@@ -395,6 +429,10 @@ function fillExample(): void {
 </template>
 
 <style scoped>
+.strength-link {
+  margin-top: var(--tb-space-2);
+}
+
 .charset-list {
   display: flex;
   flex-wrap: wrap;

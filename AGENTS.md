@@ -8,7 +8,7 @@
 
 ## 1. 项目是什么
 
-- 前后端一体的 IT 工具箱网站；v1 交付 **104 个工具**。
+- 前后端一体的 IT 工具箱网站；v1 交付 **108 个工具**。
 - 前端：Vue 3 + TypeScript + Vite + Element Plus（zh-CN / en-US 双语）。
 - 后端：Go 1.25 + Gin；**所有工具在服务端计算**。
 - 密码学：唯一底层实现是 [Tongsuo（铜锁）](https://www.tongsuo.net/)，经 `github.com/blue-cloud-net/tongsuo-go` 封装。
@@ -25,7 +25,7 @@
 | `backend/cmd/toolbit/` | 进程入口、装配、优雅退出 | 全部 `backend/internal/*` |
 | `backend/internal/api/` | HTTP 分发器：查目录、协商 Content-Type、限流、超时、Body 限制、Origin 校验 | `httpx` `catalog` `tools` `toolerr` `stats` |
 | `backend/internal/catalog/` | 工具目录：解析 `backend/catalog/tools.yaml`，支持外部文件装载与热重载 | 标准库 + `yaml.v3` |
-| `backend/internal/tools/` | 各领域工具实现（按领域分子包） | `cryptosvc` `pkisvc` `codecsvc` `toolerr` `netguard` |
+| `backend/internal/tools/` | 各领域工具实现（按领域分子包，含 `credentials/`） | `cryptosvc` `pkisvc` `codecsvc` `toolerr` `netguard` |
 | `backend/internal/toolset/` | 工具装配层：汇总各分类的 `Definitions()` | `tools` `tools/<分类>` |
 | `backend/internal/cryptosvc/` | 密码学**原语**层；所有摘要 / MAC / 对称 / 非对称运算在此**转调 Tongsuo** | `tongsuo-go` |
 | `backend/internal/pkisvc/` | 密钥与 **PKI** 层（密钥生成与格式、X.509、JWK、PKCS 容器） | `tongsuo-go` `cryptosvc` |

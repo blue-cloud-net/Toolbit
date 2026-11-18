@@ -1,6 +1,6 @@
 # 术语表
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-01
+> 状态：Draft ｜ 适用版本：v0.10.0 ｜ 最后更新：2026-11-18
 
 本文统一本项目文档与代码中的术语。
 
@@ -13,7 +13,7 @@
 | 工具 | tool | 一个可独立调用的功能单元，标识为 `slug` |
 | 目录 | catalog | `backend/catalog/tools.yaml`，工具元数据的唯一事实来源 |
 | 标识 | slug | 工具的小写 kebab-case 唯一标识，如 `sm4-file-crypt` |
-| 分类 | category | 工具的归属分组，共 10 个 |
+| 分类 | category | 工具的归属分组，共 11 个 |
 | 档位 | rateClass | 限流档位：`light` / `standard` / `heavy` / `file` / `network` |
 | 快照 | snapshot | 一次目录装载的结果；运行期不可变，重载时**整体替换** |
 | 热重载 | hot reload | 外部目录文件变化后自动重新装载，**无需重启** |

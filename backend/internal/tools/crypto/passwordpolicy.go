@@ -46,6 +46,23 @@ const (
 	PolicyPresetStrict = "strict"
 )
 
+// 合规等级（**规则通过率**的等级，不是抗猜测强度）。
+const (
+	// ComplianceLevelLow 表示通过率不足一半。
+	ComplianceLevelLow = "low"
+	// ComplianceLevelMedium 表示通过率过半。
+	ComplianceLevelMedium = "medium"
+	// ComplianceLevelHigh 表示通过率不低于 75%。
+	ComplianceLevelHigh = "high"
+	// ComplianceLevelFull 表示全部检查项通过。
+	ComplianceLevelFull = "full"
+)
+
+// NoticeComplianceIsNotGuessability 是「合规不等于抗猜测」的说明码。
+//
+// 它固定出现在响应里，由前端渲染成提示文案。
+const NoticeComplianceIsNotGuessability = "compliance_is_not_guessability"
+
 // PasswordPolicyPreset 返回受支持的策略预设（顺序稳定）。
 func PasswordPolicyPreset() []string {
 	return []string{PolicyPresetBasic, PolicyPresetMedium, PolicyPresetStrict}
@@ -97,10 +114,16 @@ type PasswordPolicyResult struct {
 	Preset string `json:"preset"`
 	// Compliant 是否满足全部启用的检查项。
 	Compliant bool `json:"compliant"`
-	// Score 是通过率，取值 0~100。
+	// Score 是**规则通过率**，取值 0~100。
 	Score int `json:"score"`
-	// Strength 是强度等级：weak / fair / good / strong。
-	Strength string `json:"strength"`
+	// ComplianceLevel 是**规则通过率**的等级：low / medium / high / full。
+	//
+	// 它**只**反映策略检查的通过情况，**不是**抗猜测强度：
+	// 全部规则都通过的口令，依然可能是极易被猜中的弱口令。
+	// 抗猜测强度请用独立的强度评估工具。
+	ComplianceLevel string `json:"complianceLevel"`
+	// Notice 是语义说明的稳定码；固定为 compliance_is_not_guessability。
+	Notice string `json:"notice"`
 	// Checks 是各项检查结果。
 	Checks []PolicyCheckResult `json:"checks"`
 	// Suggestions 是改进建议。
@@ -245,12 +268,13 @@ func PasswordPolicy(_ context.Context, req *PasswordPolicyRequest) (tools.Result
 	}
 
 	return tools.Result{Data: PasswordPolicyResult{
-		Preset:      preset,
-		Compliant:   compliant,
-		Score:       score,
-		Strength:    strengthLevel(score, len(runes)),
-		Checks:      checks,
-		Suggestions: suggestions,
+		Preset:          preset,
+		Compliant:       compliant,
+		Score:           score,
+		ComplianceLevel: complianceLevel(score),
+		Notice:          NoticeComplianceIsNotGuessability,
+		Checks:          checks,
+		Suggestions:     suggestions,
 	}}, nil
 }
 
@@ -304,17 +328,21 @@ func commonMessage(isCommon bool) string {
 	return "不在常见弱口令列表中"
 }
 
-// strengthLevel 根据通过率与长度给出强度等级。
-func strengthLevel(score, length int) string {
+// complianceLevel 根据**规则通过率**给出合规等级。
+//
+// 它**只看通过率**，不掺入长度或其它因素：
+// 这样这个等级就只表达「策略检查通过了多少」，
+// 不会被误读成抗猜测强度。
+func complianceLevel(score int) string {
 	switch {
-	case score >= 90 && length >= 16:
-		return "strong"
+	case score >= 100:
+		return ComplianceLevelFull
 	case score >= 75:
-		return "good"
+		return ComplianceLevelHigh
 	case score >= 50:
-		return "fair"
+		return ComplianceLevelMedium
 	default:
-		return "weak"
+		return ComplianceLevelLow
 	}
 }
 

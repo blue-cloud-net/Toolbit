@@ -116,11 +116,11 @@ func TestStatsSummaryWithStatsEnabled(t *testing.T) {
 	if !ok {
 		t.Fatalf("响应缺少 data 段: %v", body)
 	}
-	if v, _ := data["tools"].(float64); v != 104 {
-		t.Errorf("tools = %v，期望 104", v)
+	if v, _ := data["tools"].(float64); v != 108 {
+		t.Errorf("tools = %v，期望 108", v)
 	}
-	if v, _ := data["categories"].(float64); v != 10 {
-		t.Errorf("categories = %v，期望 10", v)
+	if v, _ := data["categories"].(float64); v != 11 {
+		t.Errorf("categories = %v，期望 11", v)
 	}
 }
 

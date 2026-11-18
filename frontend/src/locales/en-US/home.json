@@ -1,6 +1,6 @@
 {
   "title": "Blue Cloud Toolbit",
-  "subtitle": "104 IT tools, all computed on the server; the browser never stores your input.",
+  "subtitle": "108 IT tools, all computed on the server; the browser never stores your input.",
   "searchPlaceholder": "Search tools (Chinese and English names)",
   "searchEmpty": "No matching tool.",
   "toolsTitle": "All tools",
@@ -20,6 +20,7 @@
   "clearRecent": "Clear history",
   "categories": {
     "crypto": "Cryptography",
+    "credentials": "Credentials",
     "keys": "Keys",
     "certificates": "Certificates",
     "encoding": "Encoding",

@@ -1,6 +1,6 @@
 # 管理与运维接口
 
-> 状态：Draft ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-18
+> 状态：Draft ｜ 适用版本：v0.10.0 ｜ 最后更新：2026-11-18
 
 本文描述**非工具类**端点：健康检查、服务元信息、统计、版本与内部运维端点。
 
@@ -92,8 +92,8 @@ GET /api/v1/meta
     "apiVersion": "v1",
     "catalog": {
       "schemaVersion": 1,
-      "total": 104,
-      "enabled": 104,
+      "total": 108,
+      "enabled": 108,
       "source": "embedded",
       "path": "",
       "hash": "1a2b3c4d",

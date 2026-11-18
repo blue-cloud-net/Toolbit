@@ -1,6 +1,6 @@
 # 架构总览
 
-> 状态：Stable ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-18
+> 状态：Stable ｜ 适用版本：v0.10.0 ｜ 最后更新：2026-11-18
 
 本文描述蓝云工具箱的整体结构、运行时行为与关键决策。**先读目标与非目标，再读分层，最后看决策清单。**
 
@@ -10,7 +10,7 @@
 
 ### 1.1 目标
 
-- 提供 **104 个** IT / 密码学工具，覆盖加密、密钥、证书、编码、格式化、文本、数据、系统、网络、文档 10 个分类。
+- 提供 **108 个** IT / 密码学工具，覆盖加密、凭据、密钥、证书、编码、格式化、文本、数据、系统、网络、文档 11 个分类。
 - 密码学结果**以 Tongsuo 为唯一真源**，避免多实现导致的互通问题。
 - 全部计算在服务端完成，前端只负责交互与展示。
 - 单进程部署：API 与静态资源同端口，容器内不运行 Nginx。
@@ -236,7 +236,7 @@ sequenceDiagram
 multipart 形态的请求绑定**流式**的 `multipart.Reader`；
 文件部分**必须**是最后一个 part（读到文件就无法回头取字段）。
 
-按领域分包：`crypto`、`keys`、`cert`、`encoding`、`formatting`、`text`、`data`、`system`、`network`、`documents`。
+按领域分包：`crypto`、`credentials`、`keys`、`cert`、`encoding`、`formatting`、`text`、`data`、`system`、`network`、`documents`。
 
 每个 handler 的职责**只有三件事**：
 

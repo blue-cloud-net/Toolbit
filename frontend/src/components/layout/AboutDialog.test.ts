@@ -27,8 +27,8 @@ const META: MetaResponse = {
   apiVersion: 'v1',
   catalog: {
     schemaVersion: 1,
-    total: 104,
-    enabled: 103,
+    total: 108,
+    enabled: 108,
     source: 'file',
     path: '/etc/toolbit/tools.yaml',
     hash: '2cd9503b',
@@ -77,8 +77,8 @@ describe('AboutDialog', () => {
     expect(text).toContain('1.2.3')
     expect(text).toContain('2cd9503b')
     expect(text).toContain('/etc/toolbit/tools.yaml')
-    expect(text).toContain('104')
-    expect(text).toContain('103')
+    expect(text).toContain('108')
+    expect(text).toContain('108')
   })
 
   it('后端不可用时降级而不报错', async () => {

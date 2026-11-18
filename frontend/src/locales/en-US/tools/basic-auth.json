@@ -1,0 +1,63 @@
+{
+  "actions": {
+    "encode": "Build credentials",
+    "decode": "Parse credentials"
+  },
+  "fields": {
+    "operation": "Operation",
+    "username": "Username",
+    "password": "Password",
+    "header": "Authorization header"
+  },
+  "options": {
+    "operation": {
+      "encode": "Build Basic credentials",
+      "decode": "Parse Basic credentials"
+    }
+  },
+  "results": {
+    "header": "Authorization header",
+    "operation": "Operation",
+    "charset": "Charset",
+    "nonAscii": "Contains non-ASCII",
+    "username": "Username",
+    "password": "Password"
+  },
+  "views": {
+    "header": "Authorization header",
+    "username": "Username",
+    "password": "Password"
+  },
+  "examples": [
+    {
+      "label": "Build a Basic Authorization header",
+      "value": "Username demo-user, password demo-pass"
+    },
+    {
+      "label": "Parse a Basic Authorization header",
+      "value": "Parse an existing Authorization header"
+    }
+  ],
+  "hints": {
+    "operation": "Build: enter a username and password to get an Authorization header; Parse: paste a header to get the username and password.",
+    "username": "Per RFC 7617 the username **must not** contain a colon, and control characters are rejected.",
+    "password": "The password **may** contain a colon (the first colon separates the fields), but control characters are rejected.",
+    "header": "Formatted as `Basic <base64>`; the prefix is case-insensitive and the payload is standard Base64.",
+    "nonAscii": "The credential contains non-ASCII characters: the server treats it as **UTF-8**, so the target service must declare the same charset.",
+    "privacy": "Base64 is **not encryption**: it is only encoding, and anyone holding the header can recover the username and password. This tool sends no requests and connects to nothing."
+  },
+  "faq": [
+    {
+      "q": "Is Base64 encryption?",
+      "a": "No. It is a reversible encoding that provides no confidentiality; do not treat it as a way to protect credentials in transit."
+    },
+    {
+      "q": "Why can the username not contain a colon?",
+      "a": "RFC 7617 separates the user id and password with the **first** colon, so a colon in the username would make parsing ambiguous. A colon in the password is fine."
+    },
+    {
+      "q": "Where is the parsed password stored?",
+      "a": "Only in this response and in browser memory: never on disk, never in logs, never in statistics, never in browser storage."
+    }
+  ]
+}

@@ -28,6 +28,7 @@ export type Tone =
 /** 分类 slug → 色调；分类下的工具未单独登记时回落到这里。 */
 export const CATEGORY_TONES: Record<string, Tone> = {
   crypto: 'violet',
+  credentials: 'rose',
   keys: 'amber',
   certificates: 'green',
   encoding: 'indigo',
@@ -58,6 +59,12 @@ export const TOOL_TONES: Record<string, Tone> = {
   'hash-calc': 'indigo',
   'password-policy': 'sky',
   totp: 'cyan',
+
+  // ── 凭据 / Credentials ──
+  'random-secret': 'teal',
+  'basic-auth': 'indigo',
+  'password-strength': 'orange',
+  'secret-scan': 'amber',
 
   // ── 密钥 / Keys ──
   keygen: 'amber',

@@ -1,6 +1,6 @@
 {
   "title": "蓝云工具箱",
-  "subtitle": "104 个 IT 工具，全部在服务端计算，浏览器不保存任何输入。",
+  "subtitle": "108 个 IT 工具，全部在服务端计算，浏览器不保存任何输入。",
   "searchPlaceholder": "搜索工具（支持中英文名）",
   "searchEmpty": "没有匹配的工具。",
   "toolsTitle": "全部工具",
@@ -20,6 +20,7 @@
   "clearRecent": "清空最近使用",
   "categories": {
     "crypto": "加密",
+    "credentials": "凭据",
     "keys": "密钥",
     "certificates": "证书",
     "encoding": "编码",
