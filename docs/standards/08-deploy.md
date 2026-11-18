@@ -1,6 +1,6 @@
 # 部署规范
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-10
+> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-18
 
 ---
 
@@ -60,7 +60,7 @@ runtime   →  拷贝二进制 + dist + Tongsuo 运行库 + CA 证书
 - 暴露 `30234`；
 - `ENTRYPOINT ["/app/toolbit"]`（exec 形式，**必须**让进程收到 SIGTERM）；
 - `STOPSIGNAL SIGTERM`；
-- `HEALTHCHECK` **必须**调用内置子命令 `/app/toolbit healthcheck`（见 [admin.md §9.1](../api/admin.md)），
+- `HEALTHCHECK` **必须**调用内置子命令 `/app/toolbit healthcheck`（见 [admin.md §11.1](../api/admin.md#111-容器内健康检查)），
   **禁止**为探活往运行镜像里安装 `curl` / `wget`。
 
 ### 2.2 基础镜像选择
@@ -82,25 +82,7 @@ runtime   →  拷贝二进制 + dist + Tongsuo 运行库 + CA 证书
 
 全部通过**环境变量**注入，前缀 `TOOLBIT_`。
 
-| 变量 | 类型 | 默认 | 说明 |
-| --- | --- | --- | --- |
-| `TOOLBIT_ADDR` | string | `:30234` | 监听地址 |
-| `TOOLBIT_WEB_ROOT` | string | `./frontend/dist` | 静态资源目录 |
-| `TOOLBIT_DB_PATH` | string | `./data/stats.db` | SQLite 路径 |
-| `TOOLBIT_LOG_LEVEL` | string | `info` | `debug`/`info`/`warn`/`error` |
-| `TOOLBIT_LOG_FORMAT` | string | `json` | `json`/`text` |
-| `TOOLBIT_TRUST_PROXY` | bool | `false` | 是否信任 `X-Forwarded-For` |
-| `TOOLBIT_ALLOWED_ORIGINS` | string | 空 | 逗号分隔的 Origin 白名单 |
-| `TOOLBIT_ENABLE_INTERNAL_ENDPOINTS` | bool | `false` | 是否开放 `/internal/*` |
-| `TOOLBIT_RATE_LIMIT_ENABLED` | bool | `true` | 限流开关 |
-| `TOOLBIT_STATS_ENABLED` | bool | `true` | 匿名统计开关 |
-| `TOOLBIT_NETWORK_ENABLED` | bool | `true` | 出网工具总开关 |
-| `TOOLBIT_NETWORK_ALLOWLIST` | string | 空 | 额外允许出网的主机白名单 |
-| `TOOLBIT_REQUEST_TIMEOUT` | duration | `30s` | 全局兜底超时 |
-| `TOOLBIT_MAX_BODY_BYTES` | int | `104857600` | 全局兜底上限（100 MB） |
-| `TOOLBIT_SHUTDOWN_TIMEOUT` | duration | `15s` | 优雅退出超时 |
-| `TOOLBIT_STATS_TOKEN` | string | 空 | 统计详情端点的 Token（未配置则端点 404） |
-| `TOOLBIT_CATALOG_FILE` | string | 空 | 工具目录的外部文件路径；为空时用内嵌目录，非空时从该文件装载并**热重载** |
+完整变量、默认值与取值说明统一见 [部署指南 §3](../deploy.md#3-配置项)；源码定义位于 `backend/internal/config`。
 
 **必须**
 
@@ -126,41 +108,7 @@ runtime   →  拷贝二进制 + dist + Tongsuo 运行库 + CA 证书
 
 ## 5. Docker Compose
 
-编排文件：`deployments/docker-compose.yml`（构建上下文为仓库根 `..`）。要点摘录：
-
-```yaml
-services:
-  toolbit:
-    build:
-      context: ..
-      dockerfile: deployments/Dockerfile
-      args:
-        VERSION: ${TAG:-local}
-    image: bluecloud/toolbit:${TAG:-local}
-    container_name: toolbit
-    ports:
-      - "${HTTP_PORT:-30234}:30234"
-    environment:
-      TOOLBIT_ADDR: ":30234"
-      TOOLBIT_WEB_ROOT: /app/web
-      TOOLBIT_DB_PATH: /app/data/toolbit.db
-    volumes:
-      - toolbit-data:/app/data
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "/app/toolbit", "healthcheck"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-
-volumes:
-  toolbit-data:
-```
+编排文件为 [`deployments/docker-compose.yml`](../../deployments/docker-compose.yml)，构建上下文为仓库根；运行命令见 [部署指南 §1](../deploy.md#1-方式一docker推荐)。
 
 **必须**
 
@@ -181,27 +129,9 @@ volumes:
 - 设置 `X-Forwarded-Proto` / `X-Forwarded-For`；
 - 若启用 `TOOLBIT_TRUST_PROXY=true`，代理**必须**覆写而非追加这些头；
 - 反向代理**必须**限制上传体积（与 `TOOLBIT_MAX_BODY_BYTES` 协调）；
-- WebSocket 路径**必须**允许升级（`websocket-test`）。
+- WebSocket 路径**必须**允许升级（`ssl-check` 的 `/stream` 端点）。
 
-示例（Nginx）：
-
-```nginx
-server {
-    listen 443 ssl http2;
-    server_name toolbit.example.com;
-    ssl_certificate     /etc/letsencrypt/live/toolbit.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/toolbit.example.com/privkey.pem;
-    client_max_body_size 100m;
-    location / {
-        proxy_pass         http://127.0.0.1:30234;
-        proxy_http_version 1.1;
-        proxy_set_header   Host              $host;
-        proxy_set_header   X-Forwarded-Proto $scheme;
-        proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
-        proxy_set_header   X-Request-Id      $request_id;
-    }
-}
-```
+反代示例与代理信任配置统一见 [部署指南 §4](../deploy.md#4-反向代理与-tls)。
 
 ---
 
@@ -243,16 +173,9 @@ CI 定义在 `.github/workflows/ci.yml`（GitHub Actions），分为四个作业
 - 合并前**必须**跑 `govulncheck` 与镜像扫描（见 [06-security.md](06-security.md)）；
 - 铜锁版本升级**必须**同步 bump 缓存键前缀，避免旧缓存命中导致「编了旧版本」。
 
-### 8.1 流水线阶段
+### 8.1 发布流程
 
-| 阶段 | 内容 |
-| --- | --- |
-| lint | `gofmt` / `go vet` / `golangci-lint` / `eslint` / `prettier` / `markdownlint` |
-| test | `go test ./... -race` / `pnpm test` / `pnpm build` |
-| scan | `govulncheck` / `pnpm audit` / Trivy 镜像扫描 |
-| build | 构建前端 → 构建 Go 二进制（`CGO_ENABLED=1`）→ 构建镜像 |
-| docs | `scripts/check-docs.mjs` + `lychee` |
-| publish | 推送到镜像仓库（打 tag = 语义化版本） |
+当前 CI 只做校验、构建和扫描，不推送镜像。镜像发布是独立步骤，标签规则如下。
 
 ### 8.2 镜像标签
 
@@ -282,11 +205,7 @@ CI 定义在 `.github/workflows/ci.yml`（GitHub Actions），分为四个作业
 
 ## 10. 升级流程
 
-1. 读 [CHANGELOG.md](../../CHANGELOG.md) 的破坏性变更；
-2. `docker compose pull`；
-3. `docker compose up -d`；
-4. 检查 `/readyz` 与 `/internal/version`；
-5. 确认统计库迁移日志正常。
+具体升级、回滚及就绪验证命令见 [部署指南 §8](../deploy.md#8-升级)。
 
 **必须**：升级**不得**删除数据卷。数据库迁移**必须**向前兼容（只增列 / 加表）。
 

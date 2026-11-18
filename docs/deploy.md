@@ -1,6 +1,6 @@
 # 部署指南
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-10
+> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-18
 
 本文面向**运维 / 使用者**，说明如何把 Toolbit 跑起来。
 
@@ -329,7 +329,6 @@ volumes:
 | `GET /readyz` | 就绪探针（静态资源 / catalog / 数据库） |
 | `GET /api/health` | 详细健康信息 |
 | `GET /api/v1/meta` | 版本与特性 |
-| `GET /internal/metrics` | Prometheus 指标（需 `TOOLBIT_ENABLE_INTERNAL_ENDPOINTS=true`） |
 
 **内部端点禁止绑定到公网地址。**
 

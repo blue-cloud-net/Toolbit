@@ -1,6 +1,6 @@
 # 可观测性规范
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-10-27
+> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-18
 
 ---
 
@@ -26,7 +26,7 @@
 - 写入 `context`，随 `request.Context()` 传递；
 - 写进**所有**该请求产生的日志；
 - 通过响应头 `X-Request-Id` 返回；
-- 错误响应的 `meta.requestId` 也返回同一值。
+- 错误响应顶层的 `requestId` 也返回同一值。
 
 **禁止**在业务层自己生成新的 `requestId`。
 
@@ -37,7 +37,7 @@
 ### 3.1 格式
 
 - 生产：**JSON**，每行一条。
-- 开发：文本，带颜色（`slog` 的 `TextHandler`）。
+- 开发：文本（`slog` 的 `TextHandler`）。
 - 字段名**必须**用小驼峰或点号分层（`http.status`、`tool.slug`）。
 
 ### 3.2 级别
@@ -49,7 +49,7 @@
 | `WARN` | 可恢复异常 | 限流、超时、孤儿任务、上游降级 |
 | `ERROR` | 失败 | panic、5xx、数据库写入失败 |
 
-**必须**：生产环境默认级别 `INFO`；`DEBUG` **禁止**在生产开启（可用 `TOOLBIT_LOG_LEVEL` 显式开启，但不记录敏感值）。
+**必须**：生产环境默认级别 `INFO`；临时排障可显式开启 `DEBUG`，但仍禁止记录敏感值。
 
 ### 3.3 必记字段
 
@@ -71,7 +71,7 @@
 **必须**记录一次请求一条：
 
 ```json
-{"ts":"2026-10-27T10:00:00Z","level":"INFO","msg":"request","requestId":"...","slug":"sm4-cbc","status":200,"durationMs":12,"reqBytes":256,"respBytes":512}
+{"ts":"2026-10-27T10:00:00Z","level":"INFO","msg":"request","requestId":"...","slug":"symmetric-crypt","status":200,"durationMs":12,"reqBytes":256,"respBytes":512}
 ```
 
 **禁止**在访问日志里额外打印 UA / Referer 原文。
@@ -80,22 +80,9 @@
 
 ## 4. 指标
 
-**必须**暴露（内部端点，不对公网开放）：
-
-| 指标 | 类型 | 说明 |
-| --- | --- | --- |
-| `toolbit_requests_total` | counter | 按 `slug` / `status` |
-| `toolbit_request_duration_ms` | histogram | 按 `slug` |
-| `toolbit_active_requests` | gauge | 进行中的请求数 |
-| `toolbit_errors_total` | counter | 按 `error.code` |
-| `toolbit_rate_limited_total` | counter | 429 次数 |
-| `toolbit_crypto_ops_total` | counter | 密码学操作数（按算法） |
-| `toolbit_stats_queue_depth` | gauge | 统计队列积压 |
-| `toolbit_stats_dropped_total` | counter | 统计丢弃数 |
-
-暴露方式：v1 **必须**提供 `GET /internal/metrics`（Prometheus 文本格式），仅在 `TOOLBIT_ENABLE_INTERNAL_ENDPOINTS=true` 时开启。
-
-**禁止**把内部端点暴露到公网监听端口。
+当前没有 Prometheus 指标端点。调用聚合通过 [统计 API](../api/admin.md) 查询，
+进程健康通过探针判断；指标端点与告警建设列入 [质量与硬化](../roadmap.md#7-v0160--质量与硬化可继续递增)。
+实现前必须明确低基数标签、访问隔离及采集成本，不将规划指标写成已可调用接口。
 
 ---
 
@@ -116,10 +103,10 @@
 
 见 [architecture.md §8](../architecture.md)。要点：
 
-- 只记录：`slug`、`day`、`status_class`、`error_code`、`duration_bucket`、`region`（可选）；
-- **禁止**记录请求体、参数内容、IP 原值；
-- 写入**必须**异步、不阻塞请求；
-- 队列满**必须**丢弃并计数（`toolbit_stats_dropped_total`）。
+- 事件字段与访客去重口径统一见 [统计模型](../api/admin.md#12-统计模型)；
+- 数据保留与伪匿名边界统一见 [隐私说明](../privacy.md)；
+- **禁止**记录请求体、参数内容、IP 原值或 UA 原文；
+- 写入**必须**异步、不阻塞请求；队列满时丢弃并在写入器中计数。
 
 ---
 
@@ -128,13 +115,11 @@
 | 指标 | 阈值 | 级别 |
 | --- | --- | --- |
 | 5xx 比例 | > 1%（5 分钟） | 重要 |
-| `toolbit_error_total` 突增 | 相对基线 × 3 | 重要 |
-| `toolbit_stats_dropped_total` 增长 | 持续 5 分钟 | 一般 |
-| `toolbit_active_requests` | 持续 > 200 | 一般 |
 | 磁盘占用（数据卷） | > 80% | 一般 |
 | SQLite 写入失败 | 任意 | 严重 |
 
-告警**必须**带上 `requestId` 样例。
+以上是部署侧告警建议；使用反向代理、日志和宿主机监控配置，非现有内置指标名称。
+请求错误告警应当带上可关联的 `requestId` 样例。
 
 ---
 
@@ -147,7 +132,7 @@
 | 服务启动 | 版本、配置摘要（**脱敏**）、catalog 工具数 |
 | 配置错误 | 缺哪个变量（**不**含值） |
 | 工具禁用 | slug、原因 |
-| 上游 DNS 失败 | 目标主机、错误类型 |
+| 上游 DNS 失败 | 工具 slug、错误类型、requestId；不记录用户目标 |
 
 **禁止**记录任何用户提交的材料。
 
@@ -155,14 +140,9 @@
 
 ## 9. 版本与兼容
 
-**必须**在响应头或 `/internal/version` 暴露：
-
-| 头 / 端点 | 内容 |
-| --- | --- |
-| `X-Toolbit-Version` | 语义化版本 |
-| `X-Toolbit-Commit` | 短 commit sha |
-| `X-Toolbit-Build-Time` | 构建时间（RFC3339 UTC） |
-| `GET /internal/version` | 同上 + Go / Node 版本 |
+公开版本信息由 `/api/v1/meta` 提供；详细版本、平台与目录数量由受开关控制的
+`/internal/version` 提供。字段定义见 [管理 API](../api/admin.md#9-内部端点)，
+不要求额外维护一组版本响应头。
 
 **禁止**在响应中暴露内部路径或主机名。
 

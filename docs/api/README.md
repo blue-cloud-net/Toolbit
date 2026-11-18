@@ -1,6 +1,6 @@
 # API 总览
 
-> 状态：Stable ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-10
+> 状态：Stable ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-18
 
 本文描述 Toolbit 的 HTTP 接口约定。所有工具共用**一个分发端点**，请求与响应结构由 catalog 驱动。
 
@@ -105,7 +105,7 @@
 
 ### 2.3 二进制响应
 
-文件类工具（如 `sm4-file-crypt`、`gzip-deflate`）**不**使用信封，直接返回二进制流：
+文件类工具（如 `sm4-file-crypt`）**不**使用信封，直接返回二进制流：
 
 | 响应头 | 说明 |
 | --- | --- |
@@ -379,19 +379,8 @@ Upgrade: websocket
 }
 ```
 
-| 字段 | 类型 | 必填 | 说明 |
-| --- | --- | --- | --- |
-| `host` | string | 是 | 目标主机 |
-| `port` | int | 否 | 默认 `443` |
-| `sni` | string | 否 | SNI 主机名（缺省用 `host`） |
-| `depth` | int | 否 | 证书链深度上限，默认 `5`，最大 `10` |
-| `mode` | string | 否 | `quick` \| `full`，默认 `full` |
-| `checks` | array | 否 | 要执行的检查项；缺省按 `mode` 推导 |
-| `clients` | array | 否 | 要模拟的客户端画像 id；缺省跑全部 |
-| `budgetMs` | int | 否 | 总预算，默认 `60000`，上限 `180000` |
-
-`checks` 的合法取值：`protocols` `ciphers` `features` `clients` `cert` `revocation` `caa` `hsts`；
-出现未知标识返回 `INVALID_FIELD`，**不**静默忽略。
+完整字段、默认值和合法标识见 [网络 API 的首帧定义](tools/network.md#客户端首帧)；
+本节只说明连接生命周期与通用帧格式。
 
 ### 12.2 服务端帧
 
@@ -530,51 +519,10 @@ curl -sS -X POST http://localhost:30234/api/v1/tools/symmetric-crypt \
 - 改变字段语义、删除字段、改变错误码含义 → **必须**引入 `/api/v2`。
 - `GET /api/v1/meta` 返回的 `version` 为**服务版本**（语义化），与 API 版本**独立**。
 
-### 14.1 meta 端点的响应
+### 14.1 meta 端点
 
-```json
-{
-  "code": 0,
-  "message": "ok",
-  "data": {
-    "name": "Toolbit",
-    "version": "0.11.0",
-    "commit": "abc1234",
-    "builtAt": "2026-11-09T10:00:00Z",
-    "goVersion": "go1.27.2",
-    "locales": ["zh-CN", "en-US"],
-    "defaultLocale": "zh-CN",
-    "features": { "network": true, "stats": true, "rateLimit": true },
-    "apiVersion": "v1",
-    "catalog": {
-      "schemaVersion": 1,
-      "total": 104,
-      "enabled": 104,
-      "source": "file",
-      "path": "/etc/toolbit/tools.yaml",
-      "hash": "2cd9503b",
-      "updatedAt": "2026-11-09T13:59:02+08:00"
-    }
-  },
-  "error": null,
-  "meta": { "durationMs": 0, "inputBytes": 0, "outputBytes": 512, "warnings": [] },
-  "requestId": "…"
-}
-```
-
-`catalog` 段描述**当前生效**的工具目录：
-
-| 字段 | 说明 |
-| --- | --- |
-| `schemaVersion` | 目录的结构版本 |
-| `total` / `enabled` | 工具总数与已启用数 |
-| `source` | `embedded`（内嵌默认）或 `file`（外部文件） |
-| `path` | 外部文件路径；内嵌时为空串 |
-| `hash` | 目录**规范化内容**的短哈希（sha256 前 8 位） |
-| `updatedAt` | 外部文件取文件修改时间；内嵌时取构建时间 |
-
-`hash` 取自**解析后的结构**而非文件字节：注释与空白的调整不改变哈希值，
-两次部署的哈希相同即配置语义一致。
+服务元信息、目录来源与内容哈希的字段定义见 [管理 API §3](admin.md#3-get-apiv1meta)，
+不在本页重复维护响应结构。
 
 ---
 

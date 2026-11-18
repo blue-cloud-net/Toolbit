@@ -1,6 +1,6 @@
 # 管理与运维接口
 
-> 状态：Draft ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-10
+> 状态：Draft ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-18
 
 本文描述**非工具类**端点：健康检查、服务元信息、统计、版本与内部运维端点。
 
@@ -19,7 +19,6 @@
 | `GET` | `/healthz` | 无 | 存活探针（无 I/O） |
 | `GET` | `/readyz` | 无 | 就绪探针 |
 | `GET` | `/internal/version` | 内部 | 详细版本信息 |
-| `GET` | `/internal/metrics` | 内部 | Prometheus 指标 |
 
 **内部端点**（`/internal/*`）**必须**在 `TOOLBIT_ENABLE_INTERNAL_ENDPOINTS=true` 时才注册，且**禁止**绑定到公网地址。
 
@@ -106,6 +105,20 @@ GET /api/v1/meta
   "requestId": "…"
 }
 ```
+
+`catalog` 段描述**当前生效**的工具目录：
+
+| 字段 | 说明 |
+| --- | --- |
+| `schemaVersion` | 目录的结构版本 |
+| `total` / `enabled` | 工具总数与已启用数 |
+| `source` | `embedded`（内嵌默认）或 `file`（外部文件） |
+| `path` | 外部文件路径；内嵌时为空串 |
+| `hash` | 目录**规范化内容**的短哈希（sha256 前 8 位） |
+| `updatedAt` | 外部文件取文件修改时间；内嵌时取构建时间 |
+
+`hash` 取自**解析后的结构**而非文件字节：注释与空白的调整不改变哈希值，
+两次部署的哈希相同即配置语义一致。
 
 前端**必须**用 `locales` / `defaultLocale` 决定可用语言，**禁止**硬编码语言列表。
 
@@ -367,26 +380,7 @@ GET /readyz
 }
 ```
 
-### 9.2 GET /internal/metrics
-
-Prometheus 文本格式：
-
-```text
-# HELP toolbit_requests_total Total tool requests.
-# TYPE toolbit_requests_total counter
-toolbit_requests_total{slug="base64",status="200"} 3820
-toolbit_requests_total{slug="base64",status="400"} 5
-# HELP toolbit_request_duration_ms Tool request duration in milliseconds.
-# TYPE toolbit_request_duration_ms histogram
-toolbit_request_duration_ms_bucket{slug="base64",le="5"} 3800
-toolbit_request_duration_ms_bucket{slug="base64",le="10"} 3820
-toolbit_request_duration_ms_sum{slug="base64"} 8012
-toolbit_request_duration_ms_count{slug="base64"} 3820
-```
-
-可用指标清单见 [../standards/07-observability.md §4](../standards/07-observability.md)。
-
-**禁止**在指标标签中使用 `slug` 以外的高基数维度（如 `requestId`）。
+当前未实现 Prometheus 指标端点；相关建设纳入 [质量与硬化](../roadmap.md#7-v0160--质量与硬化可继续递增)。
 
 ---
 
@@ -398,7 +392,7 @@ toolbit_request_duration_ms_count{slug="base64"} 3820
 | --- | --- |
 | `/api/health` | `no-store` |
 | `/api/v1/meta` | `public, max-age=60` |
-| `/api/v1/tools` | `public, max-age=60`（带 `ETag`） |
+| `/api/v1/tools` | 内嵌目录 `public, max-age=60`；外部目录 `no-cache`；均带 `ETag` |
 | `/api/v1/stats/summary` | `public, max-age=15` |
 | `/api/v1/stats/trend` | `public, max-age=15` |
 | `/api/v1/stats/popular` | `public, max-age=300` |
