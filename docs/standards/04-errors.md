@@ -1,6 +1,6 @@
 # 错误处理规范
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-10-27
+> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-18
 
 ---
 
@@ -26,7 +26,7 @@
 | 情形 | 处理 |
 | --- | --- |
 | 验签不通过 | **200** + `valid: false` |
-| 证书已过期 / 尚未生效 | **200** + `validity.status: "expired"` |
+| 证书已过期 / 尚未生效 | **200** + `validity.status: "expired"` / `"not_yet_valid"` |
 | 证书链不可信 | **200** + `valid: false` + `errors[]` |
 | 域名与证书不匹配 | **200** + `hostnameMatch: false` |
 | 证书被吊销 | **200** + `status: "revoked"` |

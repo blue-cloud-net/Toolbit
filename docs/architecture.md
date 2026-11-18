@@ -10,7 +10,7 @@
 
 ### 1.1 目标
 
-- 提供 **104 个** IT / 密码学工具，覆盖国密、PKI、编码、格式化、文本、数据、系统、网络、文档 11 个领域。
+- 提供 **104 个** IT / 密码学工具，覆盖加密、密钥、证书、编码、格式化、文本、数据、系统、网络、文档 10 个分类。
 - 密码学结果**以 Tongsuo 为唯一真源**，避免多实现导致的互通问题。
 - 全部计算在服务端完成，前端只负责交互与展示。
 - 单进程部署：API 与静态资源同端口，容器内不运行 Nginx。
@@ -45,7 +45,7 @@ flowchart LR
 
 - 进程同时承担 API 与静态资源两个角色，监听 `30234`。
 - Tongsuo 以 cgo 方式链接，运行时通过 ELF `rpath` 定位 `/opt/tongsuo/lib64`。
-- 出网仅限 6 个在线工具（`ssl-check` 走 WebSocket 流式端点），
+- 服务端出网工具包括 DNS、TLS、CT 与域名验证（`ssl-check` 走 WebSocket 流式端点），
   全部经过 `backend/internal/netguard`。
 
 ---
@@ -262,10 +262,9 @@ handler **不做**算法实现，**不**直接接触 Tongsuo，**不**自己拼�
 | 密钥加载 | `LoadPrivateKey` / `LoadPublicKey` | PEM / DER / base64 / hex |
 | 文件容器 | `NewTBFCWriter` / `NewTBFCReader` | `TBFC` 分块 GCM 容器（流式） |
 
-> PKI 能力（证书、CSR、CRL、OCSP、PKCS#7 / #12、JWK）在 v0.5.0 – v0.6.0 交付，
-> 届时在 `pkisvc` 新增对应函数。
+> PKI 能力（证书、CSR、CRL、OCSP、PKCS#7 / #12、JWK）由 `pkisvc` 提供。
 
-**能力缺口**：`tongsuo-go` 尚未提供的算法（DES / 3DES / ECIES 等）**不自研兜底**，
+**能力边界**：当前开放算法以 [加密 API](api/tools/crypto.md) 为准；上游真正缺失的能力**不自研兜底**，
 一律登记到 [upstream/tongsuo-go-issues.md](upstream/tongsuo-go-issues.md) 并跳过。
 
 **生命周期模型**：`cryptosvc.Session` 是每个请求的「句柄作用域」，
@@ -324,7 +323,7 @@ flowchart LR
 | 吊销判定 | `LoadRevocationList` / `CheckRevocation` | 先验签后判定；过期 CRL 一律拒绝 |
 | OCSP | `CreateOCSPRequestDER` / `ParseOCSPResponseDER` | 请求生成与响应解析（含可选验签） |
 | PKCS#12 | `PackPKCS12` / `ParsePKCS12` / `ChangePKCS12Password` | 容器打包、解析与改密 |
-| PKCS#7 | `BuildPKCS7` / `ExtractPKCS7` | **仅证书袋**（上游能力边界） |
+| PKCS#7 | `BuildPKCS7` / `ExtractPKCS7` | 本项目当前只开放证书袋 |
 
 **与 `cryptosvc` 的边界**
 
@@ -334,8 +333,6 @@ flowchart LR
   跨层只传 PEM / DER 等表示层数据。
 - `pkisvc` 的**公开签名不出现** `tongsuo-go` 的类型，
   以免 tools 层被迫 import `tongsuo-go` 而破坏边界。
-- X.509 / CSR / CRL / ASN.1 能力已在 v0.5.0 落到本层；
-  证书签发、CRL 签发、吊销判定、OCSP 与 PKCS 容器在 v0.6.0 补齐。
 
 ---
 
@@ -362,9 +359,9 @@ TLS / NTLS **传输层**封装：`tongsuo-go/tls` 的唯一入口。
   `noCommonVersion` / `noCommonCipher` / `handshakeFailure` / `network` / `timeout`，
   **不**做错误文本匹配。
 
-**当前缺口**：OCSP 装订、SCT、会话恢复标志、重协商 / 压缩状态与裸握手探测
-在上游尚不可用，已登记在
-[upstream/tongsuo-go-issues.md](upstream/tongsuo-go-issues.md) I-23 ~ I-27。
+**当前边界**：OCSP 装订与会话复用仍依赖 [上游能力交付](upstream/tongsuo-go-issues.md)。
+安全重协商已接入；TLS 扩展 SCT 尚未接入，见 [接入计划](roadmap.md#71-tongsuo-go-能力接入与边界整理)。
+压缩及主动漏洞探测不作为已检测能力，具体结果语义见 [网络 API](api/tools/network.md#ssl-check)。
 
 ---
 
@@ -453,8 +450,8 @@ flowchart TD
 **要点**
 
 - 工具组件**静态登记**在 `frontend/src/tools/index.ts`，slug → 组件是编译期映射；目录数据只提供展示元信息。
-- 路由级懒加载 + 按分类切 chunk；初始 JS 目标 < 250 KB（gzip），单工具 chunk < 40 KB。
-- 工具页统一为**单列上下**布局：输入 → 参数 → 运行 → 结果；视口 ≥1024 时自动变为左右分栏，分隔条可拖拽调整比例（比例记忆在 `localStorage`）。
+- 路由级懒加载 + 按工具切 chunk；初始 JS 目标 < 250 KB（gzip），单工具 chunk < 40 KB。
+- 工具页统一为**单列上下**布局：输入 → 参数 → 运行 → 结果；`wide` 工具在视口 ≥1280 时变为左右分栏，分隔条可拖拽调整比例（比例记忆在 `localStorage`）。
 - 所有工具提供「填入示例」；示例数据放在各工具的 `example.ts`。
 - 主题跟随系统，浅色优先；主色 12 组预设，每组提供明暗两套令牌（不做任意取色）。
 - 收藏与最近使用只存 `localStorage`；工具输入**一律不落本地存储**。
@@ -509,11 +506,11 @@ erDiagram
 
 | 列 | 派生方式 | 性质 |
 | --- | --- | --- |
-| `visitor_key` | `HMAC-SHA256(secret ‖ "visitor\|" ‖ 浏览器随机标识)[:16]` | 跨日稳定；**不存原值** |
-| `ip_day_hash` | `HMAC-SHA256(日盐 ‖ IP)[:16]`，日盐 = `HMAC(secret ‖ "toolbit-salt\|" ‖ 日期)[:16]` | 每日轮换 → **跨日不可关联** |
+| `visitor_key` | `HMAC-SHA256(secret, "visitor\|" ‖ 浏览器随机标识)[:16]` | 跨日稳定；**不存原值** |
+| `ip_day_hash` | `HMAC-SHA256(日盐, IP)[:16]`，日盐 = `HMAC-SHA256(secret, "toolbit-salt\|" ‖ 日期)[:16]` | 每日轮换 → **跨日不可关联** |
 
 - 两者都是**伪匿名**值：不能反推身份，也不与任何输入内容关联。
-- 浏览器随机标识的**原值只留在浏览器**（`localStorage['toolbit.visitor']`），服务端只收到哈希。
+- 浏览器通过 `X-Visitor-Id` 发送本地随机标识；服务端在请求内存中派生访客键，原值不入库、不入日志。
 - 两者都缺失的行**不参与**访客去重。
 
 **写入与查询**
@@ -569,7 +566,7 @@ erDiagram
 
 ### D1 单一分发端点
 
-- **背景**：工具数量已达 97 个，若各注册一组路由，路由表、统计埋点、限流、超时、文档都要逐项重复。
+- **背景**：工具数量较多，若各注册一组路由，路由表、统计埋点、限流、超时、文档都要逐项重复。
 - **决策**：所有工具走 `POST /api/v1/tools/{slug}`，按 `Content-Type` 协商 JSON / multipart；流式工具另有 `GET /api/v1/tools/{slug}/stream`。
 - **代价**：无法用 HTTP 语义直接表达「读」与「幂等」；工具元信息必须外挂 catalog。
 
@@ -620,7 +617,7 @@ erDiagram
 ### D9 加密服务层隔离
 
 - **背景**：Tongsuo 的句柄有明确的释放语义（幂等 Close、别名共享、finalizer 不可靠），散落在 handler 里极易泄漏或重复释放。
-- **决策**：所有 Tongsuo 调用集中在 `backend/internal/cryptosvc`，由 `Session` 统一管理生命周期。
+- **决策**：Tongsuo 调用集中在 `cryptosvc`、`pkisvc` 与 `tlssvc`；原语层由 `Session` 管理生命周期，其余服务层显式释放句柄。
 - **代价**：多一层抽象；换来的是可测试性与可替换性。
 
 ### D10 双语与 12 组预设主色
@@ -628,12 +625,7 @@ erDiagram
 - **背景**：面向中文开发者，同时需要英文可用性；主题与主色是高频个性化需求。
 - **决策**：vue-i18n 双语；主题跟随系统（浅色优先）；主色 12 组预设，不做任意取色；
   每组提供明暗两套令牌，语义色保持固定不随主色漂移。
-- **为什么从 8 组扩到 12 组**：
-  1. 同类工具站普遍提供多色板，色板切换是高频个性化需求，8 组覆盖不足；
-  2. 原 8 组中的青 / 绿 / 琥珀在明暗两套下均无法稳定满足 §8.3 自己要求的 4.5:1，
-     靠加深单个色值只能修好其中一种模式；
-  3. 补齐天空蓝、GitLab 蓝、橙、黄绿、石墨等中间调后，明暗两套可各自单独调参，
-     对比度门禁（`scripts/check-accent.mjs`）也能逐项校验。
+- **校验**：`scripts/check-accent.mjs` 校验主色与图标对比度及语义色稳定性。
 - **代价**：无法满足「品牌级定制」需求；换取对比度可控与实现简单。
 
 ### D11 密码学运算只转调，不自研
@@ -644,7 +636,7 @@ erDiagram
 - **决策**：密码学运算**一律**经 `cryptosvc` 转调 `tongsuo-go`；
   库缺能力时走上游 issue（登记在 [upstream/tongsuo-go-issues.md](upstream/tongsuo-go-issues.md)），
   本版跳过该能力，**禁止**自研兜底。
-- **代价**：部分算法在 v0.3.0 不可用；换来的是结果一致性与可追溯的上游修复路径。
+- **代价**：能力开放依赖上游及本项目接入；换来结果一致性与可追溯的修复路径。
 - **校验**：`.golangci.yml` 的 `depguard` 规则 `no-stdlib-crypto` 在 CI 拦截越界导入。
 
 ---
@@ -657,14 +649,7 @@ erDiagram
 | 明文 HTTP 下不设 HSTS | — | 由前置代理负责 |
 | `SetTime` 影响同一 `Store` 的后续所有验证 | 链验证时刻回拨可让过期证书通过 | 每请求新建 `Store`；仅在用户显式指定历史时刻时使用 |
 | `RevocationCheck` 不校验 CRL 签名与有效期 | 伪造 CRL 可能误报吊销 | 调用前强制 `CRL.Verify(issuer)` |
-| 没有系统信任库（上游缺口 I-17） | 链验证只能靠用户传入受信任根，否则只验证链内自洽 | 响应里用 `implicitTrust` 显式标出；文档写明语义 |
-| `CertificateRequest` 无公开 `Close()`（上游缺口 I-15） | CSR 句柄只能靠 `finalizer` 回收 | v0.5.0 唯一例外，已登记；上游修复后回头改掉 |
-| `asn1.Parse` 无深度 / 节点数上限（上游缺口 I-16） | 深层嵌套 DER 可能耗尽内存 | 调用上游**之前**自行测量体积与节点数，超限即 `TOO_LARGE` |
-| CRL 序列号超 8 字节时上游返回 `-1`（上游缺口 I-18） | 超长序列号无法无损表达 | 输出**空字符串**，不输出溢出的错误值 |
-| 便捷签发入口会「立即签名」（上游缺口 I-21） | 用它们签发的证书丢失 SKID / SAN 等扩展 | `pkisvc` 固定走分步构建，测试守住扩展存在性 |
-| 读证书只能拿到扩展 DER（上游缺口 I-19） | `templateCert` 无法拷贝扩展 | 语义收窄为「复用公钥与有效期」，契约与文档同时写明 |
-| `CRLBuilder.Revoke` 只吃证书（上游缺口 I-20） | 无法按序列号吊销 | `revoked[]` 只接受证书，契约无 `serial` 选项 |
-| `PKCS12_newpass` 无法处理外部容器（上游缺口 I-22） | `pfx-change-password` 只能改本库打包的容器 | 契约测试用本库打包的容器；文档与前端提示写明限制 |
+| 上游能力接入尚未完成 | 当前信任路径、CSR 释放、解析限额、长序列号与容器格式存在边界 | 当前行为见对应 API；接入任务统一见 [路线图 §7.1](roadmap.md#71-tongsuo-go-能力接入与边界整理) |
 | `ct-search` 依赖公开的 CT 查询服务 | 对方无稳定 SLA，结果可能超时或不可用 | 工具只做**只读查询**，失败时给出可解释错误；出网经 `netguard`（固定主机与端口） |
 | HTTPS 出网采用 HTTP/1.1 | 自定义铜锁连接不向 `net/http` 提供标准库 TLS 状态 | DoH / CT 查询不依赖 HTTP/2；所有生产 TLS 握手经 `tlssvc` |
 | 本地信任库可能缺失 | `ssl-check` 只能判定链内自洽 | 响应里区分 `chainValid` / `verified` / `implicitTrust` |
