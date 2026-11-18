@@ -75,6 +75,17 @@
 
 ### Changed
 
+- **文档整理**：删除已完成的 SSL 重构设计及重复交付细节，统一候选、上游接入与部署说明的维护入口；
+  修正文档中的未实现指标端点、访客标识传输、统计保留期与上游能力归属，补充文档保留和清理规则。
+
+- **后续版本计划重排**：新工具优先，`v0.10.0` 规划密码与凭据工具，
+  原结构校验、数据辅助批次分别调整至 `v0.11.0`、`v0.12.0`；
+  原正确性与体验版本后移至 `v0.13.0`、`v0.14.0`，冻结与硬化顺延。
+  复用现有随机密码生成器，计划新增密码强度评估、随机密钥与令牌、HTTP Basic 及配置凭据检查工具。
+  当前实际目录仍为 104 项，11 项新增均属于规划，不代表已交付。
+  排除依赖第三方接口的泄露口令查询；Basic Auth 独立入口保持低优先级评审，配置凭据检查纳入首批计划。
+  配置检查仅返回位置、类别、遮罩与建议，不保存材料、不调用第三方接口、不验证凭据有效性。
+
 - **品牌标识换新**：顶栏徽标与标签页图标改用**交叉的扳手 + 闪电**（AI 重绘稿重新矢量化）
   - `frontend/public/favicon.svg` 为唯一矢量源；`favicon-32.png` / `favicon.ico` /
     `apple-touch-icon.png` / `app-icon-512.png` 均由它渲染，不手工维护第二套图形
@@ -363,7 +374,7 @@
   - 不可测的项（OCSP 装订、会话恢复、安全重协商、TLS 压缩）一律标为 `unavailable`，
     **不**参与计分也**不**触发上限，与「不支持」严格区分
   - 流式会话总预算由 30 秒放宽到 180 秒；catalog 的 `timeoutMs` 由 30000 提到 120000
-  - 设计记录见 [docs/tools/ssl-check-refactor.md](docs/tools/ssl-check-refactor.md)
+  - 当前架构见 [docs/architecture.md](docs/architecture.md#45-传输层backendinternaltlssvc)，契约见 [网络 API](docs/api/tools/network.md#ssl-check)
 - **TLS 握手改由铜锁承担**：新增 `backend/internal/tlssvc` 作为**传输层**，
   与 `cryptosvc` / `pkisvc` 并列为仅有的三个可 `import tongsuo-go` 的包；
   `ssl-check` 与 `cert-chain-fetch` 不再用 Go 标准库 `crypto/tls` 握手
