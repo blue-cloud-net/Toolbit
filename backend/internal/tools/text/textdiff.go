@@ -526,11 +526,21 @@ func (r *TextDiffRequest) Validate() error {
 		return tools.InvalidField("mode", DiffMode(), mode)
 	}
 
-	if len(r.Left.Data) == 0 {
-		return tools.MissingField("left.data")
-	}
-	if len(r.Right.Data) == 0 {
-		return tools.MissingField("right.data")
+	// ⚠️ `text` 模式**允许一侧为空**：
+	// 「把新文件与空基线对比」「删除整个文件」是常见场景。
+	//
+	// `json` 模式仍要求两侧都是合法 JSON（空串不是合法 JSON）。
+	if mode == DiffModeText {
+		if len(r.Left.Data) == 0 && len(r.Right.Data) == 0 {
+			return tools.MissingField("left.data")
+		}
+	} else {
+		if len(r.Left.Data) == 0 {
+			return tools.MissingField("left.data")
+		}
+		if len(r.Right.Data) == 0 {
+			return tools.MissingField("right.data")
+		}
 	}
 	if len(r.Left.Data) > maxDiffInputBytes {
 		return tools.InvalidField("left.data", []int{0, maxDiffInputBytes}, len(r.Left.Data))

@@ -62,11 +62,37 @@
       }
     },
     {
-      "name": "缺少左��",
+      "name": "左侧为空（全新增）",
       "request": {
         "mode": "text",
+        "left": {
+          "data": ""
+        },
         "right": {
           "data": "a\n"
+        }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "mode": "text",
+          "identical": false,
+          "stat": {
+            "added": 1,
+            "removed": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "两侧都为空",
+      "request": {
+        "mode": "text",
+        "left": {
+          "data": ""
+        },
+        "right": {
+          "data": ""
         }
       },
       "expect": {
