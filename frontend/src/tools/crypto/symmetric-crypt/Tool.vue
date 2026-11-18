@@ -84,11 +84,35 @@ const {
  *     否则回填后按 UTF-8 解密只会得到乱码；
  *   - 拿到密文的下一步是**解密**，操作必须切过去。
  */
-bindInput((text) => {
-  input.value = text
-  inputEncoding.value = outputEncoding.value
+bindInput(() => {
+  const result = data.value
+  const request = lastRequest.value
+  if (!result || !request || request.operation !== 'encrypt') {
+    return
+  }
+  algorithm.value = request.algorithm
+  mode.value = request.mode
+  padding.value = request.padding
+  key.value = request.key
+  keyEncoding.value = request.keyEncoding
+  aad.value = request.aad
+  aadEncoding.value = request.aadEncoding
+  input.value = result.output
+  inputEncoding.value = request.outputEncoding
+  outputEncoding.value = request.inputEncoding
+  iv.value = result.iv ?? request.iv
+  ivEncoding.value = result.iv ? request.outputEncoding : request.ivEncoding
+  tag.value = result.tag ?? ''
+  tagEncoding.value = request.outputEncoding
   operation.value = 'decrypt'
 })
+
+/** 与当前响应对应的参数快照，防止编辑参数后回填使用新参数。 */
+const lastRequest = ref<{
+  algorithm: string; mode: string; padding: string; operation: string
+  key: string; keyEncoding: Encoding; iv: string; ivEncoding: Encoding
+  aad: string; aadEncoding: Encoding; inputEncoding: Encoding; outputEncoding: Encoding
+} | null>(null)
 
 const running = computed(() => state.value === 'loading')
 
@@ -186,11 +210,18 @@ function run(): void {
   if (needsTag.value && tag.value !== '') {
     payload.tag = { data: tag.value, encoding: tagEncoding.value }
   }
+  lastRequest.value = {
+    algorithm: algorithm.value, mode: mode.value, padding: padding.value,
+    operation: operation.value, key: key.value, keyEncoding: keyEncoding.value,
+    iv: iv.value, ivEncoding: ivEncoding.value, aad: aad.value, aadEncoding: aadEncoding.value,
+    inputEncoding: inputEncoding.value, outputEncoding: outputEncoding.value,
+  }
   void execute(payload)
 }
 
 /** 重置表单与结果。 */
 function reset(): void {
+  lastRequest.value = null
   algorithm.value = 'SM4'
   operation.value = 'encrypt'
   mode.value = 'CBC'
@@ -422,7 +453,7 @@ function fillExample(): void {
         :error="error"
         :title="t('tools.symmetric-crypt.results.output')"
         :views="views"
-        :use-as-input="useAsInput"
+        :use-as-input="lastRequest?.operation === 'encrypt' ? useAsInput : null"
         download-filename="ciphertext.txt"
         @retry="run"
       >
