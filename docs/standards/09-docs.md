@@ -1,6 +1,6 @@
 # 文档规范
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-01
+> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-18
 
 ---
 
@@ -29,7 +29,7 @@
 | 内部错误码 | `backend/internal/toolerr/registry.go` | `docs/api/errors.md` 为镜像 |
 | 配置项 | `backend/internal/config` | `docs/deploy.md` 为镜像 |
 | 国际化词条 | `frontend/src/locales/` | `docs/i18n.md` 描述规则 |
-| 架构决策 | `docs/architecture.md` D1–D10 | 其他文档引用编号 |
+| 架构决策 | `docs/architecture.md` D1–D11 | 其他文档引用编号 |
 | 隐私口径 | `docs/privacy.md` | README 引用 |
 
 **必须**：一份信息只在一处**定义**，其他处**链接**。
@@ -54,7 +54,7 @@
 ```markdown
 # 标题
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-10-27
+> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-18
 ```
 
 | 状态 | 含义 |
@@ -175,8 +175,6 @@ CI **必须**执行：
 | 检查 | 工具 | 失败条件 |
 | --- | --- | --- |
 | Markdown 风格 | `markdownlint-cli2` | 任何 lint 错误 |
-| 内部链接可达 | `lychee` | 404 / 断链 |
-| 锚点有效 | `lychee` | 锚点不存在 |
 | catalog 覆盖 | `scripts/check-docs.mjs` | 工具缺少文档 |
 | 错误码覆盖 | `scripts/check-docs.mjs` | 错误码缺文档 |
 | 配置项覆盖 | `scripts/check-docs.mjs` | 变量缺文档 |
@@ -184,9 +182,11 @@ CI **必须**执行：
 
 `scripts/check-docs.mjs` **必须**：
 
-- 以 `backend/catalog/tools.yaml` 为准，校验 `docs/api/tools/*.md` 覆盖全部 104 个工具；- 校验目录与 `frontend/src/locales/<lang>/toolMeta.json` **双向覆盖**：
+- 以 `backend/catalog/tools.yaml` 为准，校验 `docs/api/tools/*.md` 覆盖目录内全部工具；
+- 校验目录与 `frontend/src/locales/<lang>/toolMeta.json` **双向覆盖**：
   目录里的每个 slug 都必须有名称与描述，词条里不允许有未登记的孤儿 slug；
-- 校验分类名在 `home.json` 的 `home.categories` 中有词条；- 以 `backend/internal/toolerr/registry.go` 为准，校验 `docs/api/errors.md` 覆盖全部错误码；
+- 校验分类名在 `home.json` 的 `home.categories` 中有词条；
+- 以 `backend/internal/toolerr/registry.go` 为准，校验 `docs/api/errors.md` 覆盖全部错误码；
 - 以 `backend/internal/config` 为准，校验 `docs/deploy.md` 覆盖全部环境变量；
 - 输出**明确的差异清单**（缺什么），**禁止**只输出「失败」。
 
@@ -225,3 +225,12 @@ CI **必须**执行：
 - ❌ 规范文档用「尽量」「建议」代替「必须/应当」。
 - ❌ 提交断链文档。
 - ❌ 文档中直接粘贴大段实现代码代替设计说明。
+
+## 16. 文档保留与清理
+
+- 当前行为、架构决策、API 契约、操作步骤及仍生效的安全约束**必须**保留。
+- 已完成设计稿中的稳定结论**应当**并入架构或对应规范；已实施字段进入 API 文档，未完成工作进入路线图或候选清单，再删除独立设计稿。
+- 候选交付后**必须**从候选清单移除；路线图只保留版本概览与未完成验收，交付历史由 `CHANGELOG.md` 与 Git 维护。
+- 上游缺口台账只记录上游尚未提供的能力；已提供但未接入的能力进入本项目路线图，不把接口未开放写成上游缺失。
+- 临时调研、已关闭问题清单与一次性验证输出**不应当**重复成为产品需求或契约来源；保留原始证据时必须明确历史性质与验证边界。
+- 删除或合并文档前**必须**检查未完成事项及入站链接，清理引用并验证相对路径、锚点与 Markdown；未执行的门禁不得写成已通过。

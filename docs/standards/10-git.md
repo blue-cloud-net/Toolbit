@@ -1,6 +1,6 @@
 # Git 与协作规范
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-10-27
+> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-18
 
 ---
 
@@ -154,17 +154,8 @@ git diff --cached | grep -iE '(BEGIN .*PRIVATE KEY|api[_-]?key|secret\s*=)'
 
 ## 6. 提交前自检
 
-```bash
-gofmt -l .                       # Go 格式
-go vet ./...                     # 静态检查
-go test ./... -race              # 测试
-pnpm lint && pnpm test           # 前端
-pnpm build                       # 前端构建
-scripts/check-docs.mjs           # 文档一致性
-git diff --cached --stat         # 变更面
-```
-
-**必须**在提交前至少执行 `go test ./... -race` 与 `pnpm build`。
+在仓库根运行 `make verify`，作为提交前唯一全量闸门；其复用的后端、前端与文档目标见
+[AGENTS.md §3](../../AGENTS.md#3-常用命令)。检查通过后用 `git diff --cached --stat` 复核提交范围。
 
 ---
 

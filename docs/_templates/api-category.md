@@ -1,13 +1,13 @@
 <!--
 模板：单分类 API 契约
-用法：复制到 docs/api/tools/<分类>.md
+用法：复制到 docs/api/tools/<分类>.md，并按目标目录调整下方相对链接
 -->
 
 # {{分类中文名}} API
 
 > 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：{{日期}}
 
-覆盖 **{{N}}** 个{{分类中文名}}类工具。端点均为 `POST /api/v1/tools/{slug}`，请求与响应使用[统一信封](../README.md)。
+覆盖 **{{N}}** 个{{分类中文名}}类工具。端点均为 `POST /api/v1/tools/{slug}`，请求与响应使用[统一信封](../api/README.md)。
 
 | slug | 名称 | 传输 | 档位 |
 | --- | --- | --- | --- |
@@ -64,9 +64,9 @@
 
 ## 相关文档
 
-- [../README.md](../README.md) —— 通用信封、通用类型、限流
-- [../errors.md](../errors.md) —— 错误码全集
-- [../../standards/04-errors.md](../../standards/04-errors.md) —— 错误处理规范
+- [API 总览](../api/README.md) —— 通用信封、通用类型、限流
+- [错误码全集](../api/errors.md) —— 错误码全集
+- [错误处理规范](../standards/04-errors.md) —— 错误处理规范
 
 <!--
 检查清单：

@@ -1,6 +1,6 @@
 # 测试规范
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-01
+> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-18
 
 ---
 
@@ -85,7 +85,7 @@ func TestSymmetricCrypt(t *testing.T) {
 - `data` 包含预期字段；
 - 响应带 `Cache-Control: no-store`。
 
-**必须**：104 个工具**全部**有契约测试。
+**必须**：目录内工具均有与传输方式匹配的验证；JSON / multipart 使用契约数据，`ssl-check` 覆盖流式帧，`websocket-test` 覆盖浏览器交互，不要求不存在的后端端点。
 
 ### 2.5 模糊测试
 
@@ -173,7 +173,6 @@ CI 中**必须**执行：
 | 检查 | 工具 |
 | --- | --- |
 | Markdown 风格 | `markdownlint-cli2` |
-| 链接可达 | `lychee` |
 | catalog ↔ 文档覆盖率 | `scripts/check-docs.mjs` |
 | 错误码 ↔ 文档覆盖率 | `scripts/check-docs.mjs` |
 | 环境变量 ↔ 文档覆盖率 | `scripts/check-docs.mjs` |

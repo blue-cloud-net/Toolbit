@@ -1,6 +1,6 @@
 # 文档索引
 
-> 状态：Draft ｜ 适用版本：v0.3.0 ｜ 最后更新：2026-11-01
+> 状态：Stable ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-18
 
 本目录是 Toolbit 的完整文档集。
 
@@ -36,8 +36,8 @@
 | --- | --- |
 | [architecture.md](architecture.md) | 系统上下文、分层、关键决策 D1–D11 |
 | [tools.md](tools.md) | 104 个工具的产品规格与使用说明 |
-| [tool-candidates.md](tool-candidates.md) | 候选工具清单、边界与落地状态 |
-| [roadmap.md](roadmap.md) | 阶段计划、v1.1 展望、风险对策 |
+| [tool-candidates.md](tool-candidates.md) | 未完成候选、增强与边界；交付后移除 |
+| [roadmap.md](roadmap.md) | 未完成版本、退出标准、1.x 展望与风险 |
 | [glossary.md](glossary.md) | 术语表 |
 
 ### 2.2.1 上游依赖
@@ -112,7 +112,7 @@
 - 章节编号从 `## 1.` 开始；
 - 图表使用 Mermaid。
 
-详见 [standards/09-docs.md](standards/09-docs.md)。
+详见 [standards/09-docs.md](standards/09-docs.md)。已完成设计稿及临时排查记录不作为长期契约维护。
 
 ---
 
@@ -123,7 +123,6 @@ CI 会执行：
 | 检查 | 工具 |
 | --- | --- |
 | Markdown 风格 | `markdownlint-cli2` |
-| 链接与锚点可达 | `lychee` |
 | catalog ↔ 文档覆盖 | `scripts/check-docs.mjs` |
 | 错误码 ↔ 文档覆盖 | `scripts/check-docs.mjs` |
 | 配置项 ↔ 文档覆盖 | `scripts/check-docs.mjs` |
