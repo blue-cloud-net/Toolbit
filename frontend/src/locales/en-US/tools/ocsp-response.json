@@ -36,7 +36,7 @@
   "hints": {
     "roots": "Without trust roots the signature is **not** checked: the response is only read, not trusted.",
     "pair": "The queried certificate and its issuer are required: the CertID in the response needs them to locate the target.",
-    "status": "The response status says whether the response itself succeeded; the certificate status is what tells you about revocation."
+    "status": "The response status says whether the response itself succeeded; the certificate status is what tells you about revocation. The example response is a historical test snapshot for parsing and signature verification; it does not describe the current certificate status."
   },
   "faq": [
     {
