@@ -62,13 +62,21 @@ type PasswordPolicyRequest struct {
 	// MaxLength 是最大长度；0 表示不限。
 	MaxLength int `json:"maxLength"`
 	// RequireUpper 是否要求大写字母。
-	RequireUpper bool `json:"requireUpper"`
-	// RequireLower 是否要求小写字母。
-	RequireLower bool `json:"requireLower"`
-	// RequireDigit 是否要求数字。
-	RequireDigit bool `json:"requireDigit"`
-	// RequireSymbol 是否要求符号。
-	RequireSymbol bool `json:"requireSymbol"`
+	//
+	// ⚠️ 用指针区分「未给出」与「显式为 false」：
+	//   - nil（字段缺省）→ 沿用预设的值；
+	//   - 非 nil（哪怕是 false）→ **覆盖**预设，即不要求大写。
+	//
+	// 此前用普通 bool 时两者都是 false，合并逻辑是
+	// `req.RequireUpper || defaults.upper`：在 medium 预设下
+	// 取消「大写要求」根本不会生效。
+	RequireUpper *bool `json:"requireUpper"`
+	// RequireLower 是否要求小写字母；语义同 RequireUpper。
+	RequireLower *bool `json:"requireLower"`
+	// RequireDigit 是否要求数字；语义同 RequireUpper。
+	RequireDigit *bool `json:"requireDigit"`
+	// RequireSymbol 是否要求符号；语义同 RequireUpper。
+	RequireSymbol *bool `json:"requireSymbol"`
 	// MaxRepeatRun 是允许的最大连续重复次数；0 表示不限。
 	MaxRepeatRun int `json:"maxRepeatRun"`
 }
@@ -137,10 +145,23 @@ func PasswordPolicy(_ context.Context, req *PasswordPolicyRequest) (tools.Result
 	if minLength == 0 {
 		minLength = defaults.minLength
 	}
-	requireUpper := req.RequireUpper || defaults.upper
-	requireLower := req.RequireLower || defaults.lower
-	requireDigit := req.RequireDigit || defaults.digit
-	requireSymbol := req.RequireSymbol || defaults.symbol
+	// 布尔规则：显式给出就**覆盖**预设，未给出才沿用预设。
+	requireUpper := defaults.upper
+	if req.RequireUpper != nil {
+		requireUpper = *req.RequireUpper
+	}
+	requireLower := defaults.lower
+	if req.RequireLower != nil {
+		requireLower = *req.RequireLower
+	}
+	requireDigit := defaults.digit
+	if req.RequireDigit != nil {
+		requireDigit = *req.RequireDigit
+	}
+	requireSymbol := defaults.symbol
+	if req.RequireSymbol != nil {
+		requireSymbol = *req.RequireSymbol
+	}
 
 	password := req.Password
 	runes := []rune(password)

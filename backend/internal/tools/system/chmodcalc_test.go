@@ -56,15 +56,49 @@ func TestChmodCalcLongSymbolic(t *testing.T) {
 
 // TestChmodCalcBitOverride 断言权限位覆盖 mode。
 func TestChmodCalcBitOverride(t *testing.T) {
+	others := []string{PermRead}
 	result, err := ChmodCalc(&ChmodCalcRequest{
 		Mode:  "755",
-		Other: []string{PermRead},
+		Other: &others,
 	})
 	if err != nil {
 		t.Fatalf("计算失败：%v", err)
 	}
 	if result.Octal != "754" {
 		t.Errorf("八进制 = %q，期望 754", result.Octal)
+	}
+}
+
+// TestChmodCalcEmptyBitOverrideMeansZero 覆盖「取消某类别最后一个权限位后
+// 该类别回退到原 mode 权限」：显式给出空列表必须表示**零权限**。
+func TestChmodCalcEmptyBitOverrideMeansZero(t *testing.T) {
+	empty := []string{}
+	result, err := ChmodCalc(&ChmodCalcRequest{
+		Mode:  "755",
+		Other: &empty,
+	})
+	if err != nil {
+		t.Fatalf("计算失败：%v", err)
+	}
+	if result.Octal != "750" {
+		t.Errorf("八进制 = %q，期望 750（other 为零权限）", result.Octal)
+	}
+}
+
+// TestChmodCalcEmptyAllBitsMeansZero 覆盖「取消所有位得到 000」。
+func TestChmodCalcEmptyAllBitsMeansZero(t *testing.T) {
+	empty := []string{}
+	result, err := ChmodCalc(&ChmodCalcRequest{
+		Mode:  "755",
+		User:  &empty,
+		Group: &empty,
+		Other: &empty,
+	})
+	if err != nil {
+		t.Fatalf("计算失败：%v", err)
+	}
+	if result.Octal != "000" {
+		t.Errorf("八进制 = %q，期望 000", result.Octal)
 	}
 }
 
@@ -89,9 +123,10 @@ func TestChmodCalcInvalidMode(t *testing.T) {
 
 // TestChmodCalcInvalidBit 断言未知权限位报 INVALID_FIELD。
 func TestChmodCalcInvalidBit(t *testing.T) {
+	bits := []string{"append"}
 	_, err := ChmodCalc(&ChmodCalcRequest{
 		Mode: "755",
-		User: []string{"append"},
+		User: &bits,
 	})
 	assertCode(t, err, toolerr.CodeInvalidField)
 }
