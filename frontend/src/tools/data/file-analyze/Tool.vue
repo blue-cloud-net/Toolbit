@@ -90,12 +90,42 @@ const activeView = ref('summary')
 
 const faq = computed<FaqItem[]>(() => tm('tools.file-analyze.faq') as FaqItem[])
 
-/** 读取文件并转成 Base64。 */
-function readAsBase64(target: File): Promise<string> {
+/**
+ * 读取文件并转成 Base64。
+ *
+ * ⚠️ 读取过程必须**可取消**且**可识别过期**：
+ *   - 读取发生在发请求之前，此前 running 还是 false，
+ *     用户点「重置」停不下它；旧读取完成后仍会发请求，
+ *     且 file.value 可能已被重置为 null 而抛错；
+ *   - 快速选择 A 再选 B 时，A 晚完成会用 A 覆盖 B。
+ *
+ * 因此这里接受一个 AbortSignal 与版本号：
+ * 取消或版本过期时拒绝，调用方据此放弃本次运行。
+ */
+function readAsBase64(target: File, signal: AbortSignal, version: number): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onerror = () => reject(new Error('cannot read file'))
+    const onAbort = (): void => {
+      reader.abort()
+      reject(new DOMException('aborted', 'AbortError'))
+    }
+    if (signal.aborted) {
+      reject(new DOMException('aborted', 'AbortError'))
+      return
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+
+    reader.onerror = () => {
+      signal.removeEventListener('abort', onAbort)
+      reject(new Error('cannot read file'))
+    }
     reader.onload = () => {
+      signal.removeEventListener('abort', onAbort)
+      // 过期结果：期间又选了别的文件。
+      if (version !== readVersion) {
+        reject(new DOMException('stale', 'AbortError'))
+        return
+      }
       const result = reader.result
       if (typeof result !== 'string') {
         reject(new Error('cannot read file'))
@@ -108,21 +138,52 @@ function readAsBase64(target: File): Promise<string> {
   })
 }
 
+/** 读取版本号：每次运行 / 重置都递增。 */
+let readVersion = 0
+
+/** 当前读取的取消器。 */
+let readController: AbortController | null = null
+
 /** 运行当前输入。 */
 async function run(): Promise<void> {
-  if (!file.value) {
+  const target = file.value
+  if (!target) {
     return
   }
-  const encoded = await readAsBase64(file.value)
-  await execute({
-    data: encoded,
-    fileName: fileName.value || file.value.name,
-    digestAlgorithm: digestAlgorithm.value,
-  })
+  // 取消上一次未完成的读取。
+  readController?.abort()
+  const controller = new AbortController()
+  readController = controller
+  readVersion += 1
+  const version = readVersion
+  const name = fileName.value || target.name
+
+  try {
+    const encoded = await readAsBase64(target, controller.signal, version)
+    // 读取期间可能已被重置或换文件。
+    if (version !== readVersion || file.value !== target) {
+      return
+    }
+    await execute({
+      data: encoded,
+      fileName: name,
+      digestAlgorithm: digestAlgorithm.value,
+    })
+  } catch (err) {
+    // 取消与过期不是错误：静默忽略。
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return
+    }
+    resetRun()
+  }
 }
 
 /** 重置表单与结果。 */
 function reset(): void {
+  // 取消在途读取：否则它完成后仍会发请求。
+  readController?.abort()
+  readController = null
+  readVersion += 1
   file.value = null
   fileName.value = ''
   digestAlgorithm.value = 'SHA256'
@@ -174,6 +235,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'file-analyze'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

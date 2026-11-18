@@ -37,5 +37,10 @@
   ],
   "views": {
     "compose": "Compose file"
+  },
+  "errors": {
+    "emptyServices": "The service definition must not be empty.",
+    "invalidJson": "The service definition is not valid JSON.",
+    "notArray": "The service definition must be a JSON array."
   }
 }

@@ -14,7 +14,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import ProductText from '@/components/tool/ProductText.vue'
-import QuickReference from '@/components/tool/QuickReference.vue'
+import QuickReference, { type QuickRefItem } from '@/components/tool/QuickReference.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid from '@/components/tool/StatGrid.vue'
@@ -142,21 +142,47 @@ function run(): void {
 }
 
 /** 输入变化后自动运行（catalog 的 autoRun 为 true 时生效）。 */
-/** 快速参考条目：点击后填入输入框。 */
-const quickRefItems = [
-    { label: '每分钟', value: '*' },
-    { label: '每小时的第 0 分钟', value: '0' },
-    { label: '每 15 分钟', value: '*/15' },
-    { label: '每小时的第 30 分钟', value: '30' },
-    { label: '每天 0 点', value: '0 0 * * *' },
-    { label: '每天中午 12 点', value: '0 12 * * *' },
-    { label: '每周一 9 点', value: '0 9 * * 1' },
-    { label: '每月 1 号 0 点', value: '0 0 1 * *' },
-  ]
+/**
+ * 快速参考条目：点击后填入输入框。
+ *
+ * 两类条目：
+ *   - `field` —— 单个字段的参考（如「每 15 分钟」），填入**分钟**字段；
+ *   - `expression` —— 完整五字段表达式，解析到五个字段并**清空预设**
+ *     （预设会覆盖自定义字段，不清空则点了也没效果）。
+ *
+ * 标签取自 i18n 词条（不硬编码中文）。
+ */
+const quickRefItems = computed(() => [
+    { label: t('tools.crontab-generator.quick.everyMinute'), value: '*', kind: 'field' },
+    { label: t('tools.crontab-generator.quick.hourlyZero'), value: '0', kind: 'field' },
+    { label: t('tools.crontab-generator.quick.everyQuarter'), value: '*/15', kind: 'field' },
+    { label: t('tools.crontab-generator.quick.hourlyThirty'), value: '30', kind: 'field' },
+    { label: t('tools.crontab-generator.quick.dailyMidnight'), value: '0 0 * * *', kind: 'expression' },
+    { label: t('tools.crontab-generator.quick.dailyNoon'), value: '0 12 * * *', kind: 'expression' },
+    { label: t('tools.crontab-generator.quick.mondayNine'), value: '0 9 * * 1', kind: 'expression' },
+    { label: t('tools.crontab-generator.quick.monthlyFirst'), value: '0 0 1 * *', kind: 'expression' },
+  ])
 
-/** 把速查条目填入输入框。 */
-function applyQuickRef(value: string): void {
-  minute.value = value
+/**
+ * 应用速查条目。
+ *
+ * 完整表达式解析到五个字段并清空预设；单字段参考只改分钟字段。
+ */
+function applyQuickRef(value: string, item: QuickRefItem): void {
+  if (item?.kind !== 'expression') {
+    minute.value = value
+    return
+  }
+  const fields = value.split(/\s+/)
+  if (fields.length !== 5) {
+    return
+  }
+  preset.value = ''
+  minute.value = fields[0] ?? '*'
+  hour.value = fields[1] ?? '*'
+  dayOfMonth.value = fields[2] ?? '*'
+  month.value = fields[3] ?? '*'
+  dayOfWeek.value = fields[4] ?? '*'
 }
 
 useAutoRun({
@@ -326,6 +352,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'crontab-generator'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

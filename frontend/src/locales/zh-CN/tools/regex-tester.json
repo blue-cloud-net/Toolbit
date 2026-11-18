@@ -63,5 +63,20 @@
       "q": "结果被截断了怎么办？",
       "a": "命中了匹配条数上限。调高「匹配条数上限」，或者收紧表达式。"
     }
-  ]
+  ],
+  "quick": {
+    "anyChar": "任意字符",
+    "digit": "数字",
+    "nonDigit": "非数字",
+    "wordChar": "单词字符",
+    "spaceChar": "空白字符",
+    "lineStart": "行首",
+    "lineEnd": "行尾",
+    "alternation": "或",
+    "group": "分组",
+    "quantifierOnePlus": "量词 1+ 次（只读参考）",
+    "quantifierOptional": "量词 0-1 次（只读参考）",
+    "quantifierZeroPlus": "量词 0-∞ 次（只读参考）",
+    "quantifierHint": "量词必须跟在目标之后，不能单独使用；此项仅供参考。"
+  }
 }

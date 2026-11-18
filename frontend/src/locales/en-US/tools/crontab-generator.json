@@ -67,5 +67,15 @@
       "q": "Does this tool produce the command to run?",
       "a": "No. It only produces the time expression; it neither interprets the command part nor performs any safety assessment."
     }
-  ]
+  ],
+  "quick": {
+    "everyMinute": "Every minute",
+    "hourlyZero": "Minute 0 of every hour",
+    "everyQuarter": "Every 15 minutes",
+    "hourlyThirty": "Minute 30 of every hour",
+    "dailyMidnight": "Daily at 00:00",
+    "dailyNoon": "Daily at 12:00",
+    "mondayNine": "Mondays at 09:00",
+    "monthlyFirst": "First day of the month at 00:00"
+  }
 }

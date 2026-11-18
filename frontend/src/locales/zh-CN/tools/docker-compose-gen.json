@@ -37,5 +37,10 @@
   ],
   "views": {
     "compose": "Compose 文件"
+  },
+  "errors": {
+    "emptyServices": "服务定义不能为空。",
+    "invalidJson": "服务定义不是合法 JSON。",
+    "notArray": "服务定义必须是 JSON 数组。"
   }
 }
