@@ -67,12 +67,10 @@ linters:
         # AGENTS.md §4.15：TLS 握手一律经 tlssvc 转调 tongsuo-go，
         # 禁止用标准库 crypto/tls 完成握手。
         #
-        # 例外：DoT / DoH 与 netguard 的建连路径仍用标准库（见 standards/03-crypto.md §8.0）。
         no-stdlib-tls-handshake:
           files:
-            - "!**/internal/tlssvc/**"
-            - "!**/internal/netguard/**"
-            - "!**/internal/tools/network/dns.go"
+            - "$all"
+            - "!$test"
           deny:
             - pkg: "crypto/tls"
               desc: "TLS 握手一律经 tlssvc 转调 tongsuo-go"

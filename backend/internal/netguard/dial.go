@@ -2,7 +2,7 @@ package netguard
 
 import (
 	"context"
-	"crypto/tls"
+	"fmt"
 	"net"
 	"net/http"
 	"net/netip"
@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/blue-cloud-net/Toolbit/backend/internal/tlssvc"
 )
 
 // 建连与握手的固定上限。
@@ -122,7 +124,7 @@ type TLSOptions struct {
 // TLSConn 是一次已完成的 TLS 连接。
 type TLSConn struct {
 	// Conn 是底层连接；调用方负责关闭。
-	Conn *tls.Conn
+	Conn *tlssvc.ClientConn
 	// Addr 是实际连接的地址。
 	Addr netip.Addr
 	// ServerName 是实际使用的 SNI。
@@ -164,18 +166,14 @@ func (g *Guard) DialTLS(ctx context.Context, opts TLSOptions) (*TLSConn, error) 
 			continue
 		}
 
-		cfg := &tls.Config{
-			ServerName:         sni,
-			MinVersion:         opts.MinVersion,
-			MaxVersion:         opts.MaxVersion,
-			CipherSuites:       opts.CipherSuites,
-			InsecureSkipVerify: opts.InsecureSkipVerify, //nolint:gosec // 探测工具需要读取未验证的链
+		suites := make([]string, len(opts.CipherSuites))
+		for i, id := range opts.CipherSuites {
+			suites[i] = fmt.Sprintf("0x%04x", id)
 		}
-		tlsConn := tls.Client(conn, cfg)
-
-		hsCtx, hsCancel := context.WithTimeout(ctx, timeout)
-		hsErr := tlsConn.HandshakeContext(hsCtx)
-		hsCancel()
+		tlsConn, hsErr := tlssvc.Client(ctx, conn, tlssvc.ClientOptions{
+			ServerName: sni, MinVersion: opts.MinVersion, MaxVersion: opts.MaxVersion,
+			CipherSuites: suites, InsecureSkipVerify: opts.InsecureSkipVerify, HandshakeTimeout: timeout,
+		})
 		if hsErr != nil {
 			_ = conn.Close()
 			lastErr = hsErr
@@ -211,9 +209,22 @@ func (g *Guard) HTTPClient(opts HTTPOptions) *http.Client {
 		maxHops = maxRedirects
 	}
 	transport := &http.Transport{
-		Proxy:                  nil,
-		DialContext:            g.DialContext,
-		ForceAttemptHTTP2:      true,
+		Proxy:       nil,
+		DialContext: g.DialContext,
+		// 自定义铜锁连接不向 net/http 暴露标准库 TLS 状态，固定使用 HTTP/1.1。
+		ForceAttemptHTTP2: false,
+		DialTLSContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			raw, err := g.DialContext(ctx, network, addr)
+			if err != nil {
+				return nil, err
+			}
+			host, _, err := net.SplitHostPort(addr)
+			if err != nil {
+				_ = raw.Close()
+				return nil, err
+			}
+			return tlssvc.Client(ctx, raw, tlssvc.ClientOptions{ServerName: host, NextProtos: []string{"http/1.1"}})
+		},
 		MaxIdleConns:           8,
 		IdleConnTimeout:        30 * time.Second,
 		TLSHandshakeTimeout:    handshakeTimeout,

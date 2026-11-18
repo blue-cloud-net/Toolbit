@@ -3,7 +3,6 @@ package network
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	"fmt"
 	"io"
 	"net"
@@ -17,6 +16,7 @@ import (
 	"github.com/miekg/dns"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/netguard"
+	"github.com/blue-cloud-net/Toolbit/backend/internal/tlssvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
@@ -350,12 +350,11 @@ func exchangeStream(ctx context.Context, g *netguard.Guard, addr string, defPort
 
 	if useTLS {
 		host, _, _ := net.SplitHostPort(addrWithDefaultPort(addr, defPort))
-		cfg := &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}
-		tlsConn := tls.Client(conn, cfg)
-		defer func() { _ = tlsConn.Close() }()
-		if hsErr := tlsConn.HandshakeContext(ctx); hsErr != nil {
+		tlsConn, hsErr := tlssvc.Client(ctx, conn, tlssvc.ClientOptions{ServerName: host})
+		if hsErr != nil {
 			return nil, hsErr
 		}
+		defer func() { _ = tlsConn.Close() }()
 		conn = tlsConn
 	}
 
