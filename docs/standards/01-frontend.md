@@ -1,6 +1,6 @@
 # 前端规范
 
-> 状态：Draft ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-10
+> 状态：Draft ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-18
 
 适用目录：`frontend/`。
 
@@ -17,17 +17,7 @@
 - chart.js 4（**唯一允许的图表库**，仅统计页使用，见 §11）
 - Node 22 LTS，pnpm 12
 
-> **TypeScript 的版本上限**：当前锁在 **6.x**。
->
-> 6.0 是 TS 7（Go 原生编译器）之前的**桥接版本**：它仍基于 JS 实现，
-> 但会把 TS 7 将**硬报错**的选项提前标成弃用（如 `baseUrl` 报
-> `TS5101: Option 'baseUrl' is deprecated and will stop functioning in TypeScript 7.0`）。
-> 因此升级到 6.x 能提前清理这些写法，为将来上 7 做准备。
->
-> TS 7 本身**暂不可用**：它的包 `exports` 不再暴露 `./lib/tsc`，
-> `vue-tsc` 直接报 `ERR_PACKAGE_PATH_NOT_EXPORTED`；
-> `typescript-eslint` 也声明不支持（peer 为 `>=4.8.4 <6.1.0`）。
-> 等上游（`vue-tsc` / `typescript-eslint`）跟进后再上 7，**不得**绕过。
+> TypeScript 当前锁定 6.x；升级主版本前必须验证 `vue-tsc`、ESLint 与构建兼容性，并通过 `make verify`。具体依赖以 `package.json` 与锁文件为准。
 >
 > Element Plus 的引入方式：
 >
@@ -383,11 +373,6 @@ ToolPageLayout
 - 徽标底板**必须**是独立的 `<rect rx>`，**禁止**把底板与字形并进同一条路径 ——
   否则圆角外的背景会被描成白边。
 - `index.html` **必须**声明 `rel="icon"`（SVG + PNG）与 `rel="apple-touch-icon"`。
-- 备选方案（**不参与线上渲染**，只作存档与换标时的备胎）：
-  `frontend/public/logo-alt.png` 是**旧语义**（「扳手 + 闪电」）徽标的 3D 渲染稿，
-  带透视与高光，仅作历史存档。
-  3D 渲染**没有矢量源**，因此它**只以位图存档**，不适用上面的「栅格由矢量渲染」条款；
-  **禁止**把它当主徽标直接上线。
 
 ### 8.6 图标色调
 
@@ -460,10 +445,9 @@ ToolPageLayout
 - `Ctrl/⌘ + Enter` 运行快捷键由 `RunBar` **统一**实现：它在 `window` 捕获阶段监听该组合键
   并 `stopPropagation()`，因此焦点在工具页任意控件（文本域、`CodeEditor`、普通输入框）内都有效，
   且一次按键只触发一次运行。
-- 工具页**禁止**再各自绑定 `Ctrl/⌘ + Enter`；历史上页面级 / `CodeEditor` 内的同名实现会被上述拦截，
-  不再执行（`frontend/src/components/tool/RunBar.test.ts` 覆盖该行为）。
+- 工具页**禁止**再各自绑定 `Ctrl/⌘ + Enter`，避免一次按键重复执行。
 - 查表类工具（键入即筛选、纯本地过滤）**不设** `RunBar`，因此**不注册**该快捷键。
-- 文本域内 `Tab` **必须**插入缩进而不是切换焦点（长文本编辑场景）。
+- `CodeEditor` 的 `Tab` 可插入缩进，但**必须**提供 `Shift+Tab` 离开及关闭 Tab 捕获的键盘路径和提示，禁止造成焦点陷阱。
 
 ---
 
@@ -488,7 +472,7 @@ ToolPageLayout
   布尔值的语义色（`booleanLevel` / `levelBy`），**禁止**在工具页手写 `label / value` 数组再逐个判断空值。
 - **警告与提示用 `WarningList`。** `warnings` / `notes` / `hints` 一律走它并由它负责逐条复制，
   **禁止**在结果区手写 `<ul>` 或 `class="detail"` 之类的自造列表。
-- **禁止自造结果列表布局。** 历史上各工具手写的 `class="detail"` / `detail__row` 列表已全部迁到
+- **禁止自造结果列表布局。** 字段和值的结果列表统一使用
   `StatGrid` / `KeyValueTable` / `DataTable` / `ProductText`；新增工具**不得**再引入同类手写样式。
 - `resultText` 仍然**必须**提供：它是全文复制与下载的数据源，结构化展示**不得**以牺牲复制能力为代价。
 - **结构化已覆盖的内容不再重复展示。** 结果以 `DataTable` / `KeyValueTable` / `StatGrid` 呈现且覆盖同样内容时，
