@@ -269,6 +269,7 @@ func buildCTResult(domain, matchType string, records []ctRawRecord, limit int) C
 		if len(entries) >= limit {
 			continue
 		}
+		//nolint:staticcheck // S1016：ctRawRecord 与 CTEntry 的 JSON 标签不同（上游是 snake_case），无法直接转换。
 		entries = append(entries, CTEntry{
 			ID:             record.ID,
 			IssuerName:     record.IssuerName,
