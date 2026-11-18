@@ -162,13 +162,50 @@ function onUseAsInput(): void {
   props.useAsInput?.(props.text)
 }
 
+/**
+ * 是否应当把结果区滚动到视野内。
+ *
+ * ⚠️ 自动运行的工具会连续触发：每次都强制滚动会把页面拽来拽去。
+ * 因此只在结果区**确实不在视野内**时才滚动。
+ */
+function shouldScrollIntoView(): boolean {
+  const el = root.value
+  if (!el) {
+    return false
+  }
+  const rect = el.getBoundingClientRect()
+  const viewport = window.innerHeight
+  return rect.top < 0 || rect.bottom > viewport
+}
+
+/**
+ * 是否偏好减少动态效果。
+ *
+ * CSS 的 `prefers-reduced-motion` 规则**不能**保证覆盖
+ * JS 显式请求的平滑滚动，因此这里单独判断。
+ */
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
 watch(
   () => props.state,
   async (next) => {
-    if (next === 'success' || next === 'error') {
-      await nextTick()
-      root.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    if (next !== 'success' && next !== 'error') {
+      return
     }
+    await nextTick()
+    if (!shouldScrollIntoView()) {
+      return
+    }
+    root.value?.scrollIntoView({
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      block: 'nearest',
+    })
   },
 )
 </script>
