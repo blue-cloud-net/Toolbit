@@ -8,7 +8,6 @@ package stats
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
 	"embed"
 	"fmt"
@@ -59,7 +58,7 @@ type Options struct {
 	// 必须由装配层注入 cryptosvc.RandomBytes（AGENTS.md §4.15），
 	// 本包**不**直接使用标准库 crypto/rand。
 	//
-	// 留空时使用 crypto/rand：仅供**测试**使用。
+	// 必须显式提供；测试可注入固定字节源。
 	RandomBytes func(n int) ([]byte, error)
 }
 
@@ -99,14 +98,8 @@ func openWithClock(dbPath string, now func() time.Time, opts Options) (*Store, e
 
 	random := opts.RandomBytes
 	if random == nil {
-		// 未注入时退回标准库 CSPRNG：仅供测试与嵌入式使用。
-		random = func(n int) ([]byte, error) {
-			b := make([]byte, n)
-			if _, err := rand.Read(b); err != nil {
-				return nil, err
-			}
-			return b, nil
-		}
+		_ = db.Close()
+		return nil, fmt.Errorf("统计密钥随机源未配置")
 	}
 
 	s := &Store{db: db, now: now, randomBytes: random}

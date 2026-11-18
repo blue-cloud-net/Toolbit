@@ -14,7 +14,7 @@ import (
 // newTestStore 创建一个临时目录上的统计库。
 func newTestStore(t *testing.T) *Store {
 	t.Helper()
-	store, err := Open(filepath.Join(t.TempDir(), "stats.db"), Options{})
+	store, err := Open(filepath.Join(t.TempDir(), "stats.db"), Options{RandomBytes: testRandomBytes})
 	if err != nil {
 		t.Fatalf("打开统计库失败: %v", err)
 	}
@@ -51,7 +51,7 @@ func TestMigrationIsIdempotent(t *testing.T) {
 
 	// 重复打开同一个库，迁移不应报错，也不应重复应用。
 	for i := 0; i < 3; i++ {
-		store, err := Open(path, Options{})
+		store, err := Open(path, Options{RandomBytes: testRandomBytes})
 		if err != nil {
 			t.Fatalf("第 %d 次打开失败: %v", i+1, err)
 		}
@@ -67,7 +67,7 @@ func TestMigrationIsIdempotent(t *testing.T) {
 }
 
 func TestOpenFailsOnEmptyPath(t *testing.T) {
-	if _, err := Open("", Options{}); err == nil {
+	if _, err := Open("", Options{RandomBytes: testRandomBytes}); err == nil {
 		t.Error("空路径应当返回错误")
 	}
 }
@@ -80,7 +80,7 @@ func TestWritable(t *testing.T) {
 }
 
 func TestWritableFailsAfterClose(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "stats.db"), Options{})
+	store, err := Open(filepath.Join(t.TempDir(), "stats.db"), Options{RandomBytes: testRandomBytes})
 	if err != nil {
 		t.Fatalf("打开统计库失败: %v", err)
 	}
@@ -257,5 +257,23 @@ func TestVersionOf(t *testing.T) {
 		if ok && got != want.version {
 			t.Errorf("versionOf(%q) = %d，期望 %d", name, got, want.version)
 		}
+	}
+}
+
+// testRandomBytes 仅为测试提供确定的实例密钥，不用于生产。
+func testRandomBytes(n int) ([]byte, error) {
+	out := make([]byte, n)
+	for i := range out {
+		out[i] = byte(i + 1)
+	}
+	return out, nil
+}
+
+// TestOpenRequiresRandomSource 防止统计密钥退回标准库随机源。
+func TestOpenRequiresRandomSource(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "no-source.db"), Options{})
+	if err == nil {
+		_ = store.Close()
+		t.Fatal("未注入随机源应拒绝打开")
 	}
 }
