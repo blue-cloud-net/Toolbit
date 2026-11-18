@@ -1,6 +1,6 @@
 # 蓝云工具箱（Blue Cloud Toolbit）
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-01
+> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-18
 
 一个**前后端一体的 IT 工具箱网站**：前端 Vue 3 + TypeScript + Element Plus，后端 Go 1.25 + Gin，密码学能力全部经 [Tongsuo（铜锁）](https://www.tongsuo.net/) 原生库（通过 `github.com/blue-cloud-net/tongsuo-go` 封装）实现。
 
@@ -39,7 +39,7 @@ v1 规划 **104 个工具**，覆盖国密算法（SM2 / SM3 / SM4）、密钥�
 **后端**
 
 - Go 1.25 / Gin
-- `github.com/blue-cloud-net/tongsuo-go` v0.9.0（cgo → Tongsuo 8.5.0）
+- `github.com/blue-cloud-net/tongsuo-go` v0.10.0（cgo → Tongsuo 8.5.0）
 - `modernc.org/sqlite`（纯 Go 驱动，匿名调用统计）
 - `github.com/miekg/dns`（DNS / DoT / DoH）、`github.com/coder/websocket`（流式探测）
 
@@ -90,7 +90,7 @@ export CGO_LDFLAGS="-L${TONGSUO_HOME}/lib64"
 go run ./backend/cmd/toolbit
 
 # 3. 前端（另开终端）
-cd web && pnpm install && pnpm dev
+cd frontend && pnpm install && pnpm dev
 ```
 
 前端开发服务器默认 <http://127.0.0.1:5173>，并把 `/api` 代理到后端 `30234`。

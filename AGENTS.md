@@ -38,7 +38,6 @@
 | `backend/internal/stats/` | SQLite 匿名统计：迁移、异步写入、聚合、保留期 | `modernc.org/sqlite` |
 | `backend/internal/webui/` | 静态资源与 SPA 回退 | 标准库 |
 | `backend/internal/buildinfo/` | 版本信息（ldflags 注入） | 标准库 |
-| `backend/internal/toolset/` | 工具装配层：汇总各分类的 `Definitions()` | `tools` `tools/*` |
 | `backend/catalog/tools.yaml` | **工具元数据单一事实来源** | — |
 | `backend/catalog/embed.go` | 把 `tools.yaml` 内嵌进二进制（`//go:embed`，作为外部文件的兵底） | 标准库 |
 | `frontend/` | Vue 前端 | — |
@@ -104,7 +103,7 @@ make docker-down     # 停止并删除容器（保留数据卷）
 5. **不回显输入内容。** 错误 `message` 不得包含用户输入；可回显字段名与枚举值。
 6. **不写敏感数据到日志。** 只记录 `slug`、状态码、耗时、字节数、错误码、`requestId`。
 7. **原生句柄必须显式释放。** 禁止依赖 `finalizer`；`cryptosvc.Session` 负责 LIFO 释放。
-   唯一例外是 `x509.CertificateRequest`（上游未提供 `Close()`），见 [docs/standards/03-crypto.md](docs/standards/03-crypto.md) §8.6。
+   现存例外是 CSR 路径尚未接入上游已有的 `Close()`，见 [docs/standards/03-crypto.md](docs/standards/03-crypto.md) §8.6。
 8. **`priv.Public()` 不单独关闭**：它与私钥共享底层句柄。
 9. **用户输入构造 DN 一律用 `x509.Name.TryAdd`**，禁止 `Add`（对非法字段会 panic）。
 10. **国际化的 key 必须成对存在。** `zh-CN` 与 `en-US` 缺一不可，由 CI 校验。
@@ -163,8 +162,8 @@ make docker-down     # 停止并删除容器（保留数据卷）
 ## 7. 提交前检查（按顺序）
 
 1. `go vet ./... && go test ./... -race`
-2. `cd web && pnpm lint && pnpm type-check && pnpm test && pnpm build`
-3. `make lint`（含 markdownlint、链接检查、文档覆盖、禁词检查）
+2. `cd frontend && pnpm lint && pnpm type-check && pnpm test && pnpm build`
+3. `make lint`（含 markdownlint、文档覆盖、禁词检查、前端检查）
 4. 自查：是否触碰了第 4 节的不变量、第 5 节的禁止项
 5. 确认第 6 节的文档同步已完成
 

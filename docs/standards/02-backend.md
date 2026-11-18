@@ -1,6 +1,6 @@
 # 后端规范
 
-> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-10-27
+> 状态：Draft ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-18
 
 适用目录：`backend/`。
 
@@ -10,7 +10,7 @@
 
 - Go 1.25，`CGO_ENABLED=1`（`tongsuo-go` 依赖 cgo）
 - Gin（HTTP 路由与中间件）
-- `github.com/blue-cloud-net/tongsuo-go` v0.9.0（**仅** `backend/internal/cryptosvc`、
+- `github.com/blue-cloud-net/tongsuo-go` v0.10.0（**仅** `backend/internal/cryptosvc`、
   `backend/internal/pkisvc` 与 `backend/internal/tlssvc` 可导入）
 - `modernc.org/sqlite`（纯 Go 驱动）
 
