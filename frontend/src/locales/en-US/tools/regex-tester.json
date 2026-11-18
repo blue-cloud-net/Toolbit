@@ -63,5 +63,20 @@
       "q": "What does it mean when the result is truncated?",
       "a": "The match limit was reached. Raise \"Maximum matches\" or tighten the expression."
     }
-  ]
+  ],
+  "quick": {
+    "anyChar": "Any character",
+    "digit": "Digit",
+    "nonDigit": "Non-digit",
+    "wordChar": "Word character",
+    "spaceChar": "Whitespace",
+    "lineStart": "Start of line",
+    "lineEnd": "End of line",
+    "alternation": "Alternation",
+    "group": "Group",
+    "quantifierOnePlus": "Quantifier: 1 or more (read-only)",
+    "quantifierOptional": "Quantifier: 0 or 1 (read-only)",
+    "quantifierZeroPlus": "Quantifier: 0 or more (read-only)",
+    "quantifierHint": "A quantifier must follow its target and cannot stand alone; this entry is reference only."
+  }
 }

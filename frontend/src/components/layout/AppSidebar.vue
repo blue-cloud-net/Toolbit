@@ -22,7 +22,8 @@ import { useCatalogStore } from '@/stores/catalog'
 import { usePrefsStore } from '@/stores/prefs'
 import { isImplemented } from '@/tools'
 import { categoryIcon } from '@/tools/categories'
-import { categoryName, toolName, toolNames } from '@/tools/meta'
+import { categoryName, toolName } from '@/tools/meta'
+import { buildSearchIndex, searchIndex } from '@/tools/searchIndex'
 import { toolIcon } from '@/tools/toolIcons'
 import { categoryTone, toolTone, toneStyle } from '@/tools/tones'
 import type { Tone } from '@/tools/tones'
@@ -79,14 +80,16 @@ const visibleCategories = computed(() => {
     .filter((group) => group.tools.length > 0)
 })
 
-/** 过滤匹配：工具的中英文名任一命中即算匹配。 */
+/** 与首页、命令面板共用名称、描述和任务词索引。 */
+const filterHits = computed(() => {
+  const query = filterText.value.trim()
+  if (!query) { return null }
+  const index = buildSearchIndex(catalog.visibleTools.map((tool) => tool.slug))
+  return new Set(searchIndex(index, query).map((hit) => hit.slug))
+})
+
 function matchFilter(tool: { slug: string }): boolean {
-  const q = filterText.value.trim().toLowerCase()
-  if (q === '') {
-    return true
-  }
-  const names = toolNames(tool.slug)
-  return names.zh.toLowerCase().includes(q) || names.en.toLowerCase().includes(q)
+  return filterHits.value === null || filterHits.value.has(tool.slug)
 }
 
 /** 特殊入口。 */

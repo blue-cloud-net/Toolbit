@@ -174,21 +174,44 @@ function groupLabel(index: number): string {
 }
 
 /** 运行当前输入。 */
-/** 快速参考条目：点击后填入输入框。 */
-const quickRefItems = [
-    { label: '任意字符', value: '.' },
-    { label: '数字', value: '\\d' },
-    { label: '非数字', value: '\\D' },
-    { label: '单词字符', value: '\\w' },
-    { label: '空白字符', value: '\\s' },
-    { label: '行首', value: '^' },
-    { label: '行尾', value: '$' },
-    { label: '或', value: '|' },
-    { label: '分组', value: '()' },
-    { label: '量词 0+ 次', value: '+' },
-    { label: '量词 0-1 次', value: '?' },
-    { label: '量词 0-∞ 次', value: '*' },
-  ]
+/**
+ * 快速参考条目：点击后填入输入框。
+ *
+ * 标签取自 i18n 词条（不硬编码中文），切换语言立即生效。
+ *
+ * 量词（`+` `?` `*`）**单独使用不构成合法表达式**：
+ * 把整个表达式替换成一个孤立量词必然报语法错误。
+ * 因此它们标为**只读参考**（不可点击），只解释含义。
+ */
+const quickRefItems = computed(() => [
+    { label: t('tools.regex-tester.quick.anyChar'), value: '.' },
+    { label: t('tools.regex-tester.quick.digit'), value: '\\d' },
+    { label: t('tools.regex-tester.quick.nonDigit'), value: '\\D' },
+    { label: t('tools.regex-tester.quick.wordChar'), value: '\\w' },
+    { label: t('tools.regex-tester.quick.spaceChar'), value: '\\s' },
+    { label: t('tools.regex-tester.quick.lineStart'), value: '^' },
+    { label: t('tools.regex-tester.quick.lineEnd'), value: '$' },
+    { label: t('tools.regex-tester.quick.alternation'), value: '|' },
+    { label: t('tools.regex-tester.quick.group'), value: '()' },
+    {
+      label: t('tools.regex-tester.quick.quantifierOnePlus'),
+      value: '+',
+      disabled: true,
+      hint: t('tools.regex-tester.quick.quantifierHint'),
+    },
+    {
+      label: t('tools.regex-tester.quick.quantifierOptional'),
+      value: '?',
+      disabled: true,
+      hint: t('tools.regex-tester.quick.quantifierHint'),
+    },
+    {
+      label: t('tools.regex-tester.quick.quantifierZeroPlus'),
+      value: '*',
+      disabled: true,
+      hint: t('tools.regex-tester.quick.quantifierHint'),
+    },
+  ])
 
 /** 把速查条目填入输入框。 */
 function applyQuickRef(value: string): void {
@@ -318,6 +341,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'regex-tester'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

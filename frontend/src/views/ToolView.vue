@@ -4,6 +4,8 @@
  *
  * 负责：解析目录元信息 → 懒加载工具组件 → 登记工具词条。
  */
+import { ElButton } from 'element-plus/es/components/button/index'
+import 'element-plus/es/components/button/style/css'
 import { computed, ref, shallowRef, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -53,6 +55,12 @@ interface ToolModule {
   messages?: Record<Locale, Record<string, unknown>>
 }
 
+/** 加载序号：只有**最新一次**加载可以写入状态。 */
+let loadSeq = 0
+
+/** 加载失败的原因；null 表示没有失败。 */
+const loadError = ref<string | null>(null)
+
 /** 加载工具组件与词条。 */
 async function load(): Promise<void> {
   // 已禁用的工具不加载组件：后端同样会返回 TOOL_DISABLED。
@@ -66,17 +74,40 @@ async function load(): Promise<void> {
     return
   }
 
+  // 捕获发起时的 slug 与加载序号：
+  // 懒加载是异步的，「A 慢 B 快」时 A 的 import 可能晚于 B 完成，
+  // 不校验就会把 A 的组件写进 B 的页面，并用 B 的 slug 登记 A 的词条。
+  const slug = props.slug
+  const seq = ++loadSeq
+
   loading.value = true
+  loadError.value = null
   try {
     const mod = (await loader()) as unknown as ToolModule
+    // 已有更新的加载发起、slug 已变、或工具已被禁用：丢弃本次结果。
+    if (seq !== loadSeq || slug !== props.slug || disabled.value) {
+      return
+    }
     if (mod.messages) {
       for (const lang of Object.keys(mod.messages) as Locale[]) {
-        registerToolMessages(lang, props.slug, mod.messages[lang])
+        registerToolMessages(lang, slug, mod.messages[lang])
       }
     }
     toolComponent.value = mod.default
+  } catch (err) {
+    // 分包加载失败（网络中断、旧页面引用已清理的 chunk）：
+    // 此前只有 finally 没有 catch，void load 产生**未处理的拒绝**，
+    // 页面最后落到仅有骨架的空工具页，用户没有重试入口。
+    if (seq !== loadSeq || slug !== props.slug) {
+      return
+    }
+    toolComponent.value = null
+    loadError.value = err instanceof Error ? err.message : String(err)
   } finally {
-    loading.value = false
+    // 只有最新一次加载才负责结束 loading 状态。
+    if (seq === loadSeq) {
+      loading.value = false
+    }
   }
 }
 
@@ -84,6 +115,7 @@ watch(
   () => props.slug,
   () => {
     toolComponent.value = null
+    loadError.value = null
     if (implemented.value && !disabled.value) {
       prefs.recordRecent(props.slug)
     }
@@ -92,12 +124,22 @@ watch(
   { immediate: true },
 )
 
+/** 重新加载工具组件（分包加载失败后的重试入口）。 */
+function reload(): void {
+  toolComponent.value = null
+  loadError.value = null
+  void load()
+}
+
 // 目录数据就绪后才知道工具是否被禁用：此时补一次拦截。
 watch(
   disabled,
   (isDisabled) => {
     if (isDisabled) {
+      // 让在途加载失效：禁止它回写组件与词条。
+      loadSeq += 1
       toolComponent.value = null
+      loading.value = false
       return
     }
     void load()
@@ -151,6 +193,29 @@ watch(
       {{ t('common.states.loading') }}…
     </p>
 
+    <div
+      v-else-if="implemented && loadError"
+      class="tool-view__missing"
+    >
+      <h1 class="tool-view__missing-title">
+        {{ t('toolView.loadFailed') }}
+      </h1>
+      <p class="tool-view__missing-hint">
+        {{ loadError }}
+      </p>
+      <div class="tool-view__actions">
+        <ElButton
+          type="primary"
+          @click="reload"
+        >
+          {{ t('common.actions.retry') }}
+        </ElButton>
+        <RouterLink :to="{ name: 'home' }">
+          {{ t('common.actions.backHome') }}
+        </RouterLink>
+      </div>
+    </div>
+
     <component
       :is="toolComponent"
       v-else-if="implemented && toolComponent"
@@ -178,6 +243,13 @@ watch(
   font-size: var(--tb-font-sm);
   color: var(--tb-text-tertiary);
   text-align: center;
+}
+
+.tool-view__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tb-space-3);
+  margin-top: var(--tb-space-3);
 }
 
 .tool-view__missing {

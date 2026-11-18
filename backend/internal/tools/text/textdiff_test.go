@@ -63,11 +63,37 @@ func TestTextDiffJSONPaths(t *testing.T) {
 	}
 }
 
-// TestTextDiffMissingSide 断言缺少一侧返回 MISSING_FIELD。
-func TestTextDiffMissingSide(t *testing.T) {
+// TestTextDiffMissingBothSides 断言两侧都为空返回 MISSING_FIELD。
+//
+// ⚠️ 只空**一侧**是合法的：「把新文件与空基线对比」「删除整个文件」
+// 是常见场景，结果分别是全新增与全删除。
+func TestTextDiffMissingBothSides(t *testing.T) {
 	_, err := TextDiff(t.Context(), &TextDiffRequest{
+		Mode: DiffModeText,
+	})
+	assertCode(t, err, toolerr.CodeMissingField)
+}
+
+// TestTextDiffEmptyLeftIsAllInserted 断言左侧为空时结果是全新增。
+func TestTextDiffEmptyLeftIsAllInserted(t *testing.T) {
+	result, err := TextDiff(t.Context(), &TextDiffRequest{
 		Mode:  DiffModeText,
-		Right: DiffInput{Data: "a"},
+		Right: DiffInput{Data: "a\n"},
+	})
+	if err != nil {
+		t.Fatalf("对比失败：%v", err)
+	}
+	data := result.Data.(TextDiffResult)
+	if data.Stat.Added != 1 || data.Stat.Removed != 0 {
+		t.Errorf("统计 = %+v，期望新增 1、删除 0", data.Stat)
+	}
+}
+
+// TestTextDiffJSONRequiresBothSides 断言 JSON 模式仍要求两侧都有内容。
+func TestTextDiffJSONRequiresBothSides(t *testing.T) {
+	_, err := TextDiff(t.Context(), &TextDiffRequest{
+		Mode:  DiffModeJSON,
+		Right: DiffInput{Data: `{"a":1}`},
 	})
 	assertCode(t, err, toolerr.CodeMissingField)
 }

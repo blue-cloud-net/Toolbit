@@ -33,8 +33,16 @@ const props = withDefaults(
      * 长度 ≥ 2 时「填入示例」变成下拉菜单，否则是单按钮。
      */
     examples?: readonly { label: string }[]
+    /**
+     * 工具 slug；给出时菜单的**显示文本**取自语言包
+     * （`tools.<slug>.examples[i].label`）。
+     *
+     * 示例**数据**（填入什么）仍来自 `examples`；显示文本属于 i18n，
+     * 否则英文模式下菜单仍显示 example.ts 里的中文。
+     */
+    slug?: string
   }>(),
-  { running: false, disabled: false, showExample: true, examples: () => [] },
+  { running: false, disabled: false, showExample: true, examples: () => [], slug: undefined },
 )
 
 const emit = defineEmits<{
@@ -48,10 +56,35 @@ const emit = defineEmits<{
   fill: [index: number]
 }>()
 
-const { t } = useI18n()
+const { t, tm } = useI18n()
 
 /** 是否用下拉菜单形式展示示例。 */
 const hasMenu = computed(() => props.examples.length > 1)
+
+/**
+ * 示例的显示文本。
+ *
+ * 优先取语言包里的 `tools.<slug>.examples[i].label`：
+ * 示例数据在 example.ts（语言无关），显示文本在语言包（与语言相关）。
+ * 词条缺失时回退到数据里的 label。
+ */
+const exampleLabels = computed<string[]>(() => {
+  const fallback = props.examples.map((item) => item.label)
+  if (!props.slug) {
+    return fallback
+  }
+  const entries: unknown = tm(`tools.${props.slug}.examples`)
+  if (!Array.isArray(entries)) {
+    return fallback
+  }
+  const out: string[] = []
+  for (let index = 0; index < props.examples.length; index += 1) {
+    const entry = entries[index] as { label?: unknown } | null
+    const label = entry?.label
+    out.push(typeof label === 'string' && label !== '' ? label : (fallback[index] ?? ''))
+  }
+  return out
+})
 
 /** 点击下拉项：按 command 取回下标后 emit。 */
 function onMenuCommand(key: string | number | object): void {
@@ -60,6 +93,21 @@ function onMenuCommand(key: string | number | object): void {
     return
   }
   emit('fill', index)
+}
+
+/**
+ * 单示例按钮：同时发出 `fill(0)` 与 `example`。
+ *
+ * 只有一个示例时按钮不是下拉菜单，此前只发 `example`：
+ * 只监听 `fill` 的工具（传入单条 EXAMPLES）收不到任何事件，
+ * 点「填入示例」毫无反应。
+ *
+ * 两个事件各发给一类工具（没有工具同时监听两者），
+ * 因此不会重复填入。
+ */
+function fillSingleExample(): void {
+  emit('fill', 0)
+  emit('example')
 }
 
 /** 处理按键：`Ctrl / ⌘ + Enter` 触发运行（焦点在工具页任意控件内均有效）。 */
@@ -114,7 +162,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
               :key="index"
               :command="index"
             >
-              {{ item.label }}
+              {{ exampleLabels[index] ?? item.label }}
             </ElDropdownItem>
           </ElDropdownMenu>
         </template>
@@ -122,7 +170,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
       <ElButton
         v-else-if="showExample"
         size="default"
-        @click="emit('example')"
+        @click="fillSingleExample"
       >
         {{ t('common.actions.example') }}
       </ElButton>

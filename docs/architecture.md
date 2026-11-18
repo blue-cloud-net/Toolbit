@@ -1,6 +1,6 @@
 # 架构总览
 
-> 状态：Stable ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-10
+> 状态：Stable ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-18
 
 本文描述蓝云工具箱的整体结构、运行时行为与关键决策。**先读目标与非目标，再读分层，最后看决策清单。**
 
@@ -142,6 +142,7 @@ flowchart TD
   TOOLS --> ERR[backend/internal/toolerr]
   CRYPTO --> TONG[github.com/blue-cloud-net/tongsuo-go]
   PKI --> TONG
+  NG --> TLSSVC
   TLSSVC --> TONG
   CRYPTO --> TONG[NATIVE Tongsuo libcrypto]
   API --> HTTPX[backend/internal/httpx]
@@ -344,6 +345,7 @@ TLS / NTLS **传输层**封装：`tongsuo-go/tls` 的唯一入口。
 
 | 能力 | 函数 | 说明 |
 | --- | --- | --- |
+| 持续传输 | `Client` | DoT / DoH / HTTPS；默认验证系统信任链与主机名，返回需显式关闭的连接 |
 | 握手 | `Handshake` | 在**已建立**的 `net.Conn` 上完成握手，返回值快照 |
 | 套件枚举 | `EnumerateSuites` | 指定协议版本下本机可用的全部密码套件 |
 | 套件识别 | `HasSuite` | 套件名是否被本机识别 |
@@ -663,8 +665,8 @@ erDiagram
 | 读证书只能拿到扩展 DER（上游缺口 I-19） | `templateCert` 无法拷贝扩展 | 语义收窄为「复用公钥与有效期」，契约与文档同时写明 |
 | `CRLBuilder.Revoke` 只吃证书（上游缺口 I-20） | 无法按序列号吊销 | `revoked[]` 只接受证书，契约无 `serial` 选项 |
 | `PKCS12_newpass` 无法处理外部容器（上游缺口 I-22） | `pfx-change-password` 只能改本库打包的容器 | 契约测试用本库打包的容器；文档与前端提示写明限制 |
-| `ct-search` 未接入 CT 日志 | 该工具返回 `NOT_IMPLEMENTED` | 公开 CT 查询服务无稳定 SLA，推迟到后续版本 |
-| TLS 客户端用 Go 的 `crypto/tls` | 与「密码学一律走铜锁」的口径存在张力 | 仅限**出网探测**；链验证仍走 `pkisvc.VerifyChain`，条款见 `standards/03-crypto.md` |
+| `ct-search` 依赖公开的 CT 查询服务 | 对方无稳定 SLA，结果可能超时或不可用 | 工具只做**只读查询**，失败时给出可解释错误；出网经 `netguard`（固定主机与端口） |
+| HTTPS 出网采用 HTTP/1.1 | 自定义铜锁连接不向 `net/http` 提供标准库 TLS 状态 | DoH / CT 查询不依赖 HTTP/2；所有生产 TLS 握手经 `tlssvc` |
 | 本地信任库可能缺失 | `ssl-check` 只能判定链内自洽 | 响应里区分 `chainValid` / `verified` / `implicitTrust` |
 | 自定义 DNS 服务器可指定 DoH URL | 服务器地址由用户输入 | 同样经 `netguard`，私网地址与非白名单端口被拦截 |
 | 系统解析器（`/etc/resolv.conf`）不做私网校验 | 理论上可解析内网名字 | 属运维配置而非用户输入；用户自定义服务器仍受校验 |

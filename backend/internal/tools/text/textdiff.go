@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
 
@@ -113,8 +114,15 @@ const maxDiffInputBytes = 512 * 1024
 // maxDiffLines 是单侧的最大行数。
 const maxDiffLines = 20000
 
+// maxDiffCells 是 LCS 动态规划允许的**乘积**上限（行数 × 行数）。
+//
+// 完整的 LCS 矩阵需要 (n+1)×(m+1) 个单元：只限制单侧行数时，
+// 20000 × 20000 会分配约 3.2 GB。乘积上限把矩阵规模锁定在
+// maxDiffCells 个单元以内（按 int32 单元计算约 32 MB）。
+const maxDiffCells = 8_000_000
+
 // TextDiff 对比两段文本的差异。
-func TextDiff(_ context.Context, req *TextDiffRequest) (tools.Result, error) {
+func TextDiff(ctx context.Context, req *TextDiffRequest) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
 		return tools.Result{}, err
 	}
@@ -127,11 +135,11 @@ func TextDiff(_ context.Context, req *TextDiffRequest) (tools.Result, error) {
 	if mode == DiffModeJSON {
 		return diffJSON(req)
 	}
-	return diffText(req)
+	return diffText(ctx, req)
 }
 
 // diffText 做行级 LCS 对比。
-func diffText(req *TextDiffRequest) (tools.Result, error) {
+func diffText(ctx context.Context, req *TextDiffRequest) (tools.Result, error) {
 	leftLines := splitDiffLines(req.Left.Data)
 	rightLines := splitDiffLines(req.Right.Data)
 
@@ -140,7 +148,10 @@ func diffText(req *TextDiffRequest) (tools.Result, error) {
 		rightLines = trimLineSpace(rightLines)
 	}
 
-	ops := lcsDiff(leftLines, rightLines)
+	ops, err := lcsDiff(ctx, leftLines, rightLines)
+	if err != nil {
+		return tools.Result{}, err
+	}
 
 	lines := make([]DiffLine, 0, len(ops))
 	stat := DiffStat{}
@@ -216,19 +227,44 @@ type diffOp struct {
 
 // lcsDiff 用最长公共子序列对齐两段行。
 //
-// 实现是标准的动态规划回溯；为控制内存，滚动数组只保存一行。
-func lcsDiff(left, right []string) []diffOp {
+// 实现是标准的动态规划回溯。
+//
+// 矩阵规模受**乘积预算**限制：单侧行数再大，n×m 超过
+// maxDiffCells 时直接返回可控错误，而不是分配几 GB 内存。
+// 单元用 int32 存储，把预算内的峰值内存压到约 32 MB。
+//
+// 计算过程**响应 ctx 取消**：取消后立刻返回，不继续占用 CPU。
+func lcsDiff(ctx context.Context, left, right []string) ([]diffOp, error) {
 	n, m := len(left), len(right)
 	if n == 0 && m == 0 {
-		return []diffOp{}
+		return []diffOp{}, nil
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if int64(n)*int64(m) > maxDiffCells {
+		return nil, toolerr.Newf(toolerr.CodeTooLarge, map[string]any{
+			"field":      "left.data",
+			"reason":     "line count product exceeds the diff budget",
+			"maxCells":   maxDiffCells,
+			"leftLines":  n,
+			"rightLines": m,
+		})
 	}
 
 	// dp[i][j] 是 left[i:] 与 right[j:] 的 LCS 长度。
-	dp := make([][]int, n+1)
+	dp := make([][]int32, n+1)
 	for i := range dp {
-		dp[i] = make([]int, m+1)
+		dp[i] = make([]int32, m+1)
 	}
 	for i := n - 1; i >= 0; i-- {
+		if i%256 == 0 {
+			if err := ctx.Err(); err != nil {
+				return nil, toolerr.Newf(toolerr.CodeTimeout, map[string]any{
+					"reason": "diff computation canceled",
+				})
+			}
+		}
 		for j := m - 1; j >= 0; j-- {
 			if left[i] == right[j] {
 				dp[i][j] = dp[i+1][j+1] + 1
@@ -264,7 +300,7 @@ func lcsDiff(left, right []string) []diffOp {
 	for ; j < m; j++ {
 		ops = append(ops, diffOp{op: DiffOpInsert, leftNum: 0, rightNum: j + 1, text: right[j]})
 	}
-	return ops
+	return ops, nil
 }
 
 // splitDiffLines 按行切分文本。
@@ -294,11 +330,12 @@ func trimLineSpace(lines []string) []string {
 // decodeJSONValue 解析 JSON 文本。
 //
 // 用 json.Number 保留数字原文，避免 `1` 与 `1.0` 被判成不同值。
+//
+// 只接受**单个** JSON 值：尾随内容（第二个值或垃圾字符）必须报错，
+// 否则输入被静默截断而用户不知情。
 func decodeJSONValue(text string) (any, error) {
-	decoder := json.NewDecoder(strings.NewReader(text))
-	decoder.UseNumber()
 	var value any
-	if err := decoder.Decode(&value); err != nil {
+	if err := tools.ParseSingleJSON(text, &value); err != nil {
 		return nil, err
 	}
 	return value, nil
@@ -370,7 +407,12 @@ func walkJSONDiff(path string, left, right any, changes *[]DiffChange) {
 		return
 	}
 
-	if formatJSONValue(left) != formatJSONValue(right) {
+	// 标量：先比**类型**再比值。
+	//
+	// 只比渲染文本会把不同类型的标量判成相同：
+	// 数字 1 与字符串 "1"、布尔 true 与字符串 "true"、
+	// null 与字符串 "null" 的渲染结果一样。
+	if !sameJSONValue(left, right) {
 		*changes = append(*changes, DiffChange{
 			Path: path, Op: DiffOpUpdate,
 			Left: formatJSONValue(left), Right: formatJSONValue(right),
@@ -378,13 +420,75 @@ func walkJSONDiff(path string, left, right any, changes *[]DiffChange) {
 	}
 }
 
+// sameJSONValue 判断两个 JSON 标量的类型与值是否相同。
+//
+// 数字按**数值**比较：1 与 1.0 是同一个值（只是写法不同）；
+// 字符串按**原文**比较（JSON 字符串没有大小写折叠）。
+func sameJSONValue(left, right any) bool {
+	leftNum, leftIsNum := left.(json.Number)
+	rightNum, rightIsNum := right.(json.Number)
+	if leftIsNum || rightIsNum {
+		if !leftIsNum || !rightIsNum {
+			return false
+		}
+		return sameJSONNumber(leftNum, rightNum)
+	}
+
+	leftKind := jsonValueKind(left)
+	rightKind := jsonValueKind(right)
+	if leftKind != rightKind {
+		return false
+	}
+	switch leftKind {
+	case "null":
+		return true
+	case "string":
+		return left.(string) == right.(string)
+	case "bool":
+		return left.(bool) == right.(bool)
+	default:
+		return formatJSONValue(left) == formatJSONValue(right)
+	}
+}
+
+// sameJSONNumber 比较两个数字字面量。
+//
+// 优先按数值比较：1 与 1.0 相等。
+// 无法转成浮点数（超大整数）时退回**字面量**比较。
+func sameJSONNumber(left, right json.Number) bool {
+	leftFloat, leftErr := left.Float64()
+	rightFloat, rightErr := right.Float64()
+	if leftErr == nil && rightErr == nil {
+		return leftFloat == rightFloat
+	}
+	return left.String() == right.String()
+}
+
+// jsonValueKind 返回 JSON 值的类型标识。
+func jsonValueKind(value any) string {
+	switch value.(type) {
+	case nil:
+		return "null"
+	case string:
+		return "string"
+	case json.Number:
+		return "number"
+	case bool:
+		return "bool"
+	default:
+		return "other"
+	}
+}
+
 // formatJSONValue 把 JSON 值渲染成稳定的单行文本。
+//
+// 字符串**保留引号**：否则字符串 "1" 与数字 1 的展示无法区分。
 func formatJSONValue(value any) string {
 	switch typed := value.(type) {
 	case nil:
 		return "null"
 	case string:
-		return typed
+		return jsonQuoteString(typed)
 	case json.Number:
 		return typed.String()
 	case bool:
@@ -401,6 +505,15 @@ func formatJSONValue(value any) string {
 	}
 }
 
+// jsonQuoteString 把字符串渲染成带引号的 JSON 字面量。
+func jsonQuoteString(value string) string {
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return `""`
+	}
+	return string(raw)
+}
+
 // Validate 做字段级校验。
 func (r *TextDiffRequest) Validate() error {
 	mode := r.Mode
@@ -413,11 +526,21 @@ func (r *TextDiffRequest) Validate() error {
 		return tools.InvalidField("mode", DiffMode(), mode)
 	}
 
-	if len(r.Left.Data) == 0 {
-		return tools.MissingField("left.data")
-	}
-	if len(r.Right.Data) == 0 {
-		return tools.MissingField("right.data")
+	// ⚠️ `text` 模式**允许一侧为空**：
+	// 「把新文件与空基线对比」「删除整个文件」是常见场景。
+	//
+	// `json` 模式仍要求两侧都是合法 JSON（空串不是合法 JSON）。
+	if mode == DiffModeText {
+		if len(r.Left.Data) == 0 && len(r.Right.Data) == 0 {
+			return tools.MissingField("left.data")
+		}
+	} else {
+		if len(r.Left.Data) == 0 {
+			return tools.MissingField("left.data")
+		}
+		if len(r.Right.Data) == 0 {
+			return tools.MissingField("right.data")
+		}
 	}
 	if len(r.Left.Data) > maxDiffInputBytes {
 		return tools.InvalidField("left.data", []int{0, maxDiffInputBytes}, len(r.Left.Data))

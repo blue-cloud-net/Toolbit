@@ -302,8 +302,9 @@ func verifyAsymmetricJWT(ctx context.Context, algorithm, publicKeyPEM, signingIn
 	if err != nil {
 		return false, err
 	}
-	// 公钥句柄由 cryptosvc 内部管理，这里**不**单独关闭：
-	// 公钥与私钥共享底层句柄（AGENTS §8）。
+	// 这里是**独立加载**的公钥（不是私钥导出的共享句柄视图），
+	// 持有自己的原生句柄，必须显式释放（AGENTS §7/§8）。
+	defer func() { _ = pub.Close() }()
 
 	signAlgorithm, hash, padding, ok := jwtAsymmetricMapping(algorithm)
 	if !ok {

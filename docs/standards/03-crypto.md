@@ -1,6 +1,6 @@
 # 密码学与资源生命周期规范
 
-> 状态：Stable ｜ 适用版本：v0.7.0 ｜ 最后更新：2026-10-29
+> 状态：Stable ｜ 适用版本：v0.7.0 ｜ 最后更新：2026-11-18
 
 适用包：`backend/internal/cryptosvc`（以及所有间接使用 Tongsuo 的代码）。
 
@@ -211,13 +211,10 @@ SM2 密文的 `C1C3C2` / `C1C2C3` 顺序与 `04` 前缀在各实现间不统一�
   （`PeerCertificates` / `PeerEncCertificates`），不得把原始栈当成一条链。
 - **禁止**：在 tools 层直接 import `tongsuo-go`（由 `.golangci.yml` 的 `depguard` 拦截）。
 - **禁止**：用 Go 标准库 `crypto/*` 在 Toolbit 内实现或拼装密码学运算。
-- **例外（v0.7.0 起，v0.11.0 收窄）**：`crypto/tls` **可以作为 TLS 客户端**使用 —— 它是协议栈调用，
-  不是自行拼装原语。允许的用途仅限 **DoT / DoH** 与 `netguard` 的建连；
-  Toolbit **不**把它的输出当作自己的密码学结果，也**不**用它替代 `cryptosvc`。
-  证书链的验证仍走 `pkisvc.VerifyChain`。
-  **自 v0.11.0 起，`ssl-check` 与 `cert-chain-fetch` 的 TLS 握手一律走 `tlssvc`** ——
-  探测工具需要逐版本 / 逐套件裁剪，而标准库无法裁剪 TLS 1.3 套件，
-  且 `crypto/tls` 不暴露 ALPN、密钥交换组与对端握手签名算法。
+- **禁止**：用 `crypto/tls` 完成生产 TLS 握手。DoT / DoH、HTTPS 出网和证书探测
+  均经 `tlssvc` 转调铜锁；测试服务端也优先使用 `tlssvc` 夹具。
+- 持续传输使用 `tlssvc.Client`，默认验证系统信任链与主机名；探测调用可显式关闭信任验证。
+  调用方负责 `Close()`；连接失败时服务层关闭已建立的连接及原生句柄。
 
 ### 8.1 DN 构造
 

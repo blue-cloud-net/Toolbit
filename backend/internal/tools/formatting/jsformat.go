@@ -115,19 +115,27 @@ func (r *JSFormatRequest) semi() bool {
 
 // formatJS 调整打印结果的缩进与引号风格。
 func formatJS(printed string, indent int, quotes string, semi bool) string {
+	// 模板字符串内部的行首空白、引号与分号都属于**字符串内容**，
+	// 不能改写：否则会改变字符串的值。
+	templateLines := jsTemplateLines(printed)
+
 	lines := strings.Split(printed, "\n")
 	out := make([]string, 0, len(lines))
 
-	for _, line := range lines {
+	for i, line := range lines {
+		if templateLines[i] {
+			out = append(out, line)
+			continue
+		}
 		out = append(out, remapIndent(line, indent))
 	}
 
 	text := strings.Join(out, "\n")
 	if quotes == JSQuotesSingle {
-		text = swapQuotes(text)
+		text = swapQuotes(text, templateLines)
 	}
 	if !semi {
-		text = stripSemicolons(text)
+		text = stripSemicolons(text, templateLines)
 	}
 	return strings.TrimRight(text, "\n")
 }
@@ -140,6 +148,9 @@ const jsPrinterIndent = 4
 // 打印器输出的行首空格数必然是 4 的倍数（每层一个缩进），
 // 因此可以安全地按比例缩放。若某行不是 4 的倍数
 // （例如多行模板字符串的续行），则**原样保留**该行。
+//
+// ⚠️ 调用方**必须**先排除模板字符串内部的行：那些行的行首空白
+// 属于字符串内容，重映射会改变字符串的值。
 func remapIndent(line string, indent int) string {
 	spaces := 0
 	for spaces < len(line) && line[spaces] == ' ' {
@@ -157,11 +168,17 @@ func remapIndent(line string, indent int) string {
 // 只处理**整条**都是字符串字面量的情况：即整行去掉首尾空白后
 // 以 `"` 开头且以 `"` 结尾，且内部没有未转义的双引号。
 // 这样可以避免误伤代码中的其它双引号。
-func swapQuotes(text string) string {
+//
+// templateLines 里的行（模板字符串内部）**不处理**。
+func swapQuotes(text string, templateLines map[int]bool) string {
 	lines := strings.Split(text, "\n")
 	out := make([]string, 0, len(lines))
 
-	for _, line := range lines {
+	for i, line := range lines {
+		if templateLines[i] {
+			out = append(out, line)
+			continue
+		}
 		trimmed := strings.TrimSpace(line)
 		if len(trimmed) >= 2 && trimmed[0] == '"' && trimmed[len(trimmed)-1] == '"' &&
 			!strings.Contains(trimmed[1:len(trimmed)-1], `"`) {
@@ -179,11 +196,17 @@ func swapQuotes(text string) string {
 //
 // 只处理分号**恰好是行尾最后一个非空白字符**的情况；
 // 出现在字符串里的分号不受影响（因为那不会在行尾）。
-func stripSemicolons(text string) string {
+//
+// templateLines 里的行（模板字符串内部）**不处理**。
+func stripSemicolons(text string, templateLines map[int]bool) string {
 	lines := strings.Split(text, "\n")
 	out := make([]string, 0, len(lines))
 
-	for _, line := range lines {
+	for i, line := range lines {
+		if templateLines[i] {
+			out = append(out, line)
+			continue
+		}
 		trimmed := strings.TrimRight(line, " \t")
 		if strings.HasSuffix(trimmed, ";") && !strings.HasSuffix(trimmed, `";`) &&
 			!strings.HasSuffix(trimmed, `';`) {

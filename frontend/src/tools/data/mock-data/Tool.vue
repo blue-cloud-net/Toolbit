@@ -243,6 +243,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'mock-data'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

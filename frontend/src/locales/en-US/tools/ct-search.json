@@ -13,7 +13,18 @@
     "wildcard": "Wildcard"
   },
   "results": {
-    "output": "Certificates"
+    "output": "Certificates",
+    "count": "Entries",
+    "totalCount": "Total matches",
+    "issuerCount": "Issuers",
+    "commonName": "Certificate name",
+    "issuerName": "Issuer",
+    "notBefore": "Not before",
+    "notAfter": "Not after"
+  },
+  "views": {
+    "summary": "Summary",
+    "entries": "Certificates"
   },
   "examples": [
     {
@@ -22,20 +33,20 @@
     }
   ],
   "hints": {
-    "unavailable": "This version does not integrate a CT log; calls return `NOT_IMPLEMENTED`."
+    "matchType": "“Exact” requires the certificate name to equal the domain; “Contains” matches on label boundaries (`notexample.com` does not contain `example.com`); “Wildcard” matches subdomains only."
   },
   "faq": [
     {
-      "q": "Why is it unavailable?",
-      "a": "Public CT log search services have no stable SLA, so this version defers integration."
+      "q": "Where does the data come from?",
+      "a": "A public certificate transparency log search service. The tool only reads the results and performs no cryptographic verification."
     },
     {
-      "q": "Is there an alternative?",
-      "a": "Use the certificate chain fetcher to inspect the chain the host currently serves."
+      "q": "Why is the entry count truncated?",
+      "a": "Popular domains can have hundreds of thousands of log records. The tool returns the first `limit` entries and reports the total number of matches in the summary."
     },
     {
-      "q": "Will it come back?",
-      "a": "Yes. The gap is tracked in the roadmap's known limitations."
+      "q": "How is this different from the certificate chain fetcher?",
+      "a": "The chain fetcher shows the certificates the host **currently** serves; this looks at every certificate that was **ever** logged."
     }
   ]
 }

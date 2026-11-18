@@ -10,18 +10,24 @@
  *   - `Tab` 焦点陷阱，焦点始终限制在面板内；
  *   - `role="dialog"` + `aria-activedescendant` 播报当前项。
  */
+import { ElButton } from 'element-plus/es/components/button/index'
+import 'element-plus/es/components/button/style/css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 import AppIcon from '@/components/common/AppIcon.vue'
 import { useCommandPalette, type PaletteItem } from '@/composables/useCommandPalette'
+import { useCatalogStore } from '@/stores/catalog'
 
 const { t, locale } = useI18n()
 const router = useRouter()
 const palette = useCommandPalette()
+const catalog = useCatalogStore()
 
 const input = ref<HTMLInputElement | null>(null)
+/** 结果列表容器。 */
+const list = ref<HTMLElement | null>(null)
 /** 上一次打开面板时的触发元素，用于关闭后归还焦点。 */
 const restoreFocus = ref<HTMLElement | null>(null)
 
@@ -64,6 +70,38 @@ watch(palette.open, async (next) => {
 /** 关键字变化时重置选中项。 */
 watch(palette.keyword, () => {
   palette.activeIndex.value = 0
+  // 过滤后结果集变了：列表滚回顶部。
+  void nextTick(() => {
+    if (list.value) {
+      list.value.scrollTop = 0
+    }
+  })
+})
+
+/**
+ * 选中项变化时把它滚入可见区域。
+ *
+ * 列表是 `overflow-y: auto`：项数超过一屏后，
+ * 当前将打开的条目可能在视野之外，用户看不到自己在选哪一项。
+ */
+watch(activeIndex, async () => {
+  await nextTick()
+  const container = list.value
+  if (!container) {
+    return
+  }
+  const active = container.querySelector<HTMLElement>('.palette__item--active')
+  if (!active) {
+    return
+  }
+  // 只滚动列表容器本身，不影响页面整体位置。
+  const containerRect = container.getBoundingClientRect()
+  const activeRect = active.getBoundingClientRect()
+  if (activeRect.top < containerRect.top) {
+    container.scrollTop -= containerRect.top - activeRect.top
+  } else if (activeRect.bottom > containerRect.bottom) {
+    container.scrollTop += activeRect.bottom - containerRect.bottom
+  }
 })
 
 /** 打开选中的条目。 */
@@ -76,8 +114,20 @@ async function openItem(index: number): Promise<void> {
   await router.push(item.to)
 }
 
+/** 重新拉取目录（目录加载失败时的重试入口）。 */
+async function retryCatalog(): Promise<void> {
+  await catalog.load(true)
+}
+
 /** 面板内的按键处理。 */
 function onKeydown(event: KeyboardEvent): void {
+  // ⚠️ 输入法组合期间（拼音选词）**不**处理导航与确认：
+  // 中文输入法按 Enter 选词时，keydown 也会冒泡到这里，
+  // 若照常处理就会误跳转、误移动选中项。
+  if (event.isComposing || event.keyCode === 229) {
+    return
+  }
+
   if (event.key === 'Escape') {
     event.preventDefault()
     event.stopPropagation()
@@ -160,6 +210,7 @@ onBeforeUnmount(() => {
 
       <div
         id="command-palette-list"
+        ref="list"
         class="palette__list"
         role="listbox"
         :aria-label="t('common.search.placeholder')"
@@ -170,6 +221,18 @@ onBeforeUnmount(() => {
         >
           {{ t('common.states.loading') }}
         </p>
+        <div
+          v-else-if="palette.failed.value"
+          class="palette__state palette__state--error"
+        >
+          <p>{{ t('common.states.failed') }}</p>
+          <ElButton
+            size="small"
+            @click="retryCatalog"
+          >
+            {{ t('common.actions.retry') }}
+          </ElButton>
+        </div>
         <p
           v-else-if="results.length === 0"
           class="palette__state"

@@ -10,14 +10,33 @@
 import { ElButton } from 'element-plus/es/components/button/index'
 import 'element-plus/es/components/button/style/css'
 
+/** 速查条目。 */
+export interface QuickRefItem {
+  /** 展示标签（已本地化）。 */
+  label: string
+  /** 条目值。 */
+  value: string
+  /** 补充说明（悬浮提示）。 */
+  hint?: string
+  /**
+   * 是否只读。
+   *
+   * 为真时条目展示但**不可点击**：适用于「单独使用不构成合法表达式」
+   * 的片段（如量词 `+`）。
+   */
+  disabled?: boolean
+  /** 调用方自定义的附加信息。 */
+  [key: string]: unknown
+}
+
 withDefaults(
   defineProps<{
     /** 面板标题。 */
     title: string
     /** 条目列表。 */
-    items: { label: string; value: string; hint?: string }[]
+    items: QuickRefItem[]
     /** 插入回调；不传时条目不可点击。 */
-    insert?: (text: string) => void
+    insert?: (text: string, item: QuickRefItem) => void
   }>(),
   { insert: undefined },
 )
@@ -37,9 +56,9 @@ withDefaults(
         <ElButton
           class="quick-ref__item"
           text
-          :disabled="!insert"
+          :disabled="!insert || item.disabled === true"
           :title="item.hint"
-          @click="insert?.(item.value)"
+          @click="insert?.(item.value, item)"
         >
           <code class="quick-ref__value">{{ item.value }}</code>
           <span class="quick-ref__label">{{ item.label }}</span>

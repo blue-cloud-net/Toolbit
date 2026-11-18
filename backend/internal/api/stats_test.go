@@ -28,7 +28,7 @@ func newStatsServer(t *testing.T, statsToken string) (http.Handler, *stats.Store
 		t.Fatalf("加载目录失败: %v", err)
 	}
 
-	store, err := stats.Open(filepath.Join(t.TempDir(), "stats.db"))
+	store, err := stats.Open(filepath.Join(t.TempDir(), "stats.db"), stats.Options{RandomBytes: func(n int) ([]byte, error) { return make([]byte, n), nil }})
 	if err != nil {
 		t.Fatalf("打开统计库失败: %v", err)
 	}

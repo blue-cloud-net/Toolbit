@@ -4,6 +4,8 @@
  *
  * 输入只存在于组件局部状态；离开页面即丢弃，**不写**任何浏览器存储。
  */
+import { ElCheckbox } from 'element-plus/es/components/checkbox/index'
+import 'element-plus/es/components/checkbox/style/css'
 import { ElInput } from 'element-plus/es/components/input/index'
 import 'element-plus/es/components/input/style/css'
 import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
@@ -64,6 +66,8 @@ const scenario = ref('https')
 const ports = ref('')
 const protocol = ref('tcp')
 const source = ref('')
+// 初始化会清空宿主机上已有的规则：默认关闭，必须显式勾选。
+const initialize = ref(false)
 
 const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<FirewallRulesResult>({
   slug: 'firewall-rules',
@@ -143,6 +147,7 @@ function run(): void {
       .filter((item) => item !== ''),
     protocol: protocol.value,
     source: source.value,
+    initialize: initialize.value,
   })
 }
 
@@ -150,7 +155,7 @@ function run(): void {
 useAutoRun({
   slug: 'firewall-rules',
   run,
-  watch: [tool, scenario, ports, protocol, source],
+  watch: [tool, scenario, ports, protocol, source, initialize],
   enabled: () => true,
 })
 
@@ -161,6 +166,7 @@ function reset(): void {
   ports.value = ''
   protocol.value = 'tcp'
   source.value = ''
+  initialize.value = false
   resetRun()
 }
 
@@ -288,8 +294,21 @@ function fillExample(index: number): void {
             />
           </label>
 
+          <label class="field field--check">
+            <ElCheckbox
+              v-model="initialize"
+              :aria-label="t('tools.firewall-rules.fields.initialize')"
+            >
+              {{ t('tools.firewall-rules.fields.initialize') }}
+            </ElCheckbox>
+          </label>
+
           <p class="field__hint">
             {{ t('tools.firewall-rules.hints.commands') }}
+          </p>
+
+          <p class="field__hint">
+            {{ t('tools.firewall-rules.hints.initialize') }}
           </p>
         </template>
 
@@ -297,6 +316,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'firewall-rules'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

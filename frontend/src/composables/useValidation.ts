@@ -14,7 +14,7 @@ import { computed, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 /** 支持的校验格式。 */
-export type ValidationFormat = 'json' | 'hex' | 'base64' | 'uuid'
+export type ValidationFormat = 'json' | 'hex' | 'base64' | 'uuid' | 'none'
 
 /** 校验结论。 */
 export interface ValidationResult {
@@ -87,6 +87,10 @@ export function useValidation(
         }
         return { level: 'success', message: t('tools.common.validation.uuidOk') }
       }
+      case 'none':
+        // 不做校验：例如输入是普通 UTF-8 文本时，
+        // 套用 Base64 规则只会给出与实际处理无关的提示。
+        return null
       default:
         return null
     }

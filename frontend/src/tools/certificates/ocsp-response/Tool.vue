@@ -14,10 +14,7 @@ import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
-import {
-  TEST_CA_CERT_PEM,
-  TEST_LEAF_CERT_PEM,
-} from '@/tools/certificates/fixtures-v060'
+import { DEFAULT_EXAMPLE } from '@/tools/certificates/ocsp-response/example'
 
 /** 后端 ocsp-response 工具的响应。 */
 interface OCSPResponseResult {
@@ -155,9 +152,11 @@ function reset(): void {
 
 function fillExample(): void {
   reset()
-  cert.value = TEST_LEAF_CERT_PEM
-  issuer.value = TEST_CA_CERT_PEM
-  trustedRoots.value = TEST_CA_CERT_PEM
+  response.value = DEFAULT_EXAMPLE.response
+  responseFormat.value = 'base64'
+  cert.value = DEFAULT_EXAMPLE.cert
+  issuer.value = DEFAULT_EXAMPLE.issuer
+  trustedRoots.value = DEFAULT_EXAMPLE.trustedRoots
 }
 </script>
 
@@ -169,6 +168,7 @@ function fillExample(): void {
     <template #panel>
       <ToolPanel>
         <template #input>
+          <p>{{ t('tools.ocsp-response.hints.status') }}</p>
           <MaterialInput
             v-model="response"
             v-model:format="responseFormat"

@@ -9,11 +9,12 @@ import { ElAlert } from 'element-plus/es/components/alert/index'
 import 'element-plus/es/components/alert/style/css'
 import { ElButton } from 'element-plus/es/components/button/index'
 import 'element-plus/es/components/button/style/css'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { LocalizedError } from '@/i18n/errors'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     /** 本地化后的错误。 */
     error: LocalizedError | null
@@ -28,7 +29,24 @@ const emit = defineEmits<{
   retry: []
 }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+
+/**
+ * 错误正文：按**当前语言**重新翻译。
+ *
+ * 错误对象保存的是错误码与参数，不是最终文案：
+ * 切换语言时这里会重新插值，正文随之更新。
+ */
+const errorText = computed(() => {
+  const error = props.error
+  if (!error) {
+    return ''
+  }
+  if (te(`errors.${error.code}`)) {
+    return t(`errors.${error.code}`, error.params)
+  }
+  return error.text
+})
 </script>
 
 <template>
@@ -45,7 +63,7 @@ const { t } = useI18n()
     </template>
 
     <p class="error-alert__text">
-      {{ error.text }}
+      {{ errorText }}
     </p>
 
     <div class="error-alert__foot">

@@ -96,16 +96,46 @@ const activeView = ref('summary')
 
 const faq = computed<FaqItem[]>(() => tm('tools.docker-compose-gen.faq') as FaqItem[])
 
+/** 服务定义的 JSON 校验结论。 */
+const servicesError = ref('')
+
+/**
+ * 解析服务定义 JSON。
+ *
+ * ⚠️ 此前 catch 后直接把 services 置空并继续请求：
+ * 后端只能报告「缺少服务」，真实的语法错误位置与原因全部丢失；
+ * 自动运行还会在编辑过程中反复发这种请求。
+ */
+function parseServices(): ComposeService[] | null {
+  const text = servicesJson.value.trim()
+  if (text === '') {
+    servicesError.value = t('tools.docker-compose-gen.errors.emptyServices')
+    return null
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch (err) {
+    servicesError.value = err instanceof Error ? err.message : t('tools.docker-compose-gen.errors.invalidJson')
+    return null
+  }
+  if (!Array.isArray(parsed)) {
+    servicesError.value = t('tools.docker-compose-gen.errors.notArray')
+    return null
+  }
+  servicesError.value = ''
+  return parsed as ComposeService[]
+}
+
 /** 运行当前输入。 */
 function run(): void {
   if (projectName.value.trim() === '') {
     return
   }
-  let services: ComposeService[]
-  try {
-    services = JSON.parse(servicesJson.value) as ComposeService[]
-  } catch {
-    services = []
+  const services = parseServices()
+  if (services === null) {
+    // 输入非法：**不**发请求，保留用户编辑的内容。
+    return
   }
   void execute({
     projectName: projectName.value,
@@ -119,7 +149,7 @@ useAutoRun({
   slug: 'docker-compose-gen',
   run,
   watch: [projectName, servicesJson],
-  enabled: () => projectName.value.trim() !== '',
+  enabled: () => projectName.value.trim() !== '' && servicesJson.value.trim() !== '',
 })
 
 /** 重置表单与结果。 */
@@ -171,6 +201,13 @@ function fillExample(index: number): void {
             />
           </label>
 
+          <p
+            v-if="servicesError"
+            class="field__error"
+            role="alert"
+          >
+            {{ servicesError }}
+          </p>
           <p class="field__hint">
             {{ t('tools.docker-compose-gen.hints.services') }}
           </p>
@@ -180,6 +217,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'docker-compose-gen'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

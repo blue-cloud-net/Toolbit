@@ -1,6 +1,6 @@
 # AGENTS.md — 蓝云工具箱（Blue Cloud Toolbit）工作指南
 
-> 状态：Stable ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-01
+> 状态：Stable ｜ 适用版本：v0.1.0 ｜ 最后更新：2026-11-18
 
 本文件面向**自动化 Agent 与人类贡献者**，是本仓库的工作契约。开始任何改动前先读本文件与 [docs/architecture.md](docs/architecture.md)。
 
@@ -33,7 +33,7 @@
 | `backend/internal/codecsvc/` | 编码归一化（utf8/hex/base64/base64url）与 PEM/DER 识别 | 标准库 |
 | `backend/internal/toolerr/` | 错误码注册表（唯一来源） | 标准库 |
 | `backend/internal/httpx/` | 响应信封、中间件、requestId | 标准库 |
-| `backend/internal/netguard/` | 出网防护（解析 → 私网校验 → 钉 IP → 重定向与体积上限） | 标准库 |
+| `backend/internal/netguard/` | 出网防护（解析 → 私网校验 → 钉 IP → 重定向与体积上限） | 标准库、`tlssvc` |
 | `backend/internal/pkicli/` | Tongsuo 命令行封装：生成 OpenSSL 风格文本视图（材料走 stdin，口令走 fd 3） | 标准库 |
 | `backend/internal/stats/` | SQLite 匿名统计：迁移、异步写入、聚合、保留期 | `modernc.org/sqlite` |
 | `backend/internal/webui/` | 静态资源与 SPA 回退 | 标准库 |

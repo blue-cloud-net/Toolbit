@@ -7,6 +7,7 @@
  */
 import { ElUpload, type UploadFile } from 'element-plus/es/components/upload/index'
 import 'element-plus/es/components/upload/style/css'
+import { onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 /** 读入结果。 */
@@ -42,6 +43,14 @@ const props = withDefaults(
 
 const { t } = useI18n()
 
+let readVersion = 0
+function cancelRead(): void {
+  readVersion += 1
+}
+onBeforeUnmount(cancelRead)
+watch(() => props.disabled, cancelRead, { flush: 'sync' })
+defineExpose({ cancelRead })
+
 /** `ElUpload` 选中文件后读取。 */
 function onChange(upload: UploadFile): void {
   if (props.disabled) {
@@ -54,6 +63,7 @@ function onChange(upload: UploadFile): void {
 
 /** 读入文件并转 base64。 */
 async function readFile(file: File): Promise<void> {
+  const version = ++readVersion
   if (file.size > props.maxBytes) {
     emit('error', t('tools.common.dropzone.tooLarge', { max: props.maxBytes }))
     return
@@ -61,6 +71,7 @@ async function readFile(file: File): Promise<void> {
 
   try {
     const buffer = await file.arrayBuffer()
+    if (version !== readVersion || props.disabled) { return }
     const bytes = new Uint8Array(buffer)
 
     let binary = ''
@@ -76,6 +87,7 @@ async function readFile(file: File): Promise<void> {
       base64: btoa(binary),
     })
   } catch {
+    if (version !== readVersion || props.disabled) { return }
     emit('error', t('tools.common.dropzone.readFailed'))
   }
 }

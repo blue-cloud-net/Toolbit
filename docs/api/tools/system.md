@@ -1,6 +1,6 @@
 # 系统 API
 
-> 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-10-29
+> 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-11-18
 
 覆盖 **8** 个系统类工具。端点均为 `POST /api/v1/tools/{slug}`，全部为 `light` 档位。
 
@@ -221,6 +221,10 @@ Unix 权限计算与解释。
 | `ports` | array | 否 | 端口列表，支持 `8000-8100` 区间写法 |
 | `protocol` | string | 否 | `tcp` `udp` `any`，默认 `tcp` |
 | `source` | string | 否 | 来源地址或网段 |
+| `initialize` | bool | 否 | 是否输出**清空现有规则**的初始化命令，默认 `false` |
+
+> 端口范围在 UFW / iptables 中输出为 `起始:结束`，在 firewalld / nftables 中输出为 `起始-结束`。
+> 来源为 IPv6 时使用相应地址族；端口规则选择 `any` 协议时分别生成 TCP 与 UDP 规则。
 
 ### 响应
 
@@ -237,6 +241,16 @@ Unix 权限计算与解释。
 `INVALID_FIELD`。
 
 > 输出的是**待执行命令**，工具**不会**代为执行；上线前请先在测试环境验证。
+>
+> **默认只生成增量规则**：`ufw reset` 会清空宿主机上已有的全部规则，
+> 因此**必须**显式传 `initialize: true` 才会输出；
+> 此时 `notes` 会附带备份与回滚提示。
+>
+> 带 `source` 的规则在 firewalld 下用 **rich rule** 表达（`--add-rich-rule`），
+> 因为 `--add-port` / `--add-service` 对整个 zone 开放。
+>
+> `denyAll` 场景在 nftables 下把链策略真正改成 `policy drop`，
+> 并先放行已建立连接与本地回环；iptables 下先放行已建立连接再 `DROP`。
 
 ---
 

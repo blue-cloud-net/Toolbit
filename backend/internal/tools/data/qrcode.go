@@ -73,6 +73,10 @@ const (
 	//
 	// 防止「超大模块 + 大内容」把内存打满。
 	maxQRPixels = 4096
+	// maxQRTotalPixels 是图片的总像素数上限。
+	//
+	// 边长合法不代表面积合法：4096 × 4096 已经是 64 MiB 像素缓冲。
+	maxQRTotalPixels = int64(16) << 20
 	// maxQRImageBytes 是待识别图片的字节上限。
 	maxQRImageBytes = 4 << 20
 )
@@ -264,19 +268,38 @@ func (r *QRCodeRequest) decode() (QRCodeResult, error) {
 		})
 	}
 
-	img, format, err := image.Decode(bytes.NewReader(raw))
+	// 先只读图片头：像素炸弹（压缩体很小但尺寸极大）必须在
+	// **完整解码分配像素缓冲之前**就被拒绝。
+	config, format, err := image.DecodeConfig(bytes.NewReader(raw))
 	if err != nil {
 		return QRCodeResult{}, toolerr.Newf(toolerr.CodeUnsupportedFormat, map[string]any{
 			"field":     "imageBase64",
 			"supported": []string{"png", "jpeg"},
 		})
 	}
-
-	bounds := img.Bounds()
-	if bounds.Dx() > maxQRPixels || bounds.Dy() > maxQRPixels {
+	if config.Width > maxQRPixels || config.Height > maxQRPixels {
 		return QRCodeResult{}, toolerr.Newf(toolerr.CodeTooLarge, map[string]any{
-			"field":    "imageBase64",
-			"maxBytes": maxQRPixels,
+			"field":     "imageBase64",
+			"maxPixels": maxQRPixels,
+			"width":     config.Width,
+			"height":    config.Height,
+		})
+	}
+	// 总像素也要有预算：边长合法不代表面积合法。
+	if int64(config.Width)*int64(config.Height) > maxQRTotalPixels {
+		return QRCodeResult{}, toolerr.Newf(toolerr.CodeTooLarge, map[string]any{
+			"field":     "imageBase64",
+			"maxPixels": maxQRTotalPixels,
+			"width":     config.Width,
+			"height":    config.Height,
+		})
+	}
+
+	img, _, err := image.Decode(bytes.NewReader(raw))
+	if err != nil {
+		return QRCodeResult{}, toolerr.Newf(toolerr.CodeUnsupportedFormat, map[string]any{
+			"field":     "imageBase64",
+			"supported": []string{"png", "jpeg"},
 		})
 	}
 

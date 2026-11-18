@@ -4,11 +4,12 @@ import (
 	"context"
 	"fmt"
 	"math/big"
-	"math/rand/v2"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/cryptosvc"
+	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
 
@@ -73,7 +74,7 @@ const maxIDCount = 1000
 //
 // UUID 与 NanoID 的随机源经 cryptosvc 的 CSPRNG；雪花 ID 的时间部分
 // 用系统时钟，节点号与序列号保证同一毫秒内不重复。
-func IDGenerator(_ context.Context, req *IDGeneratorRequest) (tools.Result, error) {
+func IDGenerator(ctx context.Context, req *IDGeneratorRequest) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
 		return tools.Result{}, err
 	}
@@ -89,7 +90,7 @@ func IDGenerator(_ context.Context, req *IDGeneratorRequest) (tools.Result, erro
 
 	ids := make([]string, 0, count)
 	for i := 0; i < count; i++ {
-		id, err := generateID(req, format)
+		id, err := generateID(ctx, req, format)
 		if err != nil {
 			return tools.Result{}, err
 		}
@@ -133,12 +134,12 @@ func (r *IDGeneratorRequest) Validate() error {
 }
 
 // generateID 生成单个 ID。
-func generateID(req *IDGeneratorRequest, format string) (string, error) {
+func generateID(ctx context.Context, req *IDGeneratorRequest, format string) (string, error) {
 	switch format {
 	case IDFormatULID:
 		return generateULID()
 	case IDFormatSnowflake:
-		return generateSnowflake(req)
+		return generateSnowflake(ctx, req)
 	case IDFormatNanoID:
 		return generateNanoID(req.Length)
 	default:
@@ -208,7 +209,10 @@ func encodeULID(value *big.Int) string {
 // generateSnowflake 生成雪花 ID。
 //
 // 结构：1 位符号 + 41 位毫秒时间戳 + 10 位节点号 + 12 位序列号。
-func generateSnowflake(req *IDGeneratorRequest) (string, error) {
+//
+// 序列号是**递增**的：同一毫秒内逐个加一，序列号用尽则等下一毫秒。
+// 随机序列号会让同一毫秒内的批量生成大量重复，因此不能使用。
+func generateSnowflake(ctx context.Context, req *IDGeneratorRequest) (string, error) {
 	epoch := req.Epoch
 	if epoch == 0 {
 		epoch = defaultSnowflakeEpoch
@@ -223,9 +227,90 @@ func generateSnowflake(req *IDGeneratorRequest) (string, error) {
 		return "", tools.InvalidField("epoch", "epoch within 69 years", "invalid value")
 	}
 
-	sequence := rand.IntN(1 << 12)
-	id := (elapsed << 22) | (req.NodeID << 12) | int64(sequence)
+	timestamp, sequence, err := nextSnowflakeSequence(ctx, epoch, req.NodeID, now)
+	if err != nil {
+		return "", err
+	}
+	elapsed = timestamp - epoch
+	id := (elapsed << 22) | (req.NodeID << 12) | sequence
 	return fmt.Sprintf("%d", id), nil
+}
+
+// maxSnowflakeSequence 是雪花 ID 的序列号取值范围（12 位）。
+const maxSnowflakeSequence = int64(1 << 12)
+
+// snowflakeKey 标识一组雪花 ID 状态：同一纪元、同一节点号共享序列号。
+type snowflakeKey struct {
+	epoch  int64
+	nodeID int64
+}
+
+// snowflakeSequenceState 保存单个 (纪元, 节点号) 的序列号状态。
+type snowflakeSequenceState struct {
+	mu sync.Mutex
+	// lastMS 是上一次使用的时间戳（毫秒）。
+	lastMS int64
+	// sequence 是该时间戳下已用到的序列号。
+	sequence int64
+}
+
+// snowflakeStates 保存各 (纪元, 节点号) 的序列号状态。
+//
+// 进程级共享：同一节点号在同一个进程里必须共用一个递增序列，
+// 否则批量生成与并发调用会重复。
+var snowflakeStates sync.Map
+
+// nextSnowflakeSequence 返回下一组 (时间戳, 序列号)。
+//
+// 同一毫秒内序列号递增；序列号用尽时等待真实时钟进入下一毫秒
+// （并响应 ctx 取消）。
+//
+// 时钟回退时**不**让时间戳倒退：继续沿用上一次的时间戳并递增序列号，
+// 这样既保证唯一性，也保证 ID 整体单调递增。
+func nextSnowflakeSequence(ctx context.Context, epoch, nodeID, now int64) (int64, int64, error) {
+	key := snowflakeKey{epoch: epoch, nodeID: nodeID}
+	value, _ := snowflakeStates.LoadOrStore(key, &snowflakeSequenceState{})
+	state := value.(*snowflakeSequenceState)
+
+	state.mu.Lock()
+	defer state.mu.Unlock()
+
+	if now < state.lastMS {
+		// 时钟回退：沿用上一次的时间戳。
+		now = state.lastMS
+	}
+
+	if now == state.lastMS {
+		state.sequence++
+		if state.sequence >= maxSnowflakeSequence {
+			// 序列号用尽：等真实时钟进入下一毫秒。
+			next, err := waitNextMillisecond(ctx, state.lastMS)
+			if err != nil {
+				return 0, 0, err
+			}
+			state.lastMS = next
+			state.sequence = 0
+		}
+	} else {
+		state.lastMS = now
+		state.sequence = 0
+	}
+
+	return state.lastMS, state.sequence, nil
+}
+
+// waitNextMillisecond 等到真实时钟超过 lastMS。
+func waitNextMillisecond(ctx context.Context, lastMS int64) (int64, error) {
+	for {
+		if err := ctx.Err(); err != nil {
+			return 0, toolerr.Wrap(toolerr.CodeTimeout, err)
+		}
+		now := time.Now().UnixMilli()
+		if now > lastMS {
+			return now, nil
+		}
+		time.Sleep(200 * time.Microsecond)
+	}
 }
 
 // generateNanoID 生成 NanoID。

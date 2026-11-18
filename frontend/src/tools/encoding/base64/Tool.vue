@@ -27,7 +27,7 @@ import ValidationHint from '@/components/tool/ValidationHint.vue'
 import { buildSummary } from '@/components/tool/summary'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
-import { useValidation } from '@/composables/useValidation'
+import { useValidation, type ValidationFormat } from '@/composables/useValidation'
 import { EXAMPLES } from '@/tools/encoding/base64/example'
 import {
   buildPayload,
@@ -148,14 +148,21 @@ function reverse(): void {
   input.value = next.input
 }
 
-/** 输入即时校验：纯前端语法检查，不发请求、不写存储。 */
+/**
+ * 输入即时校验：纯前端语法检查，不发请求、不写存储。
+ *
+ * ⚠️ 只有输入**确实是**十六进制 / Base64 文本时才校验：
+ * 输入是普通 UTF-8 文本时套用 Base64 规则，只会给出
+ * 与实际处理无关的提示（中文被提示「Base64 非法」、
+ * 英文字母被提示「Base64 有效」）。
+ */
 const { validation } = useValidation(input, {
-  format: computed(() => {
+  format: computed<ValidationFormat>(() => {
     if (inputEncoding.value === 'hex') {
       return 'hex'
     }
     // convert 的输入本身就是 Base64 文本，其余操作按所选变体检查字符集。
-    return 'base64'
+    return operation.value === 'convert' ? 'base64' : 'none'
   }),
 })
 

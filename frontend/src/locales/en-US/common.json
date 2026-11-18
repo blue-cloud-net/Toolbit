@@ -145,5 +145,8 @@
     "bytes": "bytes",
     "kb": "KB",
     "mb": "MB"
+  },
+  "toolView": {
+    "loadFailed": "Failed to load the tool. Please retry."
   }
 }

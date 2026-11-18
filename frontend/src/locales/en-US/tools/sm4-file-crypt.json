@@ -40,7 +40,8 @@
   "hints": {
     "nonce": "Leave it empty to let the server generate a random base nonce; per-chunk nonces are derived from it.",
     "chunkSize": "The chunk size drives memory usage (about 2×) and is independent of the file size.",
-    "file": "Files are processed on the server and never written to disk; only a download link is returned."
+    "file": "Files are processed on the server and never written to disk; only a download link is returned.",
+    "key": "Supply your own key — the page never pre-fills one. The example key is public and meant for demos only; never use it for real files."
   },
   "faq": [
     {

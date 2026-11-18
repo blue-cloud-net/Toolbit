@@ -72,13 +72,13 @@ func CSVConvert(_ context.Context, req *CSVConvertRequest) (tools.Result, error)
 
 // csvToJSON 把 CSV 转成 JSON 数组。
 func csvToJSON(req *CSVConvertRequest) (tools.Result, error) {
-	delimiter := req.Delimiter
-	if delimiter == "" {
-		delimiter = ","
+	delimiter, err := csvDelimiter(req.Delimiter)
+	if err != nil {
+		return tools.Result{}, err
 	}
 
 	reader := csv.NewReader(strings.NewReader(req.Input))
-	reader.Comma = rune(delimiter[0])
+	reader.Comma = delimiter
 	reader.FieldsPerRecord = -1
 	reader.LazyQuotes = true
 
@@ -138,14 +138,16 @@ func csvToJSON(req *CSVConvertRequest) (tools.Result, error) {
 
 // jsonToCSV 把 JSON 数组转成 CSV。
 func jsonToCSV(req *CSVConvertRequest) (tools.Result, error) {
-	delimiter := req.Delimiter
-	if delimiter == "" {
-		delimiter = ","
+	delimiter, err := csvDelimiter(req.Delimiter)
+	if err != nil {
+		return tools.Result{}, err
 	}
 
-	decoder := json.NewDecoder(strings.NewReader(req.Input))
 	var value any
-	if err := decoder.Decode(&value); err != nil {
+	if err := tools.ParseSingleJSON(req.Input, &value); err != nil {
+		if tools.IsTrailingJSON(err) {
+			return tools.Result{}, tools.InvalidField("input", "single JSON value", "trailing content")
+		}
 		return tools.Result{}, tools.InvalidField("input", "valid JSON", "parse error")
 	}
 
@@ -173,7 +175,7 @@ func jsonToCSV(req *CSVConvertRequest) (tools.Result, error) {
 
 	var builder strings.Builder
 	writer := csv.NewWriter(&builder)
-	writer.Comma = rune(delimiter[0])
+	writer.Comma = delimiter
 
 	if req.HasHeader {
 		if err := writer.Write(columns); err != nil {
@@ -224,6 +226,7 @@ func formatJSONScalar(value any) string {
 	case float64:
 		return formatJSONNumber(typed)
 	case json.Number:
+		// 原样输出数字字面量：大整数不会被改写。
 		return typed.String()
 	default:
 		raw, err := json.Marshal(value)
@@ -232,6 +235,30 @@ func formatJSONScalar(value any) string {
 		}
 		return string(raw)
 	}
+}
+
+// csvDelimiter 解析并校验 CSV 分隔符。
+//
+// 分隔符是**单个字符**：按 rune 取值而不是首字节，
+// 否则中文逗号“，”会变成 U+00EF 而静默切错列。
+//
+// encoding/csv 不接受换行、NUL 与引号作为分隔符（会破坏格式本身），
+// 这里提前拒绝并给出可解释的错误。
+func csvDelimiter(raw string) (rune, error) {
+	if raw == "" {
+		return ',', nil
+	}
+	runes := []rune(raw)
+	if len(runes) != 1 {
+		return 0, tools.InvalidField("delimiter", "single character", len(runes))
+	}
+	delimiter := runes[0]
+	switch delimiter {
+	case '\n', '\r', 0, '"':
+		return 0, tools.InvalidField("delimiter",
+			"printable character except quote and newline", string(delimiter))
+	}
+	return delimiter, nil
 }
 
 // formatJSONNumber 把浮点数转成不带多余小数的文本。
@@ -312,9 +339,9 @@ func (r *CSVConvertRequest) Validate() error {
 		return tools.InvalidField("input", []int{0, maxCSVBytes}, len(r.Input))
 	}
 	if r.Delimiter != "" {
-		length := len([]rune(r.Delimiter))
-		if length != 1 {
-			return tools.InvalidField("delimiter", "single character", length)
+		// 分隔符按 rune 校验：多字节字符必须整体作为一个分隔符。
+		if _, err := csvDelimiter(r.Delimiter); err != nil {
+			return err
 		}
 	}
 	return nil

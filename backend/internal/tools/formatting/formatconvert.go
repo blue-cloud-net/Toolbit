@@ -3,7 +3,10 @@ package formatting
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
+	"math"
 	"strconv"
 	"strings"
 
@@ -175,12 +178,16 @@ func parseStructured(format, text string) (*dataValue, bool, string, error) {
 }
 
 // parseStructuredJSON 解析 JSON。
+//
+// 只接受**单个** JSON 值：尾随内容必须报错。
 func parseStructuredJSON(text string) (*dataValue, bool, string, error) {
-	dec := json.NewDecoder(strings.NewReader(text))
-	dec.UseNumber()
-
 	var raw any
-	if err := dec.Decode(&raw); err != nil {
+	if err := tools.ParseSingleJSON(text, &raw); err != nil {
+		if tools.IsTrailingJSON(err) {
+			return nil, false, "", SyntaxErr(toolerr.CodeInvalidJSON, SyntaxError{
+				Message: "trailing content after JSON value",
+			})
+		}
 		se := jsonSyntaxError(text, err)
 		return nil, false, "", SyntaxErr(toolerr.CodeInvalidJSON, se)
 	}
@@ -248,47 +255,137 @@ func parseStructuredYAML(text string) (*dataValue, bool, string, error) {
 		node = *node.Content[0]
 	}
 
-	value := fromYAMLNode(&node)
+	value, err := fromYAMLNode(newYAMLBudget(), &node)
+	if err != nil {
+		return nil, false, "", err
+	}
 	return value, false, "", nil
 }
 
+// YAML 转换的规模上限。
+//
+// YAML 的锚点/别名（anchor/alias）可以自引用或指数展开：
+// `a: &a [*a]` 是环，`b: &b [*a, *a]` + `c: [*b, *b]` 是指数展开。
+// 两者都会让朴素递归失控，因此必须设预算。
+//
+// 深度上限复用 yamlformat.go 的 maxYAMLDepth。
+const (
+	// maxYAMLConvertNodes 是 YAML 转换过程中允许访问的最大节点数。
+	//
+	// 指数展开会迅速超过这个上限。
+	maxYAMLConvertNodes = 50000
+)
+
+// yamlBudget 记录 YAML 转换过程中的规模与别名环。
+type yamlBudget struct {
+	// visiting 是**当前递归路径**上的节点。
+	//
+	// 别名指向路径上的节点即构成环。
+	visiting map[*yaml.Node]bool
+	// depth 是当前递归深度。
+	depth int
+	// nodes 是已访问的节点数。
+	nodes int
+}
+
+// newYAMLBudget 创建一个预算记录器。
+func newYAMLBudget() *yamlBudget {
+	return &yamlBudget{visiting: make(map[*yaml.Node]bool)}
+}
+
+// enter 进入节点：检测环、累加深度与节点数。
+func (b *yamlBudget) enter(node *yaml.Node) error {
+	if node == nil {
+		return SyntaxErr(toolerr.CodeInvalidYAML, SyntaxError{
+			Message: "YAML node is missing",
+		})
+	}
+	if b.visiting[node] {
+		return SyntaxErr(toolerr.CodeInvalidYAML, SyntaxError{
+			Message: "YAML alias forms a cycle",
+		})
+	}
+	if b.depth > maxYAMLDepth {
+		return SyntaxErr(toolerr.CodeInvalidYAML, SyntaxError{
+			Message: "YAML nesting is too deep",
+		})
+	}
+	b.nodes++
+	if b.nodes > maxYAMLConvertNodes {
+		return SyntaxErr(toolerr.CodeInvalidYAML, SyntaxError{
+			Message: "YAML expands to too many nodes",
+		})
+	}
+	b.visiting[node] = true
+	b.depth++
+	return nil
+}
+
+// leave 离开节点。
+func (b *yamlBudget) leave(node *yaml.Node) {
+	delete(b.visiting, node)
+	b.depth--
+}
+
 // fromYAMLNode 把 YAML 节点转成中间表示。
-func fromYAMLNode(node *yaml.Node) *dataValue {
+func fromYAMLNode(budget *yamlBudget, node *yaml.Node) (*dataValue, error) {
+	if err := budget.enter(node); err != nil {
+		return nil, err
+	}
+	defer budget.leave(node)
+
 	switch node.Kind {
 	case yaml.MappingNode:
 		out := &dataValue{kind: dataObject}
 		for i := 0; i+1 < len(node.Content); i += 2 {
+			value, err := fromYAMLNode(budget, node.Content[i+1])
+			if err != nil {
+				return nil, err
+			}
 			out.members = append(out.members, dataMember{
 				Key:   node.Content[i].Value,
-				Value: fromYAMLNode(node.Content[i+1]),
+				Value: value,
 			})
 		}
-		return out
+		return out, nil
 
 	case yaml.SequenceNode:
 		out := &dataValue{kind: dataArray}
 		for _, item := range node.Content {
-			out.items = append(out.items, fromYAMLNode(item))
+			value, err := fromYAMLNode(budget, item)
+			if err != nil {
+				return nil, err
+			}
+			out.items = append(out.items, value)
 		}
-		return out
+		return out, nil
 
 	case yaml.AliasNode:
-		return fromYAMLNode(node.Alias)
+		// 别名：解析到锚点节点。
+		//
+		// 锚点若在**当前路径**上就是环（`a: &a [*a]`），
+		// enter() 会直接拒绝。
+		if node.Alias == nil {
+			return nil, SyntaxErr(toolerr.CodeInvalidYAML, SyntaxError{
+				Message: "YAML alias has no anchor",
+			})
+		}
+		return fromYAMLNode(budget, node.Alias)
 
 	case yaml.ScalarNode:
 		switch node.Tag {
 		case "!!int", "!!float":
-			return &dataValue{kind: dataNumber, text: node.Value}
+			return &dataValue{kind: dataNumber, text: node.Value}, nil
 		case "!!bool":
-			return &dataValue{kind: dataBool, text: node.Value}
+			return &dataValue{kind: dataBool, text: node.Value}, nil
 		case "!!null":
-			return &dataValue{kind: dataNull}
+			return &dataValue{kind: dataNull}, nil
 		default:
-			return &dataValue{kind: dataString, text: node.Value}
+			return &dataValue{kind: dataString, text: node.Value}, nil
 		}
 
 	default:
-		return &dataValue{kind: dataNull}
+		return &dataValue{kind: dataNull}, nil
 	}
 }
 
@@ -343,13 +440,16 @@ func fromTOMLValueAny(raw any) *dataValue {
 //
 // XML **没有**「无序对象」的概念，根元素固定是对象，
 // 重复的同名子元素被收进数组。
+//
+// 属性与混合内容在中间表示里无处安放：这类输入会被标记为**有损**，
+// 而不是默默丢掉还声称无损。
 func parseStructuredXML(text string) (*dataValue, bool, string, error) {
 	tokens, synErr := tokenizeXML(text)
 	if synErr != nil {
 		return nil, false, "", SyntaxErr(toolerr.CodeInvalidXML, *synErr)
 	}
 
-	root, children := xmlTree(tokens)
+	root, children, lossy := xmlTree(tokens)
 	if root == "" {
 		return &dataValue{kind: dataNull}, false, "", nil
 	}
@@ -357,6 +457,9 @@ func parseStructuredXML(text string) (*dataValue, bool, string, error) {
 	value := &dataValue{kind: dataObject}
 	for _, child := range children {
 		value.members = append(value.members, dataMember{Key: child.name, Value: child.value})
+	}
+	if lossy {
+		return value, true, "XML attributes and mixed content are not preserved", nil
 	}
 	return value, false, "", nil
 }
@@ -449,7 +552,13 @@ func writeJSONValue(buf *bytes.Buffer, value *dataValue, indent int, pretty bool
 	case dataString:
 		buf.WriteString(jsonQuote(value.text))
 	case dataNumber:
-		buf.WriteString(value.text)
+		// 数字字面量必须先转成**合法 JSON 数字**：
+		// YAML 的 0x10 / 0o17 / .inf / .nan 直接写入会产出非法 JSON。
+		literal, err := jsonNumberLiteral(value.text)
+		if err != nil {
+			return err
+		}
+		buf.WriteString(literal)
 	case dataBool:
 		buf.WriteString(value.text)
 	default:
@@ -465,6 +574,95 @@ func jsonQuote(s string) string {
 		return `""`
 	}
 	return string(encoded)
+}
+
+// jsonNumberLiteral 把数字字面量转成**合法 JSON 数字**。
+//
+// YAML 的字面量比 JSON 丰富：
+//
+//	0x10   十六进制 → 16
+//	0o17   八进制   → 15
+//	0b101  二进制   → 5
+//	.inf / .nan     → 非有限值，JSON 无法表示
+//
+// 非法或不可表示的值**明确报错**，而不是写出非法 JSON。
+func jsonNumberLiteral(text string) (string, error) {
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" {
+		return "", tools.InvalidField("input", "numeric literal", "empty")
+	}
+	// 已经是合法 JSON 数字：原样输出（保留大整数精度）。
+	if isJSONNumber(trimmed) {
+		return trimmed, nil
+	}
+	// YAML 的进制前缀。
+	if value, ok := parseYAMLInt(trimmed); ok {
+		return strconv.FormatInt(value, 10), nil
+	}
+	// 非有限值（.inf / -.inf / .nan）：JSON 无法表示。
+	if value, err := strconv.ParseFloat(trimmed, 64); err == nil {
+		if math.IsInf(value, 0) || math.IsNaN(value) {
+			return "", tools.InvalidField("input",
+				"finite number", "non-finite number "+trimmed)
+		}
+		return strconv.FormatFloat(value, 'g', -1, 64), nil
+	}
+	return "", tools.InvalidField("input", "numeric literal", trimmed)
+}
+
+// isJSONNumber 报告字面量是否是合法 JSON 数字。
+//
+// 注意：JSON 解码器读「0x10」时只会消费「0」，剩下的「x10」是尾随内容：
+// 因此必须确认解码器**恰好**消费完整个字面量。
+func isJSONNumber(text string) bool {
+	if text == "" {
+		return false
+	}
+	dec := json.NewDecoder(strings.NewReader(text))
+	var number json.Number
+	if err := dec.Decode(&number); err != nil {
+		return false
+	}
+	// 必须恰好消费完整个字面量（末尾空白除外）。
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return false
+	}
+	return number.String() == text
+}
+
+// parseYAMLInt 解析 YAML 的进制前缀整数。
+func parseYAMLInt(text string) (int64, bool) {
+	sign := int64(1)
+	body := text
+	switch {
+	case strings.HasPrefix(body, "-"):
+		sign = -1
+		body = body[1:]
+	case strings.HasPrefix(body, "+"):
+		body = body[1:]
+	}
+	base := 0
+	switch {
+	case strings.HasPrefix(body, "0x"), strings.HasPrefix(body, "0X"):
+		base = 16
+		body = body[2:]
+	case strings.HasPrefix(body, "0o"), strings.HasPrefix(body, "0O"):
+		base = 8
+		body = body[2:]
+	case strings.HasPrefix(body, "0b"), strings.HasPrefix(body, "0B"):
+		base = 2
+		body = body[2:]
+	default:
+		return 0, false
+	}
+	if body == "" {
+		return 0, false
+	}
+	value, err := strconv.ParseInt(body, base, 64)
+	if err != nil {
+		return 0, false
+	}
+	return sign * value, true
 }
 
 // renderStructuredYAML 渲染成 YAML。
@@ -581,6 +779,11 @@ func renderStructuredXML(value *dataValue, indent int, pretty bool) (string, err
 	if len(value.members) == 0 {
 		return "", fmt.Errorf("xml requires a root element")
 	}
+	// JSON 键可以直接是「1」「a b」「<」等，它们**不是**合法的 XML Name：
+	// 直接拼标签会产出语法非法的 XML。渲染前先校验。
+	if err := validateXMLNames(value, "root"); err != nil {
+		return "", err
+	}
 
 	var buf bytes.Buffer
 	writeXMLMembers(&buf, value, "root", indent, pretty, 0)
@@ -633,6 +836,51 @@ func escapeConvertXMLText(s string) string {
 		">", "&gt;",
 	)
 	return replacer.Replace(s)
+}
+
+// validateXMLNames 校验中间表示里的键能否当作 XML 元素名。
+//
+// XML Name 的规则：首字符是字母、下划线或冒号；
+// 其余字符是字母、数字、连字符、点、下划线或冒号。
+func validateXMLNames(value *dataValue, name string) error {
+	if !isXMLName(name) {
+		return tools.InvalidField("input", "XML-compatible element name", name)
+	}
+	switch value.kind {
+	case dataObject:
+		for _, m := range value.members {
+			if err := validateXMLNames(m.Value, m.Key); err != nil {
+				return err
+			}
+		}
+	case dataArray:
+		for _, item := range value.items {
+			if err := validateXMLNames(item, name); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// isXMLName 报告字符串是否是合法的 XML 元素名。
+func isXMLName(name string) bool {
+	if name == "" {
+		return false
+	}
+	for i, r := range name {
+		switch {
+		case r == '_' || r == ':':
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z':
+		case (r >= '0' && r <= '9') || r == '-' || r == '.':
+			if i == 0 {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // sortStrings 按字典序排序字符串切片。

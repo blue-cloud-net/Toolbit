@@ -23,8 +23,9 @@
  * })
  * ```
  */
-import { onScopeDispose, watch, type WatchSource } from 'vue'
+import { getCurrentInstance, onScopeDispose, watch, type WatchSource } from 'vue'
 
+import { registerPendingRun, withAutomaticRun } from '@/composables/runOrigin'
 import { useCatalogStore } from '@/stores/catalog'
 
 /** 自动运行的防抖间隔（毫秒）。 */
@@ -56,28 +57,44 @@ export function useAutoRun(options: UseAutoRunOptions): void {
     }
   }
 
+  /** 当前是否允许自动运行。 */
+  function autoRunEnabled(): boolean {
+    // catalog 未加载或该工具未开启 autoRun 时不自动运行。
+    const meta = catalog.getTool(options.slug)
+    if (!meta?.autoRun) {
+      return false
+    }
+    return !(options.enabled && !options.enabled())
+  }
+
+  const instance = getCurrentInstance()
+  const unregister = instance ? registerPendingRun(instance, clearTimer) : () => {}
+
   const stop = watch(
     options.watch,
     () => {
-      // catalog 未加载或该工具未开启 autoRun 时不自动运行。
-      const meta = catalog.getTool(options.slug)
-      if (!meta?.autoRun) {
-        return
-      }
-      if (options.enabled && !options.enabled()) {
-        return
-      }
+      // ⚠️ **先**清理旧定时器，再判断条件：
+      // 此前先判断 enabled 再清理，导致「输入后 400ms 内清空输入」时
+      // enabled 变成 false，旧定时器**没被清理**，到点后仍会发请求。
       clearTimer()
+      if (!autoRunEnabled()) {
+        return
+      }
       timer = setTimeout(() => {
         timer = null
-        options.run()
+        // 定时器触发时**重新**检查条件：期间可能已清空输入或重置。
+        if (!autoRunEnabled()) {
+          return
+        }
+        withAutomaticRun(options.run)
       }, debounceMs)
     },
-    { deep: true },
+    { deep: true, flush: 'sync' },
   )
 
   onScopeDispose(() => {
     clearTimer()
+    unregister()
     stop()
   })
 }

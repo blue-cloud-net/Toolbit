@@ -19,22 +19,10 @@ import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
-import WarningList from '@/components/tool/WarningList.vue'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/documents/markdown-convert/example'
-
-/** 后端 markdown-convert 工具的响应。 */
-interface MarkdownConvertResult {
-  /** 模式。 */
-  mode: string
-  /** 转换结果。 */
-  output: string
-  /** 是否启用 GFM。 */
-  gfm: boolean
-  /** 转换警告。 */
-  warnings: string[]
-}
+import type { MarkdownConvertResult } from '@/types/documents'
 
 /** 常见问题条目。 */
 interface FaqItem {
@@ -57,7 +45,7 @@ const running = computed(() => state.value === 'loading')
 /** 结果文本。 */
 const resultText = computed(() => data.value?.output ?? '')
 
-/** 结果摘要：模式与 GFM 开关。 */
+/** 结果摘要：模式与统计。 */
 const stats = computed<StatGridItem[]>(() => {
   const result = data.value
   if (!result) {
@@ -65,28 +53,23 @@ const stats = computed<StatGridItem[]>(() => {
   }
   return [
     { label: t('tools.markdown-convert.results.mode'), value: result.mode },
-    {
-      label: t('tools.markdown-convert.results.gfm'),
-      value: result.gfm ? t('common.states.yes') : t('common.states.no'),
-      level: result.gfm ? 'success' : 'muted',
-    },
+    { label: t('tools.markdown-convert.results.headingCount'), value: String(result.headingCount) },
+    { label: t('tools.markdown-convert.results.linkCount'), value: String(result.linkCount) },
+    { label: t('tools.markdown-convert.results.codeBlockCount'), value: String(result.codeBlockCount) },
+    { label: t('tools.markdown-convert.results.wordCount'), value: String(result.wordCount) },
   ]
 })
 
-/** 结果页签：摘要 / 产物 / 警告。 */
+/** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => {
   const result = data.value
   if (!result) {
     return []
   }
-  const list: ResultView[] = [
+  return [
     { id: 'summary', label: t('tools.markdown-convert.views.summary') },
     { id: 'output', label: t('tools.markdown-convert.views.output') },
   ]
-  if (result.warnings.length > 0) {
-    list.push({ id: 'warnings', label: t('tools.markdown-convert.views.warnings') })
-  }
-  return list
 })
 
 /** 当前页签；默认停在「摘要」。 */
@@ -183,6 +166,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'markdown-convert'"
             @run="run"
             @reset="reset"
             @fill="fillExample"
@@ -213,12 +197,6 @@ function fillExample(index: number): void {
             v-else-if="viewId === 'output' && data"
             :label="t('tools.markdown-convert.views.output')"
             :content="data.output"
-          />
-
-          <WarningList
-            v-else-if="viewId === 'warnings'"
-            :items="data?.warnings"
-            :label="t('tools.markdown-convert.results.warning')"
           />
         </template>
       </ResultPanel>

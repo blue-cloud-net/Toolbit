@@ -48,6 +48,7 @@
     }
   ],
   "views": {
-    "key": "私钥"
+    "key": "私钥",
+    "publicKey": "OpenSSH 公钥"
   }
 }

@@ -148,7 +148,10 @@ const faq = computed<FaqItem[]>(() => tm('tools.text-diff.faq') as FaqItem[])
 
 /** 运行当前输入。 */
 function run(): void {
-  if (left.value === '' || right.value === '') {
+  // ⚠️ **允许一侧为空**：
+  // 「把新文件与空基线对比」「删除整个文件」是常见场景，
+  // 两侧都为空则没有可比的内容，直接返回。
+  if (left.value === '' && right.value === '') {
     return
   }
   void execute({
@@ -164,7 +167,9 @@ useAutoRun({
   slug: 'text-diff',
   run,
   watch: [mode, left, right, ignoreWhitespace],
-  enabled: () => left.value !== '' && right.value !== '',
+  enabled: () => mode.value === 'text'
+    ? left.value !== '' || right.value !== ''
+    : left.value !== '' && right.value !== '',
 })
 
 /** 重置表单与结果。 */
@@ -256,6 +261,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'text-diff'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

@@ -49,5 +49,12 @@
       "q": "Are decimal fractions supported?",
       "a": "No. This tool only handles integers."
     }
-  ]
+  ],
+  "quick": {
+    "hexPrefix": "Hex prefix",
+    "binaryPrefix": "Binary prefix",
+    "octalPrefix": "Octal prefix",
+    "hexDigits": "Hex digits",
+    "binaryDigits": "Binary digits"
+  }
 }

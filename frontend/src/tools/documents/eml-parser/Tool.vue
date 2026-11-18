@@ -76,6 +76,8 @@ interface FaqItem {
 /** 待读入邮件源文的字节上限。 */
 const MAX_SOURCE_BYTES = 16 * 1024 * 1024
 
+const fileInput = ref<InstanceType<typeof Base64FileInput> | null>(null)
+
 const { t, tm } = useI18n()
 
 const input = ref(EXAMPLES[0]?.text ?? '')
@@ -146,6 +148,7 @@ function run(): void {
 
 /** 重置表单与结果。 */
 function reset(): void {
+  fileInput.value?.cancelRead()
   input.value = EXAMPLES[0]?.text ?? ''
   encoding.value = 'utf-8'
   maxAttachmentBytes.value = 0
@@ -155,6 +158,7 @@ function reset(): void {
 
 /** 填入指定示例。 */
 function fillExample(index: number): void {
+  fileInput.value?.cancelRead()
   const example = EXAMPLES[index]
   if (!example) {
     return
@@ -187,6 +191,7 @@ function fillExample(index: number): void {
           <label class="field">
             <span class="field__label">{{ t('tools.eml-parser.fields.file') }}</span>
             <Base64FileInput
+              ref="fileInput"
               accept=".eml,message/rfc822,text/plain"
               :max-bytes="MAX_SOURCE_BYTES"
               @loaded="onLoaded"
@@ -259,6 +264,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'eml-parser'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

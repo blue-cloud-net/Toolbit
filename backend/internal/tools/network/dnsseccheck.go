@@ -19,11 +19,19 @@ const maxDNSSECLevels = 3
 type DNSSECInfo struct {
 	// Supported 报告该域名是否可以启用 DNSSEC。
 	Supported bool `json:"supported"`
-	// DNSSECEnabled 报告当前是否已启用（存在 DS 或 DNSKEY）。
+	// DNSSECEnabled 报告当前是否**已签名**（存在 RRSIG）。
+	//
+	// ⚠️ 本工具**不做**密码学验证：它只观测部署证据，
+	// 不证明签名正确、信任链完整或密钥未过期。
 	DNSSECEnabled bool `json:"dnssecEnabled"`
 	// DSPresent 报告是否存在 DS 记录。
 	DSPresent bool `json:"dsPresent"`
-	// SigPresent 报告响应中是否带 RRSIG。
+	// DNSKEYPresent 报告是否存在 DNSKEY 记录（**部署了**密钥）。
+	//
+	// 与 SigPresent 分开：只有 DNSKEY 没有 RRSIG 说明密钥已部署，
+	// 但数据**没有被签名**。
+	DNSKEYPresent bool `json:"dnskeyPresent"`
+	// SigPresent 报告是否存在 RRSIG 记录（数据**已被签名**）。
 	SigPresent bool `json:"sigPresent"`
 	// ChainOfTrust 是逐级 DS 的结果，形如 `example.com: DS 存在`。
 	ChainOfTrust []string `json:"chainOfTrust"`
@@ -96,16 +104,22 @@ func checkDNSSEC(ctx context.Context, g *netguard.Guard, domain string, timeout 
 		return nil, toolerr.New(toolerr.CodeDNSError)
 	}
 	keyAnswer := queryOneServer(ctx, g, server, domain, dns.TypeDNSKEY, "DNSKEY", timeout)
+	// RRSIG 才是「签名存在」的证据：
+	// 只有 DNSKEY 只能说明**部署了**密钥，不能说明有签名。
+	sigAnswer := queryOneServer(ctx, g, server, domain, dns.TypeRRSIG, "RRSIG", timeout)
 
 	info := &DNSSECInfo{
-		DSPresent:    len(dsAnswer.Answers) > 0,
-		SigPresent:   false,
-		ChainOfTrust: []string{},
+		DSPresent:     len(dsAnswer.Answers) > 0,
+		DNSKEYPresent: keyAnswer.Error == nil && len(keyAnswer.Answers) > 0,
+		SigPresent:    false,
+		ChainOfTrust:  []string{},
 	}
-	if keyAnswer.Error == nil && len(keyAnswer.Answers) > 0 {
+	if sigAnswer.Error == nil && len(sigAnswer.Answers) > 0 {
 		info.SigPresent = true
 	}
-	info.DNSSECEnabled = info.DSPresent || len(keyAnswer.Answers) > 0
+	// 「已启用 DNSSEC」同样以**签名**为准：
+	// 只有 DS 或只有 DNSKEY 都不构成可验证的部署。
+	info.DNSSECEnabled = info.SigPresent
 	info.Supported = info.DNSSECEnabled
 
 	// 逐级向父域看 DS：有 DS 才算「链上有锚点」。

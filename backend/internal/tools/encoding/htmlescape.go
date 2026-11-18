@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
 
@@ -56,7 +57,7 @@ const maxHTMLEscapeBytes = 1024 * 1024
 // HTMLEscape 在文本与 HTML 实体之间转换。
 //
 // 这是**纯编码转换**：不涉及密码学，也不联网。
-func HTMLEscape(_ context.Context, req *HTMLEscapeRequest) (tools.Result, error) {
+func HTMLEscape(ctx context.Context, req *HTMLEscapeRequest) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
 		return tools.Result{}, err
 	}
@@ -69,7 +70,11 @@ func HTMLEscape(_ context.Context, req *HTMLEscapeRequest) (tools.Result, error)
 	var output string
 	var changed int
 	if mode == HTMLEscapeDecode {
-		output, changed = decodeHTMLEntities(req.Input)
+		var err error
+		output, changed, err = decodeHTMLEntities(ctx, req.Input)
+		if err != nil {
+			return tools.Result{}, err
+		}
 	} else {
 		output, changed = encodeHTMLEntities(req.Input)
 	}
@@ -105,7 +110,13 @@ func encodeHTMLEntities(input string) (string, int) {
 // decodeHTMLEntities 把实体还原成字符。
 //
 // 支持命名实体与数字实体（十进制与十六进制）。
-func decodeHTMLEntities(input string) (string, int) {
+//
+// 非法实体**原样保留**：既不删除中间的普通文本，也不会让扫描位置
+// 原地不动（那会形成死循环）。
+func decodeHTMLEntities(ctx context.Context, input string) (string, int, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	output := input
 	changed := 0
 
@@ -130,32 +141,44 @@ func decodeHTMLEntities(input string) (string, int) {
 	}
 
 	// 数字实体：&#NN; 与 &#xHH;。
+	//
+	// 单次从左到右扫描：合法实体替换成字符，非法实体原样保留并继续往后找。
+	var numeric strings.Builder
+	rest := output
 	for {
-		start := strings.Index(output, "&#")
+		if err := ctx.Err(); err != nil {
+			return "", 0, toolerr.Newf(toolerr.CodeTimeout, map[string]any{
+				"reason": "request canceled",
+			})
+		}
+		start := strings.Index(rest, "&#")
 		if start < 0 {
+			numeric.WriteString(rest)
 			break
 		}
-		end := strings.Index(output[start:], ";")
+		end := strings.Index(rest[start:], ";")
 		if end < 0 {
+			// 没有结束分号：整段原样保留。
+			numeric.WriteString(rest)
 			break
 		}
 		end += start
-		body := output[start+2 : end]
+		body := rest[start+2 : end]
 		code, ok := parseEntityCode(body)
 		if !ok {
-			// 不是合法实体，跳过这一处继续找下一个。
-			next := strings.Index(output[start+2:], "&#")
-			if next < 0 {
-				break
-			}
-			output = output[:start+2] + output[start+2+next:]
+			// 非法实体：原样保留（含结束分号），从它后面继续找。
+			numeric.WriteString(rest[:end+1])
+			rest = rest[end+1:]
 			continue
 		}
-		output = output[:start] + string(rune(code)) + output[end+1:]
+		numeric.WriteString(rest[:start])
+		numeric.WriteRune(rune(code))
 		changed++
+		rest = rest[end+1:]
 	}
+	output = numeric.String()
 
-	return output, changed
+	return output, changed, nil
 }
 
 // parseEntityCode 解析数字实体的码点。

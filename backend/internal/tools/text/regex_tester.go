@@ -200,8 +200,13 @@ func isKnownFlag(flag string) bool {
 //
 // 不受支持的构造（反向引用、前后向断言）会被 Go 的解析器拒绝，
 // 统一映射为 INVALID_REGEX。
+//
+// ⚠️ 扩展模式（x）**不是** Go 的标志：Go 的 regexp 不支持 (?x)，
+// 直接拼上去会让**任何**勾选扩展模式的表达式都编译失败。
+// 这里改为在编译前做等价的预处理（忽略空白与 # 注释）。
 func compileRegex(pattern string, flags []string) (*regexp.Regexp, error) {
 	prefix := ""
+	extended := false
 	for _, flag := range flags {
 		switch flag {
 		case RegexFlagIgnoreCase:
@@ -211,13 +216,16 @@ func compileRegex(pattern string, flags []string) (*regexp.Regexp, error) {
 		case RegexFlagDotAll:
 			prefix += "s"
 		case RegexFlagExtended:
-			prefix += "x"
+			extended = true
 		}
 	}
 
 	source := pattern
+	if extended {
+		source = applyExtendedMode(source)
+	}
 	if prefix != "" {
-		source = "(?" + prefix + ")" + pattern
+		source = "(?" + prefix + ")" + source
 	}
 
 	expr, err := regexp.Compile(source)
@@ -227,6 +235,61 @@ func compileRegex(pattern string, flags []string) (*regexp.Regexp, error) {
 		})
 	}
 	return expr, nil
+}
+
+// applyExtendedMode 把表达式转成扩展模式（PCRE 的 x 标志）。
+//
+// 扩展模式的语义：忽略**字符类外**的空白，`#` 到行尾是注释。
+//
+// 被忽略的字符直接**删除**：扩展模式下「a b」与「ab」等价，
+// 把空白换成空格并不能达到这个效果（空白仍然参与匹配）。
+// 字符类内的空白与 `#` 是字面量，必须保留。
+func applyExtendedMode(pattern string) string {
+	var out strings.Builder
+	out.Grow(len(pattern))
+
+	inClass := false
+	escaped := false
+	for i := 0; i < len(pattern); i++ {
+		c := pattern[i]
+		if escaped {
+			out.WriteByte(c)
+			escaped = false
+			continue
+		}
+		switch c {
+		case '\\':
+			out.WriteByte(c)
+			escaped = true
+		case '[':
+			inClass = true
+			out.WriteByte(c)
+		case ']':
+			inClass = false
+			out.WriteByte(c)
+		case '#':
+			if inClass {
+				out.WriteByte(c)
+				continue
+			}
+			// 注释到行尾：整段删除。
+			for i < len(pattern) && pattern[i] != '\n' {
+				i++
+			}
+		default:
+			if inClass {
+				out.WriteByte(c)
+				continue
+			}
+			switch c {
+			case ' ', '\t', '\n', '\r', '\v', '\f':
+				// 扩展模式：字符类外的空白无意义，直接忽略。
+			default:
+				out.WriteByte(c)
+			}
+		}
+	}
+	return out.String()
 }
 
 // hasDialectDifference 报告表达式是否用了 RE2 不支持的构造。

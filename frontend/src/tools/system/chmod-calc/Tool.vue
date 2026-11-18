@@ -8,7 +8,7 @@ import { ElCheckbox } from 'element-plus/es/components/checkbox/index'
 import 'element-plus/es/components/checkbox/style/css'
 import { ElInput } from 'element-plus/es/components/input/index'
 import 'element-plus/es/components/input/style/css'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import ProductText from '@/components/tool/ProductText.vue'
@@ -128,6 +128,74 @@ function toggleBit(value: PermClass, bit: PermBit): void {
   } else {
     list.push(bit)
   }
+  // 复选框是**唯一**事实来源：数值形式同步重算，
+  // 避免「界面勾选」与「实际生效权限」不一致。
+  syncModeFromBits()
+}
+
+/**
+ * 由复选框状态重算八进制权限。
+ */
+function syncModeFromBits(): void {
+  const octal =
+    classBitsToDigit(user.value) * 64 +
+    classBitsToDigit(group.value) * 8 +
+    classBitsToDigit(other.value)
+  mode.value = octal.toString(8).padStart(3, '0')
+}
+
+/** 某个类别的权限位合成一位八进制数字。 */
+function classBitsToDigit(bits: PermBit[]): number {
+  let digit = 0
+  if (bits.includes('read')) {
+    digit += 4
+  }
+  if (bits.includes('write')) {
+    digit += 2
+  }
+  if (bits.includes('execute')) {
+    digit += 1
+  }
+  return digit
+}
+
+/**
+ * 由八进制权限解析出各类别的权限位。
+ */
+function parseModeBits(octal: string): { user: PermBit[]; group: PermBit[]; other: PermBit[] } {
+  const clean = octal.trim()
+  if (!/^[0-7]{3}$/.test(clean)) {
+    return { user: [], group: [], other: [] }
+  }
+  const digits = clean.split('').map((d) => Number.parseInt(d, 10))
+  return {
+    user: bitsFromDigit(digits[0] ?? 0),
+    group: bitsFromDigit(digits[1] ?? 0),
+    other: bitsFromDigit(digits[2] ?? 0),
+  }
+}
+
+/** 由一位八进制数字还原权限位。 */
+function bitsFromDigit(digit: number): PermBit[] {
+  const bits: PermBit[] = []
+  if (digit & 4) {
+    bits.push('read')
+  }
+  if (digit & 2) {
+    bits.push('write')
+  }
+  if (digit & 1) {
+    bits.push('execute')
+  }
+  return bits
+}
+
+/** 从八进制权限同步复选框状态。 */
+function syncBitsFromMode(): void {
+  const parsed = parseModeBits(mode.value)
+  user.value = parsed.user
+  group.value = parsed.group
+  other.value = parsed.other
 }
 
 /** 某类别是否具备某个权限位。 */
@@ -152,9 +220,12 @@ function meaningText(item: PermClassInfo): string {
 function run(): void {
   void execute({
     mode: mode.value,
-    user: user.value,
-    group: group.value,
-    other: other.value,
+    // ⚠️ 三个列表**总是**给出（包括空数组）：
+    // 服务端用「是否给出」区分「沿用 mode」与「覆盖为零」，
+    // 空数组必须表达「零权限」而不是「不覆盖」。
+    user: [...user.value],
+    group: [...group.value],
+    other: [...other.value],
   })
 }
 
@@ -165,12 +236,13 @@ useAutoRun({
   watch: [mode, user, group, other],
 })
 
+/** 数值与复选框始终同步；同步监听避免重置后留待执行的更新。 */
+watch(mode, syncBitsFromMode, { immediate: true, flush: 'sync' })
+
 /** 重置表单与结果。 */
 function reset(): void {
   mode.value = '755'
-  user.value = []
-  group.value = []
-  other.value = []
+  syncBitsFromMode()
   resetRun()
 }
 
@@ -181,9 +253,7 @@ function fillExample(index: number): void {
     return
   }
   mode.value = example.mode
-  user.value = [...example.user]
-  group.value = [...example.group]
-  other.value = [...example.other]
+  syncBitsFromMode()
   resetRun()
 }
 </script>
@@ -242,6 +312,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'chmod-calc'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

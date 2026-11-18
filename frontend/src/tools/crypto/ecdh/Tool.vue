@@ -146,6 +146,11 @@ function fillExample(): void {
   useKDF.value = DEFAULT_EXAMPLE.useKDF
   hash.value = DEFAULT_EXAMPLE.hash
   length.value = DEFAULT_EXAMPLE.length
+  // 双方密钥也一起填入：示例必须能直接跑通。
+  privateKey.value = DEFAULT_EXAMPLE.privateKey
+  privateKeyFormat.value = 'pem'
+  peerPublicKey.value = DEFAULT_EXAMPLE.peerPublicKey
+  peerPublicKeyFormat.value = 'pem'
   resetRun()
 }
 </script>

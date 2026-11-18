@@ -41,6 +41,10 @@ const (
 	MaxPasswordLength = 128
 	// MaxPasswordCount 是单次生成的最大数量。
 	MaxPasswordCount = 100
+	// MaxCustomCharsetRunes 是自定义字符集的**字符数**上限。
+	//
+	// 按字符数（而不是字节数）计：多字节字符同样只算一个。
+	MaxCustomCharsetRunes = 1024
 )
 
 // 口令策略模板。
@@ -62,6 +66,12 @@ func PasswordTemplate() []string {
 		PasswordTemplatePin, PasswordTemplatePassphrase,
 	}
 }
+
+// charset 是字符池。
+//
+// 按**字符（rune）**存储而不是字节：多字节字符（中文、emoji）必须
+// 整体参与选择，不能被按字节拆坏。
+type charset []rune
 
 // PasswordGenRequest 是密码生成工具的请求。
 type PasswordGenRequest struct {
@@ -176,10 +186,16 @@ func (r *PasswordGenRequest) applyTemplate(charsets []string, requireEachClass b
 
 // PasswordGen 生成随机密码。
 //
-// 随机源是 Tongsuo 的 CSPRNG；字符选择使用**拒绝采样**避免模偏差。
-func PasswordGen(_ context.Context, req *PasswordGenRequest) (tools.Result, error) {
+// 随机源是 Tongsuo 的 CSPRNG；字符选择使用**拒绝采样**避免模偏差
+// （见 cryptosvc.RandomIndex：支持任意大小的字符池）。
+func PasswordGen(ctx context.Context, req *PasswordGenRequest) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
 		return tools.Result{}, err
+	}
+
+	// 可发音口令走独立路径：它由单词表拼成，不使用字符池。
+	if req.Template == PasswordTemplatePassphrase {
+		return generatePassphrases(ctx, req)
 	}
 
 	pool, classes, err := buildPool(req)
@@ -189,7 +205,7 @@ func PasswordGen(_ context.Context, req *PasswordGenRequest) (tools.Result, erro
 
 	passwords := make([]string, 0, req.Count)
 	for i := 0; i < req.Count; i++ {
-		pwd, err := generatePassword(req, pool, classes)
+		pwd, err := generatePassword(ctx, req, pool, classes)
 		if err != nil {
 			return tools.Result{}, err
 		}
@@ -210,57 +226,61 @@ func PasswordGen(_ context.Context, req *PasswordGenRequest) (tools.Result, erro
 }
 
 // buildPool 构造字符池与各类字符集。
-func buildPool(req *PasswordGenRequest) (string, []string, error) {
+//
+// 自定义字符集会先**去重**再剔除排除项：重复字符不增加熵，
+// 却会白白占用字符池并让选择路径变长。
+func buildPool(req *PasswordGenRequest) (charset, []charset, error) {
 	if req.CustomCharset != "" {
-		pool := req.CustomCharset
+		pool := dedupeRunes(req.CustomCharset)
 		if req.ExcludeAmbiguous {
-			pool = removeChars(pool, ambiguousChars)
+			pool = removeRunes(pool, ambiguousChars)
 		}
-		pool = removeChars(pool, req.ExcludeChars)
+		pool = removeRunes(pool, req.ExcludeChars)
 		if len(pool) == 0 {
-			return "", nil, tools.InvalidField("customCharset", "non-empty", "")
+			return nil, nil, tools.InvalidField("customCharset", "non-empty", "")
+		}
+		if len(pool) > MaxCustomCharsetRunes {
+			return nil, nil, tools.InvalidField("customCharset",
+				[]int{1, MaxCustomCharsetRunes}, len(pool))
 		}
 		return pool, nil, nil
 	}
 
-	classes := make([]string, 0, len(req.Charsets))
-	pool := ""
+	classes := make([]charset, 0, len(req.Charsets))
+	pool := make(charset, 0, 64)
 	for _, cs := range req.Charsets {
-		var chars string
+		var chars charset
 		switch cs {
 		case CharsetLower:
-			chars = charsetLowerChars
+			chars = dedupeRunes(charsetLowerChars)
 		case CharsetUpper:
-			chars = charsetUpperChars
+			chars = dedupeRunes(charsetUpperChars)
 		case CharsetDigit:
-			chars = charsetDigitChars
+			chars = dedupeRunes(charsetDigitChars)
 		case CharsetSymbol:
-			chars = charsetSymbolChars
+			chars = dedupeRunes(charsetSymbolChars)
 		}
 		if req.ExcludeAmbiguous {
-			chars = removeChars(chars, ambiguousChars)
+			chars = removeRunes(chars, ambiguousChars)
 		}
-		chars = removeChars(chars, req.ExcludeChars)
-		if chars == "" {
+		chars = removeRunes(chars, req.ExcludeChars)
+		if len(chars) == 0 {
 			continue
 		}
 		classes = append(classes, chars)
-		pool += chars
+		pool = append(pool, chars...)
 	}
 	if len(classes) == 0 {
-		return "", nil, tools.InvalidField("charsets", "non-empty after filtering", req.Charsets)
+		return nil, nil, tools.InvalidField("charsets", "non-empty after filtering", req.Charsets)
 	}
+	// 字符池去重：不同字符集之间理论上不重叠，但排除项可能造成重叠。
+	pool = dedupeRuneList(pool)
 	return pool, classes, nil
 }
 
 // generatePassword 生成一个密码。
-func generatePassword(req *PasswordGenRequest, pool string, classes []string) (string, error) {
-	// 可发音口令走独立路径：它由单词表拼成，不使用字符池。
-	if req.Template == PasswordTemplatePassphrase {
-		return generatePassphrase(req)
-	}
-
-	out := make([]byte, 0, req.Length)
+func generatePassword(ctx context.Context, req *PasswordGenRequest, pool charset, classes []charset) (string, error) {
+	out := make(charset, 0, req.Length)
 
 	// 每类至少一个。
 	if req.RequireEachClass && len(classes) > 0 {
@@ -269,7 +289,7 @@ func generatePassword(req *PasswordGenRequest, pool string, classes []string) (s
 				"at least the number of character classes", req.Length)
 		}
 		for _, class := range classes {
-			c, err := pick(class)
+			c, err := pick(ctx, class)
 			if err != nil {
 				return "", err
 			}
@@ -278,7 +298,7 @@ func generatePassword(req *PasswordGenRequest, pool string, classes []string) (s
 	}
 
 	for len(out) < req.Length {
-		c, err := pick(pool)
+		c, err := pick(ctx, pool)
 		if err != nil {
 			return "", err
 		}
@@ -286,80 +306,78 @@ func generatePassword(req *PasswordGenRequest, pool string, classes []string) (s
 	}
 
 	// 打乱顺序，使「每类一个」的固定位置不泄露。
-	if err := shuffle(out); err != nil {
+	if err := shuffle(ctx, out); err != nil {
 		return "", err
 	}
 	return string(out), nil
 }
 
-// pick 用拒绝采样从字符集中均匀选一个字符。
-func pick(charset string) (byte, error) {
-	n := len(charset)
+// pick 从字符集中均匀选一个字符。
+//
+// 下标由 cryptosvc.RandomIndex 给出：它支持**任意**大小的字符池，
+// 不会在字符数超过 256 时退化成死循环。
+func pick(ctx context.Context, cs charset) (rune, error) {
+	n := len(cs)
 	if n == 0 {
 		return 0, tools.InvalidField("charset", "non-empty", "")
 	}
-	// 拒绝采样上界：最大的 n 的倍数，避免取模偏差。
-	limit := (256 / n) * n
-	buf := make([]byte, 1)
-	for {
-		raw, err := cryptosvc.RandomBytes(len(buf))
-		if err != nil {
-			return 0, err
-		}
-		v := int(raw[0])
-		if v < limit {
-			return charset[v%n], nil
-		}
+	idx, err := cryptosvc.RandomIndex(ctx, n)
+	if err != nil {
+		return 0, err
 	}
+	return cs[idx], nil
 }
 
 // shuffle 用 Fisher-Yates 洗牌。
-func shuffle(b []byte) error {
-	for i := len(b) - 1; i > 0; i-- {
-		j, err := randomIndex(i + 1)
+func shuffle(ctx context.Context, cs charset) error {
+	for i := len(cs) - 1; i > 0; i-- {
+		j, err := cryptosvc.RandomIndex(ctx, i+1)
 		if err != nil {
 			return err
 		}
-		b[i], b[j] = b[j], b[i]
+		cs[i], cs[j] = cs[j], cs[i]
 	}
 	return nil
 }
 
-// randomIndex 返回 [0, n) 内的均匀随机下标。
-func randomIndex(n int) (int, error) {
-	if n <= 1 {
-		return 0, nil
+// dedupeRunes 把字符串转成字符池并去重（保留首次出现顺序）。
+func dedupeRunes(s string) charset {
+	out := make(charset, 0, len(s))
+	for _, r := range s {
+		out = append(out, r)
 	}
-	limit := (256 / n) * n
-	for {
-		raw, err := cryptosvc.RandomBytes(1)
-		if err != nil {
-			return 0, err
-		}
-		v := int(raw[0])
-		if v < limit {
-			return v % n, nil
-		}
-	}
+	return dedupeRuneList(out)
 }
 
-// removeChars 从字符集中移除指定字符。
-func removeChars(charset, remove string) string {
-	out := make([]byte, 0, len(charset))
-	for i := 0; i < len(charset); i++ {
-		if !containsRune(remove, charset[i]) {
-			out = append(out, charset[i])
+// dedupeRuneList 去重并保留首次出现顺序。
+func dedupeRuneList(cs charset) charset {
+	seen := make(map[rune]struct{}, len(cs))
+	out := make(charset, 0, len(cs))
+	for _, r := range cs {
+		if _, ok := seen[r]; ok {
+			continue
 		}
+		seen[r] = struct{}{}
+		out = append(out, r)
 	}
-	return string(out)
+	return out
 }
 
-// containsRune 报告字符串是否含有该字节。
-func containsRune(s string, b byte) bool {
-	for i := 0; i < len(s); i++ {
-		if s[i] == b {
-			return true
-		}
+// removeRunes 从字符集中移除指定字符。
+func removeRunes(cs charset, remove string) charset {
+	if remove == "" || len(cs) == 0 {
+		return cs
 	}
-	return false
+	drop := make(map[rune]struct{}, len(remove))
+	for _, r := range remove {
+		drop[r] = struct{}{}
+	}
+	out := make(charset, 0, len(cs))
+	for _, r := range cs {
+		if _, ok := drop[r]; ok {
+			continue
+		}
+		out = append(out, r)
+	}
+	return out
 }

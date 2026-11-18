@@ -3,7 +3,6 @@ package keys
 import (
 	"context"
 
-	"github.com/blue-cloud-net/Toolbit/backend/internal/cryptosvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/pkisvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
@@ -122,13 +121,11 @@ func KeyGen(ctx context.Context, req *KeyGenRequest) (tools.Result, error) {
 		return tools.Result{}, err
 	}
 
-	session := cryptosvc.FromContext(ctx)
-	if session != nil {
-		if err := session.Acquire(ctx); err != nil {
-			return tools.Result{}, err
-		}
-		defer session.Release("keygen")
+	release, err := tools.AcquireHeavy(ctx, "keygen")
+	if err != nil {
+		return tools.Result{}, err
 	}
+	defer release()
 
 	pair, err := pkisvc.Generate(req.Algorithm, req.Bits, req.Curve)
 	if err != nil {

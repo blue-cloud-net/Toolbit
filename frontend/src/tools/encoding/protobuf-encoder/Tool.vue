@@ -76,9 +76,17 @@ const {
   useAsInput,
 } = useToolRun<ProtobufEncodeResult>({ slug: 'protobuf-encoder' })
 
-/** 结果区的「作为新输入」：把结果回填到主输入框（仅内存，不写存储）。 */
-bindInput((text) => {
-  jsonText.value = text
+/**
+ * 结果区的「作为新输入」：本工具**不支持**。
+ *
+ * 产物是 Base64 / hex 编码的二进制，而输入区是**字段 JSON 编辑文本**：
+ * 把二进制产物写进字段 JSON 会得到一份语法非法的 JSON，
+ * 用户拿到的不是「可用的新输入」，而是一堆无法解析的字节。
+ *
+ * 需要把产物送回解码器时，直接用「复制」或「下载」。
+ */
+bindInput(() => {
+  // 故意不回填：产物不是字段 JSON。
 })
 
 const running = computed(() => state.value === 'loading')
@@ -344,6 +352,7 @@ function fillExample(index: number): void {
             :running="running"
             :disabled="mode === 'wire' && fields.length === 0 && editorMode === 'table'"
             :examples="EXAMPLES"
+            :slug="'protobuf-encoder'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

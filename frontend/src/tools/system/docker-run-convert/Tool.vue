@@ -309,6 +309,7 @@ function useResultAsInput(text: string): boolean {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'docker-run-convert'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

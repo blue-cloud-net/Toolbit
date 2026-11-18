@@ -23,6 +23,8 @@ withDefaults(
     label: string
     /** 产物文本。 */
     content: string
+    /** 产物内容（Base64 编码的二进制）；给出时下载按钮按二进制落盘。 */
+    base64?: string
     /** 下载文件名；给出时渲染下载按钮。 */
     filename?: string
     /** 下载内容的 MIME 类型。 */
@@ -33,6 +35,7 @@ withDefaults(
     maxHeight?: string
   }>(),
   {
+    base64: undefined,
     filename: undefined,
     mime: 'text/plain;charset=utf-8',
     copyable: true,
@@ -51,9 +54,10 @@ withDefaults(
           :text="content"
         />
         <DownloadButton
-          v-if="filename && content !== ''"
+          v-if="filename && (content !== '' || (base64 ?? '') !== '')"
           :filename="filename"
           :content="content"
+          :base64="base64"
           :mime="mime"
         />
       </div>

@@ -43,11 +43,19 @@ type ChmodCalcRequest struct {
 	// Mode 是权限：符号形式（`rwxr-xr-x`）或八进制形式（`755`）。
 	Mode string `json:"mode"`
 	// User 是属主权限位；给出时按位**设置**。
-	User []string `json:"user"`
-	// Group 是属组权限位。
-	Group []string `json:"group"`
-	// Other 是其他人权限位。
-	Other []string `json:"other"`
+	//
+	// ⚠️ 用指针区分「未给出」与「给出但为空」：
+	//   - nil（字段缺省）→ 沿用 mode 里的该类别；
+	//   - 非 nil（哪怕是空数组）→ **覆盖**该类别，空数组即「零权限」。
+	//
+	// 此前用普通切片时两种情况都是空数组：
+	// 取消某类别最后一个权限位后，服务端会回退到 mode 的原值，
+	// 界面上的「全未选」并不表示无权限。
+	User *[]string `json:"user"`
+	// Group 是属组权限位；语义同 User。
+	Group *[]string `json:"group"`
+	// Other 是其他人权限位；语义同 User。
+	Other *[]string `json:"other"`
 }
 
 // PermClass 是一个权限类别的明细。
@@ -102,13 +110,16 @@ func ChmodCalc(req *ChmodCalcRequest) (ChmodCalcResult, error) {
 func (r *ChmodCalcRequest) Validate() error {
 	for _, class := range []struct {
 		name string
-		bits []string
+		bits *[]string
 	}{
 		{PermUser, r.User},
 		{PermGroup, r.Group},
 		{PermOther, r.Other},
 	} {
-		for _, bit := range class.bits {
+		if class.bits == nil {
+			continue
+		}
+		for _, bit := range *class.bits {
 			switch bit {
 			case PermRead, PermWrite, PermExecute:
 			default:
@@ -117,15 +128,22 @@ func (r *ChmodCalcRequest) Validate() error {
 		}
 	}
 
-	if r.Mode == "" && len(r.User) == 0 && len(r.Group) == 0 && len(r.Other) == 0 {
+	if r.Mode == "" && !r.hasBitOverride() {
 		return tools.MissingField("mode")
 	}
 	return nil
 }
 
+// hasBitOverride 报告是否给出了权限位覆盖。
+func (r *ChmodCalcRequest) hasBitOverride() bool {
+	return r.User != nil || r.Group != nil || r.Other != nil
+}
+
 // resolveMode 解析出九位权限。
 //
 // 优先级：显式的权限位（user / group / other）覆盖 `mode` 给出的值。
+//
+// 「给出但为空」的类别会被**覆盖成零权限**；未给出的类别沿用 mode。
 func (r *ChmodCalcRequest) resolveMode() (int, error) {
 	mode := 0
 
@@ -137,21 +155,21 @@ func (r *ChmodCalcRequest) resolveMode() (int, error) {
 		mode = parsed
 	}
 
-	if len(r.User) > 0 || len(r.Group) > 0 || len(r.Other) > 0 {
+	if r.hasBitOverride() {
 		// 从零重建，逐类别覆盖。
 		base := mode &^ 0o777
-		if len(r.User) > 0 {
-			base |= bitsToMode(r.User) << 6
+		if r.User != nil {
+			base |= bitsToMode(*r.User) << 6
 		} else {
 			base |= (mode >> 6 & 0o7) << 6
 		}
-		if len(r.Group) > 0 {
-			base |= bitsToMode(r.Group) << 3
+		if r.Group != nil {
+			base |= bitsToMode(*r.Group) << 3
 		} else {
 			base |= (mode >> 3 & 0o7) << 3
 		}
-		if len(r.Other) > 0 {
-			base |= bitsToMode(r.Other)
+		if r.Other != nil {
+			base |= bitsToMode(*r.Other)
 		} else {
 			base |= mode & 0o7
 		}

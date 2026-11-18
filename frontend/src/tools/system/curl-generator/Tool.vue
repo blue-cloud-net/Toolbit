@@ -438,6 +438,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'curl-generator'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

@@ -11,8 +11,15 @@ import { i18n } from '@/i18n'
 export interface LocalizedError {
   /** 机器可读错误码。 */
   code: string
-  /** 本地化文案。 */
+  /**
+   * 兜底文案。
+   *
+   * 已知错误码的**当前语言**文案由展示层按 locale 重新翻译；
+   * 这里的值用于「无词条」时回退到后端原文。
+   */
   text: string
+  /** 插值参数；切换语言时重新插值。 */
+  params: Record<string, unknown>
   /** 请求标识，便于与服务端日志关联。 */
   requestId: string
 }
@@ -26,17 +33,21 @@ function hasMessage(code: string): boolean {
  * 把任意异常转换为本地化错误。
  *
  * 未知错误码回退到后端英文兜底文案；网络层错误使用 `NETWORK_ERROR`。
+ *
+ * ⚠️ 这里**不**把翻译结果当成最终文案：展示层会按当前 locale 重新翻译，
+ * 否则切换语言后错误正文仍停留在旧语言（按钮变了、正文没变）。
  */
 export function localizeError(err: unknown): LocalizedError {
   if (err instanceof ApiError) {
     const text = hasMessage(err.code)
       ? i18n.global.t(`errors.${err.code}`, err.params)
       : err.message
-    return { code: err.code, text, requestId: err.requestId }
+    return { code: err.code, text, params: err.params, requestId: err.requestId }
   }
   return {
     code: 'INTERNAL_ERROR',
     text: i18n.global.t('errors.INTERNAL_ERROR'),
+    params: {},
     requestId: '',
   }
 }

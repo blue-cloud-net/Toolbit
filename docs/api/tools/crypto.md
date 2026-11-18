@@ -402,7 +402,7 @@ HMAC 计算。
 | `charsets` | array | 否 | 字符集集合：`lower` `upper` `digit` `symbol`；缺省为全部四类 |
 | `excludeAmbiguous` | bool | 否 | 排除 `0O1lI` 等易混字符 |
 | `requireEachClass` | bool | 否 | 每类字符至少出现一次 |
-| `customCharset` | string | 否 | 自定义字符集（覆盖 `charsets`） |
+| `customCharset` | string | 否 | 自定义字符集（覆盖 `charsets`）；先去重，字符数上限 1024 |
 | `template` | string | 否 | 策略模板：`simple` \| `strong` \| `pin` \| `passphrase`；留空表示不套模板 |
 | `separator` | string | 否 | `passphrase` 模板下单词之间的分隔符，默认 `-`（≤16 字符） |
 | `excludeChars` | string | 否 | 额外排除的字符（≤64 字符），在 `excludeAmbiguous` 之后应用 |
@@ -415,7 +415,7 @@ HMAC 计算。
 | `passwords` | array | 生成的密码列表 |
 | `entropyBits` | number | 单个密码的估算熵（bit） |
 | `template` | string | 实际套用的策略模板；未套用时为空串 |
-| `poolSize` | int | 字符池大小（剔除排除字符后的基数） |
+| `poolSize` | int | 字符池大小（剔除排除字符后的基数）；`passphrase` 模板下为 0 |
 
 ### 错误
 
@@ -424,6 +424,9 @@ HMAC 计算。
 > `customCharset` 与 `requireEachClass` **互斥**：同时提供返回 `INVALID_FIELD`。
 > 随机源是 Tongsuo 的 CSPRNG，字符选择使用**拒绝采样**避免模偏差。
 > **禁止**用 `math/rand`。
+> `customCharset` 会先**去重**：重复字符不增加熵，只会把字符池撑大；
+> 去重后字符数超过 1024 返回 `INVALID_FIELD`。
+> 自定义字符集按**字符（rune）**处理，多字节字符不会被拆坏。
 
 **策略模板**只填充**未显式指定**的字段，用户显式给出的值优先：
 
@@ -434,8 +437,12 @@ HMAC 计算。
 | `pin` | `digit` | false |
 | `passphrase` | 不使用字符池，改由内置单词表拼装 | 不适用 |
 
-> `passphrase` 模板下 `length` 必须落在 8–64，且熵主要来自 `wordCount` 而非字符池；
-> 此时 `entropyBits` 仍按字符池口径估算，**不应**作为该模板的强度依据。
+> `passphrase` 模板下 `length` 必须落在 8–64。
+> 熵**不再**按字符池 × 长度估算，而是按**实际构造**用链式法则计算：
+> 每个单词从「长度放得下的候选集」里等概率选出，贡献 `log2(候选集大小)` bit；
+> 追加的数字与符号各贡献 `log2(池大小)` bit；分隔符是固定值，不贡献熵。
+> 单词**不会被截断**：放不下就不放那个位置，因此口令里永远是完整单词。
+> 批量生成时 `entropyBits` 取**最小**的那个，保证是保守值。
 
 ---
 

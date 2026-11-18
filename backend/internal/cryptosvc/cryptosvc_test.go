@@ -124,6 +124,38 @@ func TestSessionRegisterKeyReleases(t *testing.T) {
 	}
 }
 
+// TestPublicKeyCloseIsIdempotent 覆盖「独立加载的公钥必须有释放通道」：
+// Close 存在、重复调用安全。
+func TestPublicKeyCloseIsIdempotent(t *testing.T) {
+	pub, err := LoadPublicKey(testKey(t, "sm2.pub"))
+	if err != nil {
+		t.Fatalf("加载公钥失败：%v", err)
+	}
+	if err := pub.Close(); err != nil {
+		t.Fatalf("首次 Close 返回错误：%v", err)
+	}
+	if err := pub.Close(); err != nil {
+		t.Fatalf("重复 Close 返回错误：%v", err)
+	}
+}
+
+// TestSessionRegisterPublicKeyReleases 覆盖 Session 侧的公钥释放通道。
+func TestSessionRegisterPublicKeyReleases(t *testing.T) {
+	pub, err := LoadPublicKey(testKey(t, "sm2.pub"))
+	if err != nil {
+		t.Fatalf("加载公钥失败：%v", err)
+	}
+	s := NewSession(context.Background())
+	s.RegisterPublicKey(pub)
+	if err := s.Close(); err != nil {
+		t.Fatalf("Close 返回错误：%v", err)
+	}
+	// Session 已释放过，再手动 Close 仍必须安全（幂等）。
+	if err := pub.Close(); err != nil {
+		t.Errorf("Session 释放后重复 Close 应无错误，实际：%v", err)
+	}
+}
+
 // ── 信号量 ─────────────────────────────────────────────────────────────
 
 func TestSessionAcquireRespectsContext(t *testing.T) {

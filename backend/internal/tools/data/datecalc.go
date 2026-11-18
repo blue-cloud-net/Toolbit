@@ -95,7 +95,7 @@ func DateCalc(ctx context.Context, req *DateCalcRequest) (DateCalcResult, error)
 			return DateCalcResult{}, err
 		}
 		return DateCalcResult{
-			DiffDays: int(dateB.Sub(dateA).Hours() / 24),
+			DiffDays: calendarDaysBetween(dateA, dateB),
 		}, nil
 
 	case DateOpAdd, DateOpSub:
@@ -177,6 +177,30 @@ func (r *DateCalcRequest) unit() string {
 	return r.Unit
 }
 
+// calendarDaysBetween 计算两个日期之间的**自然日**差。
+//
+// 自然日按**日期**算，不按经过的 24 小时算：
+// 1 月 1 日 23:00 到 1 月 2 日 01:00 跨了午夜，是 **1** 个自然日，
+// 而不是 0（不足 24 小时）。
+//
+// 两端先归一到 UTC 的日期，再按日相减：
+// 用 time.Duration 会遇到溢出（跨大年份）且把时分秒算进去。
+func calendarDaysBetween(from, to time.Time) int {
+	fromDay := from.UTC().Format("2006-01-02")
+	toDay := to.UTC().Format("2006-01-02")
+	fromDate, err := time.Parse("2006-01-02", fromDay)
+	if err != nil {
+		return 0
+	}
+	toDate, err := time.Parse("2006-01-02", toDay)
+	if err != nil {
+		return 0
+	}
+	// Unix 秒差除以一天的秒数：跨大年份也不会溢出。
+	const secondsPerDay = 24 * 60 * 60
+	return int(toDate.Unix()-fromDate.Unix()) / secondsPerDay
+}
+
 // addDuration 按单位增减日期。
 func addDuration(base time.Time, unit string, amount int) time.Time {
 	switch unit {
@@ -243,13 +267,28 @@ func parseHolidays(raw []string) (map[string]bool, error) {
 //
 // 区间是**闭区间**：两端都计入。
 // 周末（周六 / 周日）与节假日都不计入。
+//
+// 两端先归一到**日期**（UTC）：按原始时刻遍历会漏掉结束日
+// （例如 dateA 是当天 23:00、dateB 是次日 01:00 时，
+// 结束日按原始时刻在游标之后，永远走不到）。
 func countWorkdays(from, to time.Time, holidays map[string]bool) int {
 	if to.Before(from) {
 		from, to = to, from
 	}
 
+	fromDay := from.UTC().Format("2006-01-02")
+	toDay := to.UTC().Format("2006-01-02")
+	start, err := time.Parse("2006-01-02", fromDay)
+	if err != nil {
+		return 0
+	}
+	end, err := time.Parse("2006-01-02", toDay)
+	if err != nil {
+		return 0
+	}
+
 	count := 0
-	for cursor := from; !cursor.After(to); cursor = cursor.AddDate(0, 0, 1) {
+	for cursor := start; !cursor.After(end); cursor = cursor.AddDate(0, 0, 1) {
 		switch cursor.Weekday() {
 		case time.Saturday, time.Sunday:
 			continue

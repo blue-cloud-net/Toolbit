@@ -6,7 +6,7 @@
  */
 import { ElInput } from 'element-plus/es/components/input/index'
 import 'element-plus/es/components/input/style/css'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import FileDropZone from '@/components/tool/FileDropZone.vue'
@@ -17,6 +17,7 @@ import StatGrid from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { buildSummary } from '@/components/tool/summary'
+import { useFileRead } from '@/composables/useFileRead'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/data/file-analyze/example'
 
@@ -58,7 +59,8 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<F
   slug: 'file-analyze',
 })
 
-const running = computed(() => state.value === 'loading')
+const { reading, readFailed, readAsBase64, cancelRead } = useFileRead()
+const running = computed(() => reading.value || state.value === 'loading')
 
 /** 结果文本：摘要。 */
 const resultText = computed(() => data.value?.digest ?? '')
@@ -90,39 +92,25 @@ const activeView = ref('summary')
 
 const faq = computed<FaqItem[]>(() => tm('tools.file-analyze.faq') as FaqItem[])
 
-/** 读取文件并转成 Base64。 */
-function readAsBase64(target: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onerror = () => reject(new Error('cannot read file'))
-    reader.onload = () => {
-      const result = reader.result
-      if (typeof result !== 'string') {
-        reject(new Error('cannot read file'))
-        return
-      }
-      const comma = result.indexOf(',')
-      resolve(comma >= 0 ? result.slice(comma + 1) : result)
-    }
-    reader.readAsDataURL(target)
-  })
-}
+/** 选择变化同步作废读取与旧请求，避免清空后仍发送。 */
+watch(file, () => { cancelRead(); resetRun() }, { flush: 'sync' })
 
-/** 运行当前输入。 */
+/** 运行时捕获输入快照；读取完成后再次确认文件仍有效。 */
 async function run(): Promise<void> {
-  if (!file.value) {
-    return
-  }
-  const encoded = await readAsBase64(file.value)
-  await execute({
-    data: encoded,
-    fileName: fileName.value || file.value.name,
-    digestAlgorithm: digestAlgorithm.value,
-  })
+  const target = file.value
+  if (!target) { return }
+  resetRun()
+  const name = fileName.value || target.name
+  const digest = digestAlgorithm.value
+  const encoded = await readAsBase64(target)
+  if (encoded === null || file.value !== target) { return }
+  await execute({ data: encoded, fileName: name, digestAlgorithm: digest })
 }
 
 /** 重置表单与结果。 */
 function reset(): void {
+  cancelRead()
+  cancelRead()
   file.value = null
   fileName.value = ''
   digestAlgorithm.value = 'SHA256'
@@ -131,6 +119,7 @@ function reset(): void {
 
 /** 填入指定示例。 */
 function fillExample(index: number): void {
+  cancelRead()
   const example = EXAMPLES[index]
   if (!example) {
     return
@@ -151,6 +140,12 @@ function fillExample(index: number): void {
             v-model="file"
             :label="t('tools.file-analyze.fields.data')"
           />
+          <p
+            v-if="readFailed"
+            role="alert"
+          >
+            {{ t('tools.common.dropzone.readFailed') }}
+          </p>
         </template>
 
         <template #options>
@@ -174,6 +169,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'file-analyze'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

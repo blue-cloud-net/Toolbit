@@ -104,7 +104,7 @@ describe('runBar 快捷键', () => {
 })
 
 describe('runBar 示例接线', () => {
-  it('只给一个示例时是普通按钮，点击 emit example', async () => {
+  it('只给一个示例时是普通按钮，点击同时 emit fill(0) 与 example', async () => {
     const wrapper = mountRunBar({ examples: [{ label: '唯一示例' }] })
     const buttons = wrapper.findAll('button')
     const example = buttons.find((b) => !b.text().includes('运行') && !b.text().includes('重置'))
@@ -112,8 +112,10 @@ describe('runBar 示例接线', () => {
     expect(example).toBeDefined()
     await example!.trigger('click')
 
+    // 单示例按钮此前只发 example：只监听 fill 的工具收不到任何事件，
+    // 点「填入示例」毫无反应。
+    expect(wrapper.emitted('fill')).toEqual([[0]])
     expect(wrapper.emitted('example')).toHaveLength(1)
-    expect(wrapper.emitted('fill')).toBeUndefined()
   })
 
   it('不给示例时同样回落到 example 事件', async () => {

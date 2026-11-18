@@ -254,6 +254,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'data-mask'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

@@ -69,8 +69,17 @@ function clear(): void {
       :disabled="props.disabled"
       :on-change="onChange"
     >
+      <!--
+        ⚠️ label **必须**传到真正的可聚焦控件上：
+        只声明 prop 而不落到 DOM，读屏用户拿到的只是通用的拖放提示，
+        同页有多个上传区时**无法区分**各自的语义。
+      -->
       <p class="drop-zone__hint">
-        {{ t('tools.common.file.dropzone') }}
+        <span
+          v-if="props.label"
+          class="drop-zone__label"
+        >{{ props.label }}</span>
+        <span>{{ t('tools.common.file.dropzone') }}</span>
       </p>
       <p
         v-if="fileName"

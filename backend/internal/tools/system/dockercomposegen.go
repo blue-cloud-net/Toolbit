@@ -2,6 +2,7 @@ package system
 
 import (
 	"context"
+	"sort"
 	"strings"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
@@ -109,13 +110,20 @@ func DockerComposeGen(_ context.Context, req *DockerComposeRequest) (tools.Resul
 		if service.Command != "" {
 			lines = append(lines, "    command: "+quoteComposeValue(service.Command))
 		}
-		if !req.IncludeNetwork {
+		if req.IncludeNetwork {
+			// 启用自定义网络时：服务**加入**该网络，且顶层**声明**它。
+			//
+			// 此前两者的开关是倒置的：关闭时给服务加了 networks 却不声明
+			// 顶层网络（Compose 无效），开启时只声明顶层网络而服务没加入
+			// （服务仍跑在默认网络上）。
 			lines = append(lines, "    networks: ["+networkName+"]")
 		}
 	}
 
 	if req.IncludeVolumes {
-		lines = append(lines, "", "volumes:")
+		// 命名卷：源路径不是绝对路径、也不是相对路径时，
+		// 它就是**命名卷**（如 `data:/var/lib/data`），必须声明。
+		named := namedComposeVolumes(req.Services)
 		for _, service := range req.Services {
 			for _, volume := range service.Volumes {
 				parts := strings.Split(volume, ":")
@@ -124,9 +132,13 @@ func DockerComposeGen(_ context.Context, req *DockerComposeRequest) (tools.Resul
 				}
 			}
 		}
-		if len(lines) == 0 || lines[len(lines)-1] != "volumes:" {
+		lines = append(lines, "", "volumes:")
+		if len(named) == 0 {
 			// 没有可列出的卷时给出空段，避免生成非法 YAML。
 			lines = append(lines, "  # 未声明命名卷")
+		}
+		for _, volume := range named {
+			lines = append(lines, "  "+quoteComposeValue(volume)+":")
 		}
 	}
 
@@ -139,6 +151,44 @@ func DockerComposeGen(_ context.Context, req *DockerComposeRequest) (tools.Resul
 		ServiceCount: len(req.Services),
 		Warnings:     warnings,
 	}}, nil
+}
+
+// namedComposeVolumes 提取服务里引用的**命名卷**。
+//
+// Compose 的卷写法是 `源:目标[:权限]`：
+//   - 源是绝对路径（`/var/data:/data`）→ bind mount，不是命名卷；
+//   - 源是相对路径（`./data:/data`）→ bind mount，也不是命名卷；
+//   - 其它（`data:/data`）→ **命名卷**，必须在顶层 volumes 里声明。
+//
+// 只声明实际被引用的卷：bind mount 不能被误建成命名卷。
+func namedComposeVolumes(services []ComposeService) []string {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, service := range services {
+		for _, volume := range service.Volumes {
+			parts := strings.Split(volume, ":")
+			if len(parts) == 0 || parts[0] == "" {
+				continue
+			}
+			source := parts[0]
+			if strings.HasPrefix(source, "/") || strings.HasPrefix(source, "./") ||
+				strings.HasPrefix(source, "../") {
+				// bind mount：不是命名卷。
+				continue
+			}
+			// Windows 路径（C:\data）也是 bind mount。
+			if strings.Contains(source, `\`) {
+				continue
+			}
+			if seen[source] {
+				continue
+			}
+			seen[source] = true
+			out = append(out, source)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // quoteComposeValue 给值加引号。

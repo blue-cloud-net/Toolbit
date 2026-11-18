@@ -657,6 +657,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'nginx-config'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

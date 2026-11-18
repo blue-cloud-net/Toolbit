@@ -150,6 +150,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'ua-header-parse'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

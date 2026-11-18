@@ -67,5 +67,15 @@
       "q": "这个工具会生成要执行的命令吗？",
       "a": "不会。它只产出时间表达式，不解释也不评估命令部分，更不做任何安全评估。"
     }
-  ]
+  ],
+  "quick": {
+    "everyMinute": "每分钟",
+    "hourlyZero": "每小时的第 0 分钟",
+    "everyQuarter": "每 15 分钟",
+    "hourlyThirty": "每小时的第 30 分钟",
+    "dailyMidnight": "每天 0 点",
+    "dailyNoon": "每天中午 12 点",
+    "mondayNine": "每周一 9 点",
+    "monthlyFirst": "每月 1 号 0 点"
+  }
 }

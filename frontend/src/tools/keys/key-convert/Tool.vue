@@ -19,7 +19,7 @@ import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { buildSummary } from '@/components/tool/summary'
 import { useToolRun } from '@/composables/useToolRun'
-import { DEFAULT_EXAMPLE } from '@/tools/keys/key-convert/example'
+import { DEFAULT_EXAMPLE, EXAMPLES } from '@/tools/keys/key-convert/example'
 
 /** 后端 key-convert 工具的响应。 */
 interface KeyConvertResult {
@@ -128,6 +128,20 @@ function fillExample(): void {
   passphrase.value = ''
   resetRun()
 }
+
+/** 填入指定示例。 */
+function fillExampleAt(index: number): void {
+  const example = EXAMPLES[index]
+  if (!example) {
+    return
+  }
+  key.value = example.key
+  keyFormat.value = 'auto'
+  from.value = example.from
+  to.value = example.to
+  passphrase.value = ''
+  resetRun()
+}
 </script>
 
 <template>
@@ -189,9 +203,12 @@ function fillExample(): void {
           <RunBar
             :running="running"
             :disabled="key === ''"
+            :examples="EXAMPLES"
+            :slug="'key-convert'"
             @run="run"
             @reset="reset"
             @example="fillExample"
+            @fill="fillExampleAt"
           />
         </template>
       </ToolPanel>

@@ -83,6 +83,11 @@ type CrontabGeneratorResult struct {
 //
 // 本工具**不**解释命令部分，也不做任何安全评估。
 func CrontabGenerator(req *CrontabGeneratorRequest) (CrontabGeneratorResult, error) {
+	return crontabGeneratorAt(req, time.Now())
+}
+
+// crontabGeneratorAt 是可注入时钟的版本（供测试用）。
+func crontabGeneratorAt(req *CrontabGeneratorRequest, now time.Time) (CrontabGeneratorResult, error) {
 	if err := req.Validate(); err != nil {
 		return CrontabGeneratorResult{}, err
 	}
@@ -111,8 +116,12 @@ func CrontabGenerator(req *CrontabGeneratorRequest) (CrontabGeneratorResult, err
 	}
 
 	occurrences := []CronOccurrence{}
-	now := time.Now().In(loc)
-	cursor := now.Truncate(time.Minute).Add(time.Minute)
+	now = now.In(loc)
+	// 游标从**当前时刻**开始：推进只发生在 next() 内部。
+	//
+	// 此前外层先推进到下一个整分，next() 内部又推进一次：
+	// 每分钟任务的首个命中被跳过，且之后**持续**隔一次漏一次。
+	cursor := now
 	for i := 0; i < count; i++ {
 		next, ok := schedule.next(cursor)
 		if !ok {
@@ -121,7 +130,8 @@ func CrontabGenerator(req *CrontabGeneratorRequest) (CrontabGeneratorResult, err
 		occurrences = append(occurrences, CronOccurrence{
 			Time: next.Format(time.RFC3339),
 		})
-		cursor = next.Add(time.Minute)
+		// 下一次从**上一次命中时刻**往后找。
+		cursor = next
 	}
 
 	return CrontabGeneratorResult{
@@ -239,7 +249,9 @@ type cronSchedule struct {
 	dayOfWeekAny bool
 }
 
-// next 返回下一个触发时刻。
+// next 返回**严格晚于** from 的下一个触发时刻。
+//
+// 边界语义只在这里定义一处：调用方**不得**再自行推进游标。
 func (s *cronSchedule) next(from time.Time) (time.Time, bool) {
 	// 最多向后找 5 年：五年内没有任何匹配时视为无解。
 	limit := from.AddDate(5, 0, 0)

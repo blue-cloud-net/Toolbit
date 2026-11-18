@@ -12,10 +12,9 @@ import (
 // 全部出网工具都通过**同一个** netguard 守卫建连；守卫为 nil 时
 // 所有出网工具都会返回 NETWORK_DISABLED。
 //
-// 本函数**不**登记以下三个 slug，它们各有专门的处理：
+// 本函数**不**登记以下两个 slug，它们各有专门的处理：
 //   - `ssl-check`：只有 WebSocket 流式端点（GET /api/v1/tools/ssl-check/stream）；
-//   - `websocket-test`：`transport: client`，没有后端端点；
-//   - `ct-search`：本版未实现，分发器返回 NOT_IMPLEMENTED。
+//   - `websocket-test`：`transport: client`，没有后端端点。
 func Definitions(g *netguard.Guard) []tools.Definition {
 	return []tools.Definition{
 		{
@@ -83,6 +82,13 @@ func Definitions(g *netguard.Guard) []tools.Definition {
 			NewRequest: func() tools.Request { return &DomainVerifyRequest{} },
 			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
 				return DomainVerify(ctx, g, req.(*DomainVerifyRequest))
+			},
+		},
+		{
+			Slug:       "ct-search",
+			NewRequest: func() tools.Request { return &CTSearchRequest{} },
+			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
+				return CTSearch(ctx, g, req.(*CTSearchRequest))
 			},
 		},
 		{

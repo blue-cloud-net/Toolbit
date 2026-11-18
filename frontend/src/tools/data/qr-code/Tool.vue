@@ -65,6 +65,8 @@ const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
 const FALLBACK_FG = '#000000'
 const FALLBACK_BG = '#ffffff'
 
+const fileInput = ref<InstanceType<typeof Base64FileInput> | null>(null)
+
 const { t, tm } = useI18n()
 
 const operation = ref<QROperation>('generate')
@@ -269,6 +271,7 @@ function clearImage(): void {
 
 /** 重置表单与结果。 */
 function reset(): void {
+  fileInput.value?.cancelRead()
   operation.value = 'generate'
   text.value = 'https://example.com'
   size.value = 6
@@ -283,6 +286,7 @@ function reset(): void {
 
 /** 填入指定示例。 */
 function fillExample(index: number): void {
+  fileInput.value?.cancelRead()
   const example = EXAMPLES[index]
   if (!example) {
     return
@@ -359,6 +363,7 @@ bindInput((value) => {
             <label class="field">
               <span class="field__label">{{ t('tools.qr-code.fields.image') }}</span>
               <Base64FileInput
+                ref="fileInput"
                 accept="image/png,image/jpeg"
                 :max-bytes="MAX_IMAGE_BYTES"
                 @loaded="onLoaded"
@@ -515,6 +520,7 @@ bindInput((value) => {
             :running="running"
             :disabled="runDisabled"
             :examples="EXAMPLES"
+            :slug="'qr-code'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

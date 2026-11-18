@@ -3,12 +3,15 @@ package netguard
 import (
 	"context"
 	"crypto/tls"
+	"encoding/pem"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -405,4 +408,33 @@ func mustURL(t *testing.T, raw string) *url.URL {
 		t.Fatalf("解析 %s 失败：%v", raw, err)
 	}
 	return u
+}
+
+// TestHTTPClientUsesVerifiedTongsuoTransport 验证 HTTPS / DoH 的 HTTP 数据走铜锁连接。
+func TestHTTPClientUsesVerifiedTongsuoTransport(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.ProtoMajor != 1 {
+			t.Errorf("协议应为 HTTP/1.1，实际 %s", r.Proto)
+		}
+		_, _ = w.Write([]byte("response"))
+	}))
+	defer srv.Close()
+	root := filepath.Join(t.TempDir(), "roots.pem")
+	if err := os.WriteFile(root, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SSL_CERT_FILE", root)
+	u := mustURL(t, srv.URL)
+	g := newTestGuard(t, portOf(u), true)
+	client := g.HTTPClient(HTTPOptions{})
+	defer client.CloseIdleConnections()
+	response, err := doGet(t.Context(), client, srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	body, err := io.ReadAll(response.Body)
+	if err != nil || string(body) != "response" {
+		t.Fatalf("响应 %q，错误 %v", body, err)
+	}
 }

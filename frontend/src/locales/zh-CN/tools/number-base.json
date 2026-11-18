@@ -49,5 +49,12 @@
       "q": "支持小数吗？",
       "a": "不支持。本工具只处理整数，小数请在其它工具中处理。"
     }
-  ]
+  ],
+  "quick": {
+    "hexPrefix": "十六进制前缀",
+    "binaryPrefix": "二进制前缀",
+    "octalPrefix": "八进制前缀",
+    "hexDigits": "十六进制数字",
+    "binaryDigits": "二进制数字"
+  }
 }

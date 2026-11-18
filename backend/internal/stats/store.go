@@ -40,6 +40,8 @@ type Store struct {
 	ro *sql.DB
 	// now 是可注入的时钟，便于测试保留期逻辑。
 	now func() time.Time
+	// randomBytes 是实例密钥的随机源，由装配层注入。
+	randomBytes func(n int) ([]byte, error)
 	// secretOnce 保证实例密钥只读取一次。
 	secretOnce sync.Once
 	// secretValue 缓存实例密钥。
@@ -48,15 +50,27 @@ type Store struct {
 	secretErr error
 }
 
+// Options 是统计存储的构造选项。
+type Options struct {
+	// RandomBytes 是生成实例密钥的随机源。
+	//
+	// 实例密钥是 HMAC 的密钥，属于**密码学用途**：
+	// 必须由装配层注入 cryptosvc.RandomBytes（AGENTS.md §4.15），
+	// 本包**不**直接使用标准库 crypto/rand。
+	//
+	// 必须显式提供；测试可注入固定字节源。
+	RandomBytes func(n int) ([]byte, error)
+}
+
 // Open 打开（或创建）统计库并执行迁移。
 //
 // path 为空或 dbPath 指向的目录不可写时返回错误，调用方应据此 fail-fast。
-func Open(dbPath string) (*Store, error) {
-	return openWithClock(dbPath, time.Now)
+func Open(dbPath string, opts Options) (*Store, error) {
+	return openWithClock(dbPath, time.Now, opts)
 }
 
 // openWithClock 是可注入时钟的版本。
-func openWithClock(dbPath string, now func() time.Time) (*Store, error) {
+func openWithClock(dbPath string, now func() time.Time, opts Options) (*Store, error) {
 	if strings.TrimSpace(dbPath) == "" {
 		return nil, fmt.Errorf("统计库路径为空")
 	}
@@ -82,7 +96,13 @@ func openWithClock(dbPath string, now func() time.Time) (*Store, error) {
 		return nil, fmt.Errorf("统计库不可用: %w", err)
 	}
 
-	s := &Store{db: db, now: now}
+	random := opts.RandomBytes
+	if random == nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("统计密钥随机源未配置")
+	}
+
+	s := &Store{db: db, now: now, randomBytes: random}
 	// 只读连接：打不开时降级为复用写入连接（功能不变，只是可能阻塞写入）。
 	s.ro = openReadOnly(dbPath)
 	if err := s.migrate(context.Background()); err != nil {

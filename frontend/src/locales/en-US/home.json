@@ -13,6 +13,7 @@
   "disabled": "Disabled",
   "disabledHint": "This tool has been turned off and is currently unavailable.",
   "enabledOnly": "Implemented only",
+  "catalogFailed": "Failed to load the tool catalog. Check your connection and retry.",
   "enabledProgress": "{done} / {total} implemented",
   "recentEmpty": "No history yet. Tools you open will show up here automatically.",
   "favoritesEmpty": "No favorites yet. Star a tool on its page to add it here.",

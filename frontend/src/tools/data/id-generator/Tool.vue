@@ -214,6 +214,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'id-generator'"
             @run="run"
             @reset="reset"
             @fill="fillExample"

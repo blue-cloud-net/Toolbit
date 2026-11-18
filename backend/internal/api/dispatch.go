@@ -117,6 +117,10 @@ func (s *Server) handleTool(c *gin.Context) {
 	// 7. 请求体上限。
 	httpx.LimitBody(c, tool.MaxBodyBytes)
 
+	// 7b. 字节计数器：分块传输时 ContentLength 是 -1，
+	// 实测读取字节数才是可靠口径。
+	httpx.CountBody(c)
+
 	// 8. 语法解码。
 	req := def.NewRequest()
 	if err := tools.DecodeJSON(c.Request, req); err != nil {
@@ -156,13 +160,19 @@ func (s *Server) handleTool(c *gin.Context) {
 
 	meta := httpx.MetaOf(c)
 	meta.DurationMs = time.Since(start).Milliseconds()
-	meta.InputBytes = c.Request.ContentLength
-	meta.OutputBytes = int64(c.Writer.Size())
+	meta.InputBytes = httpx.RequestBytes(c)
+	// outputBytes 是**业务数据**的字节数（不含信封）。
+	//
+	// 不能用 c.Writer.Size()：响应**还没写出**，那时它是 -1；
+	// 而信封里含 meta 本身，响应总长在写出前无法得知。
+	meta.OutputBytes = httpx.PayloadSize(result.Data)
 	meta.Warnings = mergeWarnings(result.Warnings, sess.Warnings())
 	httpx.SetMeta(c, meta)
 
-	s.record(c, slug, http.StatusOK, "", time.Since(start))
 	httpx.Success(c, result.Data, meta)
+
+	// 统计在**写完响应之后**记录：此时 c.Writer.Size() 才是真实写出字节数。
+	s.record(c, slug, http.StatusOK, "", time.Since(start))
 }
 
 // mergeWarnings 合并工具自身与 Session 累积的警告。
@@ -206,12 +216,16 @@ func (s *Server) failWith(c *gin.Context, start time.Time, err *toolerr.Error, w
 	httpx.SetErrorCode(c, string(err.Code))
 	meta := httpx.MetaOf(c)
 	meta.DurationMs = time.Since(start).Milliseconds()
-	meta.InputBytes = c.Request.ContentLength
+	meta.InputBytes = httpx.RequestBytes(c)
+	// 错误响应的业务数据为空：outputBytes 记 0。
+	meta.OutputBytes = 0
 	meta.Warnings = mergeWarnings(meta.Warnings, warnings)
 	httpx.SetMeta(c, meta)
 
-	s.record(c, c.Param("slug"), err.HTTPStatus(), string(err.Code), time.Since(start))
 	httpx.Failure(c, err, meta)
+
+	// 统计在写完响应之后记录（与成功路径一致）。
+	s.record(c, c.Param("slug"), err.HTTPStatus(), string(err.Code), time.Since(start))
 }
 
 // record 记录调用事件。
@@ -255,7 +269,16 @@ func hasJSONContentType(c *gin.Context) bool {
 }
 
 // statsEvent 构造一条统计事件。
+//
+// 字节数是**实测值**：
+//   - ReqBytes 是从请求体实际读取的字节数（分块传输同样准确）；
+//   - RespBytes 是实际写出的响应体字节数（**含**信封），
+//     因此调用方**必须**在响应写出后再构造事件。
 func statsEvent(slug, category string, status int, errCode string, duration time.Duration, c *gin.Context) stats.Event {
+	respBytes := int64(0)
+	if size := c.Writer.Size(); size > 0 {
+		respBytes = int64(size)
+	}
 	return stats.Event{
 		Slug:       slug,
 		Category:   category,
@@ -263,7 +286,7 @@ func statsEvent(slug, category string, status int, errCode string, duration time
 		OK:         status < http.StatusBadRequest,
 		ErrorCode:  errCode,
 		DurationMs: duration.Milliseconds(),
-		ReqBytes:   c.Request.ContentLength,
-		RespBytes:  int64(c.Writer.Size()),
+		ReqBytes:   httpx.RequestBytes(c),
+		RespBytes:  respBytes,
 	}
 }

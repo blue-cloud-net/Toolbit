@@ -20,8 +20,15 @@ type PrivateKey struct {
 }
 
 // PublicKey 是非对称公钥句柄。
+//
+// 它持有**独立拥有**的原生句柄（由 LoadPublicKey 单独加载），
+// 因此**必须**显式释放（见 docs/standards/03-crypto.md §3）。
+//
+// ⚠️ 与 PrivateKey.PublicKeyPEM() 返回的视图**不同**：那里导出的公钥
+// 与私钥**共享同一个句柄**，不可单独关闭；本类型的句柄是独立加载的，
+// 关闭它**不会**影响任何私钥。
 type PublicKey struct {
-	// key 是底层公钥。
+	// key 是底层公钥；Close 之后置为 nil。
 	key asym.PublicKey
 }
 
@@ -65,6 +72,10 @@ func LoadPrivateKey(pemBytes []byte, passphrase string) (*PrivateKey, error) {
 }
 
 // LoadPublicKey 从 PEM 加载公钥（SubjectPublicKeyInfo）。
+//
+// 返回的公钥持有**独立拥有**的原生句柄，调用方**必须**释放：
+// 要么登记到 Session（Session.RegisterPublicKey），
+// 要么在用完后显式 Close。两者都可重复调用（幂等）。
 func LoadPublicKey(pemBytes []byte) (*PublicKey, error) {
 	if len(pemBytes) == 0 {
 		return nil, toolerr.Newf(toolerr.CodeMissingField, map[string]any{"field": "key"})
@@ -75,6 +86,18 @@ func LoadPublicKey(pemBytes []byte) (*PublicKey, error) {
 	}
 	Zero(pemBytes)
 	return &PublicKey{key: key}, nil
+}
+
+// Close 释放公钥持有的原生句柄。
+//
+// **幂等**：重复调用只返回首次的结果。
+func (k *PublicKey) Close() error {
+	if k == nil || k.key == nil {
+		return nil
+	}
+	err := asym.Close(k.key)
+	k.key = nil
+	return err
 }
 
 // Close 释放私钥持有的原生句柄。

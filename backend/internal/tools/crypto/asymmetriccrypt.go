@@ -113,6 +113,9 @@ func AsymmetricCrypt(_ context.Context, req *AsymmetricCryptRequest) (tools.Resu
 		if err != nil {
 			return tools.Result{}, err
 		}
+		// 独立加载的公钥持有自己的原生句柄，必须显式释放。
+		defer func() { _ = pub.Close() }()
+
 		output, err = cryptosvc.AsymEncrypt(req.Algorithm, req.RSAPadding, req.OAEPHash, pub, input)
 		if err != nil {
 			return tools.Result{}, err
