@@ -4,7 +4,7 @@ import "strings"
 
 // 四象限评级模型。
 //
-// 规则见 docs/tools/ssl-check-refactor.md §10：
+// 规则见 docs/api/tools/network.md 的「评级规则」：
 //
 //   - Certificate / Protocols / KeyExchange / CipherStrength 各 100 分，互不抵扣；
 //   - 命中档位上限时取「分数映射等级」与「上限等级」中更严的一个；

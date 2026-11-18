@@ -36,7 +36,7 @@ const (
 	// VersionSSL30 是 SSL 3.0 的 wire 值。
 	//
 	// 它**仅用于对外说明**：Tongsuo 基于 OpenSSL 3.x 兼容层，协议本身已被移除，
-	// 无法作为探测目标。见 docs/tools/ssl-check-refactor.md §7.1。
+	// 无法作为探测目标。见 docs/api/tools/network.md 的「不覆盖的能力」。
 	VersionSSL30 uint16 = 0x0300
 
 	// VersionNTLS 是 NTLS（TLCP，国密双证书）的 wire 值。
