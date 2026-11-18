@@ -12,7 +12,7 @@ import { ElInputNumber } from 'element-plus/es/components/input-number/index'
 import 'element-plus/es/components/input-number/style/css'
 import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
@@ -43,6 +43,42 @@ const requireLower = ref(true)
 const requireDigit = ref(true)
 const requireSymbol = ref(true)
 const maxRepeatRun = ref(3)
+
+/**
+ * 预设的字段值。
+ *
+ * 与服务端的 `policyPresets` 一致：预设**填值**到表单，
+ * 用户再逐项微调。这样「预设」与「自定义」不会同时存在、
+ * 却各说各话（此前选 strict 不会把最小长度改成 16）。
+ */
+const PRESET_VALUES: Record<string, {
+  minLength: number
+  upper: boolean
+  lower: boolean
+  digit: boolean
+  symbol: boolean
+}> = {
+  basic: { minLength: 8, upper: false, lower: false, digit: false, symbol: false },
+  medium: { minLength: 12, upper: true, lower: true, digit: true, symbol: false },
+  strict: { minLength: 16, upper: true, lower: true, digit: true, symbol: true },
+}
+
+/** 切换预设：把预设的值填进表单。 */
+function applyPreset(value: string): void {
+  const values = PRESET_VALUES[value]
+  if (!values) {
+    return
+  }
+  minLength.value = values.minLength
+  requireUpper.value = values.upper
+  requireLower.value = values.lower
+  requireDigit.value = values.digit
+  requireSymbol.value = values.symbol
+}
+
+watch(preset, (value) => {
+  applyPreset(value)
+})
 
 const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<PasswordPolicyResult>({
   slug: 'password-policy',
@@ -272,6 +308,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'password-policy'"
             @run="run"
             @reset="reset"
             @fill="fillExample"
