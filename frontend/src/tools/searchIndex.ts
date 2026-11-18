@@ -46,7 +46,7 @@ export interface SearchHit {
  * 关键词是**补充**而不是替代：名称与描述仍然参与匹配。
  */
 const TASK_KEYWORDS: Record<string, string> = {
-  'cert-parse': '证书 解析 查看 读取 指纹 有效期 过期',
+  'cert-parse': '证书 解析 查看 读取 指纹 有效期 过期 证书还有多久过期',
   'cert-gen': '证书 生成 签发 自签',
   'cert-chain-parse': '证书链 链 解析 中间证书',
   'cert-chain-verify': '证书链 验证 校验 信任链',
@@ -106,7 +106,7 @@ const TASK_KEYWORDS: Record<string, string> = {
   'encoding-convert': '编码 转换 字符集 GBK',
   'base64': 'Base64 编码 解码',
   'gzip-deflate': 'gzip 压缩 解压 归档',
-  'url-codec': 'URL 编码 解码 参数 转义',
+  'url-codec': 'URL 编码 解码 参数 转义 URL参数',
   'html-escape': 'HTML 转义 反转义 实体',
   'number-base': '进制 转换 二进制 八进制 十六进制',
   'jwt-codec': 'JWT 令牌 解析 签名 校验',
