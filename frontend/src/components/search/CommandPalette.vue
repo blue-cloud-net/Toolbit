@@ -26,6 +26,8 @@ const palette = useCommandPalette()
 const catalog = useCatalogStore()
 
 const input = ref<HTMLInputElement | null>(null)
+/** 结果列表容器。 */
+const list = ref<HTMLElement | null>(null)
 /** 上一次打开面板时的触发元素，用于关闭后归还焦点。 */
 const restoreFocus = ref<HTMLElement | null>(null)
 
@@ -68,6 +70,38 @@ watch(palette.open, async (next) => {
 /** 关键字变化时重置选中项。 */
 watch(palette.keyword, () => {
   palette.activeIndex.value = 0
+  // 过滤后结果集变了：列表滚回顶部。
+  void nextTick(() => {
+    if (list.value) {
+      list.value.scrollTop = 0
+    }
+  })
+})
+
+/**
+ * 选中项变化时把它滚入可见区域。
+ *
+ * 列表是 `overflow-y: auto`：项数超过一屏后，
+ * 当前将打开的条目可能在视野之外，用户看不到自己在选哪一项。
+ */
+watch(activeIndex, async () => {
+  await nextTick()
+  const container = list.value
+  if (!container) {
+    return
+  }
+  const active = container.querySelector<HTMLElement>('.palette__item--active')
+  if (!active) {
+    return
+  }
+  // 只滚动列表容器本身，不影响页面整体位置。
+  const containerRect = container.getBoundingClientRect()
+  const activeRect = active.getBoundingClientRect()
+  if (activeRect.top < containerRect.top) {
+    container.scrollTop -= containerRect.top - activeRect.top
+  } else if (activeRect.bottom > containerRect.bottom) {
+    container.scrollTop += activeRect.bottom - containerRect.bottom
+  }
 })
 
 /** 打开选中的条目。 */
@@ -176,6 +210,7 @@ onBeforeUnmount(() => {
 
       <div
         id="command-palette-list"
+        ref="list"
         class="palette__list"
         role="listbox"
         :aria-label="t('common.search.placeholder')"

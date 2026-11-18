@@ -129,7 +129,9 @@ describe('CommandPalette', () => {
     await wrapper.vm.$nextTick()
 
     const input = wrapper.get('input')
-    await input.setValue('URL')
+    // 「百分号」只出现在 url-codec 的描述里：
+    // base64 的描述虽然也提到「URL 安全变体」，但没有「百分号」。
+    await input.setValue('URL 百分号')
     await wrapper.vm.$nextTick()
 
     const labels = wrapper.findAll('.palette__item-label').map((n) => n.text())
@@ -148,6 +150,53 @@ describe('CommandPalette', () => {
     await wrapper.vm.$nextTick()
 
     const labels = wrapper.findAll('.palette__item-label').map((n) => n.text())
+    expect(labels).toContain('Base64 编解码')
+    expect(labels).not.toContain('URL 编解码')
+  })
+
+  it('按描述与任务关键词命中', async () => {
+    const wrapper = await mountPalette()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
+    await wrapper.vm.$nextTick()
+
+    const input = wrapper.get('input')
+    // 「参数」是 url-codec 的**任务关键词**（名称与描述里都没有）。
+    await input.setValue('参数')
+    await wrapper.vm.$nextTick()
+
+    const labels = wrapper.findAll('.palette__item-label').map((n) => n.text())
+    expect(labels).toContain('URL 编解码')
+    expect(labels).not.toContain('Base64 编解码')
+  })
+
+  it('按描述命中', async () => {
+    const wrapper = await mountPalette()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
+    await wrapper.vm.$nextTick()
+
+    const input = wrapper.get('input')
+    // 「变体」只出现在 base64 的描述里。
+    await input.setValue('变体')
+    await wrapper.vm.$nextTick()
+
+    const labels = wrapper.findAll('.palette__item-label').map((n) => n.text())
+    expect(labels).toContain('Base64 编解码')
+  })
+
+  it('多词查询要求全部命中', async () => {
+    const wrapper = await mountPalette()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
+    await wrapper.vm.$nextTick()
+
+    const input = wrapper.get('input')
+    await input.setValue('Base64 解码')
+    await wrapper.vm.$nextTick()
+
+    const labels = wrapper.findAll('.palette__item-label').map((n) => n.text())
+    // 两个词都要命中：url-codec 命中不了「base64」。
     expect(labels).toContain('Base64 编解码')
     expect(labels).not.toContain('URL 编解码')
   })

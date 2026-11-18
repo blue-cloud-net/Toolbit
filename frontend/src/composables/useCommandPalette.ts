@@ -22,6 +22,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import { useCatalogStore } from '@/stores/catalog'
 import { isImplemented } from '@/tools'
 import { categoryName, toolNames } from '@/tools/meta'
+import { buildSearchIndex, searchIndex } from '@/tools/searchIndex'
 
 /** 命令面板条目的类型。 */
 export type PaletteItemKind = 'tool' | 'category' | 'page'
@@ -35,6 +36,8 @@ export interface PaletteItem {
   labelEn: string
   /** 跳转目标。 */
   to: RouteLocationRaw
+  /** 工具 slug（工具条目有）。 */
+  slug?: string
   /** 所属分类 slug（工具条目有）。 */
   category?: string
   /** 工具是否已在前端实现。 */
@@ -59,6 +62,16 @@ function score(item: PaletteItem, query: string): number {
   return -1
 }
 
+/**
+ * 工具条目的搜索索引。
+ *
+ * 与首页搜索共用 `searchIndex`：命中名称、slug、描述与任务关键词，
+ * 并支持多词分词（全部命中才算匹配）。
+ */
+function toolIndex(catalog: ReturnType<typeof useCatalogStore>) {
+  return buildSearchIndex(catalog.visibleTools.map((tool) => tool.slug))
+}
+
 export function useCommandPalette() {
   const { t } = useI18n()
   const catalog = useCatalogStore()
@@ -72,6 +85,7 @@ export function useCommandPalette() {
         label: names.zh,
         labelEn: names.en,
         to: { name: 'tool', params: { slug: tool.slug } },
+        slug: tool.slug,
         category: tool.category,
         implemented: isImplemented(tool.slug),
       }
@@ -132,10 +146,29 @@ export function useCommandPalette() {
     if (query === '') {
       return items.value
     }
-    return items.value
+
+    // 工具条目走**共享搜索索引**：
+    // 命中名称、slug、描述与任务关键词，并支持多词分词。
+    // 分类与内建页仍按名称匹配。
+    const toolHits = searchIndex(toolIndex(catalog), query)
+    const toolRank = new Map<string, number>()
+    for (const hit of toolHits) {
+      toolRank.set(hit.slug, hit.score)
+    }
+
+    const others = items.value
+      .filter((item) => item.kind !== 'tool')
       .map((item) => ({ item, rank: score(item, query) }))
       .filter((entry) => entry.rank >= 0)
-      .sort((a, b) => a.rank - b.rank)
+      .map((entry) => ({ item: entry.item, rank: entry.rank + 1 }))
+
+    const tools = items.value
+      .filter((item) => item.kind === 'tool' && item.slug !== undefined)
+      .map((item) => ({ item, rank: toolRank.get(item.slug as string) }))
+      .filter((entry): entry is { item: PaletteItem; rank: number } => entry.rank !== undefined)
+
+    return [...tools, ...others]
+      .sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.item.label.localeCompare(b.item.label)))
       .map((entry) => entry.item)
   })
 

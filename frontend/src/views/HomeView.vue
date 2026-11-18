@@ -17,7 +17,7 @@ import ToolCard from '@/components/discovery/ToolCard.vue'
 import { useGlobalHotkeys } from '@/composables/useGlobalHotkeys'
 import { useCatalogStore } from '@/stores/catalog'
 import { isImplemented } from '@/tools'
-import { toolNames } from '@/tools/meta'
+import { buildSearchIndex, searchIndex } from '@/tools/searchIndex'
 import type { ToolMeta } from '@/types/tools'
 
 const { t } = useI18n()
@@ -50,14 +50,27 @@ const implementedCount = computed(
  */
 const pendingCount = computed(() => catalog.visibleTools.length - implementedCount.value)
 
-/** 按中英文名过滤工具。 */
+/**
+ * 搜索索引：命中名称、slug、描述与任务关键词，支持多词分词。
+ *
+ * 与命令面板共用 `searchIndex`：两处的搜索口径必须一致。
+ */
+const searchHits = computed(() => {
+  const query = keyword.value.trim()
+  if (query === '') {
+    return null
+  }
+  const index = buildSearchIndex(catalog.visibleTools.map((tool) => tool.slug))
+  return new Set(searchIndex(index, query).map((hit) => hit.slug))
+})
+
+/** 过滤工具：命中搜索索引（或没有关键词时全部命中）。 */
 function matches(tool: ToolMeta): boolean {
-  const q = keyword.value.trim().toLowerCase()
-  if (q === '') {
+  const hits = searchHits.value
+  if (hits === null) {
     return true
   }
-  const names = toolNames(tool.slug)
-  return names.zh.toLowerCase().includes(q) || names.en.toLowerCase().includes(q)
+  return hits.has(tool.slug)
 }
 
 /** 命中过滤条件的工具总数（用于标题上的计数）。 */
