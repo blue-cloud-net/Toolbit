@@ -64,7 +64,7 @@ const {
  */
 bindInput((text) => {
   value.value = text
-  from.value = to.value
+  from.value = data.value?.to ?? to.value
 })
 
 const resultText = computed(() => data.value?.result ?? '')
