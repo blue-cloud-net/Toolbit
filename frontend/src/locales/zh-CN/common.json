@@ -145,5 +145,8 @@
     "bytes": "字节",
     "kb": "KB",
     "mb": "MB"
+  },
+  "toolView": {
+    "loadFailed": "工具加载失败，请重试。"
   }
 }
