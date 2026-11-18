@@ -167,7 +167,9 @@ useAutoRun({
   slug: 'text-diff',
   run,
   watch: [mode, left, right, ignoreWhitespace],
-  enabled: () => left.value !== '' && right.value !== '',
+  enabled: () => mode.value === 'text'
+    ? left.value !== '' || right.value !== ''
+    : left.value !== '' && right.value !== '',
 })
 
 /** 重置表单与结果。 */
