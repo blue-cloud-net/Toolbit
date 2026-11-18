@@ -215,7 +215,9 @@ tools:
     maxBodyBytes: 1048576
     timeoutMs: 5000
     sensitive: true
-    autoRun: true
+    # ⚠️ 不自动运行：改注释也会重新生成随机密钥对，
+    # 用户可能刚复制完旧公钥就去改文案，结果拿到的是另一对密钥。
+    autoRun: false
     wide: false
 
   - slug: cert-parse
