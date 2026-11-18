@@ -2,6 +2,10 @@ package data
 
 import (
 	"context"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"go/types"
 	"strings"
 	"testing"
 
@@ -274,4 +278,29 @@ func generateTypesWithRoot(t *testing.T, input, language, rootName string) strin
 		t.Fatalf("生成 %s 类型失败：%v", language, err)
 	}
 	return result.Data.(JSONToTypesResult).Output
+}
+
+// TestJSONToTypesMergesNestedSamples 覆盖嵌套对象字段复用与更新已生成的定义。
+func TestJSONToTypesMergesNestedSamples(t *testing.T) {
+	output := genTypes(t, `[{"item":{"first":1}},{"item":{"second":true}}]`, LangTypeScript)
+	if !strings.Contains(output, "first?: number") || !strings.Contains(output, "second?: boolean") {
+		t.Fatalf("嵌套字段未合并为可选字段：%s", output)
+	}
+	if strings.Count(output, "export interface RootItemItem") != 1 {
+		t.Fatalf("同一路径生成多个类型：%s", output)
+	}
+}
+
+// TestJSONToTypesGoFieldCollisions 验证导出后重名及特殊 JSON 键的产物可编译。
+func TestJSONToTypesGoFieldCollisions(t *testing.T) {
+	output := genTypes(t, `{"foo":1,"Foo":2,"a-b":true,"ab":false,"-1":1,"a\"b":2,"x\ny":3}`, LangGo)
+	files := token.NewFileSet()
+	parsed, err := parser.ParseFile(files, "generated.go", output, parser.AllErrors)
+	if err != nil {
+		t.Fatalf("产物语法错误：%v\n%s", err, output)
+	}
+	config := types.Config{}
+	if _, err := config.Check("generated", files, []*ast.File{parsed}, nil); err != nil {
+		t.Fatalf("产物类型错误：%v\n%s", err, output)
+	}
 }

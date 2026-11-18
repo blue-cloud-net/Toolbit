@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
@@ -76,6 +77,16 @@ func JSONToTypes(_ context.Context, req *JSONToTypesRequest) (tools.Result, erro
 	rootName := gen.typeName(req.RootName, "Root")
 
 	rootType := gen.infer(rootName, value)
+	if _, defined := gen.types[rootName]; !defined {
+		switch language {
+		case LangGo:
+			gen.addType(rootName, "type "+rootName+" = "+gen.goType(rootType))
+		case LangTypeScript:
+			gen.addType(rootName, "export type "+rootName+" = "+gen.tsType(rootType)+";")
+		case LangJava:
+			gen.addType(rootName, "public class "+rootName+" { public "+gen.javaType(rootType)+" value; }")
+		}
+	}
 
 	lines := []string{}
 	switch language {
@@ -94,7 +105,7 @@ func JSONToTypes(_ context.Context, req *JSONToTypesRequest) (tools.Result, erro
 		// 根类型名与别名同名时**不能**再输出别名：
 		// `pub struct Root` 与 `pub type Root = Root` 同时存在无法编译。
 		if rootType != rootName {
-			lines = append(lines, "pub type "+rootName+" = "+rootType+";")
+			lines = append(lines, "pub type "+rootName+" = "+gen.rustType(rootType)+";")
 		}
 	case LangJava:
 		lines = append(lines,
@@ -140,7 +151,8 @@ type objectShape struct {
 	// fields 是按首次出现顺序排列的字段。
 	fields []*fieldShape
 	// index 是 JSON 键 → 字段的索引。
-	index map[string]*fieldShape
+	index   map[string]*fieldShape
+	samples int
 }
 
 // typeGenerator 负责推断与渲染类型。
@@ -154,7 +166,8 @@ type typeGenerator struct {
 	// objects 是对象类型的形状（字段可跨样本合并）。
 	objects map[string]*objectShape
 	// usedNames 是已占用的类型名（用于去重）。
-	usedNames map[string]bool
+	usedNames   map[string]bool
+	nestedNames map[string]string
 	// usedFields 是已占用的字段标识符（用于去重）。
 	usedFields map[string]bool
 }
@@ -162,11 +175,12 @@ type typeGenerator struct {
 // newTypeGenerator 创建一个生成器。
 func newTypeGenerator(language string) *typeGenerator {
 	return &typeGenerator{
-		language:   language,
-		types:      map[string]string{},
-		objects:    map[string]*objectShape{},
-		usedNames:  map[string]bool{},
-		usedFields: map[string]bool{},
+		language:    language,
+		types:       map[string]string{},
+		objects:     map[string]*objectShape{},
+		usedNames:   map[string]bool{},
+		nestedNames: map[string]string{},
+		usedFields:  map[string]bool{},
 	}
 }
 
@@ -199,6 +213,7 @@ func (g *typeGenerator) infer(name string, value any) string {
 // 同名字段的多个类型合并为联合类型。
 func (g *typeGenerator) inferObject(name string, value map[string]any) string {
 	shape := g.shape(name)
+	shape.samples++
 
 	keys := make([]string, 0, len(value))
 	for key := range value {
@@ -239,7 +254,7 @@ func (g *typeGenerator) shape(name string) *objectShape {
 func (s *objectShape) merge(g *typeGenerator, key, fieldType string) {
 	field, ok := s.index[key]
 	if !ok {
-		field = &fieldShape{jsonName: key, name: g.fieldName(key)}
+		field = &fieldShape{jsonName: key, name: g.fieldName(key), optional: s.samples > 1}
 		s.index[key] = field
 		s.fields = append(s.fields, field)
 	}
@@ -260,7 +275,7 @@ func (s *objectShape) markOptional(present map[string]bool) {
 // inferArray 推断数组类型。
 func (g *typeGenerator) inferArray(name string, value []any) string {
 	if len(value) == 0 {
-		g.renderObject(g.shape(name))
+		g.addType(name, g.renderArrayAlias(name, "unknown"))
 		return name
 	}
 
@@ -358,11 +373,17 @@ func allObjects(value []any) ([]map[string]any, bool) {
 
 // nestedName 生成嵌套类型名。
 func (g *typeGenerator) nestedName(parent, child string) string {
+	key := parent + "\x00" + child
+	if existing, ok := g.nestedNames[key]; ok {
+		return existing
+	}
 	clean := sanitizeTypeName(child)
 	if clean == "" {
-		return g.uniqueTypeName(parent + "Item")
+		clean = "Item"
 	}
-	return g.uniqueTypeName(parent + upperFirst(clean))
+	name := g.uniqueTypeName(parent + upperFirst(clean))
+	g.nestedNames[key] = name
+	return name
 }
 
 // uniqueTypeName 保证类型名唯一（清洗碰撞时加数字后缀）。
@@ -415,6 +436,12 @@ func (g *typeGenerator) fieldName(raw string) string {
 	if isReservedWord(g.language, name) {
 		name += "Field"
 	}
+	if g.language == LangGo {
+		name = upperFirst(name)
+	}
+	if name[0] >= '0' && name[0] <= '9' {
+		name = "f" + name
+	}
 	key := g.language + "\x00" + name
 	if _, exists := g.usedFields[key]; exists {
 		for i := 2; ; i++ {
@@ -461,7 +488,7 @@ func (g *typeGenerator) renderObject(shape *objectShape) {
 		lines = append(lines, "}")
 		definition = strings.Join(lines, "\n")
 	case LangRust:
-		lines := []string{"#[derive(Debug, Clone)]", "pub struct " + name + " {"}
+		lines := []string{"#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]", "pub struct " + name + " {"}
 		for _, field := range fields {
 			lines = append(lines, "\t"+field)
 		}
@@ -482,7 +509,11 @@ func (g *typeGenerator) renderObject(shape *objectShape) {
 		lines = append(lines, "}")
 		definition = strings.Join(lines, "\n")
 	}
-	g.addType(name, definition)
+	if _, exists := g.types[name]; exists {
+		g.types[name] = definition
+	} else {
+		g.addType(name, definition)
+	}
 }
 
 // renderArrayAlias 渲染数组类型别名。
@@ -525,9 +556,9 @@ func (g *typeGenerator) renderField(field *fieldShape, fieldType string) string 
 		if field.optional {
 			// 可选字段用指针 + omitempty 表达。
 			goType = "*" + goType
-			return goName + " " + goType + " `json:\"" + key + ",omitempty\"`"
+			return goName + " " + goType + " " + jsonFieldTag(key+",omitempty")
 		}
-		return goName + " " + goType + " `json:\"" + key + "\"`"
+		return goName + " " + goType + " " + jsonFieldTag(key)
 	case LangRust:
 		rustType := g.rustType(fieldType)
 		if field.optional {
@@ -536,11 +567,11 @@ func (g *typeGenerator) renderField(field *fieldShape, fieldType string) string 
 		if name == key {
 			return name + ": " + rustType + ","
 		}
-		return "#[serde(rename = \"" + key + "\")]\n\t" + name + ": " + rustType + ","
+		return "#[serde(rename = " + strconv.Quote(key) + ")]\n\t" + name + ": " + rustType + ","
 	case LangJava:
 		javaType := g.javaType(fieldType)
 		if name != key {
-			return "// JSON key: \"" + key + "\"\n\tpublic " + javaType + " " + name
+			return "// JSON key: " + strconv.Quote(key) + "\n\tpublic " + javaType + " " + name
 		}
 		return "public " + javaType + " " + name
 	default:
@@ -548,9 +579,9 @@ func (g *typeGenerator) renderField(field *fieldShape, fieldType string) string 
 		// 合法标识符直接用；否则加引号保留原名。
 		prop := name
 		if !isValidIdentifier(key) {
-			prop = `"` + key + `"`
+			prop = strconv.Quote(key)
 		} else if name != key {
-			prop = `"` + key + `"`
+			prop = strconv.Quote(key)
 		}
 		if field.optional {
 			return prop + "?: " + tsType
@@ -584,7 +615,7 @@ func (g *typeGenerator) goType(name string) string {
 		return "float64"
 	case "boolean":
 		return "bool"
-	case "null":
+	case "null", "unknown":
 		return "any"
 	default:
 		if strings.HasPrefix(name, "[]") {
@@ -605,6 +636,8 @@ func (g *typeGenerator) rustType(name string) string {
 		return "bool"
 	case "null":
 		return "Option<serde_json::Value>"
+	case "unknown":
+		return "serde_json::Value"
 	default:
 		if strings.HasPrefix(name, "[]") {
 			return "Vec<" + g.rustType(strings.TrimPrefix(name, "[]")) + ">"
@@ -622,7 +655,7 @@ func (g *typeGenerator) javaType(name string) string {
 		return "double"
 	case "boolean":
 		return "boolean"
-	case "null":
+	case "null", "unknown":
 		return "Object"
 	default:
 		if strings.HasPrefix(name, "[]") {
@@ -643,7 +676,7 @@ func (g *typeGenerator) javaBoxedType(name string) string {
 		return "Double"
 	case "boolean":
 		return "Boolean"
-	case "null":
+	case "null", "unknown":
 		return "Object"
 	default:
 		return name
@@ -802,4 +835,13 @@ func (r *JSONToTypesRequest) Validate() error {
 		return tools.InvalidField("rootName", "alphanumeric name", "invalid format")
 	}
 	return nil
+}
+
+// jsonFieldTag 对特殊键名使用解释字符串，防止反引号、引号或换行破坏 Go 语法。
+func jsonFieldTag(key string) string {
+	tag := "json:" + strconv.Quote(key)
+	if strings.ContainsAny(key, "`\"\\\n\r\t") {
+		return strconv.Quote(tag)
+	}
+	return "`" + tag + "`"
 }
