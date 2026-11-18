@@ -12,6 +12,7 @@ import (
 	"github.com/blue-cloud-net/Toolbit/backend/internal/netguard"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/pkicli"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
+	"github.com/blue-cloud-net/Toolbit/backend/internal/tools/credentials"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools/crypto"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools/data"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools/documents"
@@ -38,6 +39,7 @@ func Definitions(guard *netguard.Guard, cli *pkicli.CLI) []tools.Definition {
 	defs = append(defs, encoding.Definitions()...)
 	defs = append(defs, formatting.Definitions()...)
 	defs = append(defs, crypto.Definitions()...)
+	defs = append(defs, credentials.Definitions()...)
 	defs = append(defs, text.Definitions()...)
 	defs = append(defs, system.Definitions()...)
 	defs = append(defs, data.Definitions()...)

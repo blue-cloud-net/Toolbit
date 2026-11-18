@@ -46,6 +46,12 @@ export const toolRegistry: Record<string, ToolLoader> = {
   'sm4-file-crypt': () => import('./crypto/sm4-file-crypt/index'),
   'password-policy': () => import('./crypto/password-policy/index'),
   'totp': () => import('./crypto/totp/index'),
+
+  // ── 凭据 / Credentials ──
+  'random-secret': () => import('./credentials/random-secret/index'),
+  'basic-auth': () => import('./credentials/basic-auth/index'),
+  'password-strength': () => import('./credentials/password-strength/index'),
+  'secret-scan': () => import('./credentials/secret-scan/index'),
   'keygen': () => import('./keys/keygen/index'),
   'key-convert': () => import('./keys/key-convert/index'),
   'key-parse': () => import('./keys/key-parse/index'),

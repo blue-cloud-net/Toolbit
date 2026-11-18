@@ -39,6 +39,22 @@
     "name": "动态口令生成校验",
     "description": "生成与校验 TOTP 动态口令，支持 SHA1、SHA256 与 SHA512。"
   },
+  "random-secret": {
+    "name": "随机密钥生成",
+    "description": "按字节数生成随机密钥材料，支持 Hex、Base64 与 Base64url 编码及批量输出。"
+  },
+  "basic-auth": {
+    "name": "Basic 凭据编解码",
+    "description": "按 RFC 7617 生成或解析 HTTP Basic 认证请求头，仅做编码转换。"
+  },
+  "password-strength": {
+    "name": "口令强度评估",
+    "description": "按常见口令、重复、顺序、日期与键盘路径等模式，评估口令的抗猜测难度。"
+  },
+  "secret-scan": {
+    "name": "配置凭据检查",
+    "description": "检查配置文本中的疑似明文口令、令牌与私钥，给出位置、类别与遮罩。"
+  },
   "keygen": {
     "name": "密钥生成",
     "description": "生成 RSA / SM2 / EC / Ed25519 / Ed448 / X25519 / X448 密钥对，可选用口令加密私钥。"

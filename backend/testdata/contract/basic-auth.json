@@ -1,0 +1,102 @@
+{
+  "slug": "basic-auth",
+  "description": "HTTP Basic 凭据生成与解析的契约测试数据。",
+  "cases": [
+    {
+      "name": "生成凭据",
+      "request": {
+        "operation": "encode",
+        "username": "alice",
+        "password": "s3cret"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "operation": "encode",
+          "header": "Basic YWxpY2U6czNjcmV0",
+          "username": "alice",
+          "password": "s3cret",
+          "charset": "UTF-8",
+          "nonAscii": false
+        }
+      }
+    },
+    {
+      "name": "口令中的冒号被保留",
+      "request": {
+        "operation": "encode",
+        "username": "alice",
+        "password": "pa:ss"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "encoded": "YWxpY2U6cGE6c3M="
+        }
+      }
+    },
+    {
+      "name": "解析请求头",
+      "request": {
+        "operation": "decode",
+        "header": "Basic YWxpY2U6czNjcmV0"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "operation": "decode",
+          "username": "alice",
+          "password": "s3cret"
+        }
+      }
+    },
+    {
+      "name": "非 ASCII 凭据被标记",
+      "request": {
+        "operation": "encode",
+        "username": "用户",
+        "password": "口令"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "charset": "UTF-8",
+          "nonAscii": true
+        }
+      }
+    },
+    {
+      "name": "用户名含冒号被拒绝",
+      "request": {
+        "operation": "encode",
+        "username": "al:ice",
+        "password": "x"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "缺少请求头",
+      "request": {
+        "operation": "decode"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "MISSING_FIELD"
+      }
+    },
+    {
+      "name": "载荷不是 Base64",
+      "request": {
+        "operation": "decode",
+        "header": "Basic !!!not-base64!!!"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_BASE64"
+      }
+    }
+  ]
+}

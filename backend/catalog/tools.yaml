@@ -28,6 +28,8 @@ version: 1
 categories:
   - slug: crypto
     icon: lock
+  - slug: credentials
+    icon: shield
   - slug: keys
     icon: key
   - slug: certificates
@@ -147,6 +149,46 @@ tools:
     sensitive: true
     autoRun: true
     wide: false
+
+  - slug: random-secret
+    category: credentials
+    enabled: true
+    rateClass: light
+    maxBodyBytes: 65536
+    timeoutMs: 5000
+    sensitive: true
+    autoRun: false
+    wide: false
+
+  - slug: basic-auth
+    category: credentials
+    enabled: true
+    rateClass: light
+    maxBodyBytes: 65536
+    timeoutMs: 5000
+    sensitive: true
+    autoRun: false
+    wide: false
+
+  - slug: password-strength
+    category: credentials
+    enabled: true
+    rateClass: light
+    maxBodyBytes: 65536
+    timeoutMs: 10000
+    sensitive: true
+    autoRun: false
+    wide: false
+
+  - slug: secret-scan
+    category: credentials
+    enabled: true
+    rateClass: standard
+    maxBodyBytes: 1048576
+    timeoutMs: 10000
+    sensitive: true
+    autoRun: false
+    wide: true
 
   - slug: keygen
     category: keys

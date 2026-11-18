@@ -38,6 +38,12 @@ export const TOOL_ICONS: Record<string, IconName> = {
   'password-policy': 'lucide:shield-half',
   totp: 'lucide:alarm-clock',
 
+  // ── 凭据 / Credentials ──
+  'random-secret': 'lucide:sparkles',
+  'basic-auth': 'lucide:at-sign',
+  'password-strength': 'lucide:gauge',
+  'secret-scan': 'lucide:radar',
+
   // ── 密钥 / Keys ──
   keygen: 'lucide:key-round',
   'key-convert': 'lucide:repeat',

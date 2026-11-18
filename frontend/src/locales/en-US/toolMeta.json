@@ -39,6 +39,22 @@
     "name": "TOTP Generator",
     "description": "Generate and verify TOTP codes with SHA1, SHA256 and SHA512."
   },
+  "random-secret": {
+    "name": "Random Secret Generator",
+    "description": "Generate random secret material by byte length, with Hex, Base64 and Base64url output and batch support."
+  },
+  "basic-auth": {
+    "name": "Basic Auth Encoder",
+    "description": "Build or parse an HTTP Basic Authorization header per RFC 7617; encoding only, no requests."
+  },
+  "password-strength": {
+    "name": "Password Strength Estimator",
+    "description": "Estimate how hard a password is to guess, using patterns such as common passwords, repeats, sequences, dates and keyboard walks."
+  },
+  "secret-scan": {
+    "name": "Config Secret Scanner",
+    "description": "Scan configuration text for likely plaintext passwords, tokens and private keys, reporting position, category and a masked value."
+  },
   "keygen": {
     "name": "Key Generator",
     "description": "Generate RSA / SM2 / EC / Ed25519 / Ed448 / X25519 / X448 key pairs, optionally encrypting the private key with a passphrase."

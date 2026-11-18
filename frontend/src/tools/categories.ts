@@ -10,6 +10,7 @@ import type { IconName } from '@/components/common/AppIcon.vue'
 /** 分类 icon 字段 → 图标名。 */
 export const CATEGORY_ICONS: Record<string, IconName> = {
   lock: 'lucide:lock',
+  shield: 'lucide:shield-alert',
   key: 'lucide:key-round',
   certificate: 'lucide:certificate',
   code: 'lucide:code',

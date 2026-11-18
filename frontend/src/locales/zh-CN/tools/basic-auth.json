@@ -1,0 +1,63 @@
+{
+  "actions": {
+    "encode": "生成凭据",
+    "decode": "解析凭据"
+  },
+  "fields": {
+    "operation": "操作",
+    "username": "用户名",
+    "password": "口令",
+    "header": "Authorization 头"
+  },
+  "options": {
+    "operation": {
+      "encode": "生成 Basic 凭据",
+      "decode": "解析 Basic 凭据"
+    }
+  },
+  "results": {
+    "header": "Authorization 头",
+    "operation": "操作",
+    "charset": "字符集",
+    "nonAscii": "含非 ASCII 字符",
+    "username": "用户名",
+    "password": "口令"
+  },
+  "views": {
+    "header": "Authorization 头",
+    "username": "用户名",
+    "password": "口令"
+  },
+  "examples": [
+    {
+      "label": "生成 Basic 认证头",
+      "value": "用户名 demo-user，口令 demo-pass"
+    },
+    {
+      "label": "解析 Basic 认证头",
+      "value": "解析一段已有的 Authorization 头"
+    }
+  ],
+  "hints": {
+    "operation": "生成：输入用户名与口令，得到 Authorization 头；解析：粘贴请求头，得到用户名与口令。",
+    "username": "按 RFC 7617，用户名**不得**包含冒号，也不能包含控制字符。",
+    "password": "口令**允许**包含冒号（按第一个冒号分隔），但不允许控制字符。",
+    "header": "形如 `Basic <base64>`；前缀大小写不敏感，载荷按标准 Base64 解析。",
+    "nonAscii": "凭据含非 ASCII 字符：服务端按 **UTF-8** 处理，实际使用时目标服务也必须声明同样的字符集。",
+    "privacy": "Base64 **不是加密**：它只是编码，任何拿到请求头的人都能还原出用户名与口令。本工具不会发起任何请求，也不连接目标服务。"
+  },
+  "faq": [
+    {
+      "q": "Base64 算加密吗？",
+      "a": "不算。它是可逆的编码，不提供任何机密性；不要把它当成「安全传输」的手段。"
+    },
+    {
+      "q": "为什么用户名里不能有冒号？",
+      "a": "RFC 7617 规定用户 ID 与口令用**第一个**冒号分隔，因此用户名里出现冒号会导致解析歧义。口令里的冒号则没问题。"
+    },
+    {
+      "q": "解析出来的口令会保存在哪里？",
+      "a": "只在本次响应与浏览器内存里：不落盘、不进日志、不进统计，也不写入浏览器存储。"
+    }
+  ]
+}
