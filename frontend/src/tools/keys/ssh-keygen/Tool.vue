@@ -20,7 +20,6 @@ import StatGrid from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { buildSummary } from '@/components/tool/summary'
-import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/keys/ssh-keygen/example'
 
@@ -30,7 +29,7 @@ interface SSHKeygenResult {
   algorithm: string
   /** 私钥（OpenSSH 格式）。 */
   privateKey: string
-  /** ���钥（OpenSSH 格式）。 */
+  /** 公钥（OpenSSH 格式）。 */
   publicKey: string
   /** authorized_keys 行。 */
   authorizedKey: string
@@ -77,10 +76,11 @@ const stats = computed(() =>
   ),
 )
 
-/** 结果页签：摘要 / 产物。 */
+/** 结果页签：摘要 / 私钥 / 公钥。 */
 const views = computed<ResultView[]>(() => [
   { id: 'summary' },
   { id: 'key' },
+  { id: 'publicKey' },
 ])
 
 /** 当前页签；默认停在「摘要」。 */
@@ -97,13 +97,9 @@ function run(): void {
   })
 }
 
-// 输入变化后自动运行（catalog 的 autoRun 为 true 时生效）。
-useAutoRun({
-  slug: 'ssh-keygen',
-  run,
-  watch: [algorithm, bits, comment],
-  enabled: () => true,
-})
+// ⚠️ **不**自动运行：
+// 改注释也会重新生成随机密钥对——用户可能刚复制完旧公钥就去修正文案，
+// 结果拿到的是**另一对**密钥。密钥生成必须是一个明确的动作。
 
 /** 重置表单与结果。 */
 function reset(): void {
@@ -184,6 +180,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :examples="EXAMPLES"
+            :slug="'ssh-keygen'"
             @run="run"
             @reset="reset"
             @fill="fillExample"
@@ -212,6 +209,16 @@ function fillExample(index: number): void {
             v-else-if="viewId === 'key' && data"
             :label="t('tools.ssh-keygen.views.key')"
             :content="String(data.privateKey ?? '')"
+          />
+
+          <!--
+            公钥必须一并给出：典型用途是把公钥写进远端的 authorized_keys，
+            只给私钥的话，下一步直接被截断。
+          -->
+          <ProductText
+            v-else-if="viewId === 'publicKey' && data"
+            :label="t('tools.ssh-keygen.views.publicKey')"
+            :content="String(data.publicKey ?? '')"
           />
         </template>
       </ResultPanel>
