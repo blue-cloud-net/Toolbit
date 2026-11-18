@@ -109,7 +109,7 @@ func formatHTML(nodes []*html.Node, indent int) string {
 	var buf bytes.Buffer
 
 	for _, node := range nodes {
-		writeHTMLNode(&buf, node, pad, 0, atom.Body, false)
+		writeHTMLNode(&buf, node, pad, 0, atom.Body, htmlHasMixedContent(nodes))
 	}
 
 	return strings.TrimRight(buf.String(), "\n")
@@ -209,12 +209,8 @@ func writeHTMLText(buf *bytes.Buffer, node *html.Node, pad string, depth int,
 		return
 
 	case inlineMode:
-		// 只含文本的块级元素：首尾空白无意义，裁掉。
-		text := strings.TrimSpace(node.Data)
-		if text == "" {
-			return
-		}
-		buf.WriteString(escapeHTMLText(text))
+		// 混合文本与空白敏感子树里的空白属于内容。
+		buf.WriteString(escapeHTMLText(node.Data))
 		return
 	}
 
@@ -317,9 +313,11 @@ func writeHTMLElement(buf *bytes.Buffer, node *html.Node, pad string, depth int,
 	// 元素自身是否保持内联：显式内联元素、只含文本的元素，
 	// 或已经处于内联上下文中。
 	selfInline := inlineMode || htmlInlineElements[node.DataAtom] ||
-		htmlHasOnlyText(node)
+		htmlHasOnlyText(node) || htmlHasMixedContent(childNodes(node))
 
-	buf.WriteString(strings.Repeat(pad, depth))
+	if !inlineMode {
+		buf.WriteString(strings.Repeat(pad, depth))
+	}
 	buf.WriteString("<" + node.Data)
 	for _, attr := range node.Attr {
 		buf.WriteString(" " + attr.Key)
@@ -328,6 +326,7 @@ func writeHTMLElement(buf *bytes.Buffer, node *html.Node, pad string, depth int,
 		}
 	}
 	buf.WriteString(">")
+	writeHTMLLeadingNewline(buf, node)
 
 	switch {
 	case raw:
@@ -341,13 +340,13 @@ func writeHTMLElement(buf *bytes.Buffer, node *html.Node, pad string, depth int,
 	case preserve:
 		// 空白敏感：内容紧跟开始标签，不加换行与缩进。
 		for _, child := range childNodes(node) {
-			writeHTMLNode(buf, child, pad, depth, node.DataAtom, true)
+			writeHTMLNode(buf, child, "", 0, node.DataAtom, true)
 		}
 
 	case selfInline:
 		// 内联：子节点也保持内联，不换行。
 		for _, child := range childNodes(node) {
-			writeHTMLNode(buf, child, pad, depth, node.DataAtom, true)
+			writeHTMLNode(buf, child, "", 0, node.DataAtom, true)
 		}
 
 	default:
@@ -404,26 +403,15 @@ func writeHTMLMinified(buf *bytes.Buffer, node *html.Node, parent atom.Atom) {
 		case htmlRawTextElements[parent]:
 			// 原始文本：原样写出。
 			buf.WriteString(node.Data)
-		case htmlRCDATAElements[parent], htmlPreserveWhitespaceElements[parent]:
+		case htmlRCDATAElements[parent], htmlPreserveWhitespaceElements[parent], htmlInlineElements[parent], htmlInPreservedSubtree(node):
 			// 空白敏感：保留全部空白。
 			buf.WriteString(escapeHTMLText(node.Data))
 		default:
-			lead, core, trail := splitEdgeWhitespace(node.Data)
-			if core == "" {
-				// 纯空白：相邻兄弟是内联元素时必须保留。
-				if hasInlineSibling(node) {
-					buf.WriteString(node.Data)
-				}
-				return
+			// 仅移除纯块级子树之间的空白；混合内容保留文本。
+			if strings.TrimSpace(node.Data) != "" || hasInlineSibling(node) ||
+				(node.Parent != nil && htmlHasMixedContent(childNodes(node.Parent))) {
+				buf.WriteString(escapeHTMLText(node.Data))
 			}
-			// 首尾空白：相邻内联元素一侧的空白必须保留。
-			if !prevIsInline(node) {
-				lead = ""
-			}
-			if !nextIsInline(node) {
-				trail = ""
-			}
-			buf.WriteString(lead + escapeHTMLText(core) + trail)
 		}
 
 	case html.CommentNode:
@@ -441,6 +429,7 @@ func writeHTMLMinified(buf *bytes.Buffer, node *html.Node, parent atom.Atom) {
 			}
 		}
 		buf.WriteString(">")
+		writeHTMLLeadingNewline(buf, node)
 
 		for _, child := range childNodes(node) {
 			writeHTMLMinified(buf, child, node.DataAtom)
@@ -476,4 +465,37 @@ func escapeHTMLText(s string) string {
 		">", "&gt;",
 	)
 	return replacer.Replace(s)
+}
+
+// htmlHasMixedContent 标记直接含文本或内联元素的子树，防止缩进拆开连续文本。
+func htmlHasMixedContent(nodes []*html.Node) bool {
+	for _, node := range nodes {
+		if node.Type == html.TextNode && strings.TrimSpace(node.Data) != "" {
+			return true
+		}
+		if node.Type == html.ElementNode && htmlInlineElements[node.DataAtom] {
+			return true
+		}
+	}
+	return false
+}
+
+// writeHTMLLeadingNewline 补偿 HTML 解析器对特定元素首个换行的忽略。
+func writeHTMLLeadingNewline(buf *bytes.Buffer, node *html.Node) {
+	if node.DataAtom != atom.Pre && node.DataAtom != atom.Textarea && node.DataAtom != atom.Listing {
+		return
+	}
+	if child := node.FirstChild; child != nil && child.Type == html.TextNode && strings.HasPrefix(child.Data, "\n") {
+		buf.WriteByte('\n')
+	}
+}
+
+// htmlInPreservedSubtree 使 pre 等元素内部的深层后代也保留空白。
+func htmlInPreservedSubtree(node *html.Node) bool {
+	for parent := node.Parent; parent != nil; parent = parent.Parent {
+		if htmlPreserveWhitespaceElements[parent.DataAtom] {
+			return true
+		}
+	}
+	return false
 }

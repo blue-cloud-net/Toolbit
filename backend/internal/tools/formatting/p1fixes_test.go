@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/net/html"
+
 	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 )
 
@@ -187,5 +189,75 @@ func TestJSFormatKeepsTemplateSemicolon(t *testing.T) {
 	}
 	if !strings.Contains(result.Output, "`end;`") {
 		t.Errorf("输出 %q 删掉了模板字符串里的分号", result.Output)
+	}
+}
+
+// TestHTMLFormatPreservesMixedWhitespace 覆盖空白敏感子树与混合文本。
+func TestHTMLFormatPreservesMixedWhitespace(t *testing.T) {
+	for _, action := range []string{ActionFormat, ActionMinify} {
+		for _, input := range []string{
+			"<div><pre>  a<b>b</b>  c\n</pre></div>",
+			"<pre><code>  </code></pre>",
+			"<div><p>Hello <span>world</span> !</p></div>",
+			"<div><p>a<span>b</span>c</p></div>",
+			"<div><textarea>\n\nhello</textarea></div>",
+		} {
+			result, err := HTMLFormat(&HTMLFormatRequest{Input: TextInput{Data: input}, Action: action})
+			if err != nil {
+				t.Fatal(err)
+			}
+			// 比较解析后的文本，忽略格式化允许插入的块间空白。
+			for _, tag := range []string{"pre", "p", "textarea"} {
+				before := htmlElementText(t, input, tag)
+				after := htmlElementText(t, result.Output, tag)
+				if before != after {
+					t.Errorf("%s %s: text changed: %q -> %q; output %q", action, tag, before, after, result.Output)
+				}
+			}
+		}
+	}
+}
+
+func htmlElementText(t *testing.T, input, tag string) string {
+	t.Helper()
+	node, err := html.Parse(strings.NewReader(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var text func(*html.Node) string
+	text = func(n *html.Node) string {
+		if n.Type == html.TextNode {
+			return n.Data
+		}
+		var out string
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			out += text(c)
+		}
+		return out
+	}
+	var find func(*html.Node) string
+	find = func(n *html.Node) string {
+		if n.Type == html.ElementNode && n.Data == tag {
+			return text(n)
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			if result := find(c); result != "" {
+				return result
+			}
+		}
+		return ""
+	}
+	return find(node)
+}
+
+// TestJSFormatKeepsEscapedNewline 覆盖模板中的续行不应导致后续行号错位。
+func TestJSFormatKeepsEscapedNewline(t *testing.T) {
+	input := "const value = `first\\\n    second\n        third`;"
+	result, err := JSFormat(&JSFormatRequest{Input: TextInput{Data: input}, Indent: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(result.Output, "`first\\\n    second\n        third`") {
+		t.Fatalf("模板续行被改写：%q", result.Output)
 	}
 }

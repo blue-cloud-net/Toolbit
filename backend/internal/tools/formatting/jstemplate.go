@@ -46,6 +46,10 @@ func jsTemplateLines(src string) map[int]bool {
 		if len(stack) > 0 && !stack[len(stack)-1].inExpr {
 			switch {
 			case c == '\\':
+				if i+1 < len(src) && src[i+1] == '\n' {
+					line++
+					lines[line] = true
+				}
 				i += 2
 				continue
 			case c == '`':
@@ -89,6 +93,10 @@ func jsTemplateLines(src string) map[int]bool {
 
 		case inString:
 			if c == '\\' {
+				if i+1 < len(src) && src[i+1] == '\n' {
+					line++
+					lines[line] = true
+				}
 				i += 2
 				continue
 			}
