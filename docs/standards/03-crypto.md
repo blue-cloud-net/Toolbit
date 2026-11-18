@@ -128,8 +128,7 @@ SM2 密文的 `C1C3C2` / `C1C2C3` 顺序与 `04` 前缀在各实现间不统一�
   1. ASN.1 DER 密文（以 `30` 开头）；
   2. 裸格式 `C1C3C2`；
   3. 裸格式 `C1C2C3`。
-- `C1` 带 `02` / `03` 压缩前缀**当前不支持**（上游 `asym.Format` 的 `parseSM2Raw`
-  只识别未压缩点），返回 `UNSUPPORTED_FORMAT`；缺口登记为上游 issue I-09。
+- `C1` 带 `02` / `03` 压缩前缀**当前未开放**，返回 `UNSUPPORTED_FORMAT`；上游能力接入见 [路线图 §7.1](../roadmap.md#71-tongsuo-go-能力接入与边界整理)。
 - 转换统一走 `asym.Format(ct, from, to)`，`from` / `to` 取 `der` / `c1c3c2` / `c1c2c3`。
 - 解密失败**必须**区分「格式不认识」与「私钥不匹配」两种错误码。
 
@@ -154,8 +153,8 @@ SM2 密文的 `C1C3C2` / `C1C2C3` 顺序与 `04` 前缀在各实现间不统一�
 | RSA | 长度**等于**模长字节数（RSA-PSS 是**裸值**，**不是** DER） |
 | SM2 / ECDSA | ASN.1 DER `SEQUENCE { INTEGER, INTEGER }` |
 
-> RSA-PSS 签名是**裸值**而非 DER，与 OpenSSL 的输出不兼容（缺口 I-07）。
-> 本版按 OpenSSL 行为处理：结构合法但验签失败 ⇒ `valid: false`。
+> RSA-PSS / PKCS#1 v1.5 签名是模长字节数的签名字节串；DER 与裸 `r/s` 的区别仅用于 SM2 / ECDSA。
+> 结构合法但验签失败返回 `valid: false`；互通验证须保证填充、摘要与盐长度等参数一致。
 
 ---
 
@@ -224,21 +223,19 @@ SM2 密文的 `C1C3C2` / `C1C2C3` 顺序与 `04` 前缀在各实现间不统一�
 
 ### 8.2 证书签发
 
-- 自签用 `CreateSelfSigned`（自动补 SKID / AKID）。
-- CA 签发用 `CreateCertificate`（**必须**手工补 SKID / AKID）。
-- CSR 签发用 `IssueCertificateFromRequest`；`CopyRequestExtensions` **默认 false**；开启时**只**拷贝白名单（SAN / KU / EKU / BC）——这与 `openssl ca` 的 `copy_extensions none` 一致，是防止请求方自选 SAN 的安全底线。
+- 自签、CA 签发与 CSR 签发均走下述分步构建；请求扩展仅按契约白名单与用户明确选择复制，不自动信任 CSR 中的权限声明。
 - 签名前**必须**用 `asym.Match` 校验签发者私钥与证书公钥是否配对。
 - **签发必须走分步构建**：`NewCertificate()` → `SetVersion` / `SetSerial` /
   `SetIssuer` / `SetSubject` / `SetValidity` / `SetPublicKey` → `Add*` → `Sign`。
   **禁止**用 `CreateCertificate` / `CreateSelfSigned` / `IssueCertificateFromRequest`
   签发带扩展的证书：它们在返回前就已签名，签名后的 `Add*` 会被
-  `already signed` 锁拒绝（见 I-21）。
+  `already signed` 锁拒绝。
 - CSR 生成同理：用 `NewEmptyCertificateRequest()` + `Add*` + 最后 `Sign`；
   `NewCertificateRequest` 是「立即签名」的便捷版，不能事后加扩展。
 - SKID / AKID **默认自动补齐**：CA 模式下叶证书的 AKID 取自**签发者证书**的 SKID；
   自签模式下 AKID 与 SKID 同源。
-- `templateCert` **不**拷贝扩展：上游读取时只给扩展 DER、没有配置串入口（见 I-19）。
-- 序列号**必须**落在 `int64` 的正区间：上游用 64 位整数承载，超长无法表达（见 I-18）。
+- 当前 `templateCert` **不**拷贝扩展；扩展 DER 写入与复制策略尚未接入，见路线图 §7.1。
+- 当前签发路径的序列号**必须**落在 `int64` 正区间；无损长序列号接入见路线图 §7.1。
 
 ### 8.3 链验证
 
@@ -246,7 +243,7 @@ SM2 密文的 `C1C3C2` / `C1C2C3` 顺序与 `04` 前缀在各实现间不统一�
 - 验证时刻回拨**必须**谨慎使用：仅在用户显式指定历史时刻时使用。
 - 域名匹配用 `Certificate.VerifyHostname`；它**只**做名字匹配，**不**验证链与有效期。
 - 链验证失败的 `VerifyError.Code` / `Depth` / `Message` **必须**映射为结构化错误项。
-- **没有系统信任库可用**（上游未暴露默认信任库，见上游缺口 I-17）：
+- **当前尚未接入默认信任路径**（接入任务见路线图 §7.1）：
   受信任根为空时**必须**把链内的自签名根当作**隐含信任锚**，
   并在响应里用 `implicitTrust` 标出。此时「可信」**只**说明链内自洽，
   **不代表**被外部信任；**禁止**把它表述为「已通过信任验证」。
@@ -265,8 +262,8 @@ SM2 密文的 `C1C3C2` / `C1C2C3` 顺序与 `04` 前缀在各实现间不统一�
 - 未提供签发者证书时**禁止**返回 `good`：最多给出 `revoked`（有正面证据）或
   `unverified`（无结论），并附 `CRL_UNVERIFIED` 警告。
 - 过期的 CRL（当前时间晚于 `nextUpdate`）与尚未生效的 CRL **一律**拒绝。
-- CRL 吊销项**只接受证书**：上游 `CRLBuilder.Revoke` 没有按序列号吊销的入口（见 I-20）。
-- PKCS#12 改密**只**支持本库打包的容器（见 I-22）；口令错误的判据用**操作名**
+- 当前 CRL 吊销项**只接受证书**；按序列号吊销的能力尚未接入，见路线图 §7.1。
+- PKCS#12 改密**只**支持本库打包的容器（放开外部容器的接入任务见路线图 §7.1）；口令错误的判据用**操作名**
   （`PKCS12_parse` / `PKCS12_newpass`），不依赖 OpenSSL 错误栈文本——该栈在成功调用后
   不会被清空，同进程内可能残留旧条目。
 
@@ -281,14 +278,12 @@ SM2 密文的 `C1C3C2` / `C1C2C3` 顺序与 `04` 前缀在各实现间不统一�
 
 - `pkisvc` 持有的一切原生句柄**必须**显式释放：`Certificate.Close()` 与 `CRL.Close()`
   是幂等的，**禁止**依赖 `finalizer`。
-- **例外**：`x509.CertificateRequest` **没有**公开的 `Close()`（上游缺口 I-15），
-  CSR 句柄只能靠上游 `finalizer` 回收。这是 v0.5.0 唯一一处句柄释放例外，
-  已在 [上游缺口台账](../upstream/tongsuo-go-issues.md) 登记；
-  上游修复后**必须**回头改掉。
+- **现存例外**：CSR 路径尚未接入上游已有的 `CertificateRequest.Close()`，仍依赖 `finalizer`；
+  按 [路线图 §7.1](../roadmap.md#71-tongsuo-go-能力接入与边界整理) 补齐显式释放后移除此例外，不允许新增同类路径。
 - 证书 / CSR / CRL 的**只读查看**允许用标准库做**结构解析**，
   但**不得**用标准库 `crypto/*` 拼装或实现密码学运算。
-- 序列号等**整数**字段**必须**无损表达：上游用 64 位整数承载 CRL 序列号时，
-  超长序列号会溢出为 `-1`（上游缺口 I-18）；此时**必须**输出空值，
+- 序列号等**整数**字段**必须**无损表达：当前 CRL 读取路径使用 64 位入口，
+  超长序列号会溢出为 `-1`；无损读取接入前**必须**输出空值，
   **禁止**输出溢出的错误值。
 - 解析类工具**必须**在调用上游之前**自行测量输入体积与展开规模**（限额见 §9），
   **禁止**依赖上游的隐式行为。
@@ -448,7 +443,7 @@ multipart 表单是**顺序**的：服务端读到文件部分后就无法回头
 
 **禁止**在测试中使用真实生产密钥；示例数据**必须**来自测试向量。
 
-### 13.1 v0.3.0 已落地的向量
+### 13.1 原语标准向量
 
 | 场景 | 向量 |
 | --- | --- |

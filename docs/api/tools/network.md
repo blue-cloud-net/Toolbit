@@ -1,8 +1,8 @@
 # 网络 API
 
-> 状态：Stable ｜ 适用版本：v0.11.0 ｜ 最后更新：2026-11-06
+> 状态：Stable ｜ 适用版本：v0.11.0 ｜ 最后更新：2026-11-18
 
-覆盖 **13** 个网络类工具。其中 6 个**需要出网**，`websocket-test` 为**纯前端**工具（无后端端点），
+覆盖 **13** 个网络类工具。其中 5 个由服务端出网，`websocket-test` 为**纯前端**工具（无后端端点），
 `mime-lookup`、`http-status`、`dns-servers` 与 `common-ports` 为**纯查表**工具（不出网）。
 
 | slug | 名称 | 请求通道 | 端点 |
@@ -114,7 +114,7 @@ CIDR 子网计算（**不出网**）。
 多轮 TLS 握手扫描：协议 / 套件矩阵、协议特性、客户端握手模拟、证书链全量分析与
 四象限评级（**流式**，需出网）。
 
-> 设计细节见 [../../tools/ssl-check-refactor.md](../../tools/ssl-check-refactor.md)。
+> 分层与 TLS 引擎边界见 [架构 §4.5](../../architecture.md#45-传输层backendinternaltlssvc)。
 
 ### 传输
 
@@ -226,8 +226,8 @@ resolve → connect → handshake → certificate → protocols → ciphers
 `probes[].reason` 取值同上。
 
 > 归因靠**逐步放宽**的对照握手（版本 → 套件 → 组）得出，**不**匹配错误文本，
-> 也不依赖上游的握手错误分类（上游在错误线程上取原生错误队列，见
-> [../../upstream/tongsuo-go-issues.md](../../upstream/tongsuo-go-issues.md) I-28）。
+> 不将单次握手失败等同于唯一根因。错误分类的复核见
+> [接入计划](../../roadmap.md#71-tongsuo-go-能力接入与边界整理)。
 
 #### 国密协议
 
@@ -280,10 +280,10 @@ resolve → connect → handshake → certificate → protocols → ciphers
 | SSLv2 / SSLv3 | Tongsuo 基于 OpenSSL 3.x 兼容层，协议已被移除 |
 | OCSP 装订响应 | 上游未暴露装订原文（`tongsuo-go` I-23）；吊销结论改用**主动 OCSP 查询** |
 | 会话恢复 | 上游未暴露会话复用标志（I-25） |
-| 安全重协商 / TLS 压缩 | 上游未暴露对应状态（I-26） |
-| SCT（TLS 扩展形式） | 上游未暴露扩展原文（I-24）；证书内嵌 SCT 仍可读 |
-| 握手失败的具体 alert 码 | 上游在错误线程上取原生错误队列（I-28），归因改用对照握手 |
-| Heartbleed / ROBOT / CCS / POODLE / Ticketbleed | 需要构造畸形握手报文；见 [../../upstream/tongsuo-go-issues.md](../../upstream/tongsuo-go-issues.md) I-27 |
+| TLS 压缩 | 本工具未采集；安全重协商已由原生状态真实判定，不在不可测项内 |
+| SCT（TLS 扩展形式） | 上游已有 `CaptureSCT`，本项目尚未接入；证书内嵌 SCT 仍可读 |
+| 握手失败的具体 alert 码 | 当前响应不输出具体 alert；归因采用对照握手，错误分类仍待复核 |
+| Heartbleed / ROBOT / CCS / POODLE / Ticketbleed | 不提供主动畸形报文探测，不自行拼装 TLS 实现 |
 
 > 握手模拟是**参数级近似**，不是 ClientHello 字节回放：扩展顺序、GREASE 与 TLS 指纹
 > 均不一致。结论的准确含义是「以该客户端画像的参数发起握手，服务端是否接受」。

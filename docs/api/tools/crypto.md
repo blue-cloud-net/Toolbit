@@ -1,24 +1,21 @@
 # 加密 API
 
-> 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-10-29
+> 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-11-18
 
 覆盖 **10** 个加密类工具。所有端点为 `POST /api/v1/tools/{slug}`，请求与响应使用[统一信封](../README.md)。
 
-| slug | 名称 | 请求通道 | 档位 | 实现状态 |
-| --- | --- | --- | --- | --- |
-| [signature](#signature) | 数字签名 | JSON | standard | ✅ v0.3.0 |
-| [asymmetric-crypt](#asymmetric-crypt) | 非对称加解密 | JSON | standard | ✅ v0.3.0 |
-| [symmetric-crypt](#symmetric-crypt) | 对称加解密 | JSON | standard | ✅ v0.3.0 |
-| [ecdh](#ecdh) | ECDH 密钥协商 | JSON | standard | ✅ v0.3.0 |
-| [hmac-gen](#hmac-gen) | HMAC 计算 | JSON | light | ✅ v0.3.0 |
-| [password-gen](#password-gen) | 密码生成 | JSON | light | ✅ v0.3.0 |
-| [hash-calc](#hash-calc) | 摘要计算 | JSON | light | ✅ v0.3.0 |
-| [sm4-file-crypt](#sm4-file-crypt) | SM4 文件加解密 | multipart | file | ✅ v0.3.1 |
-| [password-policy](#password-policy) | 口令策略检查 | JSON | light | ✅ v0.8.0 |
-| [totp](#totp) | TOTP 生成校验 | JSON | light | ✅ v0.8.0 |
-
-> **实现状态**列标注该工具的端点是否已交付。
-> 未实现的工具返回 `501 NOT_IMPLEMENTED`，catalog 仍返回全部条目。
+| slug | 名称 | 请求通道 | 档位 |
+| --- | --- | --- | --- |
+| [signature](#signature) | 数字签名 | JSON | standard |
+| [asymmetric-crypt](#asymmetric-crypt) | 非对称加解密 | JSON | standard |
+| [symmetric-crypt](#symmetric-crypt) | 对称加解密 | JSON | standard |
+| [ecdh](#ecdh) | ECDH 密钥协商 | JSON | standard |
+| [hmac-gen](#hmac-gen) | HMAC 计算 | JSON | light |
+| [password-gen](#password-gen) | 密码生成 | JSON | light |
+| [hash-calc](#hash-calc) | 摘要计算 | JSON | light |
+| [sm4-file-crypt](#sm4-file-crypt) | SM4 文件加解密 | multipart | file |
+| [password-policy](#password-policy) | 口令策略检查 | JSON | light |
+| [totp](#totp) | TOTP 生成校验 | JSON | light |
 
 ---
 
@@ -27,8 +24,8 @@
 ### 算法支持矩阵
 
 下表是**服务端实际支持**的能力，**不是**目标矩阵。
-`tongsuo-go` 尚未提供的能力（DES / 3DES / ECIES 等）在本版**一律不可用**，
-缺口登记在 [../../upstream/tongsuo-go-issues.md](../../upstream/tongsuo-go-issues.md)。
+本项目尚未接入的算法不会因上游提供入口而自动开放；接入任务见
+[路线图 §7.1](../../roadmap.md#71-tongsuo-go-能力接入与边界整理)。真正的上游缺口见 [上游台账](../../upstream/tongsuo-go-issues.md)。
 
 | 类别 | 算法 | 支持 |
 | --- | --- | --- |
@@ -36,9 +33,9 @@
 | MAC | HMAC-SM3 / HMAC-MD5 / HMAC-SHA1 / HMAC-SHA224 / HMAC-SHA256 / HMAC-SHA384 / HMAC-SHA512 | ✅ |
 | 对称 | SM4 | ✅ |
 | 对称 | AES-128 / AES-192 / AES-256 | ✅ |
-| 对称 | DES / 3DES | ❌ 缺口 I-02 |
+| 对称 | DES / 3DES | ❌ 本项目尚未接入 |
 | 非对称加解密 | SM2 / RSA | ✅ |
-| 非对称加解密 | ECIES | ❌ 缺口 I-05 |
+| 非对称加解密 | ECIES | ❌ 不在当前产品范围，互通格式尚未定义 |
 | 签名 | SM2 / RSA / ECDSA / Ed25519 / Ed448 | ✅ |
 | 密钥协商 | P-256 / P-384 / P-521 / X25519 / X448 | ✅ |
 
@@ -55,7 +52,7 @@
 
 ### 字节输入
 
-字节字段一律用 [ByteInput](../README.md#42-byteinput-output)：
+字节字段一律用 [ByteInput](../README.md#42-byteinput--output)：
 
 ```json
 { "data": "48656c6c6f", "encoding": "hex" }
@@ -93,7 +90,7 @@
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `valid` | bool | **仅 `verify` 时**返回 |
-| `signature` | string | **仅 `sign` 时**返回，Base64 编码的 DER |
+| `signature` | string | **仅 `sign` 时**返回，Base64 编码；SM2 / ECDSA 为 DER，RSA / EdDSA 为签名字节串 |
 | `algorithm` | string | 实际使用的算法 |
 | `hash` | string | 实际使用的摘要；**仅 RSA** 返回（`SHA256` / `SHA384` / `SHA512`），其余算法为空 |
 
@@ -291,7 +288,7 @@ SM4 文件级加解密，使用自定义容器 `TBFC`（分块 GCM）。
 > **文件部分必须是最后一个 part**：服务端按顺序读表单，
 > 读到文件后就无法回头取后面的字段。
 >
-> `key` / `iv` 的取值格式与 [ByteInput](../README.md#42-byteinput-output) 相同，
+> `key` / `iv` 的取值格式与 [ByteInput](../README.md#42-byteinput--output) 相同，
 > 但以 **JSON 字符串**传递（multipart 的表单字段都是字符串）。
 > `encoding` 缺省按 `hex` 处理。
 

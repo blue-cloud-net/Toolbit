@@ -14,7 +14,7 @@
 | [cert-chain-parse](#cert-chain-parse) | 证书链解析 | standard | 否 |
 | [cert-chain-verify](#cert-chain-verify) | 证书链验证 | standard | 否 |
 | [cert-chain-repair](#cert-chain-repair) | 证书链修复 | standard | 否 |
-| [revocation-check](#revocation-check) | 吊销状态检查 | network | 否 |
+| [revocation-check](#revocation-check) | 吊销状态检查 | standard | 否 |
 | [crl-parse](#crl-parse) | CRL 解析 | standard | 否 |
 | [crl-gen](#crl-gen) | CRL 生成 | heavy | 否 |
 | [ocsp-request](#ocsp-request) | OCSP 请求生成 | standard | 否 |
@@ -219,7 +219,7 @@
 
 `CLI_UNAVAILABLE`（文本视图未生成；其余字段照常返回）。
 
-> CSR 的 SAN 由扩展手工解析（上游未暴露 `SAN()` 方法，见上游缺口登记）。
+> CSR 的 SAN 当前由扩展结构解析得到。
 
 ---
 
@@ -375,7 +375,7 @@ ASN.1 结构树可视化。
 `EXPIRED_CERT`、`NOT_YET_VALID`、`SELF_SIGNED_CERT`、`UNTRUSTED_CHAIN`。
 
 > 验证**不通过**是**业务结果**，返回 `200` + `valid: false`。
-> **没有系统信任库可用**（上游未暴露默认信任库，见上游缺口登记）：`trustedRoots` 为空时把链内的自签名根当作隐含信任锚，此时 `valid: true` **只**说明链内自洽，不代表被外部信任；`implicitTrust` 为 `true` 即表示这种情况。
+> **本项目尚未接入默认信任路径**（见 [接入计划](../../roadmap.md#71-tongsuo-go-能力接入与边界整理)）：`trustedRoots` 为空时把链内的自签名根当作隐含信任锚，此时 `valid: true` **只**说明链内自洽，不代表被外部信任；`implicitTrust` 为 `true` 即表示这种情况。
 > 主机名匹配**只**比对名字，不参与链可信判定。
 
 ---
@@ -483,7 +483,7 @@ ASN.1 结构树可视化。
 `CLI_UNAVAILABLE`（文本视图未生成；其余字段照常返回）。
 
 > 吊销条目上限 10000。
-> `serial` 为**空字符串**表示序列号超过 64 位：上游用 64 位整数承载序列号，超长时无法表达（见上游缺口登记），此时**不**输出错误值。
+> `serial` 为**空字符串**表示序列号超过 64 位：当前读取路径使用 64 位序列号入口，尚未接入无损读取，此时**不**输出错误值。
 
 ---
 
@@ -517,7 +517,7 @@ ASN.1 结构树可视化。
 `INVALID_CERT`、`INVALID_KEY`、`KEY_MISMATCH`、`INVALID_FIELD`、`INVALID_TIME`、`TOO_MANY_ITEMS`。
 
 > 原因码取 RFC 5280 §5.3.1，码值 `7` 为保留值，**禁止**使用（返回 `INVALID_FIELD`）。
-> 吊销项**只接受证书**：上游 `CRLBuilder.Revoke` 没有「按序列号吊销」的入口（见 I-20）。
+> 当前吊销项**只接受证书**，按序列号吊销尚未接入；见 [接入计划](../../roadmap.md#71-tongsuo-go-能力接入与边界整理)。
 > 签发者证书必须带 SKID，否则返回 `INVALID_CERT`；`nextUpdate` 必须晚于 `thisUpdate`。
 > 吊销条目上限 10000。
 
@@ -634,8 +634,8 @@ ASN.1 结构树可视化。
 
 > `ca` 模式**必须**校验签发者私钥与签发者证书是否配对；`self` 模式校验公钥与签名私钥是否配对。两者不匹配均返回 `KEY_MISMATCH`。
 > SKID / AKID **默认自动补齐**：CA 模式下叶证书的 AKID 取自签发者证书的 SKID。
-> `templateCert` **不**拷贝扩展：上游没有「按 DER 添加扩展」的入口（见 I-19）。
-> `serial` 上限 8 字节：上游用 64 位整数承载序列号，超出返回 `SERIAL_INVALID`（见 I-21）。
+> 当前 `templateCert` **不**拷贝扩展；扩展 DER 写入与复制策略尚未接入，见接入计划。
+> 当前 `serial` 必须落在正 `int64` 范围，超出返回 `SERIAL_INVALID`。
 
 ---
 
@@ -722,7 +722,7 @@ ASN.1 结构树可视化。
 
 `INVALID_PKCS12`、`PASSPHRASE_INCORRECT`、`MISSING_FIELD`。
 
-> ⚠️ 只支持**本库打包**的容器：上游 `PKCS12_newpass` 无法对外部实现产出的容器改密（见 I-22）。
+> ⚠️ 只支持**本库打包**的容器：当前尚未开放外部容器改密，接入与互通验收见接入计划。
 > 两个口令都必填：缺任一返回 `MISSING_FIELD`。
 
 ---
@@ -750,7 +750,7 @@ ASN.1 结构树可视化。
 
 `INVALID_CERT`、`INVALID_PKCS7`、`MISSING_FIELD`、`TOO_MANY_ITEMS`。
 
-> 只支持**证书袋**：签名 / 加密容器不在本版范围（见 I-11）。
+> 只支持**证书袋**：签名 / 加密容器不在本版范围。
 
 ---
 
