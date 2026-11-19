@@ -1,0 +1,77 @@
+{
+  "actions": {
+    "validate": "校验"
+  },
+  "fields": {
+    "schema": "JSON Schema",
+    "instance": "待校验实例",
+    "draft": "方言",
+    "assertFormat": "断言 format",
+    "maxErrors": "错误条数上限",
+    "schemaPlaceholder": "粘贴 JSON Schema 文本",
+    "instancePlaceholder": "粘贴待校验的 JSON 文本"
+  },
+  "options": {
+    "draft": {
+      "auto": "自动（按 $schema）",
+      "draft7": "draft-07",
+      "2019-09": "draft/2019-09",
+      "2020-12": "draft/2020-12"
+    }
+  },
+  "results": {
+    "validity": "校验结论",
+    "passed": "通过",
+    "failed": "不通过，共 {count} 处",
+    "dialect": "生效方言",
+    "dialectSource": "方言来源",
+    "dialectSourceSchema": "Schema 的 $schema",
+    "dialectSourceDefault": "缺省方言",
+    "errorCount": "违规总数",
+    "truncated": "明细被截断",
+    "size": "输入规模",
+    "sizeValue": "Schema {schema} 字节 / 实例 {instance} 字节",
+    "instancePath": "实例位置",
+    "schemaPath": "Schema 位置",
+    "keyword": "关键字",
+    "params": "约束",
+    "raw": "原始 JSON"
+  },
+  "examples": [
+    {
+      "label": "校验对象结构",
+      "value": "{\"name\": \"张三\", \"age\": 30}"
+    },
+    {
+      "label": "类型不符",
+      "value": "{\"age\": \"30\"}"
+    },
+    {
+      "label": "缺少必填字段",
+      "value": "{}"
+    }
+  ],
+  "hints": {
+    "draft": "Schema 里写了 $schema 时以它为准；没写时按所选方言校验，缺省用最新的 draft/2020-12。",
+    "format": "draft-07 默认断言 format；draft/2019-09 与 draft/2020-12 默认只把 format 当注解，勾选「断言 format」后才会校验。",
+    "remote": "Schema 里指向其它地址的 $ref 一律拒绝：本工具只做本地校验，不会访问任何地址。"
+  },
+  "faq": [
+    {
+      "q": "支持哪些 JSON Schema 版本？",
+      "a": "draft-07、draft/2019-09 与 draft/2020-12。Schema 写了 $schema 时以它为准，否则用所选方言，缺省是 draft/2020-12。"
+    },
+    {
+      "q": "为什么只列位置不列原文？",
+      "a": "实例里可能有敏感数据。响应只给出失败位置（JSON Pointer）、对应关键字与约束，不回显实例里的字面量。"
+    },
+    {
+      "q": "为什么不支持引用外部 Schema？",
+      "a": "外部引用需要访问网络，会把服务端变成任意抓取器，也会拖慢每次校验。跨文件复用请先把内容合并进一份 Schema。"
+    },
+    {
+      "q": "错误条数上限是多少？",
+      "a": "默认返回 50 条、最多 200 条。超出时结果会标记「明细被截断」，但违规总数仍然给出。"
+    }
+  ]
+}

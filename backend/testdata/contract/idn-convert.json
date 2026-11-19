@@ -1,0 +1,70 @@
+{
+  "slug": "idn-convert",
+  "description": "国际化域名转换的契约测试数据。",
+  "cases": [
+    {
+      "name": "Unicode 转 Punycode",
+      "request": { "input": "bücher.example.com" },
+      "expect": {
+        "code": 0,
+        "dataContains": { "output": "xn--bcher-kva.example.com", "direction": "toAscii" }
+      }
+    },
+    {
+      "name": "Punycode 转 Unicode",
+      "request": { "input": "xn--bcher-kva.example.com" },
+      "expect": {
+        "code": 0,
+        "dataContains": { "output": "bücher.example.com", "direction": "toUnicode" }
+      }
+    },
+    {
+      "name": "指定方向",
+      "request": { "input": "bücher.example.com", "direction": "toAscii" },
+      "expect": {
+        "code": 0,
+        "dataContains": { "output": "xn--bcher-kva.example.com" }
+      }
+    },
+    {
+      "name": "过渡映射",
+      "request": { "input": "faß.de", "profile": "transitional" },
+      "expect": {
+        "code": 0,
+        "dataContains": { "output": "fass.de", "profile": "transitional" }
+      }
+    },
+    {
+      "name": "非过渡映射",
+      "request": { "input": "faß.de", "profile": "uts46" },
+      "expect": {
+        "code": 0,
+        "dataContains": { "output": "xn--fa-hia.de", "profile": "uts46" }
+      }
+    },
+    {
+      "name": "缺少输入",
+      "request": {},
+      "expect": {
+        "code": 400,
+        "errorCode": "MISSING_FIELD"
+      }
+    },
+    {
+      "name": "未知方向",
+      "request": { "input": "example.com", "direction": "sideways" },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "未知配置",
+      "request": { "input": "example.com", "profile": "idna2003" },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    }
+  ]
+}

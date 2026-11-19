@@ -1,0 +1,94 @@
+{
+  "actions": {
+    "convert": "Convert"
+  },
+  "fields": {
+    "input": "Domain",
+    "direction": "Direction",
+    "profile": "IDNA profile"
+  },
+  "options": {
+    "direction": {
+      "auto": "Auto detect",
+      "toAscii": "To Punycode",
+      "toUnicode": "To Unicode"
+    },
+    "profile": {
+      "uts46": "UTS #46 (non-transitional)",
+      "transitional": "UTS #46 (transitional)",
+      "registration": "Registration check (RFC 5891 §4)"
+    }
+  },
+  "results": {
+    "output": "Result",
+    "direction": "Actual direction",
+    "profile": "IDNA profile",
+    "valid": "Usable",
+    "labels": "Per-label result",
+    "findings": "Findings",
+    "index": "Index",
+    "unicode": "Unicode",
+    "ascii": "Punycode",
+    "changed": "Changed",
+    "scripts": "Scripts",
+    "code": "Code",
+    "severity": "Severity",
+    "label": "Label index",
+    "detail": "Detail",
+    "raw": "Raw JSON"
+  },
+  "examples": [
+    {
+      "label": "Unicode to Punycode",
+      "value": "bücher.example.com"
+    },
+    {
+      "label": "Punycode to Unicode",
+      "value": "xn--bcher-kva.example.com"
+    },
+    {
+      "label": "Transitional mapping",
+      "value": "faß.de"
+    }
+  ],
+  "hints": {
+    "direction": "Auto detect picks the direction from the input: non-ASCII characters mean Punycode output, a pure ASCII input is decoded back to Unicode.",
+    "profile": "UTS #46 non-transitional is what browsers and DNS resolvers normally use; the transitional mapping writes ß as ss for IDNA2003 compatibility.",
+    "mixed": "Mixed scripts is a formal hint only: this tool does not compare against a homograph database, so it cannot tell you whether a domain is safe.",
+    "valid": "Usable only reports whether the domain has an obvious formal problem (an illegal or over-long label); it says nothing about safety."
+  },
+  "severity": {
+    "error": "Error",
+    "warn": "Warning",
+    "info": "Info"
+  },
+  "finding": {
+    "empty-label": "The domain contains an empty label.",
+    "invalid-label": "A label does not match the selected IDNA profile.",
+    "label-too-long": "A label exceeds the 63-byte limit.",
+    "domain-too-long": "The domain exceeds the 253-byte limit.",
+    "malformed-alabel": "The A-label is malformed.",
+    "double-encoded": "Looks like two nested xn-- prefixes.",
+    "hyphen-position": "Hyphens are placed in a position the rules forbid.",
+    "mixed-scripts": "The label mixes several writing systems.",
+    "no-change": "The input already is in the target form."
+  },
+  "faq": [
+    {
+      "q": "What is Punycode?",
+      "a": "It is the encoding that turns an internationalized domain into pure ASCII, written as an xn-- prefix followed by the encoded result. DNS can only carry ASCII, so this is the form that actually travels."
+    },
+    {
+      "q": "How do transitional and non-transitional mapping differ?",
+      "a": "The difference shows up for characters such as ß: the non-transitional mapping keeps it (xn--fa-hia) while the transitional mapping writes ss (fass). Browsers and DNS resolvers normally use the non-transitional one."
+    },
+    {
+      "q": "Does a mixed-script warning mean the domain is phishing?",
+      "a": "No. It only says the label contains more than one writing system, which is a suspicious shape. This tool does not compare homographs, so it cannot reach a safety conclusion."
+    },
+    {
+      "q": "Why is some domain reported as not usable?",
+      "a": "Because it has an obvious formal problem, such as an illegal label, an over-long label or an empty label. That is unrelated to safety."
+    }
+  ]
+}

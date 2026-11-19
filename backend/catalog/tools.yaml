@@ -592,6 +592,16 @@ tools:
     autoRun: false
     wide: true
 
+  - slug: idn-convert
+    category: encoding
+    enabled: true
+    rateClass: light
+    maxBodyBytes: 65536
+    timeoutMs: 5000
+    sensitive: false
+    autoRun: true
+    wide: false
+
   - slug: json-format
     category: formatting
     enabled: true
@@ -892,6 +902,16 @@ tools:
     autoRun: true
     wide: false
 
+  - slug: json-schema-validate
+    category: data
+    enabled: true
+    rateClass: standard
+    maxBodyBytes: 1048576
+    timeoutMs: 10000
+    sensitive: false
+    autoRun: true
+    wide: true
+
   - slug: curl-generator
     category: system
     enabled: true
@@ -1101,6 +1121,16 @@ tools:
     sensitive: false
     autoRun: true
     wide: false
+
+  - slug: mail-domain-check
+    category: network
+    enabled: true
+    rateClass: network
+    maxBodyBytes: 65536
+    timeoutMs: 30000
+    sensitive: false
+    autoRun: false
+    wide: true
 
   - slug: markdown-preview
     category: documents

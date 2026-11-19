@@ -92,5 +92,14 @@ func Definitions() []tools.Definition {
 				return ProtobufEncode(ctx, req.(*ProtobufEncodeRequest))
 			},
 		},
+		{
+			Slug: "idn-convert",
+			NewRequest: func() tools.Request {
+				return &IDNConvertRequest{}
+			},
+			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
+				return IDNConvert(ctx, req.(*IDNConvertRequest))
+			},
+		},
 	}
 }

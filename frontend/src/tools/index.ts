@@ -23,6 +23,7 @@ export const toolRegistry: Record<string, ToolLoader> = {
   'html-escape': () => import('./encoding/html-escape/index'),
   'protobuf-decoder': () => import('./encoding/protobuf-decoder/index'),
   'protobuf-encoder': () => import('./encoding/protobuf-encoder/index'),
+  'idn-convert': () => import('./encoding/idn-convert/index'),
 
   // ── 格式化 / Formatting ──
   'json-format': () => import('./formatting/json-format/index'),
@@ -90,6 +91,7 @@ export const toolRegistry: Record<string, ToolLoader> = {
   'dns-whois': () => import('./network/dns-whois/index'),
   'dnssec-check': () => import('./network/dnssec-check/index'),
   'dns-ptr': () => import('./network/dns-ptr/index'),
+  'mail-domain-check': () => import('./network/mail-domain-check/index'),
   'common-ports': () => import('./network/common-ports/index'),
   'websocket-test': () => import('./network/websocket-test/index'),
   'mime-lookup': () => import('./network/mime-lookup/index'),
@@ -121,6 +123,7 @@ export const toolRegistry: Record<string, ToolLoader> = {
   'id-generator': () => import('./data/id-generator/index'),
   'archive-inspect': () => import('./data/archive-inspect/index'),
   'file-analyze': () => import('./data/file-analyze/index'),
+  'json-schema-validate': () => import('./data/json-schema-validate/index'),
 
   // ── 系统 / System ──
   'curl-generator': () => import('./system/curl-generator/index'),

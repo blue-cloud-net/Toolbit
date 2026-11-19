@@ -170,5 +170,14 @@ func Definitions() []tools.Definition {
 				return IDGenerator(ctx, req.(*IDGeneratorRequest))
 			},
 		},
+		{
+			Slug: "json-schema-validate",
+			NewRequest: func() tools.Request {
+				return &JSONSchemaValidateRequest{}
+			},
+			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
+				return JSONSchemaValidate(ctx, req.(*JSONSchemaValidateRequest))
+			},
+		},
 	}
 }
