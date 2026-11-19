@@ -26,8 +26,8 @@ import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
-import { EXAMPLES } from '@/tools/crypto/password-policy/example'
-import type { PasswordPolicyResult } from '@/types/crypto'
+import { EXAMPLES } from '@/tools/credentials/password-policy/example'
+import type { PasswordPolicyResult } from '@/types/credentials'
 
 /** 常见问题条目。 */
 interface FaqItem {

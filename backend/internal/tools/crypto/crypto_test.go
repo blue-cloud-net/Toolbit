@@ -128,98 +128,6 @@ func TestHmacGenWeakWarning(t *testing.T) {
 	}
 }
 
-// ── password-gen ───────────────────────────────────────────────────────
-
-func TestPasswordGenDefaults(t *testing.T) {
-	result, err := PasswordGen(context.Background(), &PasswordGenRequest{})
-	if err != nil {
-		t.Fatalf("密码生成失败：%v", err)
-	}
-	data := result.Data.(PasswordGenResult)
-	if len(data.Passwords) != 1 {
-		t.Fatalf("密码数 = %d，期望 1", len(data.Passwords))
-	}
-	if len(data.Passwords[0]) != 16 {
-		t.Errorf("密码长度 = %d，期望 16", len(data.Passwords[0]))
-	}
-	if data.EntropyBits <= 0 {
-		t.Errorf("熵值 = %v，应大于 0", data.EntropyBits)
-	}
-}
-
-func TestPasswordGenLengthAndCount(t *testing.T) {
-	result, err := PasswordGen(context.Background(), &PasswordGenRequest{
-		Length: 24,
-		Count:  5,
-	})
-	if err != nil {
-		t.Fatalf("密码生成失败：%v", err)
-	}
-	data := result.Data.(PasswordGenResult)
-	if len(data.Passwords) != 5 {
-		t.Fatalf("密码数 = %d，期望 5", len(data.Passwords))
-	}
-	seen := map[string]bool{}
-	for _, p := range data.Passwords {
-		if len(p) != 24 {
-			t.Errorf("密码长度 = %d，期望 24", len(p))
-		}
-		if seen[p] {
-			t.Error("生成了重复密码")
-		}
-		seen[p] = true
-	}
-}
-
-func TestPasswordGenRequireEachClass(t *testing.T) {
-	result, err := PasswordGen(context.Background(), &PasswordGenRequest{
-		Length:           8,
-		Charsets:         []string{"lower", "upper", "digit", "symbol"},
-		RequireEachClass: true,
-	})
-	if err != nil {
-		t.Fatalf("密码生成失败：%v", err)
-	}
-	pwd := result.Data.(PasswordGenResult).Passwords[0]
-	classes := []string{
-		"abcdefghijklmnopqrstuvwxyz",
-		"ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-		"0123456789",
-		"!@#$%^&*()-_=+[]{}|;:,.<>?/~",
-	}
-	for _, class := range classes {
-		if !containsAny(pwd, class) {
-			t.Errorf("密码 %q 缺少字符类 %q", pwd, class)
-		}
-	}
-}
-
-func TestPasswordGenExcludeAmbiguous(t *testing.T) {
-	result, err := PasswordGen(context.Background(), &PasswordGenRequest{
-		Length:           64,
-		ExcludeAmbiguous: true,
-	})
-	if err != nil {
-		t.Fatalf("密码生成失败：%v", err)
-	}
-	pwd := result.Data.(PasswordGenResult).Passwords[0]
-	if containsAny(pwd, "0Oo1lI") {
-		t.Errorf("密码 %q 含易混字符", pwd)
-	}
-}
-
-func TestPasswordGenOutOfRange(t *testing.T) {
-	if _, err := PasswordGen(context.Background(), &PasswordGenRequest{Length: 2}); err == nil {
-		t.Error("过短的长度应报错")
-	}
-	if _, err := PasswordGen(context.Background(), &PasswordGenRequest{Length: 200}); err == nil {
-		t.Error("过长的长度应报错")
-	}
-	if _, err := PasswordGen(context.Background(), &PasswordGenRequest{Count: 1000}); err == nil {
-		t.Error("过大的数量应报错")
-	}
-}
-
 // ── symmetric-crypt ────────────────────────────────────────────────────
 
 func TestSymmetricCryptSM4CBCRoundTrip(t *testing.T) {
@@ -478,16 +386,4 @@ func TestECDHRejectsSM2(t *testing.T) {
 	if code := codeOf(t, err); code != toolerr.CodeUnsupportedAlgorithm {
 		t.Errorf("错误码 = %v，期望 %v", code, toolerr.CodeUnsupportedAlgorithm)
 	}
-}
-
-// containsAny 报告字符串是否含有集合中任一字符。
-func containsAny(s, set string) bool {
-	for i := 0; i < len(s); i++ {
-		for j := 0; j < len(set); j++ {
-			if s[i] == set[j] {
-				return true
-			}
-		}
-	}
-	return false
 }

@@ -5,26 +5,68 @@
  * `json:` tag 逐字一致：名字对不上时页面不会报错，只会**一直空白**。
  */
 
-/** random-secret 工具的响应。 */
-export interface RandomSecretResult {
-  /** 生成的随机材料列表。 */
+/** secret-gen 工具的响应。 */
+export interface SecretGenResult {
+  /** 生成的秘密列表。 */
   secrets: string[]
-  /** 按分隔符拼接后的单份文本；便于直接复制或下载。 */
+  /** 按分隔符拼接后的文本；便于直接复制或下载。 */
   text: string
-  /** 实际使用的拼接分隔符；缺省为换行。 */
-  separator: string
-  /** 每份材料的字节数。 */
-  bytes: number
-  /** 生成份数。 */
-  count: number
-  /** 实际使用的输出编码。 */
-  encoding: string
-  /** 单份材料的位数（字节数 × 8）。 */
+  /** 实际使用的生成模式：charset | passphrase | bytes。 */
+  mode: string
+  /** 单个秘密的位数（bit）。 */
   entropyBits: number
-  /** 单份材料编码后的字符数。 */
+  /** 熵的计算方式：charset | passphrase | bytes。 */
+  entropyMethod: string
+  /** 实际套用的策略模板；未套用时为空串。 */
+  template: string
+  /** 实际生效的字符集；仅 charset 模式有意义。 */
+  charsets: string[]
+  /** 实际生效的「每类字符至少一个」。 */
+  requireEachClass: boolean
+  /** 字符池大小；仅 charset 模式有意义。 */
+  poolSize: number
+  /** 实际使用的长度（单位随模式而变）。 */
+  length: number
+  /** 实际生成的份数。 */
+  count: number
+  /** 实际使用的输出编码；仅 bytes 模式有意义。 */
+  encoding: string
+  /** 单份秘密编码后的字符数；仅 bytes 模式有意义。 */
   encodedLength: number
-  /** 用途标签。 */
+  /** 用途标签；仅 bytes 模式有意义。 */
   purpose: string
+}
+
+/** 一项策略检查的结果。 */
+export interface PolicyCheck {
+  /** 检查项标识（`check` 字段，全局唯一）。 */
+  check: string
+  /** 是否通过。 */
+  passed: boolean
+  /** 检查说明。 */
+  message: string
+}
+
+/** password-policy 工具的响应。 */
+export interface PasswordPolicyResult {
+  /** 实际使用的策略预设。 */
+  preset: string
+  /** 是否满足全部启用的检查项。 */
+  compliant: boolean
+  /** **规则通过率**，取值 0~100。 */
+  score: number
+  /**
+   * **规则通过率**的等级：low / medium / high / full。
+   *
+   * 它只反映策略检查的通过情况，**不是**抗猜测强度。
+   */
+  complianceLevel: string
+  /** 语义说明的稳定码；固定为 `compliance_is_not_guessability`。 */
+  notice: string
+  /** 各项检查结果。 */
+  checks: PolicyCheck[]
+  /** 改进建议。 */
+  suggestions: string[]
 }
 
 /** basic-auth 工具的响应。 */

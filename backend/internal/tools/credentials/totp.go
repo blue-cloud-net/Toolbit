@@ -1,4 +1,4 @@
-package crypto
+package credentials
 
 import (
 	"context"

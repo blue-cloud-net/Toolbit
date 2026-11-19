@@ -21,12 +21,39 @@ import (
 func Definitions() []tools.Definition {
 	return []tools.Definition{
 		{
-			Slug: "random-secret",
+			Slug: "secret-gen",
 			NewRequest: func() tools.Request {
-				return &RandomSecretRequest{}
+				return &SecretGenRequest{}
 			},
 			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
-				return RandomSecret(ctx, req.(*RandomSecretRequest))
+				return SecretGen(ctx, req.(*SecretGenRequest))
+			},
+		},
+		{
+			Slug: "password-policy",
+			NewRequest: func() tools.Request {
+				return &PasswordPolicyRequest{}
+			},
+			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
+				return PasswordPolicy(ctx, req.(*PasswordPolicyRequest))
+			},
+		},
+		{
+			Slug: "totp",
+			NewRequest: func() tools.Request {
+				return &TOTPRequest{}
+			},
+			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
+				return TOTP(ctx, req.(*TOTPRequest))
+			},
+		},
+		{
+			Slug: "password-strength",
+			NewRequest: func() tools.Request {
+				return &PasswordStrengthRequest{}
+			},
+			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
+				return PasswordStrength(ctx, req.(*PasswordStrengthRequest))
 			},
 		},
 		{
@@ -45,15 +72,6 @@ func Definitions() []tools.Definition {
 			},
 			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
 				return SecretScan(ctx, req.(*SecretScanRequest))
-			},
-		},
-		{
-			Slug: "password-strength",
-			NewRequest: func() tools.Request {
-				return &PasswordStrengthRequest{}
-			},
-			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
-				return PasswordStrength(ctx, req.(*PasswordStrengthRequest))
 			},
 		},
 	}

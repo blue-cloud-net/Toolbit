@@ -1,4 +1,4 @@
-package crypto
+package credentials
 
 import (
 	"context"
@@ -195,8 +195,8 @@ var passphraseSeparators = []string{"-", ".", "_"}
 //
 // 每个口令独立生成；响应里的熵取**所有口令中最小的**那个，
 // 保证它是保守值。
-func generatePassphrases(ctx context.Context, req *PasswordGenRequest) (tools.Result, error) {
-	passwords := make([]string, 0, req.Count)
+func generatePassphrases(ctx context.Context, req *SecretGenRequest) (tools.Result, error) {
+	secrets := make([]string, 0, req.Count)
 	entropy := 0.0
 	for i := 0; i < req.Count; i++ {
 		text, bits, err := generatePassphrase(ctx, req)
@@ -206,16 +206,26 @@ func generatePassphrases(ctx context.Context, req *PasswordGenRequest) (tools.Re
 		if i == 0 || bits < entropy {
 			entropy = bits
 		}
-		passwords = append(passwords, text)
+		secrets = append(secrets, text)
 	}
 
-	return tools.Result{Data: PasswordGenResult{
-		Passwords:     passwords,
+	return tools.Result{Data: SecretGenResult{
+		Secrets:       secrets,
+		Text:          joinSecrets(secrets, req.Separator),
+		Mode:          SecretModePassphrase,
 		EntropyBits:   entropy,
 		EntropyMethod: EntropyMethodPassphrase,
-		Template:      PasswordTemplatePassphrase,
-		// 可发音口令不使用字符池：熵来自单词表，不来自字符池大小。
-		PoolSize: 0,
+		// 可发音口令不使用字符池，也不套策略模板。
+		Template: "",
+		Charsets: []string{},
+		// 熵来自单词表，不来自字符池大小。
+		RequireEachClass: false,
+		PoolSize:         0,
+		Length:           req.Length,
+		Count:            req.Count,
+		Encoding:         "",
+		EncodedLength:    0,
+		Purpose:          "",
 	}}, nil
 }
 
@@ -235,15 +245,15 @@ func generatePassphrases(ctx context.Context, req *PasswordGenRequest) (tools.Re
 // 单词**不会被截断**：放不下就不放那个位置，口令里永远是完整单词。
 // 因此熵**不再**按字符池大小 × 长度估算——那会把 3 个单词的口令
 // 夸大成上百 bit。
-func generatePassphrase(ctx context.Context, req *PasswordGenRequest) (string, float64, error) {
+func generatePassphrase(ctx context.Context, req *SecretGenRequest) (string, float64, error) {
 	words := req.WordCount
 	if words == 0 {
-		words = 3
+		words = DefaultWordCount
 	}
 
 	separator := passphraseSeparators[0]
-	if req.Separator != "" {
-		separator = req.Separator
+	if req.WordSeparator != "" {
+		separator = req.WordSeparator
 	}
 
 	// 补位用的数字与符号池：同样要应用「排除易混字符」与「额外排除字符」。

@@ -22,7 +22,7 @@ import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { buildSummary } from '@/components/tool/summary'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
-import { EXAMPLES } from '@/tools/crypto/totp/example'
+import { EXAMPLES } from '@/tools/credentials/totp/example'
 
 /** 后端 totp 工具的响应。 */
 interface TOTPResult {

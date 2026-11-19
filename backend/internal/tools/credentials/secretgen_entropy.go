@@ -1,4 +1,4 @@
-package crypto
+package credentials
 
 import (
 	"math"
@@ -13,6 +13,10 @@ const (
 	EntropyMethodCharset = "charset"
 	// EntropyMethodPassphrase 表示熵按**单词表取值空间**计算。
 	EntropyMethodPassphrase = "passphrase"
+	// EntropyMethodBytes 表示熵是**精确值**（字节数 × 8）。
+	//
+	// 随机字节没有取值空间上的约束，因此不需要保守估计。
+	EntropyMethodBytes = "bytes"
 )
 
 // estimateCharsetEntropy 返回字符池生成路径的熵（bit）。

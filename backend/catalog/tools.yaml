@@ -110,16 +110,6 @@ tools:
     autoRun: false
     wide: false
 
-  - slug: password-gen
-    category: crypto
-    enabled: true
-    rateClass: light
-    maxBodyBytes: 65536
-    timeoutMs: 5000
-    sensitive: false
-    autoRun: false
-    wide: false
-
   - slug: hash-calc
     category: crypto
     enabled: true
@@ -130,27 +120,7 @@ tools:
     autoRun: true
     wide: false
 
-  - slug: password-policy
-    category: crypto
-    enabled: true
-    rateClass: light
-    maxBodyBytes: 1048576
-    timeoutMs: 5000
-    sensitive: true
-    autoRun: true
-    wide: false
-
-  - slug: totp
-    category: crypto
-    enabled: true
-    rateClass: light
-    maxBodyBytes: 1048576
-    timeoutMs: 5000
-    sensitive: true
-    autoRun: true
-    wide: false
-
-  - slug: random-secret
+  - slug: secret-gen
     category: credentials
     enabled: true
     rateClass: light
@@ -160,11 +130,11 @@ tools:
     autoRun: false
     wide: false
 
-  - slug: basic-auth
+  - slug: password-policy
     category: credentials
     enabled: true
     rateClass: light
-    maxBodyBytes: 65536
+    maxBodyBytes: 1048576
     timeoutMs: 5000
     sensitive: true
     autoRun: false
@@ -176,6 +146,26 @@ tools:
     rateClass: light
     maxBodyBytes: 65536
     timeoutMs: 10000
+    sensitive: true
+    autoRun: false
+    wide: false
+
+  - slug: totp
+    category: credentials
+    enabled: true
+    rateClass: light
+    maxBodyBytes: 1048576
+    timeoutMs: 5000
+    sensitive: true
+    autoRun: false
+    wide: false
+
+  - slug: basic-auth
+    category: credentials
+    enabled: true
+    rateClass: light
+    maxBodyBytes: 65536
+    timeoutMs: 5000
     sensitive: true
     autoRun: false
     wide: false

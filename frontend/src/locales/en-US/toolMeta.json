@@ -23,10 +23,6 @@
     "name": "HMAC Generator",
     "description": "Compute message authentication codes with HMAC-SM3 or the HMAC-SHA family."
   },
-  "password-gen": {
-    "name": "Password Generator",
-    "description": "Generate strong random passwords with a cryptographically secure random source."
-  },
   "hash-calc": {
     "name": "Hash Calculator",
     "description": "Compute MD5 / SHA / SM3 digests of text or files, with multiple algorithms at once."
@@ -39,9 +35,9 @@
     "name": "TOTP Generator",
     "description": "Generate and verify TOTP codes with SHA1, SHA256 and SHA512."
   },
-  "random-secret": {
-    "name": "Random Secret Generator",
-    "description": "Generate random secret material by byte length, with Hex, Base64 and Base64url output and batch support."
+  "secret-gen": {
+    "name": "Secret Generator",
+    "description": "Generate random-character passwords, passphrases and random-byte keys, with policy templates and batch output."
   },
   "basic-auth": {
     "name": "Basic Auth Encoder",

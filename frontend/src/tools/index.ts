@@ -39,19 +39,18 @@ export const toolRegistry: Record<string, ToolLoader> = {
   // ── 密码学 / Crypto ──
   'hash-calc': () => import('./crypto/hash-calc/index'),
   'hmac-gen': () => import('./crypto/hmac-gen/index'),
-  'password-gen': () => import('./crypto/password-gen/index'),
   'symmetric-crypt': () => import('./crypto/symmetric-crypt/index'),
   'signature': () => import('./crypto/signature/index'),
   'asymmetric-crypt': () => import('./crypto/asymmetric-crypt/index'),
   'ecdh': () => import('./crypto/ecdh/index'),
   'sm4-file-crypt': () => import('./crypto/sm4-file-crypt/index'),
-  'password-policy': () => import('./crypto/password-policy/index'),
-  'totp': () => import('./crypto/totp/index'),
 
   // ── 凭据 / Credentials ──
-  'random-secret': () => import('./credentials/random-secret/index'),
-  'basic-auth': () => import('./credentials/basic-auth/index'),
+  'secret-gen': () => import('./credentials/secret-gen/index'),
+  'password-policy': () => import('./credentials/password-policy/index'),
   'password-strength': () => import('./credentials/password-strength/index'),
+  'totp': () => import('./credentials/totp/index'),
+  'basic-auth': () => import('./credentials/basic-auth/index'),
   'secret-scan': () => import('./credentials/secret-scan/index'),
   'keygen': () => import('./keys/keygen/index'),
   'key-convert': () => import('./keys/key-convert/index'),

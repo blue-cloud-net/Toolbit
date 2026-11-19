@@ -1,4 +1,4 @@
-package crypto
+package credentials
 
 import (
 	"context"
@@ -6,39 +6,39 @@ import (
 	"testing"
 )
 
-// genEntropy 运行一次 password-gen 并取回熵。
-func genEntropy(t *testing.T, req *PasswordGenRequest) float64 {
+// genEntropy 运行一次 secret-gen 并取回熵。
+func genEntropy(t *testing.T, req *SecretGenRequest) float64 {
 	t.Helper()
-	result, err := PasswordGen(context.Background(), req)
+	result, err := SecretGen(context.Background(), req)
 	if err != nil {
 		t.Fatalf("生成失败：%v", err)
 	}
-	return result.Data.(PasswordGenResult).EntropyBits
+	return result.Data.(SecretGenResult).EntropyBits
 }
 
 // TestEntropyMethodIsReported 覆盖「响应必须说明熵是怎么算出来的」。
 func TestEntropyMethodIsReported(t *testing.T) {
-	result, err := PasswordGen(context.Background(), &PasswordGenRequest{
+	result, err := SecretGen(context.Background(), &SecretGenRequest{
 		Length: 16,
 		Count:  1,
 	})
 	if err != nil {
 		t.Fatalf("生成失败：%v", err)
 	}
-	data := result.Data.(PasswordGenResult)
+	data := result.Data.(SecretGenResult)
 	if data.EntropyMethod != EntropyMethodCharset {
 		t.Errorf("熵计算方式 = %q，期望 %q", data.EntropyMethod, EntropyMethodCharset)
 	}
 
-	pass, err := PasswordGen(context.Background(), &PasswordGenRequest{
-		Length:   24,
-		Count:    1,
-		Template: PasswordTemplatePassphrase,
+	pass, err := SecretGen(context.Background(), &SecretGenRequest{
+		Length: 24,
+		Count:  1,
+		Mode:   SecretModePassphrase,
 	})
 	if err != nil {
 		t.Fatalf("生成可发音口令失败：%v", err)
 	}
-	passData := pass.Data.(PasswordGenResult)
+	passData := pass.Data.(SecretGenResult)
 	if passData.EntropyMethod != EntropyMethodPassphrase {
 		t.Errorf("可发音口令的熵计算方式 = %q，期望 %q",
 			passData.EntropyMethod, EntropyMethodPassphrase)
@@ -51,13 +51,13 @@ func TestEntropyMethodIsReported(t *testing.T) {
 // 朴素公式把「每类至少一个」当成「完全自由选择」，会**高估**实际取值空间。
 func TestConstrainedEntropyIsNotInflated(t *testing.T) {
 	charsets := []string{CharsetLower, CharsetUpper, CharsetDigit, CharsetSymbol}
-	pool, _, err := buildPool(&PasswordGenRequest{Charsets: charsets})
+	pool, _, err := buildPool(&SecretGenRequest{Charsets: charsets})
 	if err != nil {
 		t.Fatalf("构造字符池失败：%v", err)
 	}
 	naive := 16 * math.Log2(float64(len(pool)))
 
-	constrained := genEntropy(t, &PasswordGenRequest{
+	constrained := genEntropy(t, &SecretGenRequest{
 		Length:           16,
 		Charsets:         charsets,
 		RequireEachClass: true,
@@ -70,7 +70,7 @@ func TestConstrainedEntropyIsNotInflated(t *testing.T) {
 	}
 
 	// 不加约束时，报告值应与朴素公式一致（容斥退化为单项）。
-	free := genEntropy(t, &PasswordGenRequest{
+	free := genEntropy(t, &SecretGenRequest{
 		Length:           16,
 		Charsets:         charsets,
 		RequireEachClass: false,
@@ -86,7 +86,7 @@ func TestConstrainedEntropyIsNotInflated(t *testing.T) {
 // 「至少含一个小写与一个大写」的字符串数 52⁴ − 26⁴ − 26⁴ = 6397664；
 // 而朴素公式会给 52⁴ = 7311616。
 func TestShortConstrainedEntropyIsHonest(t *testing.T) {
-	got := genEntropy(t, &PasswordGenRequest{
+	got := genEntropy(t, &SecretGenRequest{
 		Length:           4,
 		Charsets:         []string{CharsetLower, CharsetUpper},
 		RequireEachClass: true,
@@ -100,7 +100,7 @@ func TestShortConstrainedEntropyIsHonest(t *testing.T) {
 // TestEntropyNeverExceedsPoolSpace 覆盖「任何参数组合下，
 // 报告熵都不得超过字符池的取值空间」。
 func TestEntropyNeverExceedsPoolSpace(t *testing.T) {
-	cases := []PasswordGenRequest{
+	cases := []SecretGenRequest{
 		{Length: 4, Charsets: []string{CharsetLower}, RequireEachClass: true},
 		{Length: 8, Charsets: []string{CharsetLower, CharsetUpper}, RequireEachClass: true},
 		{Length: 12, Charsets: []string{CharsetDigit, CharsetSymbol}, RequireEachClass: true},
@@ -140,7 +140,7 @@ func TestEntropyWithLargePoolDoesNotOverflow(t *testing.T) {
 	}
 	custom := string(pool)
 
-	got := genEntropy(t, &PasswordGenRequest{
+	got := genEntropy(t, &SecretGenRequest{
 		Length:        128,
 		CustomCharset: custom,
 	})

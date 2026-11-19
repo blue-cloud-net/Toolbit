@@ -30,15 +30,6 @@ func Definitions() []tools.Definition {
 			},
 		},
 		{
-			Slug: "password-gen",
-			NewRequest: func() tools.Request {
-				return &PasswordGenRequest{}
-			},
-			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
-				return PasswordGen(ctx, req.(*PasswordGenRequest))
-			},
-		},
-		{
 			Slug: "symmetric-crypt",
 			NewRequest: func() tools.Request {
 				return &SymmetricCryptRequest{}
@@ -83,24 +74,6 @@ func Definitions() []tools.Definition {
 			},
 			HandleMultipart: func(ctx context.Context, req tools.MultipartRequest) (tools.MultipartResult, error) {
 				return SM4FileCrypt(ctx, req.(*SM4FileCryptRequest))
-			},
-		},
-		{
-			Slug: "password-policy",
-			NewRequest: func() tools.Request {
-				return &PasswordPolicyRequest{}
-			},
-			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
-				return PasswordPolicy(ctx, req.(*PasswordPolicyRequest))
-			},
-		},
-		{
-			Slug: "totp",
-			NewRequest: func() tools.Request {
-				return &TOTPRequest{}
-			},
-			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
-				return TOTP(ctx, req.(*TOTPRequest))
 			},
 		},
 	}

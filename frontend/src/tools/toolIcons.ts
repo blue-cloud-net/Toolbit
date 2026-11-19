@@ -33,13 +33,12 @@ export const TOOL_ICONS: Record<string, IconName> = {
   ecdh: 'tabler:arrows-exchange',
   'sm4-file-crypt': 'lucide:file-lock',
   'hmac-gen': 'lucide:fingerprint-pattern',
-  'password-gen': 'lucide:dices',
+  'secret-gen': 'lucide:dices',
   'hash-calc': 'lucide:hash',
   'password-policy': 'lucide:shield-half',
   totp: 'lucide:alarm-clock',
 
   // ── 凭据 / Credentials ──
-  'random-secret': 'lucide:sparkles',
   'basic-auth': 'lucide:at-sign',
   'password-strength': 'lucide:gauge',
   'secret-scan': 'lucide:radar',

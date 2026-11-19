@@ -9,6 +9,22 @@
 
 ### Added
 
+- **v0.12.0 工具重组：随机秘密生成（`secret-gen`）**
+  - 由 `password-gen` 与 `random-secret` **合并**而成（目录由 111 降至 110）
+  - 请求新增 `mode`：`charset`（随机字符）/ `passphrase`（可发音口令）/ `bytes`（随机字节）
+  - `length` 的**单位随模式而变**：字符池与口令按字符（4–128 / 8–64），
+    随机字节按字节（1–512）
+  - 随机字节模式支持 Hex / Base64 / Base64url 输出与用途标签；
+    熵为**精确值**（字节数 × 8），与字符池模式的保守估计区分开
+  - 响应新增 `mode`、`charsets`、`requireEachClass`、`length`、`count`、
+    `encoding`、`encodedLength`、`purpose`；`secrets` / `text` 取代 `passwords`
+  - `separator`（批次输出分隔符）与 `wordSeparator`（单词分隔符）**拆开**，
+    不再重载同一个字段
+  - **策略模板改为「可编辑预设」**：选中即把字符集与「每类至少一个」填进表单，
+    参数仍可逐项改；**任何参数一改，模板自动回落为「不使用模板」**
+  - 自定义字符集与「每类至少一个」仍**互斥**（共存会被服务端拒绝），
+    填了自定义字符集即自动取消并置灰后者
+
 - **v0.11.0 结构校验与域名策略**（新增 3 个工具，目录由 108 增至 111）
   - `json-schema-validate`（数据类）：用 JSON Schema 校验 JSON 实例
     - 支持 draft-07 / draft/2019-09 / draft/2020-12；Schema 的 `$schema` 优先
@@ -103,12 +119,18 @@
 - **共享搜索索引**（`frontend/src/tools/searchIndex.ts`）：
   命令面板与首页搜索共用一份索引
   - 索引内容取自工具元信息（名称、slug、描述）加上**任务关键词**表
-    —— 关键词表覆盖全部 111 个工具，按「用户会怎么描述这个需求」组织
+    —— 关键词表覆盖全部 110 个工具，按「用户会怎么描述这个需求」组织
   - 多词查询要求**全部命中**（AND），单个词可在名称、slug、描述、关键词中任一处命中
   - 排序按命中字段分档：名称 > slug > 描述 > 任务词
 
 ### Changed
 
+- **口令类工具归入「凭据」分类**：三个分类的语义轴由此清晰
+  —— **加密 = 算法与运算 / 凭据 = 口令与认证材料 / 密钥 = 密钥材料**
+  - `password-policy`（口令策略检查）与 `totp`（TOTP 生成校验）
+    由「加密」迁入「凭据」；凭据类工具统一 `autoRun: false`
+  - 前端工具目录同步搬迁（`frontend/src/tools/crypto/` → `frontend/src/tools/credentials/`）；
+    `PasswordPolicyResult` 与 `SecretGenResult` 统一到 `frontend/src/types/credentials.ts`
 - **口令生成（`password-gen`）**：熵改为按**生成过程的取值空间**计算
   - 启用「每类字符至少一个」时，取值空间用**容斥原理**精确计算
     （`big.Int`，避免大池长口令溢出 `float64`），
@@ -128,7 +150,7 @@
   原结构校验、数据辅助批次分别调整至 `v0.11.0`、`v0.12.0`；
   原正确性与体验版本后移至 `v0.13.0`、`v0.14.0`，冻结与硬化顺延。
   复用现有随机密码生成器，计划新增密码强度评估、随机密钥与令牌、HTTP Basic 及配置凭据检查工具。
-  v0.10.0 的 4 项及 v0.11.0 的 3 项均已交付，当前实际目录为 111 项，其余 4 项新增仍属规划。
+  v0.10.0 的 4 项及 v0.11.0 的 3 项均已交付，当前实际目录为 110 项，其余 4 项新增仍属规划。
   排除依赖第三方接口的泄露口令查询；Basic Auth 独立入口保持低优先级评审，配置凭据检查纳入首批计划。
   配置检查仅返回位置、类别、遮罩与建议，不保存材料、不调用第三方接口、不验证凭据有效性。
 
@@ -156,6 +178,16 @@
   - `ip_day_hash = HMAC-SHA256(日盐, IP)[:16]`，日盐**按日轮换** → 跨日不可关联
   - 浏览器随机标识的**原值只留在浏览器**（`localStorage['toolbit.visitor']`）
   - `privacy.md` 如实披露：`visitor_key` 跨日稳定，**能看出「同一浏览器多天访问」**
+
+### Removed
+
+- **`password-gen`（密码生成）**：能力并入 `secret-gen`
+  - 旧端点 `POST /api/v1/tools/password-gen` 返回 `TOOL_NOT_FOUND`
+  - 原「可发音口令」不再是模板，而是 `secret-gen` 的 `mode: passphrase`
+- **`random-secret`（随机密钥生成）**：能力并入 `secret-gen` 的 `mode: bytes`
+  - 旧端点 `POST /api/v1/tools/random-secret` 返回 `TOOL_NOT_FOUND`
+  - 原 `bytes` 字段改名为 `length`（单位随模式而变），
+    `purpose` / `encoding` / `separator` 语义保持不变
 
 ### Fixed
 

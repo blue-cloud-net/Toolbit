@@ -35,7 +35,7 @@
 | 文档 | 说明 |
 | --- | --- |
 | [architecture.md](architecture.md) | 系统上下文、分层、关键决策 D1–D11 |
-| [tools.md](tools.md) | 111 个工具的产品规格与使用说明 |
+| [tools.md](tools.md) | 110 个工具的产品规格与使用说明 |
 | [tool-candidates.md](tool-candidates.md) | 未完成候选、增强与边界；交付后移除 |
 | [roadmap.md](roadmap.md) | 未完成版本、退出标准、1.x 展望与风险 |
 | [glossary.md](glossary.md) | 术语表 |

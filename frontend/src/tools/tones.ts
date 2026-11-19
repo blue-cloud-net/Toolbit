@@ -55,13 +55,12 @@ export const TOOL_TONES: Record<string, Tone> = {
   ecdh: 'teal',
   'sm4-file-crypt': 'orange',
   'hmac-gen': 'green',
-  'password-gen': 'lime',
+  'secret-gen': 'lime',
   'hash-calc': 'indigo',
   'password-policy': 'sky',
   totp: 'cyan',
 
   // ── 凭据 / Credentials ──
-  'random-secret': 'teal',
   'basic-auth': 'indigo',
   'password-strength': 'orange',
   'secret-scan': 'amber',

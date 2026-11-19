@@ -1,8 +1,8 @@
 # 加密 API
 
-> 状态：Stable ｜ 适用版本：v0.10.0 ｜ 最后更新：2026-11-18
+> 状态：Stable ｜ 适用版本：v0.12.0 ｜ 最后更新：2026-11-19
 
-覆盖 **10** 个加密类工具。所有端点为 `POST /api/v1/tools/{slug}`，请求与响应使用[统一信封](../README.md)。
+覆盖 **7** 个加密类工具。所有端点为 `POST /api/v1/tools/{slug}`，请求与响应使用[统一信封](../README.md)。
 
 | slug | 名称 | 请求通道 | 档位 |
 | --- | --- | --- | --- |
@@ -11,11 +11,8 @@
 | [symmetric-crypt](#symmetric-crypt) | 对称加解密 | JSON | standard |
 | [ecdh](#ecdh) | ECDH 密钥协商 | JSON | standard |
 | [hmac-gen](#hmac-gen) | HMAC 计算 | JSON | light |
-| [password-gen](#password-gen) | 密码生成 | JSON | light |
 | [hash-calc](#hash-calc) | 摘要计算 | JSON | light |
 | [sm4-file-crypt](#sm4-file-crypt) | SM4 文件加解密 | multipart | file |
-| [password-policy](#password-policy) | 口令策略检查 | JSON | light |
-| [totp](#totp) | TOTP 生成校验 | JSON | light |
 
 ---
 
@@ -386,78 +383,6 @@ HMAC 计算。
 
 ---
 
-## password-gen
-
-随机密码生成。
-
-### 请求
-
-| 字段 | 类型 | 必填 | 说明 |
-| --- | --- | --- | --- |
-| `length` | int | 否 | 密码长度，默认 16（4–128） |
-| `count` | int | 否 | 生成数量，默认 1（1–100） |
-| `charsets` | array | 否 | 字符集集合：`lower` `upper` `digit` `symbol`；缺省为全部四类 |
-| `excludeAmbiguous` | bool | 否 | 排除 `0O1lI` 等易混字符 |
-| `requireEachClass` | bool | 否 | 每类字符至少出现一次 |
-| `customCharset` | string | 否 | 自定义字符集（覆盖 `charsets`）；先去重，字符数上限 1024 |
-| `template` | string | 否 | 策略模板：`simple` \| `strong` \| `pin` \| `passphrase`；留空表示不套模板 |
-| `separator` | string | 否 | `passphrase` 模板下单词之间的分隔符，默认 `-`（≤16 字符） |
-| `excludeChars` | string | 否 | 额外排除的字符（≤64 字符），在 `excludeAmbiguous` 之后应用 |
-| `wordCount` | int | 否 | `passphrase` 模板下的单词数，默认 3（0–12） |
-
-### 响应
-
-| 字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `passwords` | array | 生成的密码列表 |
-| `entropyBits` | number | 单个密码的估算熵（bit） |
-| `entropyMethod` | string | 熵的计算方式：`charset` \| `passphrase` |
-| `template` | string | 实际套用的策略模板；未套用时为空串 |
-| `poolSize` | int | 字符池大小（剔除排除字符后的基数）；`passphrase` 模板下为 0 |
-
-### 错误
-
-`INVALID_FIELD`、`MISSING_FIELD`。
-
-> **熵按生成过程的取值空间计算**，不是「任意用户口令的真实熵」。
-> 未启用「每类至少一个」时，取值空间是 `字符池大小 ^ 长度`；
-> 启用后，取值空间是「至少含每类一个字符」的字符串数，用**容斥原理**计算：
->
-> ```text
-> N = Σ_{S ⊆ 类集} (-1)^|S| · (|P| − Σ_{i∈S} |C_i|)^L
-> ```
->
-> 由于 `N ≤ |P|^L`，受约束时的报告值**低于**未约束的朴素公式，
-> 因此这个值对实际生成过程是**保守**的：它不夸大。
-> 例：两类字符（各 26 个）生成长度 4 的口令时，取值空间是
-> `52⁴ − 26⁴ − 26⁴ = 6397664`，而不是 `52⁴ = 7311616`。
-> 中间结果用 `big.Int` **精确**计算（大字符池与长口令会让 `|P|^L` 超出 `float64` 范围）。
->
-> `customCharset` 与 `requireEachClass` **互斥**：同时提供返回 `INVALID_FIELD`。
-> 随机源是 Tongsuo 的 CSPRNG，字符选择使用**拒绝采样**避免模偏差。
-> **禁止**用 `math/rand`。
-> `customCharset` 会先**去重**：重复字符不增加熵，只会把字符池撑大；
-> 去重后字符数超过 1024 返回 `INVALID_FIELD`。
-> 自定义字符集按**字符（rune）**处理，多字节字符不会被拆坏。
-
-**策略模板**只填充**未显式指定**的字段，用户显式给出的值优先：
-
-| 模板 | 字符集默认值 | `requireEachClass` 默认值 |
-| --- | --- | --- |
-| `simple` | `lower` `upper` `digit` | false |
-| `strong` | `lower` `upper` `digit` `symbol` | true |
-| `pin` | `digit` | false |
-| `passphrase` | 不使用字符池，改由内置单词表拼装 | 不适用 |
-
-> `passphrase` 模板下 `length` 必须落在 8–64。
-> 熵**不再**按字符池 × 长度估算，而是按**实际构造**用链式法则计算：
-> 每个单词从「长度放得下的候选集」里等概率选出，贡献 `log2(候选集大小)` bit；
-> 追加的数字与符号各贡献 `log2(池大小)` bit；分隔符是固定值，不贡献熵。
-> 单词**不会被截断**：放不下就不放那个位置，因此口令里永远是完整单词。
-> 批量生成时 `entropyBits` 取**最小**的那个，保证是保守值。
-
----
-
 ## hash-calc
 
 摘要计算。
@@ -484,90 +409,6 @@ HMAC 计算。
 ### 警告
 
 - `WEAK_HASH` —— 请求中包含 `MD5` / `SHA1`。
-
----
-
-## password-policy
-
-按策略检查口令合规性（Password Policy Checker）。
-
-### 请求
-
-| 字段 | 类型 | 必填 | 说明 |
-| --- | --- | --- | --- |
-| `password` | string | 是 | 待检查口令 |
-| `preset` | string | 否 | `basic` `medium` `strict`，默认 `medium` |
-| `minLength` | int | 否 | 最小长度；缺省取预设值 |
-| `maxLength` | int | 否 | 最大长度；`0` 表示不限 |
-| `requireUpper` | bool | 否 | 是否要求大写字母 |
-| `requireLower` | bool | 否 | 是否要求小写字母 |
-| `requireDigit` | bool | 否 | 是否要求数字 |
-| `requireSymbol` | bool | 否 | 是否要求符号 |
-| `maxRepeatRun` | int | 否 | 连续重复字符上限；`0` 表示不限 |
-
-### 响应
-
-| 字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `preset` | string | 生效的预设 |
-| `compliant` | bool | 是否满足整体策略 |
-| `score` | int | **规则通过率**（0–100） |
-| `complianceLevel` | string | **规则通过率**的等级：`low` \| `medium` \| `high` \| `full` |
-| `notice` | string | 语义说明的稳定码；固定为 `compliance_is_not_guessability` |
-| `checks` | array | 检查项 `[{ check, passed, message }]` |
-| `suggestions` | array | 改进建议 |
-
-### 错误
-
-`INVALID_FIELD`。
-
-> **纯规则检查**：不涉及密码学运算，也不存储口令；常见口令表内置在服务端。
->
-> **`complianceLevel` 只反映规则通过率**，不掺入长度或其它因素：
-> 一条短但全部达标的口令与一条长但全部达标的口令得到同一个等级。
-> 它**不是**抗猜测强度 —— 全部规则都通过的口令依然可能是极易被猜中的弱口令，
-> 因此响应固定带上 `notice: compliance_is_not_guessability`。
-> 抗猜测强度请用独立的[口令强度评估](credentials.md#password-strength)。
-
----
-
-## totp
-
-生成与校验 TOTP 动态口令（TOTP Generator）。
-
-### 请求
-
-| 字段 | 类型 | 必填 | 说明 |
-| --- | --- | --- | --- |
-| `operation` | string | 否 | `generate` 生成 / `verify` 校验，默认 `generate` |
-| `secret` | string | 是 | Base32 密钥 |
-| `algorithm` | string | 否 | `SHA1` `SHA256` `SHA512`，默认 `SHA1` |
-| `digits` | int | 否 | 验证码位数，取值 6–10，默认 6 |
-| `period` | int | 否 | 时间步长（秒），取值 1–300，默认 30 |
-| `timestamp` | int | 否 | Unix 时间戳（秒）；`0` 表示当前时间 |
-| `code` | string | 否 | 待校验的验证码；`verify` 模式必填 |
-| `window` | int | 否 | 允许的时间步容差，默认 1 |
-
-### 响应
-
-| 字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `operation` | string | 操作 |
-| `code` | string | 验证码 |
-| `valid` | bool | 校验结论；生成模式下为 `null` |
-| `algorithm` | string | 摘要算法 |
-| `digits` | int | 验证码位数 |
-| `period` | int | 时间步长 |
-| `counter` | int | 时间步计数 |
-| `validFrom` | string | 生效起点（RFC 3339） |
-| `validUntil` | string | 失效点（RFC 3339） |
-| `remainingSeconds` | int | 剩余有效秒数 |
-
-### 错误
-
-`MISSING_FIELD`、`INVALID_FIELD`。
-
-> HMAC 计算经服务端转调 Tongsuo；标准向量见 RFC 6238。
 
 ---
 

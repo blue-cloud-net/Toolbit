@@ -23,10 +23,6 @@
     "name": "HMAC 计算",
     "description": "用 HMAC-SM3 或 HMAC-SHA 系列算法计算消息认证码。"
   },
-  "password-gen": {
-    "name": "密码生成",
-    "description": "用密码学安全随机源生成高强度随机密码。"
-  },
   "hash-calc": {
     "name": "摘要计算",
     "description": "计算文本或文件的 MD5 / SHA / SM3 摘要，可一次选择多个算法。"
@@ -39,9 +35,9 @@
     "name": "动态口令生成校验",
     "description": "生成与校验 TOTP 动态口令，支持 SHA1、SHA256 与 SHA512。"
   },
-  "random-secret": {
-    "name": "随机密钥生成",
-    "description": "按字节数生成随机密钥材料，支持 Hex、Base64 与 Base64url 编码及批量输出。"
+  "secret-gen": {
+    "name": "随机秘密生成",
+    "description": "生成随机字符口令、可发音口令与随机字节密钥，支持策略模板与批量输出。"
   },
   "basic-auth": {
     "name": "Basic 凭据编解码",
