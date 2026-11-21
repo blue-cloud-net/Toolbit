@@ -49,7 +49,8 @@ runtime   →  拷贝二进制 + dist + Tongsuo 运行库 + CA 证书
 - 铜锁版本与源码包 sha256 **必须**在 `deployments/Dockerfile` 与
   `.github/workflows/ci.yml` 两处**同步**，且与 `scripts/build-tongsuo.sh` 的默认值一致；
   升级铜锁时**必须**同步 bump CI 的缓存键前缀（`tongsuo-v1-`），否则会命中旧缓存；
-- 基础镜像**必须**固定 digest（三个基础镜像均在 Dockerfile 顶部以 `ARG ...@sha256:...` 声明），
+- 基础镜像按**标签**声明（三个基础镜像均在 Dockerfile 顶部以 `ARG ...` 声明），**不固定 digest**：
+  上游安全更新随标签自动生效，代价是同一标签可能漂移、构建不保证逐位可复现；
   升级基础镜像属于独立变更，需重跑构建与冒烟；
 - Go 模块代理与校验和数据库**必须**以**构建期 `ARG`** 提供（`GOPROXY` / `GOSUMDB`），
   默认值指向可达的镜像源（`goproxy.cn` / `sum.golang.google.cn`）；

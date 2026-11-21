@@ -21,13 +21,14 @@
 #    2. 运行镜像**不得**设 LD_LIBRARY_PATH / LD_PRELOAD / GOPATH / GOPROXY：
 #       rpath 已自带，多余的 LD_* 会遮蔽系统 OpenSSL 并破坏动态链接。
 #    3. 运行镜像基于 debian（glibc），**禁止** alpine（musl）或 scratch。
-#    4. 基础镜像固定 digest，避免上游漂移导致构建不可复现。
+#    4. 基础镜像按**标签**拉取，不固定 digest：上游安全更新随标签自动生效；
+#       代价是同一标签可能漂移，构建不保证逐位可复现。
 # ============================================================================
 
-# 基础镜像（digest 固定）。
-ARG GO_IMAGE=golang:1.25-bookworm@sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437
-ARG NODE_IMAGE=node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914
-ARG RUNTIME_IMAGE=debian:bookworm-slim@sha256:99c0b25c46d0214d5a2091092e7908907dcaecd6a962cde0ac700acee222b6f3
+# 基础镜像（按标签拉取）。
+ARG GO_IMAGE=golang:1.25-bookworm
+ARG NODE_IMAGE=node:22-alpine
+ARG RUNTIME_IMAGE=debian:bookworm-slim
 
 # 依赖版本（构建期可覆盖）。
 ARG TONGSUO_VERSION=8.5.0
