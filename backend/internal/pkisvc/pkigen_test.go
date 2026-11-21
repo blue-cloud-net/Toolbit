@@ -484,6 +484,34 @@ func TestOCSPRequestAndResponseError(t *testing.T) {
 	}
 }
 
+// TestOCSPResponseLevelFailureIsNotGood 验证响应级失败不会被当成「证书正常」。
+//
+// 上游在 `Status != 0` 时只填响应级字段，`CertStatus` 留零值 ——
+// 而零值恰好是 `OCSPCertGood`。直接读 `CertStatus` 会误报「正常」，
+// 因此必须经 `CertStatusName()` 判定。
+func TestOCSPResponseLevelFailureIsNotGood(t *testing.T) {
+	caPair := newTestPair(t, AlgEC, 0, CurveP256)
+	ca := issueTestCA(t, caPair, "OCSP Status CA")
+	leafPair := newTestPair(t, AlgEC, 0, CurveP256)
+	leaf := issueTestLeaf(t, leafPair, ca, caPair.Private, "ocsp-status.toolbit.test")
+
+	// `SEQUENCE { [0] { INTEGER 1 } }` = responseStatus = malformedRequest。
+	der := []byte{0x30, 0x03, 0x0a, 0x01, 0x01}
+	resp, err := ParseOCSPResponseDER(der, leaf, ca)
+	if err != nil {
+		t.Fatalf("解析响应级失败应成功：%v", err)
+	}
+	defer func() { _ = resp.Close() }()
+
+	info := resp.Info()
+	if info.Status == 0 {
+		t.Fatalf("期望响应级状态非 0，实际 %d", info.Status)
+	}
+	if got := info.CertStatusName(); got != OCSPStatusUnknown {
+		t.Errorf("响应级失败时的证书状态 = %q，期望 %q", got, OCSPStatusUnknown)
+	}
+}
+
 func TestPKCS12RoundTrip(t *testing.T) {
 	caPair := newTestPair(t, AlgEC, 0, CurveP256)
 	ca := issueTestCA(t, caPair, "P12 CA")

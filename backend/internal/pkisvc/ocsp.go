@@ -37,6 +37,36 @@ const (
 	OCSPCertUnknown = 2
 )
 
+// OCSP 证书状态的稳定标识。
+const (
+	// OCSPStatusGood 表示证书正常。
+	OCSPStatusGood = "good"
+	// OCSPStatusRevoked 表示证书已吊销。
+	OCSPStatusRevoked = "revoked"
+	// OCSPStatusUnknown 表示拿不到明确的证书状态。
+	OCSPStatusUnknown = "unknown"
+)
+
+// CertStatusName 返回目标证书状态的稳定标识。
+//
+// ⚠️ **响应级失败时不能返回「正常」**：上游在 `Status != 0` 时
+// 只填响应级字段，`CertStatus` 留零值 —— 而零值恰好是 `OCSPCertGood`。
+// 直接读 `CertStatus` 会把「没拿到证书状态」误报成「证书正常」，
+// 因此这里必须先看响应级状态：失败一律给 `unknown`。
+func (i OCSPResponseInfo) CertStatusName() string {
+	if i.Status != 0 {
+		return OCSPStatusUnknown
+	}
+	switch i.CertStatus {
+	case OCSPCertGood:
+		return OCSPStatusGood
+	case OCSPCertRevoked:
+		return OCSPStatusRevoked
+	default:
+		return OCSPStatusUnknown
+	}
+}
+
 // OCSPRequestResult 是 OCSP 请求的生成结果。
 type OCSPRequestResult struct {
 	// Hash 是实际使用的哈希算法名。

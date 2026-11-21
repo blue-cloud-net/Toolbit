@@ -186,7 +186,7 @@ func OCSPResponse(_ context.Context, req *OCSPResponseInput) (tools.Result, erro
 		Status:            info.Status,
 		StatusText:        info.StatusText,
 		ProducedAt:        info.ProducedAt,
-		CertStatus:        ocspCertStatusName(info.CertStatus),
+		CertStatus:        info.CertStatusName(),
 		RevocationTime:    info.RevocationTime,
 		ReasonCode:        info.ReasonCode,
 		ReasonText:        info.ReasonText,
@@ -199,20 +199,6 @@ func OCSPResponse(_ context.Context, req *OCSPResponseInput) (tools.Result, erro
 	return tools.Result{Data: result, Warnings: ocspWarnings(info)}, nil
 }
 
-// ocspCertStatusName 把证书状态码转成可读名。
-func ocspCertStatusName(status int) string {
-	switch status {
-	case pkisvc.OCSPCertGood:
-		return "good"
-	case pkisvc.OCSPCertRevoked:
-		return "revoked"
-	case pkisvc.OCSPCertUnknown:
-		return "unknown"
-	default:
-		return "unknown"
-	}
-}
-
 // ocspWarnings 汇总 OCSP 解析的警告。
 func ocspWarnings(info pkisvc.OCSPResponseInfo) []toolerr.Warning {
 	if info.SignatureVerified {
@@ -220,6 +206,6 @@ func ocspWarnings(info pkisvc.OCSPResponseInfo) []toolerr.Warning {
 	}
 	return []toolerr.Warning{{
 		Code:   toolerr.WarnCRLUnverified,
-		Params: map[string]any{"status": ocspCertStatusName(info.CertStatus)},
+		Params: map[string]any{"status": info.CertStatusName()},
 	}}
 }
