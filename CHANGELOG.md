@@ -9,6 +9,58 @@
 
 ### Added
 
+- **SSL 检测（`ssl-check`）：会话恢复与 OCSP 装订改为真实探测**
+  （上游 `tongsuo-go v0.11.0` / `v0.12.0` 已交付，关闭 I-23 与 I-25）
+  - `tlssvc` 透出 `SessionReused` / `OCSPStapled` / `OCSPResponse` / `OCSPFromSession`，
+    并提供 `SessionCache` 与 `WaitSession`
+  - **会话恢复**：用**两次连接**共享同一个客户端会话缓存判定 ——
+    第二次**实际复用**才算支持；两次握手均成功但没复用记为「不支持」，
+    握手失败只记为「无法判定」（不把一次失败等同服务端永久不支持）
+  - **OCSP 装订**：客户端请求装订并取回原始 DER，验证由 `pkisvc` 完成
+    （上游的客户端验证策略要求严格链验证，而探测工具必须能读无效证书）
+  - `ssl-check` 响应新增 `revocation.stapled`，与**主动** OCSP 查询分开呈现
+  - 顺带修正语义缺陷：OCSP **响应级失败**（`responseStatus != 0`）时上游把
+    `CertStatus` 留为零值（恰好是「正常」）；现统一经
+    `pkisvc.OCSPResponseInfo.CertStatusName()` 判定，失败一律 `unknown`，
+    绝不误报「证书正常」
+
+- **CSR 签名摘要选择**（上游 `tongsuo-go v0.14.0` 已交付，关闭 I-30）
+  - `csr-gen` 新增 `digest` 参数与界面上的「签名摘要」选项：
+    `SHA-256` / `SHA-384` / `SHA-512` / `SM3`；留空时按密钥类型自动选择
+  - `pkisvc.CSRGenOptions.Digest` 由预留扩展点改为**生效字段**，
+    透传给上游 `SignWithDigest`
+  - 摘要与**实际签名密钥**的兼容性由后端判定，不兼容直接返回
+    `UNSUPPORTED_ALGORITHM`（不静默回落）：
+    RSA / EC → SHA-2 三种（**不含 SM3**），SM2 → 仅 `SM3`，
+    Ed25519 / Ed448 → 无摘要概念
+  - `GET /api/v1/tools/csr-gen/presets` 新增 `digests` 字段，
+    给出「密钥算法 → 可用摘要」映射；前端据此渲染下拉框
+  - 响应新增 `digest`（实际使用的摘要）；结果区展示签名算法与摘要
+
+- **CSR 体检（`csr-check`）**：新增证书类工具（目录由 110 增至 111）
+  - 按固定规则逐条检查 CSR：自签名、主体非空、SAN 存在、CN 覆盖、通配符、
+    IP 备用名、重复项、密钥强度、用途匹配、邮箱一致性与挑战口令
+  - 结论分 `pass` / `warn` / `fail` 三级并给出计数汇总；只读，不修改请求
+  - 可选 `expectedType` 比对扩展密钥用途；`checks[].id` 稳定，前端据此取本地化文案
+  - 前端结果区分「摘要 / 体检明细 / 请求信息」三个页签
+
+- **CSR 生成（`csr-gen`）能力扩展**
+  - 新增 `mode`：`new`（默认）/ `from-cert`（由证书导出，等价 `openssl x509 -x509toreq`）
+  - 用途预设扩展为 6 种（`server` / `client` / `email` / `code-signing` / `ca` / `intermediate-ca`），
+    并新增只读端点 `GET /api/v1/tools/csr-gen/presets`
+  - `sans` 改为**结构化条目** `[{ type, value }]`，类型支持 `dns` / `ip` / `email` / `uri` / `registeredId`
+  - 已有私钥支持 PEM / DER / base64 / hex；from-cert 模式校验私钥与证书配对
+  - 新增 `privateKeyPassphrase` / `privateKeyCipher`：按 PBE 输出加密私钥（`pkcs8-encrypted`）
+  - 响应新增 `mode`、`privateKeyFormat`、`info.keyUsage`、`info.extendedKeyUsage`、
+    `info.basicConstraints`、`textView`、`publicKeyFingerprint`
+  - **界面分两档详细程度**：默认「基础」只显示用途预设、主体核心字段、
+    备用名与密钥参数；「高级」开放完整 DN、用途扩展、挑战口令与私钥加密。
+    两档产物一致 —— 基础模式**不提交**扩展字段，由服务端按 `certType` 预设补齐
+  - **表单重排**：短字段并排（`.field-row`），长标签压缩，按「主体 / 备用名 /
+    密钥 / 用途扩展 / 私钥输出」分区；工具页改为左右分栏（`wide: true`）
+  - **服务端行为**：请求未带 `basicConstraints` 时按 `certType` 预设推导
+    （只有声明为 CA 的预设才带该扩展）；显式提交时以请求为准
+
 - **v0.12.0 工具重组：随机秘密生成（`secret-gen`）**
   - 由 `password-gen` 与 `random-secret` **合并**而成（目录由 111 降至 110）
   - 请求新增 `mode`：`charset`（随机字符）/ `passphrase`（可发音口令）/ `bytes`（随机字节）
@@ -124,6 +176,47 @@
   - 排序按命中字段分档：名称 > slug > 描述 > 任务词
 
 ### Changed
+
+- **容器基础镜像不再固定 digest**
+  - `deployments/Dockerfile` 的三个基础镜像改为按**标签**拉取（`golang:1.25-bookworm` /
+    `node:22-alpine` / `debian:bookworm-slim`），上游安全更新随标签自动生效
+  - 代价：同一标签可能漂移，构建**不保证逐位可复现**；
+    [docs/standards/08-deploy.md](docs/standards/08-deploy.md) 的对应条款已同步
+- **上游台账（`docs/upstream/tongsuo-go-issues.md`）改为只登记「需要上游做的事」**
+  - 已交付能力（I-23 / I-25 / I-30）的接入细节移到
+    [路线图 §7.1.3](docs/roadmap.md#713-上游交付后的接入)，台账只留一句话结论
+  - 新增两条上游诉求：
+    - **I-31（高）**：OCSP **响应级失败**时上游把 `CertStatus` 留零值
+      （零值恰好是「正常」），会把「没拿到证书状态」误报成「证书正常」——
+      方向相反的吊销结论错误
+    - **I-32（中）**：会话缓存键含**配置作用域**，默认按 `Config` 实例隔离；
+      「每次握手新建 `Config` + 共享缓存」这一核心用法会**静默永不命中**
+  - PQC 明确标注为**非上游缺口**（上游 `0.13.0` 已交付，本项目侧待办）
+
+- **依赖升级：`github.com/blue-cloud-net/tongsuo-go` v0.10.0 → v0.14.0**
+  - `0.11.0`：TLS / NTLS / RFC 8998 会话恢复（上游能力，**本次已接入**）
+  - `0.12.0`：OCSP 装订与 HTTP/1.1 传输层（OCSP 装订**本次已接入**；HTTP 传输层未接入）
+  - `0.13.0`：`asym.GenerateKey`、ML-DSA / SLH-DSA / ML-KEM（上游能力，Toolbit 尚未接入）
+  - `0.14.0`：`x509` 的 `SignWithDigest` —— **本次已接入**（见上）
+  - 升级不涉及破坏性变更：Toolbit 现有调用全部编译通过且测试无回归
+
+- **破坏性变更：CSR 的 SAN 改为结构化条目**
+  - `csr-gen` 请求与 `csr-gen` / `csr-parse` / `csr-check` 响应里的 SAN 不再是
+    OpenSSL 前缀字符串（如 `DNS:a.example.com`），而是 `{ "type": "dns", "value": "a.example.com" }`
+  - 旧字符串数组的客户端需改为按 `type` + `value` 渲染（目前处于 0.x，允许破坏性变更，
+    见 [docs/api/README.md](docs/api/README.md) §14）
+  - `csr-gen` 的 `subject` 由必填改为可选：`from-cert` 模式留空时沿用证书主体
+
+- **密钥解析（`key-parse`）**：参数不再只覆盖 RSA
+  - 响应 `params` 改为**按算法分族**：`{ type, rsa?, ec?, raw? }`
+    —— `type` ∈ `rsa` / `ec` / `raw`
+  - `ec` 族给曲线名、公钥点坐标 `x` / `y` 与私钥标量 `d`
+    （EC / SM2 通用）；坐标与标量是**定宽**十六进制，宽度由曲线决定
+  - `raw` 族给 Ed25519 / Ed448 / X25519 / X448 的原始私钥字节与原始公钥字节
+  - **公钥**也返回参数，但只含公开分量（RSA 的 `n` / `e`、EC 的 `x` / `y`、
+    Ed/X 的原始公钥字节）；私钥分量只在解析私钥时出现
+  - 前端「私钥参数」页签更名为「参数」，并按参数族渲染对应条目
+  - 契约数据 `backend/testdata/contract/key-parse.json` 同步更新
 
 - **口令类工具归入「凭据」分类**：三个分类的语义轴由此清晰
   —— **加密 = 算法与运算 / 凭据 = 口令与认证材料 / 密钥 = 密钥材料**
