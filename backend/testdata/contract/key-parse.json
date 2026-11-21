@@ -33,7 +33,13 @@
         "dataContains": {
           "algorithm": "RSA",
           "keyType": "public",
-          "format": "spki"
+          "format": "spki",
+          "params": {
+            "type": "rsa",
+            "rsa": {
+              "e": "10001"
+            }
+          }
         }
       }
     },
@@ -50,7 +56,13 @@
         "dataContains": {
           "algorithm": "EC",
           "keyType": "private",
-          "curve": "P-256"
+          "curve": "P-256",
+          "params": {
+            "type": "ec",
+            "ec": {
+              "curve": "P-256"
+            }
+          }
         }
       }
     },
@@ -66,8 +78,11 @@
         "code": 0,
         "dataContains": {
           "params": {
-            "e": "10001",
-            "qi": "6b01e9d2b9ed19c423a6cd51bd03d17c5f58643b241ccb975eac53368505d0a7d4dd895874228bc62f34f7f3635220978aedc80b8ad6248cbf096afd6d6c27cc2d574ae4684bfba91ddb13c2cf8d33a845ced5b6bbf70bfeb7dd2264aa6a8856debb11b3107851c6d67f90f242bd68b4baf1ab1d833dd735da0cc27191835100"
+            "type": "rsa",
+            "rsa": {
+              "e": "10001",
+              "qi": "6b01e9d2b9ed19c423a6cd51bd03d17c5f58643b241ccb975eac53368505d0a7d4dd895874228bc62f34f7f3635220978aedc80b8ad6248cbf096afd6d6c27cc2d574ae4684bfba91ddb13c2cf8d33a845ced5b6bbf70bfeb7dd2264aa6a8856debb11b3107851c6d67f90f242bd68b4baf1ab1d833dd735da0cc27191835100"
+            }
           }
         }
       }

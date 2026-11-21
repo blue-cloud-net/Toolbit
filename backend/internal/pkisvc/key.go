@@ -1,6 +1,7 @@
 package pkisvc
 
 import (
+	"encoding/hex"
 	"encoding/pem"
 
 	"github.com/blue-cloud-net/tongsuo-go/asym"
@@ -126,6 +127,41 @@ func (k *PublicKey) Algorithm() string {
 		return ""
 	}
 	return algorithmFromUpstream(k.key.Algorithm().String())
+}
+
+// RawBytes 导出 Ed / X 私钥的原始字节（十六进制）。
+//
+// 这类算法没有可分解的数值分量，参数就是原始字节：
+// Ed25519 为 32 字节种子、Ed448 为 57 字节种子、X25519 / X448 为对应长度的标量。
+//
+// 底层库不支持该算法时返回 UNSUPPORTED_ALGORITHM。
+func (k *PrivateKey) RawBytes() (string, error) {
+	if k == nil || k.key == nil {
+		return "", toolerr.Newf(toolerr.CodeInvalidKey, map[string]any{
+			"reason": "key already closed",
+		})
+	}
+	raw, err := asym.RawPrivateKey(k.key)
+	if err != nil {
+		return "", MapError(err)
+	}
+	return hex.EncodeToString(raw), nil
+}
+
+// RawBytes 导出 Ed / X 公钥的原始字节（十六进制）。
+//
+// 底层库不支持该算法时返回 UNSUPPORTED_ALGORITHM。
+func (k *PublicKey) RawBytes() (string, error) {
+	if k == nil || k.key == nil {
+		return "", toolerr.Newf(toolerr.CodeInvalidKey, map[string]any{
+			"reason": "key already closed",
+		})
+	}
+	raw, err := asym.RawPublicKey(k.key)
+	if err != nil {
+		return "", MapError(err)
+	}
+	return hex.EncodeToString(raw), nil
 }
 
 // MarshalPKCS8PEM 导出私钥为 PKCS#8 PEM。

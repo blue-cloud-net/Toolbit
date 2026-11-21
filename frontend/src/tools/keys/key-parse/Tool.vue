@@ -22,6 +22,9 @@ import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
 import { DEFAULT_EXAMPLE } from '@/tools/keys/key-parse/example'
 
+/** 密钥参数族。 */
+type KeyParamsType = 'rsa' | 'ec' | 'raw'
+
 /** 后端 key-parse 工具的响应。 */
 interface KeyParseResult {
   algorithm: string
@@ -32,14 +35,27 @@ interface KeyParseResult {
   curve: string
   fingerprintSha256: string
   params?: {
-    n: string
-    e: string
-    d: string
-    p: string
-    q: string
-    dp: string
-    dq: string
-    qi: string
+    type: KeyParamsType
+    rsa?: {
+      n?: string
+      e?: string
+      d?: string
+      p?: string
+      q?: string
+      dp?: string
+      dq?: string
+      qi?: string
+    }
+    ec?: {
+      curve?: string
+      x?: string
+      y?: string
+      d?: string
+    }
+    raw?: {
+      private?: string
+      public?: string
+    }
   }
   normalizedPem: string
   textView: string
@@ -131,32 +147,53 @@ const detailRows = computed<KeyValueRow[]>(() => {
   return rows
 })
 
-/** RSA 参数表格列定义。 */
+/** 参数表格列定义。 */
 const paramColumns = computed<DataTableColumn[]>(() => [
   { key: 'name', label: t('tools.key-parse.results.paramName'), mono: true },
   { key: 'value', label: t('tools.key-parse.results.paramValue'), mono: true },
 ])
 
-/** RSA 参数表格行。 */
+/** 参数表格行；按参数族展开，空值不展示。 */
 const paramRows = computed<DataTableRow[]>(() => {
   const params = data.value?.params
   if (!params) {
     return []
   }
-  const entries: [string, string][] = [
-    ['n', params.n],
-    ['e', params.e],
-    ['d', params.d],
-    ['p', params.p],
-    ['q', params.q],
-    ['dp', params.dp],
-    ['dq', params.dq],
-    ['qi', params.qi],
-  ]
-  return entries.map(([name, value]) => ({
-    key: name,
-    cells: { name, value },
-  }))
+
+  const entries: [string, string][] = []
+  if (params.type === 'rsa' && params.rsa) {
+    const rsa = params.rsa
+    entries.push(
+      ['n', rsa.n ?? ''],
+      ['e', rsa.e ?? ''],
+      ['d', rsa.d ?? ''],
+      ['p', rsa.p ?? ''],
+      ['q', rsa.q ?? ''],
+      ['dp', rsa.dp ?? ''],
+      ['dq', rsa.dq ?? ''],
+      ['qi', rsa.qi ?? ''],
+    )
+  } else if (params.type === 'ec' && params.ec) {
+    const ec = params.ec
+    entries.push(
+      ['curve', ec.curve ?? ''],
+      ['x', ec.x ?? ''],
+      ['y', ec.y ?? ''],
+      ['d', ec.d ?? ''],
+    )
+  } else if (params.type === 'raw' && params.raw) {
+    entries.push(
+      ['private', params.raw.private ?? ''],
+      ['public', params.raw.public ?? ''],
+    )
+  }
+
+  return entries
+    .filter(([, value]) => value !== '')
+    .map(([name, value]) => ({
+      key: name,
+      cells: { name, value },
+    }))
 })
 
 /** 运行当前输入。 */
@@ -262,7 +299,9 @@ function fillExample(): void {
         v-if="data?.params"
         class="prose"
       >
-        {{ t('tools.key-parse.results.params') }}
+        {{ data.keyType === 'private'
+          ? t('tools.key-parse.results.privateParams')
+          : t('tools.key-parse.results.publicParams') }}
       </p>
     </template>
 

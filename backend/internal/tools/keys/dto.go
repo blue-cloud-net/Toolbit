@@ -68,24 +68,75 @@ type DetectedInfo struct {
 	Curve string `json:"curve"`
 }
 
-// RSAParamsOutput 是 RSA 私钥参数的输出形态。
+// 密钥参数族标识。
+const (
+	// ParamsTypeRSA 是 RSA 参数族。
+	ParamsTypeRSA = "rsa"
+	// ParamsTypeEC 是椭圆曲线参数族。
+	ParamsTypeEC = "ec"
+	// ParamsTypeRaw 是原始字节参数族。
+	ParamsTypeRaw = "raw"
+)
+
+// KeyParamsOutput 是密钥参数的输出形态。
+//
+// 形如 `{ "type": "rsa", "rsa": { ... } }`：`type` 是参数族，
+// 只有对应族的对象有值，其余字段省略。
+//
+// 私钥含私钥分量；公钥只含公开分量。
+type KeyParamsOutput struct {
+	// Type 是参数族：rsa / ec / raw。
+	Type string `json:"type"`
+	// RSA 是 RSA 参数；type 为 rsa 时有值。
+	RSA *RSAParamsOutput `json:"rsa,omitempty"`
+	// EC 是椭圆曲线参数；type 为 ec 时有值。
+	EC *ECParamsOutput `json:"ec,omitempty"`
+	// Raw 是原始字节参数；type 为 raw 时有值。
+	Raw *RawParamsOutput `json:"raw,omitempty"`
+}
+
+// RSAParamsOutput 是 RSA 参数的输出形态。
+//
+// 公钥只含 n 与 e；私钥含全部分量。
 type RSAParamsOutput struct {
 	// N 是模数（十六进制）。
 	N string `json:"n"`
 	// E 是公钥指数（十六进制）。
 	E string `json:"e"`
-	// D 是私钥指数（十六进制）。
-	D string `json:"d"`
-	// P 是素因子 p（十六进制）。
-	P string `json:"p"`
-	// Q 是素因子 q（十六进制）。
-	Q string `json:"q"`
-	// Dp 是 CRT 系数 d mod (p-1)（十六进制）。
-	Dp string `json:"dp"`
-	// Dq 是 CRT 系数 d mod (q-1)（十六进制）。
-	Dq string `json:"dq"`
-	// Qi 是 CRT 系数 q⁻¹ mod p（十六进制）。
-	Qi string `json:"qi"`
+	// D 是私钥指数（十六进制）；公钥为空。
+	D string `json:"d,omitempty"`
+	// P 是素因子 p（十六进制）；公钥为空。
+	P string `json:"p,omitempty"`
+	// Q 是素因子 q（十六进制）；公钥为空。
+	Q string `json:"q,omitempty"`
+	// Dp 是 CRT 系数 d mod (p-1)（十六进制）；公钥为空。
+	Dp string `json:"dp,omitempty"`
+	// Dq 是 CRT 系数 d mod (q-1)（十六进制）；公钥为空。
+	Dq string `json:"dq,omitempty"`
+	// Qi 是 CRT 系数 q⁻¹ mod p（十六进制）；公钥为空。
+	Qi string `json:"qi,omitempty"`
+}
+
+// ECParamsOutput 是椭圆曲线参数的输出形态。
+//
+// 坐标与私钥标量都是**定宽**十六进制（宽度由曲线决定）。
+type ECParamsOutput struct {
+	// Curve 是曲线名（P-256 / P-384 / P-521 / SM2）。
+	Curve string `json:"curve"`
+	// X 是公钥点 X 坐标（十六进制）。
+	X string `json:"x"`
+	// Y 是公钥点 Y 坐标（十六进制）。
+	Y string `json:"y"`
+	// D 是私钥标量（十六进制）；公钥为空。
+	D string `json:"d,omitempty"`
+}
+
+// RawParamsOutput 是 Ed / X 系列原始字节参数的输出形态。
+type RawParamsOutput struct {
+	// Private 是原始私钥字节（十六进制）；公钥为空。
+	Private string `json:"private,omitempty"`
+	// Public 是原始公钥字节（十六进制）。
+	Public string `json:"public"`
 }
 
 // encodeDER 把 DER 字节编码为 base64 文本。

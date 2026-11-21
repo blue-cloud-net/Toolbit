@@ -8,7 +8,7 @@
   "options": {},
   "views": {
     "summary": "Summary",
-    "params": "Private parameters",
+    "params": "Parameters",
     "text": "Text view",
     "pem": "Normalized key"
   },
@@ -20,10 +20,11 @@
     "bits": "Bits",
     "curve": "Curve",
     "fingerprint": "Public key fingerprint",
-    "params": "This private key carries RSA private parameters (modulus, private exponent and CRT coefficients). Do not share them.",
+    "privateParams": "This private key carries private parameters (private exponent, curve private scalar or raw seed). Do not share them.",
+    "publicParams": "This public key only carries public parameters (modulus and exponent, curve coordinates or raw public bytes).",
     "paramName": "Parameter",
     "paramValue": "Value (hex)",
-    "noParams": "This key carries no RSA private parameters (public key or non-RSA key)"
+    "noParams": "This key carries no parameters to display"
   },
   "examples": [
     {
@@ -33,7 +34,7 @@
   ],
   "hints": {
     "fingerprint": "The fingerprint is the SHA-256 of the public key SPKI, so a private key and its public key share the same fingerprint.",
-    "params": "Private parameters are only returned when a **private** key is parsed explicitly; responses are never cached.",
+    "params": "Parameters come in algorithm families: RSA gives the modulus and CRT coefficients, elliptic curves give the coordinates and the private scalar, Ed/X gives the raw bytes. Private keys carry the private components, public keys only the public ones; responses are never cached.",
     "textView": "The text view is byte-identical to `openssl pkey -text` and **contains private key material**; it is empty when the Tongsuo command-line tool is not deployed."
   },
   "faq": [
@@ -48,6 +49,10 @@
     {
       "q": "Does the text view contain private key material?",
       "a": "Yes. It matches `openssl pkey -text` exactly and shows the private components; do not share that tab's content."
+    },
+    {
+      "q": "Do non-RSA keys show parameters too?",
+      "a": "Yes. EC / SM2 show the curve name, the public point coordinates x / y and the private scalar d; Ed25519 / X25519 and friends show the raw bytes. EC coordinates and private scalars are fixed-width hex (the width follows the curve)."
     }
   ]
 }

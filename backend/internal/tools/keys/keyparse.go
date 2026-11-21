@@ -32,8 +32,10 @@ type KeyParseResult struct {
 	Curve string `json:"curve"`
 	// FingerprintSHA256 是公钥 SPKI DER 的 SHA-256 指纹。
 	FingerprintSHA256 string `json:"fingerprintSha256"`
-	// Params 是 RSA 私钥参数；仅私钥且算法为 RSA 时返回。
-	Params *RSAParamsOutput `json:"params,omitempty"`
+	// Params 是密钥参数；按算法分族（rsa / ec / raw）。
+	//
+	// 私钥含私钥分量；公钥只含公开分量。
+	Params *KeyParamsOutput `json:"params,omitempty"`
 	// NormalizedPem 是规范化后的 PEM。
 	//
 	// 源为加密私钥时**保持加密**（不会顺手解密暴露私钥）。
@@ -87,18 +89,7 @@ func KeyParse(ctx context.Context, cli *pkicli.CLI, req *KeyParseRequest) (tools
 		Curve:             info.Curve,
 		FingerprintSHA256: info.FingerprintSHA256,
 		NormalizedPem:     encodePEM(normalized),
-	}
-	if info.RSA != nil {
-		result.Params = &RSAParamsOutput{
-			N:  info.RSA.N,
-			E:  info.RSA.E,
-			D:  info.RSA.D,
-			P:  info.RSA.P,
-			Q:  info.RSA.Q,
-			Dp: info.RSA.Dp,
-			Dq: info.RSA.Dq,
-			Qi: info.RSA.Qi,
-		}
+		Params:            paramsOutput(info),
 	}
 
 	// 文本视图：命令行工具不可用时降级为空串（附警告），不影响结构化结果。
@@ -117,4 +108,47 @@ func KeyParse(ctx context.Context, cli *pkicli.CLI, req *KeyParseRequest) (tools
 	result.TextView = textView
 
 	return tools.Result{Data: result, Warnings: viewWarnings}, nil
+}
+
+// paramsOutput 把元信息里的参数视图转成输出形态。
+//
+// 参数按算法分族：RSA / 椭圆曲线 / 原始字节；
+// 没有参数可展示时返回 nil（响应里不出现 params 字段）。
+func paramsOutput(info *pkisvc.KeyInfo) *KeyParamsOutput {
+	switch {
+	case info.RSA != nil:
+		return &KeyParamsOutput{
+			Type: ParamsTypeRSA,
+			RSA: &RSAParamsOutput{
+				N:  info.RSA.N,
+				E:  info.RSA.E,
+				D:  info.RSA.D,
+				P:  info.RSA.P,
+				Q:  info.RSA.Q,
+				Dp: info.RSA.Dp,
+				Dq: info.RSA.Dq,
+				Qi: info.RSA.Qi,
+			},
+		}
+	case info.EC != nil:
+		return &KeyParamsOutput{
+			Type: ParamsTypeEC,
+			EC: &ECParamsOutput{
+				Curve: info.EC.Curve,
+				X:     info.EC.X,
+				Y:     info.EC.Y,
+				D:     info.EC.D,
+			},
+		}
+	case info.Raw != nil:
+		return &KeyParamsOutput{
+			Type: ParamsTypeRaw,
+			Raw: &RawParamsOutput{
+				Private: info.Raw.Private,
+				Public:  info.Raw.Public,
+			},
+		}
+	default:
+		return nil
+	}
 }

@@ -1,6 +1,6 @@
 # 密钥 API
 
-> 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-10-29
+> 状态：Stable ｜ 适用版本：v0.12.0 ｜ 最后更新：2026-11-20
 
 覆盖 **7** 个密钥类工具。端点均为 `POST /api/v1/tools/{slug}`。
 
@@ -108,9 +108,26 @@
 | `curve` | string | 曲线 |
 | `encrypted` | bool | 源是否为加密私钥 |
 | `fingerprintSha256` | string | 公钥 SPKI DER 的 SHA-256 指纹（小写十六进制） |
-| `params` | object | RSA 参数 `{ n, e, d, p, q, dp, dq, qi }`（私钥才有） |
+| `params` | object | 密钥参数，按算法分族；见下表 |
 | `normalizedPem` | string | 规范化后的 PEM |
 | `textView` | string | OpenSSL `pkey -text` 体例的文本视图；**包含私钥材料**；命令行工具不可用时为空串 |
+
+### `params` 结构
+
+`params` 是**按算法分族**的对象：`type` 是参数族，只有对应族的对象有值。
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `type` | string | 参数族：`rsa` \| `ec` \| `raw` |
+| `rsa` | object | RSA 参数：`n` `e`（必有）+ `d` `p` `q` `dp` `dq` `qi`（私钥才有） |
+| `ec` | object | 椭圆曲线参数：`curve` `x` `y`（必有）+ `d`（私钥才有） |
+| `raw` | object | 原始字节参数：`private`（私钥才有）+ `public` |
+
+| 族 | 适用算法 | 参数含义 |
+| --- | --- | --- |
+| `rsa` | RSA | `n` 模数、`e` 公钥指数、`d` 私钥指数、`p` / `q` 素因子、`dp` / `dq` / `qi` CRT 系数 |
+| `ec` | EC / SM2 | `curve` 曲线名、`x` / `y` 公钥点坐标、`d` 私钥标量 |
+| `raw` | Ed25519 / Ed448 / X25519 / X448 | `private` 原始私钥字节（种子 / 标量）、`public` 原始公钥字节 |
 
 ### 错误
 
@@ -120,7 +137,13 @@
 
 `CLI_UNAVAILABLE`（文本视图未生成；其余字段照常返回）。
 
-> `params` 中的私钥参数**仅**在输入是**私钥**时返回；响应**禁止**被缓存（`no-store`）。
+> `params` 的**私钥分量**（`d` / `p` / `q` / `dp` / `dq` / `qi`、EC 的 `d`、
+> `raw` 的 `private`）**仅**在输入是**私钥**时返回；
+> **公钥**也返回参数，但只含公开分量。响应**禁止**被缓存（`no-store`）。
+>
+> 所有参数值都是**小写十六进制**：EC 的 `x` / `y` / `d` 是**定宽**的
+> （宽度由曲线决定：P-256 与 SM2 为 32 字节、P-384 为 48 字节、P-521 为 66 字节），
+> RSA 分量与 `raw` 字节按自然长度输出。
 >
 > 加密私钥的规范化输出**仍保持加密**，不会因为解析而解密。
 >

@@ -172,16 +172,22 @@ func TestKeyParseReturnsPrivateParams(t *testing.T) {
 	if data.KeyType != pkisvc.KeyTypePrivate {
 		t.Errorf("密钥类型 = %s，期望 %s", data.KeyType, pkisvc.KeyTypePrivate)
 	}
-	if data.Params == nil || data.Params.E != "10001" {
-		t.Errorf("RSA 参数异常：%+v", data.Params)
+	if data.Params == nil || data.Params.Type != ParamsTypeRSA || data.Params.RSA == nil {
+		t.Fatalf("RSA 参数异常：%+v", data.Params)
+	}
+	if data.Params.RSA.E != "10001" {
+		t.Errorf("公钥指数 = %s，期望 10001", data.Params.RSA.E)
+	}
+	if data.Params.RSA.D == "" || data.Params.RSA.Qi == "" {
+		t.Errorf("私钥分量缺失：%+v", data.Params.RSA)
 	}
 	if data.FingerprintSHA256 == "" {
 		t.Error("指纹为空")
 	}
 }
 
-// TestKeyParsePublicHasNoParams 验证公钥不返回私钥参数。
-func TestKeyParsePublicHasNoParams(t *testing.T) {
+// TestKeyParsePublicHasPublicParams 验证公钥只返回公开分量。
+func TestKeyParsePublicHasPublicParams(t *testing.T) {
 	pair, err := pkisvc.Generate(pkisvc.AlgRSA, 2048, "")
 	if err != nil {
 		t.Fatalf("生成失败：%v", err)
@@ -202,11 +208,126 @@ func TestKeyParsePublicHasNoParams(t *testing.T) {
 	if !ok {
 		t.Fatalf("响应类型异常：%T", res.Data)
 	}
-	if data.Params != nil {
-		t.Error("公钥不应返回私钥参数")
+	if data.Params == nil || data.Params.RSA == nil {
+		t.Fatalf("公钥参数异常：%+v", data.Params)
+	}
+	if data.Params.RSA.N == "" || data.Params.RSA.E == "" {
+		t.Errorf("公开分量缺失：%+v", data.Params.RSA)
+	}
+	if data.Params.RSA.D != "" || data.Params.RSA.Qi != "" {
+		t.Errorf("公钥不应返回私钥分量：%+v", data.Params.RSA)
 	}
 	if data.KeyType != pkisvc.KeyTypePublic {
 		t.Errorf("密钥类型 = %s，期望 %s", data.KeyType, pkisvc.KeyTypePublic)
+	}
+}
+
+// TestKeyParseECPrivateParams 验证解析 EC 私钥返回曲线参数。
+func TestKeyParseECPrivateParams(t *testing.T) {
+	pemText := generatePEM(t, pkisvc.AlgEC, 0, pkisvc.CurveP256)
+
+	res, err := KeyParse(context.Background(), nil, &KeyParseRequest{
+		Key: KeyInput{Data: pemText, Format: FormatPEM},
+	})
+	if err != nil {
+		t.Fatalf("解析失败：%v", err)
+	}
+	data := res.Data.(*KeyParseResult)
+
+	if data.Params == nil || data.Params.Type != ParamsTypeEC || data.Params.EC == nil {
+		t.Fatalf("EC 参数异常：%+v", data.Params)
+	}
+	ec := data.Params.EC
+	if ec.Curve != pkisvc.CurveP256 {
+		t.Errorf("曲线 = %s，期望 %s", ec.Curve, pkisvc.CurveP256)
+	}
+	// P-256 的坐标与私钥标量都是 32 字节（64 个十六进制字符）。
+	for name, value := range map[string]string{"x": ec.X, "y": ec.Y, "d": ec.D} {
+		if len(value) != 64 {
+			t.Errorf("%s 长度 = %d，期望 64（定宽十六进制）", name, len(value))
+		}
+	}
+}
+
+// TestKeyParseECPublicParams 验证解析 EC 公钥只返回公开坐标。
+func TestKeyParseECPublicParams(t *testing.T) {
+	pair, err := pkisvc.Generate(pkisvc.AlgEC, 0, pkisvc.CurveP256)
+	if err != nil {
+		t.Fatalf("生成失败：%v", err)
+	}
+	defer func() { _ = pair.Close() }()
+	pubPEM, err := pair.Public.MarshalPEM()
+	if err != nil {
+		t.Fatalf("导出公钥失败：%v", err)
+	}
+
+	res, err := KeyParse(context.Background(), nil, &KeyParseRequest{
+		Key: KeyInput{Data: string(pubPEM), Format: FormatPEM},
+	})
+	if err != nil {
+		t.Fatalf("解析失败：%v", err)
+	}
+	data := res.Data.(*KeyParseResult)
+
+	if data.Params == nil || data.Params.EC == nil {
+		t.Fatalf("EC 参数异常：%+v", data.Params)
+	}
+	if data.Params.EC.X == "" || data.Params.EC.Y == "" {
+		t.Errorf("公开坐标缺失：%+v", data.Params.EC)
+	}
+	if data.Params.EC.D != "" {
+		t.Errorf("公钥不应返回私钥标量：%+v", data.Params.EC)
+	}
+}
+
+// TestKeyParseSM2Params 验证解析 SM2 私钥返回曲线参数。
+func TestKeyParseSM2Params(t *testing.T) {
+	pemText := generatePEM(t, pkisvc.AlgSM2, 0, pkisvc.CurveSM2)
+
+	res, err := KeyParse(context.Background(), nil, &KeyParseRequest{
+		Key: KeyInput{Data: pemText, Format: FormatPEM},
+	})
+	if err != nil {
+		t.Fatalf("解析失败：%v", err)
+	}
+	data := res.Data.(*KeyParseResult)
+
+	if data.Params == nil || data.Params.Type != ParamsTypeEC || data.Params.EC == nil {
+		t.Fatalf("SM2 参数异常：%+v", data.Params)
+	}
+	ec := data.Params.EC
+	if ec.Curve != pkisvc.CurveSM2 {
+		t.Errorf("曲线 = %s，期望 %s", ec.Curve, pkisvc.CurveSM2)
+	}
+	// SM2 推荐曲线与 P-256 同宽（32 字节）。
+	for name, value := range map[string]string{"x": ec.X, "y": ec.Y, "d": ec.D} {
+		if len(value) != 64 {
+			t.Errorf("%s 长度 = %d，期望 64（定宽十六进制）", name, len(value))
+		}
+	}
+}
+
+// TestKeyParseEd25519RawParams 验证解析 Ed25519 私钥返回原始字节参数。
+func TestKeyParseEd25519RawParams(t *testing.T) {
+	pemText := generatePEM(t, pkisvc.AlgEd25519, 0, "")
+
+	res, err := KeyParse(context.Background(), nil, &KeyParseRequest{
+		Key: KeyInput{Data: pemText, Format: FormatPEM},
+	})
+	if err != nil {
+		t.Fatalf("解析失败：%v", err)
+	}
+	data := res.Data.(*KeyParseResult)
+
+	if data.Params == nil || data.Params.Type != ParamsTypeRaw || data.Params.Raw == nil {
+		t.Fatalf("原始字节参数异常：%+v", data.Params)
+	}
+	// Ed25519 的种子与公钥都是 32 字节。
+	if len(data.Params.Raw.Private) != 64 {
+		t.Errorf("私钥字节长度 = %d，期望 64", len(data.Params.Raw.Private))
+	}
+	if len(data.Params.Raw.Public) != 64 {
+		t.Errorf("公钥字节长度 = %d，期望 64", len(data.Params.Raw.Public))
 	}
 }
 
