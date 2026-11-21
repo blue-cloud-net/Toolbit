@@ -64,16 +64,24 @@ func SigningDigests() []string {
 // 兼容性由上游决定，这里只把**已知不兼容**的组合提前排除：
 //
 //   - SM2 只接受 SM3（国密签名对，SHA-2 与之不兼容）；
-//   - Ed25519 / Ed448 没有摘要概念，只能用其原生算法（返回空列表）。
+//   - Ed25519 / Ed448 没有摘要概念，只能用其原生算法（返回空列表）；
+//   - 后量子签名（ML-DSA / SLH-DSA）走无摘要签名路径，
+//     ML-KEM 只能封装——都没有可指定的签名摘要（返回空列表）。
 //
 // RSA / EC 接受三种 SHA-2 摘要；**SM3 与 RSA / EC 不兼容**，
 // 因此不出现在它们的取值域里。
+//
+// 无摘要概念的算法返回的是**空切片**（不是 nil）：它 JSON 序列化为 `[]`
+// 而不是 `null`，客户端据此判定「该算法不可选摘要」，
+// 而不是把它回退成全部摘要。
 func SigningDigestsFor(algorithm string) []string {
-	switch algorithm {
-	case AlgSM2:
+	switch {
+	case algorithm == AlgSM2:
 		return []string{DigestSM3}
-	case AlgEd25519, AlgEd448:
-		return nil
+	case algorithm == AlgEd25519 || algorithm == AlgEd448:
+		return []string{}
+	case IsPQCAlgorithm(algorithm):
+		return []string{}
 	default:
 		return []string{DigestSHA256, DigestSHA384, DigestSHA512}
 	}

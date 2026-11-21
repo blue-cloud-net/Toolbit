@@ -164,7 +164,7 @@
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `presets` | array | 用途预设 `[{ id, keyUsage, extKeyUsage, isCa, pathLen, keyAlgorithm, keyBits, keyCurve, sanFromCn }]` |
-| `digests` | object | 签名摘要目录：`{ all, byAlgorithm }`；`byAlgorithm` 是「密钥算法 → 可用摘要」的映射 |
+| `digests` | object | 签名摘要目录：`{ all, byAlgorithm }`；`byAlgorithm` 是「密钥算法 → 可用摘要」的映射。**没有摘要概念**的算法（Ed25519 / Ed448 与后量子签名）其值为**空数组** `[]`——客户端据此判定「该算法不可选摘要」，**不得**回退成全部摘要 |
 
 ### 请求
 
@@ -174,7 +174,7 @@
 | `certType` | string | 否 | 用途预设：`server`（默认）\| `client` \| `email` \| `code-signing` \| `ca` \| `intermediate-ca`；决定默认的 KU / EKU / 基本约束 |
 | `certificate` | object | `from-cert` 必填 | `PemBundle`：源证书 |
 | `subject` | object | 否 | DN 字段（`CN` `C` `ST` `L` `O` `OU` `serialNumber` `emailAddress` `title` `DC`）；空字段被跳过。`from-cert` 下留空沿用证书主体，填写的字段**覆盖**同名字段 |
-| `key` | object | 否 | `{ type, bits, curve }`；缺省 `RSA` 2048。`type` ∈ `RSA` \| `SM2` \| `EC` \| `Ed25519` \| `Ed448` |
+| `key` | object | 否 | `{ type, bits, curve }`；缺省 `RSA` 2048。`type` ∈ `RSA` \| `SM2` \| `EC` \| `Ed25519` \| `Ed448` \| 后量子签名算法（`ML-DSA-*` \| `SLH-DSA-*`，取值见 [keys.md](keys.md#后量子算法取值域)） |
 | `existingPrivateKey` | object | `from-cert` 必填 | `KeyInput`（`{ data, format, passphrase }`，格式 `auto` / `pem` / `der` / `base64` / `hex`）；提供时**不**返回私钥 |
 | `sans` | array | 否 | 结构化备用名 `[{ type, value }]`；`type` ∈ `dns` \| `ip` \| `email` \| `uri` \| `registeredId`。`from-cert` 下留空沿用证书 SAN，非空则**整体覆盖** |
 | `challengePassword` | string | 否 | 挑战口令（响应只报告存在性） |
@@ -221,6 +221,9 @@
 | RSA / EC | `SHA-256` / `SHA-384` / `SHA-512`（**不含 `SM3`**） |
 | SM2 | `SM3` |
 | Ed25519 / Ed448 | 无（没有摘要概念） |
+| ML-DSA / SLH-DSA | 无（后量子签名走无摘要路径，没有摘要概念） |
+
+`ML-KEM` **不能签名**，不出现在上表涉及的场景里。
 
 不兼容的组合直接返回 `UNSUPPORTED_ALGORITHM`，**不静默回落**成默认摘要。
 `GET /api/v1/tools/csr-gen/presets` 的 `digests` 字段给出同一份映射，客户端据此渲染选项。
@@ -685,7 +688,7 @@ ASN.1 结构树可视化。
 | `csr` | object | 二选一 | `PemBundle`；公钥取自 CSR |
 | `templateCert` | object | 二选一 | `PemBundle`；**只**复用其公钥与有效期 |
 | `subjectOverride` | object | 否 | 逐项覆盖主体字段 |
-| `key` | object | 否 | `{ type, bits, curve }` |
+| `key` | object | 否 | `{ type, bits, curve }`；`type` ∈ `RSA` \| `SM2` \| `EC` \| `Ed25519` \| `Ed448` \| 后量子签名算法（`ML-DSA-*` \| `SLH-DSA-*`，取值见 [keys.md](keys.md#后量子算法取值域)）。`ML-KEM` 只能密钥封装，**不能签名** |
 | `existingPrivateKey` | object | 否 | 使用已有私钥 |
 | `notAfterDays` | int | 否 | 有效期天数，默认 365 |
 | `notAfter` | string | 否 | 绝对失效时间（RFC3339），优先于 `notAfterDays` |

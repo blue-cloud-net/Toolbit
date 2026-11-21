@@ -138,6 +138,56 @@
         "code": 400,
         "errorCode": "UNSUPPORTED_FORMAT"
       }
+    },
+    {
+      "name": "ML-DSA-44 后量子签名密钥",
+      "request": {
+        "algorithm": "ML-DSA-44"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "algorithm": "ML-DSA-44",
+          "bits": 0,
+          "curve": ""
+        }
+      }
+    },
+    {
+      "name": "ML-KEM-768 后量子封装密钥",
+      "request": {
+        "algorithm": "ML-KEM-768"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "algorithm": "ML-KEM-768",
+          "bits": 0,
+          "curve": ""
+        }
+      }
+    },
+    {
+      "name": "后量子算法不接受位数参数",
+      "request": {
+        "algorithm": "ML-DSA-44",
+        "bits": 2048
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "后量子算法不接受曲线参数",
+      "request": {
+        "algorithm": "ML-DSA-44",
+        "curve": "P-256"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
     }
   ]
 }

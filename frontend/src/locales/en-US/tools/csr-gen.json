@@ -88,6 +88,32 @@
     },
     "digests": {
       "auto": "Automatic (by key type)"
+    },
+    "algorithms": {
+      "EC": "EC (elliptic curve)",
+      "RSA": "RSA",
+      "SM2": "SM2 (Chinese national standard)",
+      "Ed25519": "Ed25519",
+      "Ed448": "Ed448",
+      "ML-DSA-44": "ML-DSA-44",
+      "ML-DSA-65": "ML-DSA-65",
+      "ML-DSA-87": "ML-DSA-87",
+      "SLH-DSA-SHA2-128S": "SLH-DSA-SHA2-128S",
+      "SLH-DSA-SHA2-128F": "SLH-DSA-SHA2-128F",
+      "SLH-DSA-SHA2-192S": "SLH-DSA-SHA2-192S",
+      "SLH-DSA-SHA2-192F": "SLH-DSA-SHA2-192F",
+      "SLH-DSA-SHA2-256S": "SLH-DSA-SHA2-256S",
+      "SLH-DSA-SHA2-256F": "SLH-DSA-SHA2-256F",
+      "SLH-DSA-SHAKE-128S": "SLH-DSA-SHAKE-128S",
+      "SLH-DSA-SHAKE-128F": "SLH-DSA-SHAKE-128F",
+      "SLH-DSA-SHAKE-192S": "SLH-DSA-SHAKE-192S",
+      "SLH-DSA-SHAKE-192F": "SLH-DSA-SHAKE-192F",
+      "SLH-DSA-SHAKE-256S": "SLH-DSA-SHAKE-256S",
+      "SLH-DSA-SHAKE-256F": "SLH-DSA-SHAKE-256F"
+    },
+    "algorithmGroups": {
+      "classical": "Classical",
+      "pqcSignature": "Post-quantum signature"
     }
   },
   "sections": {
@@ -141,7 +167,7 @@
     "existing": "With an existing private key no key is returned; the CSR only contains the public key and the signature.",
     "passphrase": "The passphrase only encrypts the returned key. It is never logged or echoed. Leave it empty for plain PKCS#8 output.",
     "challenge": "The challenge password is carried inside the CSR (OpenSSL challengePassword); the response only reports whether it is present.",
-    "digest": "The signature digest defaults to the key type (RSA / EC → SHA-256, SM2 → SM3). An incompatible digest fails outright: SM2 only accepts SM3, and Ed25519 / Ed448 have no digest concept."
+    "digest": "The signing digest is chosen by key type (RSA / EC → SHA-256, SM2 → SM3). An incompatible digest is rejected by the server: SM2 accepts only SM3, while Ed25519 / Ed448 and the post-quantum signature algorithms (ML-DSA / SLH-DSA) have no digest concept."
   },
   "faq": [
     {

@@ -82,6 +82,42 @@
         "code": 400,
         "errorCode": "MISSING_FIELD"
       }
+    },
+    {
+      "name": "ML-DSA-44 后量子自签证书",
+      "request": {
+        "signMode": "self",
+        "subject": {
+          "CN": "pqc.self.example.com"
+        },
+        "key": {
+          "type": "ML-DSA-44"
+        },
+        "notAfterDays": 30
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "keyType": "ML-DSA-44"
+        }
+      }
+    },
+    {
+      "name": "ML-KEM 不能用于签发证书",
+      "request": {
+        "signMode": "self",
+        "subject": {
+          "CN": "pqc.self.example.com"
+        },
+        "key": {
+          "type": "ML-KEM-768"
+        },
+        "notAfterDays": 30
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "UNSUPPORTED_ALGORITHM"
+      }
     }
   ]
 }

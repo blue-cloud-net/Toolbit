@@ -892,6 +892,72 @@ func TestCSRGenDigest(t *testing.T) {
 	}
 }
 
+// TestCSRGenWithPQCKey 验证后量子密钥可签出 CSR。
+func TestCSRGenWithPQCKey(t *testing.T) {
+	result, err := CSRGen(context.Background(), nil, &CSRGenRequest{
+		CertType: CSRPresetServer,
+		Subject:  SubjectInput{CN: "pqc.unit.example.com"},
+		Key:      KeyGenInput{Type: pkisvc.AlgMLDSA44},
+	})
+	if err != nil {
+		t.Fatalf("生成后量子 CSR 失败：%v", err)
+	}
+	out := result.Data.(*CSRGenResult)
+	if out.KeyType != pkisvc.AlgMLDSA44 {
+		t.Errorf("密钥类型 = %s，期望 %s", out.KeyType, pkisvc.AlgMLDSA44)
+	}
+	if !out.Info.SignatureValid {
+		t.Error("后量子 CSR 自签名应校验通过")
+	}
+	if out.Digest != "" {
+		t.Errorf("后量子密钥没有摘要概念，回显 = %q，期望空", out.Digest)
+	}
+}
+
+// TestCSRGenRejectsPQCMismatch 验证后量子密钥的摘要与算法不兼容时报错。
+func TestCSRGenRejectsPQCMismatch(t *testing.T) {
+	// 反例一：显式摘要与后量子签名密钥不兼容。
+	_, err := CSRGen(context.Background(), nil, &CSRGenRequest{
+		CertType: CSRPresetServer,
+		Subject:  SubjectInput{CN: "pqc.unit.example.com"},
+		Key:      KeyGenInput{Type: pkisvc.AlgMLDSA44},
+		Digest:   pkisvc.DigestSHA256,
+	})
+	if codeOf(t, err) != toolerr.CodeUnsupportedAlgorithm {
+		t.Errorf("不兼容摘要的错误码 = %v，期望 UNSUPPORTED_ALGORITHM", codeOf(t, err))
+	}
+
+	// 反例二：ML-KEM 只能密钥封装，不能签名。
+	_, err = CSRGen(context.Background(), nil, &CSRGenRequest{
+		CertType: CSRPresetServer,
+		Subject:  SubjectInput{CN: "pqc.unit.example.com"},
+		Key:      KeyGenInput{Type: pkisvc.AlgMLKEM768},
+	})
+	if codeOf(t, err) != toolerr.CodeUnsupportedAlgorithm {
+		t.Errorf("ML-KEM 的错误码 = %v，期望 UNSUPPORTED_ALGORITHM", codeOf(t, err))
+	}
+}
+
+// TestCertGenWithPQCKey 验证后量子密钥可签发自签证书。
+func TestCertGenWithPQCKey(t *testing.T) {
+	result, err := CertGen(context.Background(), &CertGenRequest{
+		SignMode:     pkisvc.SignModeSelf,
+		Subject:      SubjectInput{CN: "pqc.self.unit.example.com"},
+		Key:          KeyGenInput{Type: pkisvc.AlgMLDSA44},
+		NotAfterDays: 30,
+	})
+	if err != nil {
+		t.Fatalf("后量子自签证书失败：%v", err)
+	}
+	out := result.Data.(*CertGenResult)
+	if out.KeyType != pkisvc.AlgMLDSA44 {
+		t.Errorf("密钥类型 = %s，期望 %s", out.KeyType, pkisvc.AlgMLDSA44)
+	}
+	if len(out.ChainPem) != 1 {
+		t.Errorf("自签模式的链长度 = %d，期望 1", len(out.ChainPem))
+	}
+}
+
 func TestCertGenSelfSigned(t *testing.T) {
 	result, err := CertGen(context.Background(), &CertGenRequest{
 		SignMode:         pkisvc.SignModeSelf,

@@ -199,6 +199,61 @@
         "code": 400,
         "errorCode": "UNSUPPORTED_ALGORITHM"
       }
+    },
+    {
+      "name": "ML-DSA-44 后量子 CSR",
+      "request": {
+        "mode": "new",
+        "certType": "server",
+        "subject": {
+          "CN": "pqc.example.com"
+        },
+        "key": {
+          "type": "ML-DSA-44"
+        }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "keyType": "ML-DSA-44",
+          "digest": ""
+        }
+      }
+    },
+    {
+      "name": "后量子签名密钥不接受摘要参数",
+      "request": {
+        "mode": "new",
+        "certType": "server",
+        "subject": {
+          "CN": "pqc.example.com"
+        },
+        "key": {
+          "type": "ML-DSA-44"
+        },
+        "digest": "SHA-256"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "UNSUPPORTED_ALGORITHM"
+      }
+    },
+    {
+      "name": "ML-KEM 不能用于 CSR",
+      "request": {
+        "mode": "new",
+        "certType": "server",
+        "subject": {
+          "CN": "pqc.example.com"
+        },
+        "key": {
+          "type": "ML-KEM-768"
+        }
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "UNSUPPORTED_ALGORITHM"
+      }
     }
   ]
 }

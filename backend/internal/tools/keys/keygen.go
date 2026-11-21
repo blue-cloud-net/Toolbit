@@ -71,6 +71,17 @@ func (r *KeyGenRequest) Validate() error {
 		if !containsString(pkisvc.ECCurves(), r.Curve) {
 			return tools.InvalidField("curve", pkisvc.ECCurves(), r.Curve)
 		}
+	default:
+		// 后量子算法的参数档位由算法名决定（如 ML-DSA-44），
+		// 不接受长度或曲线参数。
+		if pkisvc.IsPQCAlgorithm(r.Algorithm) {
+			if r.Bits != 0 {
+				return tools.InvalidField("bits", []int{}, r.Bits)
+			}
+			if r.Curve != "" {
+				return tools.InvalidField("curve", []string{}, r.Curve)
+			}
+		}
 	}
 
 	if r.PrivateFormat == "" {

@@ -20,7 +20,30 @@
       "Ed25519": "Ed25519",
       "Ed448": "Ed448",
       "X25519": "X25519",
-      "X448": "X448"
+      "X448": "X448",
+      "ML-DSA-44": "ML-DSA-44",
+      "ML-DSA-65": "ML-DSA-65",
+      "ML-DSA-87": "ML-DSA-87",
+      "SLH-DSA-SHA2-128S": "SLH-DSA-SHA2-128S",
+      "SLH-DSA-SHA2-128F": "SLH-DSA-SHA2-128F",
+      "SLH-DSA-SHA2-192S": "SLH-DSA-SHA2-192S",
+      "SLH-DSA-SHA2-192F": "SLH-DSA-SHA2-192F",
+      "SLH-DSA-SHA2-256S": "SLH-DSA-SHA2-256S",
+      "SLH-DSA-SHA2-256F": "SLH-DSA-SHA2-256F",
+      "SLH-DSA-SHAKE-128S": "SLH-DSA-SHAKE-128S",
+      "SLH-DSA-SHAKE-128F": "SLH-DSA-SHAKE-128F",
+      "SLH-DSA-SHAKE-192S": "SLH-DSA-SHAKE-192S",
+      "SLH-DSA-SHAKE-192F": "SLH-DSA-SHAKE-192F",
+      "SLH-DSA-SHAKE-256S": "SLH-DSA-SHAKE-256S",
+      "SLH-DSA-SHAKE-256F": "SLH-DSA-SHAKE-256F",
+      "ML-KEM-512": "ML-KEM-512",
+      "ML-KEM-768": "ML-KEM-768",
+      "ML-KEM-1024": "ML-KEM-1024"
+    },
+    "algorithmGroups": {
+      "classical": "传统算法",
+      "pqcSignature": "后量子签名",
+      "pqcKEM": "后量子密钥封装"
     }
   },
   "results": {
@@ -45,7 +68,9 @@
   ],
   "hints": {
     "format": "私钥默认输出 PKCS#8，公钥输出 SPKI；PKCS#1 私钥仅 RSA 可用。",
-    "encrypt": "加密后请务必牢记口令：口令丢失将无法恢复私钥。"
+    "encrypt": "加密后请务必牢记口令：口令丢失将无法恢复私钥。",
+    "pqcSigning": "后量子签名算法（ML-DSA / SLH-DSA）走无摘要签名：签名摘要对它没有意义，生成 CSR 时也不需要选择摘要。",
+    "pqcKEM": "ML-KEM 只能用于密钥封装：不能签名，也不能用于 CSR 或证书签发。"
   },
   "faq": [
     {

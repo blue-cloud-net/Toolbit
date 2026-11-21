@@ -20,7 +20,30 @@
       "Ed25519": "Ed25519",
       "Ed448": "Ed448",
       "X25519": "X25519",
-      "X448": "X448"
+      "X448": "X448",
+      "ML-DSA-44": "ML-DSA-44",
+      "ML-DSA-65": "ML-DSA-65",
+      "ML-DSA-87": "ML-DSA-87",
+      "SLH-DSA-SHA2-128S": "SLH-DSA-SHA2-128S",
+      "SLH-DSA-SHA2-128F": "SLH-DSA-SHA2-128F",
+      "SLH-DSA-SHA2-192S": "SLH-DSA-SHA2-192S",
+      "SLH-DSA-SHA2-192F": "SLH-DSA-SHA2-192F",
+      "SLH-DSA-SHA2-256S": "SLH-DSA-SHA2-256S",
+      "SLH-DSA-SHA2-256F": "SLH-DSA-SHA2-256F",
+      "SLH-DSA-SHAKE-128S": "SLH-DSA-SHAKE-128S",
+      "SLH-DSA-SHAKE-128F": "SLH-DSA-SHAKE-128F",
+      "SLH-DSA-SHAKE-192S": "SLH-DSA-SHAKE-192S",
+      "SLH-DSA-SHAKE-192F": "SLH-DSA-SHAKE-192F",
+      "SLH-DSA-SHAKE-256S": "SLH-DSA-SHAKE-256S",
+      "SLH-DSA-SHAKE-256F": "SLH-DSA-SHAKE-256F",
+      "ML-KEM-512": "ML-KEM-512",
+      "ML-KEM-768": "ML-KEM-768",
+      "ML-KEM-1024": "ML-KEM-1024"
+    },
+    "algorithmGroups": {
+      "classical": "Classical",
+      "pqcSignature": "Post-quantum signature",
+      "pqcKEM": "Post-quantum key encapsulation"
     }
   },
   "results": {
@@ -45,7 +68,9 @@
   ],
   "hints": {
     "format": "The private key is emitted as PKCS#8 and the public key as SPKI by default; PKCS#1 is RSA only.",
-    "encrypt": "Remember the passphrase: losing it means losing the private key."
+    "encrypt": "Remember the passphrase: losing it means losing the private key.",
+    "pqcSigning": "Post-quantum signature algorithms (ML-DSA / SLH-DSA) sign without a digest: a signature digest does not apply, and none is needed when generating a CSR.",
+    "pqcKEM": "ML-KEM is for key encapsulation only: it cannot sign, so it cannot be used for CSRs or certificate issuance."
   },
   "faq": [
     {

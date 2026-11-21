@@ -303,7 +303,7 @@ flowchart LR
 
 | 能力 | 函数 | 说明 |
 | --- | --- | --- |
-| 密钥生成 | `Generate` | RSA / SM2 / EC / Ed25519 / Ed448 / X25519 / X448 |
+| 密钥生成 | `Generate` | RSA / SM2 / EC / Ed25519 / Ed448 / X25519 / X448 / ML-DSA / SLH-DSA / ML-KEM |
 | 格式转换 | `Convert` | PKCS#1 / PKCS#8 / SPKI / DER / PEM 互转 |
 | 密钥解析 | `Inspect` | 算法、类型、位数、曲线、公钥指纹、参数（RSA / 椭圆曲线 / 原始字节） |
 | 密钥运算 | `EncryptPrivateKey` / `DecryptPrivateKey` / `ChangePassphrase` / `ExtractPublicKey` | 口令加解密与改密 |

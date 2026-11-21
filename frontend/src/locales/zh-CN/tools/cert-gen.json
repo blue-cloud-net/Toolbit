@@ -21,6 +21,30 @@
     "modes": {
       "self": "自签（签发者是自身）",
       "ca": "由 CA 签发"
+    },
+    "algorithms": {
+      "EC": "EC（椭圆曲线）",
+      "RSA": "RSA",
+      "SM2": "SM2（国密）",
+      "ML-DSA-44": "ML-DSA-44",
+      "ML-DSA-65": "ML-DSA-65",
+      "ML-DSA-87": "ML-DSA-87",
+      "SLH-DSA-SHA2-128S": "SLH-DSA-SHA2-128S",
+      "SLH-DSA-SHA2-128F": "SLH-DSA-SHA2-128F",
+      "SLH-DSA-SHA2-192S": "SLH-DSA-SHA2-192S",
+      "SLH-DSA-SHA2-192F": "SLH-DSA-SHA2-192F",
+      "SLH-DSA-SHA2-256S": "SLH-DSA-SHA2-256S",
+      "SLH-DSA-SHA2-256F": "SLH-DSA-SHA2-256F",
+      "SLH-DSA-SHAKE-128S": "SLH-DSA-SHAKE-128S",
+      "SLH-DSA-SHAKE-128F": "SLH-DSA-SHAKE-128F",
+      "SLH-DSA-SHAKE-192S": "SLH-DSA-SHAKE-192S",
+      "SLH-DSA-SHAKE-192F": "SLH-DSA-SHAKE-192F",
+      "SLH-DSA-SHAKE-256S": "SLH-DSA-SHAKE-256S",
+      "SLH-DSA-SHAKE-256F": "SLH-DSA-SHAKE-256F"
+    },
+    "algorithmGroups": {
+      "classical": "传统算法",
+      "pqcSignature": "后量子签名"
     }
   },
   "results": {

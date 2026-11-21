@@ -11,7 +11,7 @@ import { ElInput } from 'element-plus/es/components/input/index'
 import 'element-plus/es/components/input/style/css'
 import { ElInputNumber } from 'element-plus/es/components/input-number/index'
 import 'element-plus/es/components/input-number/style/css'
-import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
+import { ElOption, ElOptionGroup, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -28,6 +28,7 @@ import {
   TEST_CA_CERT_PEM,
   TEST_CA_KEY_PEM,
 } from '@/tools/certificates/fixtures-v060'
+import { buildAlgorithmGroups, isPQCAlgorithm } from '@/tools/pqcAlgorithms'
 
 /** 后端 cert-gen 工具的响应。 */
 interface CertGenResult {
@@ -51,7 +52,8 @@ interface FaqItem {
 }
 
 const MODES = ['self', 'ca']
-const ALGORITHMS = ['EC', 'RSA', 'SM2']
+/** 算法下拉的分组（传统 / 后量子签名）。 */
+const ALGORITHM_GROUPS = buildAlgorithmGroups(['EC', 'RSA', 'SM2'], false)
 const CURVES = ['P-256', 'P-384', 'P-521']
 const RSA_BITS = [2048, 3072, 4096]
 
@@ -86,6 +88,9 @@ const {
 } = useToolRun<CertGenResult>({ slug: 'cert-gen' })
 
 const running = computed(() => state.value === 'loading')
+
+/** 是否是后量子签名算法（ML-DSA / SLH-DSA）。 */
+const isPQC = computed(() => isPQCAlgorithm(keyType.value))
 
 /** SAN 文本 → 数组。 */
 function sanList(): string[] {
@@ -172,6 +177,21 @@ function productText(viewId: string): string {
   return ''
 }
 
+/**
+ * 密钥参数载荷。
+ *
+ * 后量子算法的参数档位由算法名决定，**不接受**长度与曲线参数，
+ * 因此这类算法只提交算法名。
+ */
+function keyPayload(): Record<string, unknown> {
+  const payload: Record<string, unknown> = { type: keyType.value }
+  if (!isPQC.value) {
+    payload.bits = keyBits.value
+    payload.curve = keyCurve.value
+  }
+  return payload
+}
+
 /** 运行当前输入。 */
 function run(): void {
   const issuer =
@@ -189,7 +209,7 @@ function run(): void {
     signMode: signMode.value,
     ...(issuer ? { issuer } : {}),
     subject: { CN: cn.value, O: org.value, C: country.value },
-    key: { type: keyType.value, bits: keyBits.value, curve: keyCurve.value },
+    key: keyPayload(),
     notAfterDays: notAfterDays.value,
     ...(serialHex.value ? { serial: serialHex.value } : {}),
     sans: sanList(),
@@ -343,12 +363,18 @@ function fillExample(): void {
               class="field__select"
               :aria-label="t('tools.cert-gen.fields.algorithm')"
             >
-              <ElOption
-                v-for="name in ALGORITHMS"
-                :key="name"
-                :label="String(name)"
-                :value="name"
-              />
+              <ElOptionGroup
+                v-for="group in ALGORITHM_GROUPS"
+                :key="group.key"
+                :label="t(`tools.cert-gen.options.algorithmGroups.${group.key}`)"
+              >
+                <ElOption
+                  v-for="name in group.algorithms"
+                  :key="name"
+                  :label="t(`tools.cert-gen.options.algorithms.${name}`)"
+                  :value="name"
+                />
+              </ElOptionGroup>
             </ElSelect>
           </label>
 

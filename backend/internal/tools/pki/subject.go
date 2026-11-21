@@ -87,8 +87,8 @@ type KeyGenInput struct {
 // Validate 校验算法与参数。
 //
 // 算法白名单是 **SigningKeyAlgorithms**（可签名的算法）：
-// X25519 / X448 只能做密钥交换，**不能**签名，
-// 因此不出现在 CSR / 证书签发这类场景的取值域里。
+// X25519 / X448 只能做密钥交换，ML-KEM 只能做密钥封装，
+// **都不能签名**，因此不出现在 CSR / 证书签发这类场景的取值域里。
 func (in KeyGenInput) Validate() error {
 	algorithm := in.Type
 	if algorithm == "" {
@@ -103,6 +103,17 @@ func (in KeyGenInput) Validate() error {
 		}
 		if !containsInt(pkisvc.RSABits(), in.Bits) {
 			return tools.InvalidField("key.bits", pkisvc.RSABits(), in.Bits)
+		}
+		return nil
+	}
+	if pkisvc.IsPQCAlgorithm(algorithm) {
+		// 后量子算法的参数档位由算法名决定（如 ML-DSA-44），
+		// 不接受长度或曲线参数。
+		if in.Bits != 0 {
+			return tools.InvalidField("key.bits", []int{}, in.Bits)
+		}
+		if in.Curve != "" {
+			return tools.InvalidField("key.curve", []string{}, in.Curve)
 		}
 		return nil
 	}

@@ -88,6 +88,32 @@
     },
     "digests": {
       "auto": "自动（按密钥类型）"
+    },
+    "algorithms": {
+      "EC": "EC（椭圆曲线）",
+      "RSA": "RSA",
+      "SM2": "SM2（国密）",
+      "Ed25519": "Ed25519",
+      "Ed448": "Ed448",
+      "ML-DSA-44": "ML-DSA-44",
+      "ML-DSA-65": "ML-DSA-65",
+      "ML-DSA-87": "ML-DSA-87",
+      "SLH-DSA-SHA2-128S": "SLH-DSA-SHA2-128S",
+      "SLH-DSA-SHA2-128F": "SLH-DSA-SHA2-128F",
+      "SLH-DSA-SHA2-192S": "SLH-DSA-SHA2-192S",
+      "SLH-DSA-SHA2-192F": "SLH-DSA-SHA2-192F",
+      "SLH-DSA-SHA2-256S": "SLH-DSA-SHA2-256S",
+      "SLH-DSA-SHA2-256F": "SLH-DSA-SHA2-256F",
+      "SLH-DSA-SHAKE-128S": "SLH-DSA-SHAKE-128S",
+      "SLH-DSA-SHAKE-128F": "SLH-DSA-SHAKE-128F",
+      "SLH-DSA-SHAKE-192S": "SLH-DSA-SHAKE-192S",
+      "SLH-DSA-SHAKE-192F": "SLH-DSA-SHAKE-192F",
+      "SLH-DSA-SHAKE-256S": "SLH-DSA-SHAKE-256S",
+      "SLH-DSA-SHAKE-256F": "SLH-DSA-SHAKE-256F"
+    },
+    "algorithmGroups": {
+      "classical": "传统算法",
+      "pqcSignature": "后量子签名"
     }
   },
   "sections": {
@@ -141,7 +167,7 @@
     "existing": "使用已有私钥时不会返回私钥；CSR 只包含公钥与签名。",
     "passphrase": "口令只用于加密返回的私钥，绝不写日志、不回显。留空则输出明文 PKCS#8。",
     "challenge": "挑战口令仅在 CSR 中携带（OpenSSL 的 challengePassword），响应只报告是否存在。",
-    "digest": "签名摘要默认按密钥类型选择（RSA / EC → SHA-256，SM2 → SM3）。摘要与密钥**不兼容**时服务端直接报错：SM2 只接受 SM3，Ed25519 / Ed448 没有摘要概念。"
+    "digest": "签名摘要默认按密钥类型选择（RSA / EC → SHA-256，SM2 → SM3）。摘要与密钥**不兼容**时服务端直接报错：SM2 只接受 SM3，Ed25519 / Ed448 与后量子签名算法（ML-DSA / SLH-DSA）没有摘要概念。"
   },
   "faq": [
     {

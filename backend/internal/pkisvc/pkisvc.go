@@ -51,6 +51,59 @@ const (
 	AlgX448 = "X448"
 )
 
+// 后量子算法标识（ML-DSA / SLH-DSA / ML-KEM）。
+//
+// 名称**逐字**取自上游 `asym.Algorithm` 常量（大写规范名），
+// 与 PEM 往返后回显的算法名一致。
+const (
+	// AlgMLDSA44 是 ML-DSA-44（FIPS 204，安全等级 2）。
+	AlgMLDSA44 = "ML-DSA-44"
+	// AlgMLDSA65 是 ML-DSA-65（FIPS 204，安全等级 3）。
+	AlgMLDSA65 = "ML-DSA-65"
+	// AlgMLDSA87 是 ML-DSA-87（FIPS 204，安全等级 5）。
+	AlgMLDSA87 = "ML-DSA-87"
+	// AlgSLHDSASHA2128S 是 SLH-DSA-SHA2-128s（小签名）。
+	AlgSLHDSASHA2128S = "SLH-DSA-SHA2-128S"
+	// AlgSLHDSASHA2128F 是 SLH-DSA-SHA2-128f（快速签名）。
+	AlgSLHDSASHA2128F = "SLH-DSA-SHA2-128F"
+	// AlgSLHDSASHA2192S 是 SLH-DSA-SHA2-192s（小签名）。
+	AlgSLHDSASHA2192S = "SLH-DSA-SHA2-192S"
+	// AlgSLHDSASHA2192F 是 SLH-DSA-SHA2-192f（快速签名）。
+	AlgSLHDSASHA2192F = "SLH-DSA-SHA2-192F"
+	// AlgSLHDSASHA2256S 是 SLH-DSA-SHA2-256s（小签名）。
+	AlgSLHDSASHA2256S = "SLH-DSA-SHA2-256S"
+	// AlgSLHDSASHA2256F 是 SLH-DSA-SHA2-256f（快速签名）。
+	AlgSLHDSASHA2256F = "SLH-DSA-SHA2-256F"
+	// AlgSLHDSASHAKE128S 是 SLH-DSA-SHAKE-128s（小签名）。
+	AlgSLHDSASHAKE128S = "SLH-DSA-SHAKE-128S"
+	// AlgSLHDSASHAKE128F 是 SLH-DSA-SHAKE-128f（快速签名）。
+	AlgSLHDSASHAKE128F = "SLH-DSA-SHAKE-128F"
+	// AlgSLHDSASHAKE192S 是 SLH-DSA-SHAKE-192s（小签名）。
+	AlgSLHDSASHAKE192S = "SLH-DSA-SHAKE-192S"
+	// AlgSLHDSASHAKE192F 是 SLH-DSA-SHAKE-192f（快速签名）。
+	AlgSLHDSASHAKE192F = "SLH-DSA-SHAKE-192F"
+	// AlgSLHDSASHAKE256S 是 SLH-DSA-SHAKE-256s（小签名）。
+	AlgSLHDSASHAKE256S = "SLH-DSA-SHAKE-256S"
+	// AlgSLHDSASHAKE256F 是 SLH-DSA-SHAKE-256f（快速签名）。
+	AlgSLHDSASHAKE256F = "SLH-DSA-SHAKE-256F"
+	// AlgMLKEM512 是 ML-KEM-512（FIPS 203，安全等级 1）。
+	AlgMLKEM512 = "ML-KEM-512"
+	// AlgMLKEM768 是 ML-KEM-768（FIPS 203，安全等级 3）。
+	AlgMLKEM768 = "ML-KEM-768"
+	// AlgMLKEM1024 是 ML-KEM-1024（FIPS 203，安全等级 5）。
+	AlgMLKEM1024 = "ML-KEM-1024"
+)
+
+// 算法族标识。
+const (
+	// FamilyClassic 是传统（非后量子）算法族。
+	FamilyClassic = "classic"
+	// FamilyPQCSignature 是后量子签名算法族（ML-DSA / SLH-DSA）。
+	FamilyPQCSignature = "pqc-signature"
+	// FamilyPQCKEM 是后量子密钥封装算法族（ML-KEM）。
+	FamilyPQCKEM = "pqc-kem"
+)
+
 // 曲线标识（对外友好名）。
 const (
 	// CurveP256 是 NIST P-256 曲线。
@@ -70,8 +123,10 @@ const (
 var zeroTime time.Time
 
 // KeyAlgorithms 返回受支持的密钥算法名（顺序稳定）。
+//
+// 共 25 项：传统算法 7 项 + 后量子算法 18 项。
 func KeyAlgorithms() []string {
-	return []string{
+	return append([]string{
 		AlgRSA,
 		AlgSM2,
 		AlgEC,
@@ -79,20 +134,88 @@ func KeyAlgorithms() []string {
 		AlgEd448,
 		AlgX25519,
 		AlgX448,
-	}
+	}, PQCAlgorithms()...)
 }
 
 // SigningKeyAlgorithms 返回可用于**签名**的密钥算法（顺序稳定）。
 //
-// 与 KeyAlgorithms 的差别只有一项：X25519 / X448 只能做密钥交换，
-// **不能**签名，因此不出现在这里（用于 CSR / 证书签发等场景）。
+// 共 20 项：传统算法 5 项 + 后量子签名算法 15 项。
+//
+// 与 KeyAlgorithms 的差别有两类：
+//
+//   - X25519 / X448 只能做密钥交换，**不能**签名；
+//   - ML-KEM 只能做密钥封装，同样**不能**签名。
+//
+// 这两类都不出现在这里（用于 CSR / 证书签发等场景）。
 func SigningKeyAlgorithms() []string {
-	return []string{
+	return append([]string{
 		AlgRSA,
 		AlgSM2,
 		AlgEC,
 		AlgEd25519,
 		AlgEd448,
+	}, PQCSigningAlgorithms()...)
+}
+
+// PQCAlgorithms 返回受支持的后量子算法名（顺序稳定）。
+//
+// 共 18 项：签名族 15 项（ML-DSA / SLH-DSA）+ 密钥封装族 3 项（ML-KEM）。
+func PQCAlgorithms() []string {
+	return append(PQCSigningAlgorithms(), PQCKEMAlgorithms()...)
+}
+
+// PQCSigningAlgorithms 返回可签名的后量子算法名（顺序稳定）。
+//
+// 共 15 项：ML-DSA × 3 + SLH-DSA × 12。
+// SLH-DSA 的后缀 s（小签名）与 f（快速签名）沿用上游命名。
+func PQCSigningAlgorithms() []string {
+	return []string{
+		AlgMLDSA44,
+		AlgMLDSA65,
+		AlgMLDSA87,
+		AlgSLHDSASHA2128S,
+		AlgSLHDSASHA2128F,
+		AlgSLHDSASHA2192S,
+		AlgSLHDSASHA2192F,
+		AlgSLHDSASHA2256S,
+		AlgSLHDSASHA2256F,
+		AlgSLHDSASHAKE128S,
+		AlgSLHDSASHAKE128F,
+		AlgSLHDSASHAKE192S,
+		AlgSLHDSASHAKE192F,
+		AlgSLHDSASHAKE256S,
+		AlgSLHDSASHAKE256F,
+	}
+}
+
+// PQCKEMAlgorithms 返回只能做密钥封装的后量子算法名（顺序稳定）。
+//
+// 共 3 项：ML-KEM × 3。这类算法**不能签名**，
+// 因此不出现在 SigningKeyAlgorithms 里（用于 CSR / 证书签发等场景）。
+func PQCKEMAlgorithms() []string {
+	return []string{
+		AlgMLKEM512,
+		AlgMLKEM768,
+		AlgMLKEM1024,
+	}
+}
+
+// IsPQCAlgorithm 报告算法是否属后量子族。
+func IsPQCAlgorithm(algorithm string) bool {
+	return containsString(PQCAlgorithms(), algorithm)
+}
+
+// AlgorithmFamily 返回算法族标识（classic / pqc-signature / pqc-kem）。
+//
+// 取值域是**枚举**，不含用户输入，可安全进入响应与错误元信息。
+func AlgorithmFamily(algorithm string) string {
+	switch {
+	case containsString(PQCKEMAlgorithms(), algorithm):
+		return FamilyPQCKEM
+	case containsString(PQCSigningAlgorithms(), algorithm):
+		return FamilyPQCSignature
+	default:
+		return FamilyClassic
 	}
 }
 

@@ -9,7 +9,7 @@ import { ElCheckbox } from 'element-plus/es/components/checkbox/index'
 import 'element-plus/es/components/checkbox/style/css'
 import { ElInput } from 'element-plus/es/components/input/index'
 import 'element-plus/es/components/input/style/css'
-import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
+import { ElOption, ElOptionGroup, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -21,6 +21,11 @@ import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
 import { DEFAULT_EXAMPLE } from '@/tools/keys/keygen/example'
+import {
+  buildAlgorithmGroups,
+  isPQCAlgorithm,
+  isPQCKEMAlgorithm,
+} from '@/tools/pqcAlgorithms'
 
 /** 后端 keygen 工具的响应。 */
 interface KeyGenResult {
@@ -39,7 +44,11 @@ interface FaqItem {
 
 const { t, tm } = useI18n()
 
-const ALGORITHMS = ['RSA', 'SM2', 'EC', 'Ed25519', 'Ed448', 'X25519', 'X448'] as const
+/** 算法下拉的分组（传统 / 后量子签名 / 后量子密钥封装）。 */
+const ALGORITHM_GROUPS = buildAlgorithmGroups(
+  ['RSA', 'SM2', 'EC', 'Ed25519', 'Ed448', 'X25519', 'X448'],
+  true,
+)
 const BITS = [1024, 2048, 3072, 4096] as const
 const CURVES = ['P-256', 'P-384', 'P-521', 'SM2'] as const
 const PRIVATE_FORMATS = ['pkcs8', 'pkcs1'] as const
@@ -71,6 +80,12 @@ const isRSA = computed(() => algorithm.value === 'RSA')
 
 /** 是否是椭圆曲线类算法。 */
 const isCurve = computed(() => algorithm.value === 'EC' || algorithm.value === 'SM2')
+
+/** 是否是后量子算法（ML-DSA / SLH-DSA / ML-KEM）。 */
+const isPQC = computed(() => isPQCAlgorithm(algorithm.value))
+
+/** 是否是只能做密钥封装的后量子算法（ML-KEM）。 */
+const isKEM = computed(() => isPQCKEMAlgorithm(algorithm.value))
 
 /** 结果文本：私钥与公钥分区展示。 */
 const resultText = computed(() => {
@@ -195,12 +210,18 @@ function fillExample(): void {
               :aria-label="t('tools.keygen.fields.algorithm')"
               @change="resetRun()"
             >
-              <ElOption
-                v-for="name in ALGORITHMS"
-                :key="name"
-                :label="t(`tools.keygen.options.algorithms.${name}`)"
-                :value="name"
-              />
+              <ElOptionGroup
+                v-for="group in ALGORITHM_GROUPS"
+                :key="group.key"
+                :label="t(`tools.keygen.options.algorithmGroups.${group.key}`)"
+              >
+                <ElOption
+                  v-for="name in group.algorithms"
+                  :key="name"
+                  :label="t(`tools.keygen.options.algorithms.${name}`)"
+                  :value="name"
+                />
+              </ElOptionGroup>
             </ElSelect>
           </label>
 
@@ -280,6 +301,20 @@ function fillExample(): void {
 
           <p class="field__hint">
             {{ t('tools.keygen.hints.format') }}
+          </p>
+
+          <p
+            v-if="isPQC && !isKEM"
+            class="field__hint"
+          >
+            {{ t('tools.keygen.hints.pqcSigning') }}
+          </p>
+
+          <p
+            v-if="isKEM"
+            class="field__hint"
+          >
+            {{ t('tools.keygen.hints.pqcKEM') }}
           </p>
         </template>
 

@@ -119,6 +119,48 @@ func TestKeyGenRejectsPKCS1Public(t *testing.T) {
 	}
 }
 
+// TestKeyGenProducesPQCKeyPair 验证后量子密钥生成。
+func TestKeyGenProducesPQCKeyPair(t *testing.T) {
+	for _, alg := range []string{pkisvc.AlgMLDSA44, pkisvc.AlgMLKEM768} {
+		res, err := KeyGen(context.Background(), &KeyGenRequest{Algorithm: alg})
+		if err != nil {
+			t.Fatalf("生成 %s 失败：%v", alg, err)
+		}
+		data, ok := res.Data.(*KeyGenResult)
+		if !ok {
+			t.Fatalf("响应类型异常：%T", res.Data)
+		}
+		if data.Algorithm != alg {
+			t.Errorf("算法 = %s，期望 %s", data.Algorithm, alg)
+		}
+		if data.Bits != 0 || data.Curve != "" {
+			t.Errorf("后量子算法不应带位数或曲线：bits=%d curve=%q", data.Bits, data.Curve)
+		}
+		if data.PrivateKey.PEM == "" || data.PublicKey.PEM == "" {
+			t.Fatal("私钥或公钥为空")
+		}
+	}
+}
+
+// TestKeyGenRejectsPQCWithBitsOrCurve 验证后量子算法不接受长度与曲线参数。
+func TestKeyGenRejectsPQCWithBitsOrCurve(t *testing.T) {
+	_, err := KeyGen(context.Background(), &KeyGenRequest{
+		Algorithm: pkisvc.AlgMLDSA44,
+		Bits:      2048,
+	})
+	if got := codeOf(t, err); got != toolerr.CodeInvalidField {
+		t.Errorf("错误码 = %s，期望 %s", got, toolerr.CodeInvalidField)
+	}
+
+	_, err = KeyGen(context.Background(), &KeyGenRequest{
+		Algorithm: pkisvc.AlgMLDSA44,
+		Curve:     "P-256",
+	})
+	if got := codeOf(t, err); got != toolerr.CodeInvalidField {
+		t.Errorf("错误码 = %s，期望 %s", got, toolerr.CodeInvalidField)
+	}
+}
+
 // TestKeyConvertRejectsPrivateToSPKI 验证私钥转 SPKI 被拒绝。
 func TestKeyConvertRejectsPrivateToSPKI(t *testing.T) {
 	pemText := generatePEM(t, pkisvc.AlgRSA, 2048, "")

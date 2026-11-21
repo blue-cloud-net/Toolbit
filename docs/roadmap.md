@@ -368,9 +368,13 @@ v0.1.0 至 v0.8.0 的交付记录统一见 [CHANGELOG](../CHANGELOG.md)。
 - I-29：上游文本封装交付后，再评估替换 `pkicli`；保留敏感属性脱敏、显式私钥详情控制，
   并同步部署依赖与回归测试。上游尚无排期，不作为 GA 的阻塞条件。
 - **PQC（ML-DSA / SLH-DSA / ML-KEM）**：上游 `v0.13.0` 已交付，
-  本机运行时**全部可用**（`asym.PQCAvailable` 实测），
-  但 `pkisvc.KeyAlgorithms()` 尚未纳入，因此 `keygen` / `csr-gen` 还产不出 PQC 密钥。
-  接入会扩大算法取值域（需单独一轮契约与文档同步），不与本版特性探测混做。
+  本机运行时**全部可用**（`asym.PQCAvailable` 实测），**已接入** ——
+  `pkisvc.KeyAlgorithms()` 纳入全部 18 个变体：
+  可签名的 15 个（ML-DSA × 3 + SLH-DSA × 12）进 `SigningKeyAlgorithms()`，
+  只能密钥封装的 3 个（ML-KEM）只进 `KeyAlgorithms()`。
+  `keygen` 可生成 PQC 密钥对，`csr-gen` / `cert-gen` 可用 PQC 签名密钥签出请求与证书；
+  后量子签名没有摘要概念，摘要取值域为空数组（**不是** `null`，避免客户端回退成全集）。
+  运行时 provider 不支持某变体时返回 `UNSUPPORTED_ALGORITHM`。
 - **接入期发现并已修正的上游语义缺陷**：OCSP 响应级失败（`responseStatus != 0`）时，
   上游把 `CertStatus` 留为零值（恰好是「正常」），会把「没拿到证书状态」
   误报成「证书正常」。本项目统一经 `pkisvc.OCSPResponseInfo.CertStatusName()` 判定，

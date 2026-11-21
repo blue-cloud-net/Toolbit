@@ -9,6 +9,21 @@
 
 ### Added
 
+- **后量子（PQC）密钥接入**（上游 `tongsuo-go v0.13.0` 已交付，本机运行时全部可用）
+  - `pkisvc.KeyAlgorithms()` 纳入 18 个后量子变体：ML-DSA（44 / 65 / 87）、
+    SLH-DSA（12 个）、ML-KEM（512 / 768 / 1024）
+  - **可签名与只能封装分开**：ML-DSA / SLH-DSA（15 个）进
+    `SigningKeyAlgorithms()`，`csr-gen` / `cert-gen` 可用其签出请求与证书；
+    ML-KEM（3 个）只能做密钥封装、**不能签名**，只对 `keygen` 可见
+  - 后量子算法的参数档位由**算法名**决定（如 `ML-DSA-44`），**不接受**
+    位数与曲线参数；运行时 provider 不支持某变体时返回 `UNSUPPORTED_ALGORITHM`
+  - **摘要契约修正**：`GET /api/v1/tools/csr-gen/presets` 的 `digests.byAlgorithm`
+    中，没有摘要概念的算法（Ed25519 / Ed448 与后量子签名）其值由 `null` 改为
+    **空数组** `[]` —— 客户端据此判定「该算法不可选摘要」，不再回退成全部摘要
+    （此前 Ed25519 / Ed448 会错误地显示全部摘要）
+  - 界面：三个工具的算法下拉按「传统 / 后量子签名 / 后量子密钥封装」分组，
+    算法清单集中在 `frontend/src/tools/pqcAlgorithms.ts`
+
 - **SSL 检测（`ssl-check`）：会话恢复与 OCSP 装订改为真实探测**
   （上游 `tongsuo-go v0.11.0` / `v0.12.0` 已交付，关闭 I-23 与 I-25）
   - `tlssvc` 透出 `SessionReused` / `OCSPStapled` / `OCSPResponse` / `OCSPFromSession`，

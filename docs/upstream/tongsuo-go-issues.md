@@ -36,8 +36,10 @@
 
 **非上游缺口**　PQC（ML-DSA / SLH-DSA / ML-KEM）已由上游 `0.13.0` 交付
 （`asym.GenerateKey`、`asym.PQCAvailable`、`asym.Encapsulate/Decapsulate`，
-`x509` 支持 PQC 证书与 CSR），本机运行时全部可用。
-Toolbit 侧的接入是**产品任务**而非上游诉求，见 [路线图 §7.1.3](../roadmap.md#713-上游交付后的接入)。
+`x509` 支持 PQC 证书与 CSR），本机运行时全部可用；
+Toolbit 侧**已接入**（`pkisvc.KeyAlgorithms()` 纳入 18 个变体，
+`keygen` / `csr-gen` / `cert-gen` 可产出 PQC 密钥与签名），
+属于**产品任务**而非上游诉求，见 [路线图 §7.1.3](../roadmap.md#713-上游交付后的接入)。
 
 ## 2. I-29 `x509` / `asym` 缺 OpenSSL **文本输出**封装
 

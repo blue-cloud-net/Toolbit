@@ -22,7 +22,7 @@ import { ElInput } from 'element-plus/es/components/input/index'
 import 'element-plus/es/components/input/style/css'
 import { ElInputNumber } from 'element-plus/es/components/input-number/index'
 import 'element-plus/es/components/input-number/style/css'
-import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
+import { ElOption, ElOptionGroup, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
 import { ElRadioButton, ElRadioGroup } from 'element-plus/es/components/radio/index'
 import 'element-plus/es/components/radio/style/css'
@@ -51,6 +51,8 @@ import type {
   SANType,
 } from '@/types/csr'
 import { DEFAULT_EXAMPLE } from '@/tools/certificates/csr-gen/example'
+import { resolveDigestOptions } from '@/tools/certificates/csr-gen/digestOptions'
+import { buildAlgorithmGroups, isPQCAlgorithm } from '@/tools/pqcAlgorithms'
 
 /** 常见问题条目。 */
 interface FaqItem {
@@ -61,8 +63,15 @@ interface FaqItem {
 /** 详细程度。 */
 type Detail = 'basic' | 'advanced'
 
-/** 可签名算法（X25519 / X448 不能签名，故不列）。 */
-const ALGORITHMS = ['EC', 'RSA', 'SM2', 'Ed25519', 'Ed448']
+/**
+ * 算法下拉的分组（传统 / 后量子签名）。
+ *
+ * X25519 / X448 不能签名，ML-KEM 只能密钥封装，同样不能签名，故不列。
+ */
+const ALGORITHM_GROUPS = buildAlgorithmGroups(
+  ['EC', 'RSA', 'SM2', 'Ed25519', 'Ed448'],
+  false,
+)
 /** EC 曲线。 */
 const EC_CURVES = ['P-256', 'P-384', 'P-521']
 /** RSA 位数。 */
@@ -261,13 +270,17 @@ async function loadPresets(): Promise<void> {
 
 /** 当前密钥算法可用的摘要（兼容性与密钥类型绑定，由后端给出）。 */
 const digestOptions = computed<string[]>(() => {
-  const byAlgorithm = digestCatalog.value.byAlgorithm
   // 「使用已有私钥」时算法未知：给出全集，由服务端在解析后判定兼容性。
   if (useExisting.value) {
     return digestCatalog.value.all
   }
-  return byAlgorithm[keyAlgorithm.value] ?? digestCatalog.value.all
+  // 映射里没有该算法才回退全集；**空数组**表示该算法没有摘要概念，
+  // 不能回退（否则 ML-DSA / Ed25519 会错误地显示全部摘要）。
+  return resolveDigestOptions(digestCatalog.value, keyAlgorithm.value)
 })
+
+/** 是否是后量子签名算法（ML-DSA / SLH-DSA）。 */
+const isPQC = computed(() => isPQCAlgorithm(keyAlgorithm.value))
 
 /**
  * 切换密钥算法时校正摘要。
@@ -307,14 +320,23 @@ function onPresetChange(id: string): void {
   applyPreset(id)
 }
 
-/** 切换密钥算法时校正曲线。 */
+/** 切换密钥算法时校正曲线与位数。 */
 function onAlgorithmChange(): void {
+  // 后量子算法的参数档位由算法名决定，不接受长度与曲线参数。
+  if (isPQC.value) {
+    keyCurve.value = ''
+    keyBits.value = 0
+    return
+  }
   if (keyAlgorithm.value === 'SM2') {
     keyCurve.value = 'SM2'
     return
   }
   if (keyCurve.value === 'SM2' || !EC_CURVES.includes(keyCurve.value)) {
     keyCurve.value = 'P-256'
+  }
+  if (keyBits.value === 0) {
+    keyBits.value = 2048
   }
 }
 
@@ -514,13 +536,28 @@ function basicConstraintsOverride(): Record<string, unknown> | null {
   return { isCa: isCa.value, pathLen: pathLen.value }
 }
 
+/**
+ * 密钥参数载荷。
+ *
+ * 后量子算法的参数档位由算法名决定，**不接受**长度与曲线参数，
+ * 因此这类算法只提交算法名。
+ */
+function keyPayload(): Record<string, unknown> {
+  const payload: Record<string, unknown> = { type: keyAlgorithm.value }
+  if (!isPQC.value) {
+    payload.bits = keyBits.value
+    payload.curve = keyCurve.value
+  }
+  return payload
+}
+
 /** 运行当前输入。 */
 function run(): void {
   const payload: Record<string, unknown> = {
     mode: mode.value,
     certType: certType.value,
     subject: subjectPayload(),
-    key: { type: keyAlgorithm.value, bits: keyBits.value, curve: keyCurve.value },
+    key: keyPayload(),
     sans: sans.value.filter((entry) => entry.value !== ''),
   }
   if (advanced.value) {
@@ -842,12 +879,18 @@ function fillExample(): void {
                 :aria-label="t('tools.csr-gen.fields.algorithm')"
                 @change="onAlgorithmChange"
               >
-                <ElOption
-                  v-for="name in ALGORITHMS"
-                  :key="name"
-                  :label="name"
-                  :value="name"
-                />
+                <ElOptionGroup
+                  v-for="group in ALGORITHM_GROUPS"
+                  :key="group.key"
+                  :label="t(`tools.csr-gen.options.algorithmGroups.${group.key}`)"
+                >
+                  <ElOption
+                    v-for="name in group.algorithms"
+                    :key="name"
+                    :label="t(`tools.csr-gen.options.algorithms.${name}`)"
+                    :value="name"
+                  />
+                </ElOptionGroup>
               </ElSelect>
             </label>
             <label

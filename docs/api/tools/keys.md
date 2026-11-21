@@ -24,7 +24,7 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `algorithm` | string | 是 | `RSA` \| `SM2` \| `EC` \| `Ed25519` \| `Ed448` \| `X25519` \| `X448` |
+| `algorithm` | string | 是 | `RSA` \| `SM2` \| `EC` \| `Ed25519` \| `Ed448` \| `X25519` \| `X448`；后量子算法见「后量子算法取值域」 |
 | `bits` | int | RSA 时是 | 1024 / 2048（默认）/ 3072 / 4096 |
 | `curve` | string | EC / SM2 时是 | `P-256` \| `P-384` \| `P-521` \| `SM2` |
 | `privateFormat` | string | 否 | `pkcs8`（默认）\| `pkcs1` |
@@ -39,8 +39,23 @@
 | `privateKey` | object | `{ pem }` |
 | `publicKey` | object | `{ pem }` |
 | `algorithm` | string | 实际算法 |
-| `bits` | int | 密钥位数（RSA） |
-| `curve` | string | 曲线（EC / SM2） |
+| `bits` | int | 密钥位数（RSA；其余算法为 0） |
+| `curve` | string | 曲线（EC / SM2；其余算法为空串） |
+
+### 后量子算法取值域
+
+后量子（PQC）算法共 18 个，名称与上游规范名**逐字一致**（大写）：
+
+| 族 | 取值 | 可签名 |
+| --- | --- | --- |
+| ML-DSA | `ML-DSA-44` \| `ML-DSA-65` \| `ML-DSA-87` | ✅ |
+| SLH-DSA | `SLH-DSA-SHA2-128S` \| `SLH-DSA-SHA2-128F` \| `SLH-DSA-SHA2-192S` \| `SLH-DSA-SHA2-192F` \| `SLH-DSA-SHA2-256S` \| `SLH-DSA-SHA2-256F` \| `SLH-DSA-SHAKE-128S` \| `SLH-DSA-SHAKE-128F` \| `SLH-DSA-SHAKE-192S` \| `SLH-DSA-SHAKE-192F` \| `SLH-DSA-SHAKE-256S` \| `SLH-DSA-SHAKE-256F` | ✅ |
+| ML-KEM | `ML-KEM-512` \| `ML-KEM-768` \| `ML-KEM-1024` | ❌ 只能密钥封装 |
+
+- 参数档位由**算法名**决定（如 `ML-DSA-44`），**不接受** `bits` / `curve`；传入时返回 `INVALID_FIELD`。
+- `ML-KEM` **不能签名**：出现在 `csr-gen` / `cert-gen` 的密钥类型里时返回 `UNSUPPORTED_ALGORITHM`。
+- 运行时 provider 不支持某个变体时返回 `UNSUPPORTED_ALGORITHM`。
+- 后量子密钥的 `key-parse` 结果只有算法名与公钥指纹：它们**没有**可分解的数值分量。
 
 ### 错误
 
@@ -128,6 +143,9 @@
 | `rsa` | RSA | `n` 模数、`e` 公钥指数、`d` 私钥指数、`p` / `q` 素因子、`dp` / `dq` / `qi` CRT 系数 |
 | `ec` | EC / SM2 | `curve` 曲线名、`x` / `y` 公钥点坐标、`d` 私钥标量 |
 | `raw` | Ed25519 / Ed448 / X25519 / X448 | `private` 原始私钥字节（种子 / 标量）、`public` 原始公钥字节 |
+
+后量子算法（ML-DSA / SLH-DSA / ML-KEM）**没有**可分解的数值分量：
+解析结果只给出算法名与公钥指纹，参数族字段为空。
 
 ### 错误
 

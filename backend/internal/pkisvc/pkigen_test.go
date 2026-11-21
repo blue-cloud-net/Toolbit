@@ -1048,15 +1048,181 @@ func TestCSRBasicConstraintsPathLen(t *testing.T) {
 	}
 }
 
-// TestSigningKeyAlgorithms 验证可签名算法白名单排除了密钥交换算法。
+// TestSigningKeyAlgorithms 验证可签名算法白名单排除了不能签名的算法。
+//
+// 不能签名的有两类：X25519 / X448（只能密钥交换）与 ML-KEM（只能密钥封装）。
 func TestSigningKeyAlgorithms(t *testing.T) {
 	for _, alg := range SigningKeyAlgorithms() {
 		if alg == AlgX25519 || alg == AlgX448 {
 			t.Errorf("%s 不能签名，不应出现在白名单里", alg)
 		}
+		if AlgorithmFamily(alg) == FamilyPQCKEM {
+			t.Errorf("%s 只能密钥封装，不应出现在可签名白名单里", alg)
+		}
 	}
-	if len(SigningKeyAlgorithms()) != 5 {
-		t.Errorf("白名单长度 = %d，期望 5", len(SigningKeyAlgorithms()))
+	if len(SigningKeyAlgorithms()) != 20 {
+		t.Errorf("白名单长度 = %d，期望 20", len(SigningKeyAlgorithms()))
+	}
+	// 全部后量子签名算法都应在白名单里。
+	for _, alg := range PQCSigningAlgorithms() {
+		if !containsString(SigningKeyAlgorithms(), alg) {
+			t.Errorf("%s 可签名，不应缺席白名单", alg)
+		}
+	}
+}
+
+// TestKeyAlgorithms 验证密钥算法白名单覆盖传统算法与全部后量子算法。
+func TestKeyAlgorithms(t *testing.T) {
+	if len(KeyAlgorithms()) != 25 {
+		t.Errorf("白名单长度 = %d，期望 25", len(KeyAlgorithms()))
+	}
+	for _, alg := range PQCAlgorithms() {
+		if !containsString(KeyAlgorithms(), alg) {
+			t.Errorf("%s 应在密钥算法白名单里", alg)
+		}
+	}
+	// 顺序稳定：传统算法在前，后量子算法在后。
+	if got := KeyAlgorithms()[0]; got != AlgRSA {
+		t.Errorf("首个算法 = %s，期望 %s", got, AlgRSA)
+	}
+	if got := KeyAlgorithms()[7]; got != AlgMLDSA44 {
+		t.Errorf("第 8 个算法 = %s，期望 %s", got, AlgMLDSA44)
+	}
+}
+
+// TestPQCKEMNotSignable 验证 ML-KEM 只能密钥封装，不能签名。
+func TestPQCKEMNotSignable(t *testing.T) {
+	for _, alg := range PQCKEMAlgorithms() {
+		if containsString(SigningKeyAlgorithms(), alg) {
+			t.Errorf("%s 不能签名，不应出现在可签名白名单里", alg)
+		}
+		if got := AlgorithmFamily(alg); got != FamilyPQCKEM {
+			t.Errorf("%s 的算法族 = %s，期望 %s", alg, got, FamilyPQCKEM)
+		}
+		if got := SigningDigestsFor(alg); len(got) != 0 {
+			t.Errorf("%s 的可选摘要 = %v，期望空", alg, got)
+		}
+	}
+}
+
+// TestPQCKeyGeneration 验证后量子密钥生成与格式往返。
+func TestPQCKeyGeneration(t *testing.T) {
+	for _, alg := range PQCAlgorithms() {
+		t.Run(alg, func(t *testing.T) {
+			pair, err := Generate(alg, 0, "")
+			if err != nil {
+				t.Fatalf("生成 %s 密钥失败：%v", alg, err)
+			}
+			defer func() { _ = pair.Close() }()
+
+			if got := pair.Private.Algorithm(); got != alg {
+				t.Errorf("私钥算法 = %s，期望 %s", got, alg)
+			}
+			if got := pair.Public.Algorithm(); got != alg {
+				t.Errorf("公钥算法 = %s，期望 %s", got, alg)
+			}
+
+			// 私钥 PKCS#8 往返后算法名不变。
+			privPEM, err := pair.Private.MarshalPKCS8PEM()
+			if err != nil {
+				t.Fatalf("导出私钥失败：%v", err)
+			}
+			reloaded, err := LoadPrivateKey(privPEM, "")
+			if err != nil {
+				t.Fatalf("重新加载私钥失败：%v", err)
+			}
+			defer func() { _ = reloaded.Close() }()
+			if got := reloaded.Algorithm(); got != alg {
+				t.Errorf("往返后私钥算法 = %s，期望 %s", got, alg)
+			}
+
+			// 公钥 SPKI 往返后算法名不变。
+			pubPEM, err := pair.Public.MarshalPEM()
+			if err != nil {
+				t.Fatalf("导出公钥失败：%v", err)
+			}
+			reloadedPub, err := LoadPublicKey(pubPEM)
+			if err != nil {
+				t.Fatalf("重新加载公钥失败：%v", err)
+			}
+			defer func() { _ = reloadedPub.Close() }()
+			if got := reloadedPub.Algorithm(); got != alg {
+				t.Errorf("往返后公钥算法 = %s，期望 %s", got, alg)
+			}
+
+			// 同一把钥匙：私钥与公钥的指纹一致。
+			privInfo, err := DescribePrivateKey(pair.Private)
+			if err != nil {
+				t.Fatalf("读取私钥信息失败：%v", err)
+			}
+			pubInfo, err := DescribePublicKey(pair.Public)
+			if err != nil {
+				t.Fatalf("读取公钥信息失败：%v", err)
+			}
+			if privInfo.FingerprintSHA256 != pubInfo.FingerprintSHA256 {
+				t.Errorf("公私钥指纹不一致：%s vs %s",
+					privInfo.FingerprintSHA256, pubInfo.FingerprintSHA256)
+			}
+			if privInfo.Algorithm != alg {
+				t.Errorf("私钥元信息算法 = %s，期望 %s", privInfo.Algorithm, alg)
+			}
+		})
+	}
+}
+
+// TestSigningDigestsForPQC 验证后量子算法没有可选签名摘要。
+//
+// 无摘要概念的算法必须返回**空切片**而不是 nil：nil 会序列化成 JSON `null`，
+// 前端会把它回退成全部摘要。
+func TestSigningDigestsForPQC(t *testing.T) {
+	for _, alg := range PQCSigningAlgorithms() {
+		got := SigningDigestsFor(alg)
+		if len(got) != 0 {
+			t.Errorf("%s 的可选摘要 = %v，期望空", alg, got)
+		}
+		if got == nil {
+			t.Errorf("%s 的可选摘要为 nil，期望空切片", alg)
+		}
+	}
+	// Ed25519 / Ed448 同样没有摘要概念（既有行为一并修正）。
+	for _, alg := range []string{AlgEd25519, AlgEd448} {
+		got := SigningDigestsFor(alg)
+		if len(got) != 0 || got == nil {
+			t.Errorf("%s 的可选摘要 = %v，期望空切片", alg, got)
+		}
+	}
+	// 显式摘要与后量子密钥不兼容。
+	if err := ValidateSigningDigest(DigestSHA256, AlgMLDSA44); err == nil {
+		t.Error("ML-DSA-44 + SHA-256 应报错")
+	}
+}
+
+// TestCreateCSRWithPQC 验证用后量子密钥签出 CSR 并自验签。
+func TestCreateCSRWithPQC(t *testing.T) {
+	for _, alg := range []string{AlgMLDSA44, AlgSLHDSASHA2128S} {
+		t.Run(alg, func(t *testing.T) {
+			signer := newTestKey(t, alg, 0, "")
+			result, err := CreateCSR(CSRGenOptions{
+				Subject: testSubject("pqc.example.com"),
+			}, signer)
+			if err != nil {
+				t.Fatalf("生成 CSR 失败：%v", err)
+			}
+			if !result.Info.SignatureValid {
+				t.Error("CSR 自签名校验未通过")
+			}
+			if !strings.Contains(strings.ToUpper(result.Info.SignatureAlgorithm), alg) {
+				t.Errorf("签名算法 = %q，期望包含 %s",
+					result.Info.SignatureAlgorithm, alg)
+			}
+			if result.PublicKeyFingerprint == "" {
+				t.Error("公钥指纹为空")
+			}
+			// 显式摘要与后量子密钥不兼容。
+			if err := ValidateSigningDigest(DigestSHA256, alg); err == nil {
+				t.Errorf("%s + SHA-256 应报错", alg)
+			}
+		})
 	}
 }
 

@@ -250,7 +250,9 @@ func (k *PublicKey) PublicKeyPEM() ([]byte, error) {
 // Generate 生成密钥对。
 //
 // algorithm 必须是 KeyAlgorithms 之一；
-// RSA 用 bits（必须是 RSABits 之一），EC / SM2 用 curve。
+// RSA 用 bits（必须是 RSABits 之一），EC / SM2 用 curve；
+// 后量子算法（ML-DSA / SLH-DSA / ML-KEM）的参数档位由算法名决定，
+// 不接受 bits / curve。
 //
 // 返回的公钥是**独立持有**的句柄，可与私钥分别释放。
 func Generate(algorithm string, bits int, curve string) (*KeyPair, error) {
@@ -291,7 +293,18 @@ func Generate(algorithm string, bits int, curve string) (*KeyPair, error) {
 	case AlgX448:
 		priv, err = asym.GenerateX448()
 	default:
-		return nil, unsupportedAlgorithm(algorithm, KeyAlgorithms())
+		if !IsPQCAlgorithm(algorithm) {
+			return nil, unsupportedAlgorithm(algorithm, KeyAlgorithms())
+		}
+		// PQC 变体：白名单是静态的，而 provider 是否支持取决于
+		// 铜锁的构建版本，故在生成前做一次运行时探测。
+		if !asym.PQCAvailable(asym.Algorithm(algorithm)) {
+			return nil, toolerr.Newf(toolerr.CodeUnsupportedAlgorithm, map[string]any{
+				"algorithm": algorithm,
+				"reason":    "post-quantum algorithm unavailable in this provider",
+			})
+		}
+		priv, err = asym.GenerateKey(asym.Algorithm(algorithm), nil)
 	}
 
 	if err != nil {
