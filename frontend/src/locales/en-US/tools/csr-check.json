@@ -1,0 +1,131 @@
+{
+  "actions": {
+    "check": "Run checks"
+  },
+  "fields": {
+    "input": "CSR",
+    "expectedType": "Expected purpose"
+  },
+  "options": {
+    "expectedType": {
+      "none": "Do not compare purpose"
+    },
+    "presets": {
+      "server": "Server (serverAuth)",
+      "client": "Client (clientAuth)",
+      "email": "Email (emailProtection)",
+      "code-signing": "Code signing (codeSigning)",
+      "ca": "Root CA",
+      "intermediate-ca": "Intermediate CA (with path length)"
+    },
+    "levels": {
+      "pass": "Pass",
+      "warn": "Warn",
+      "fail": "Fail"
+    }
+  },
+  "views": {
+    "summary": "Summary",
+    "checks": "Checks",
+    "details": "Request details"
+  },
+  "results": {
+    "output": "Check result",
+    "verdict": "Overall verdict",
+    "pass": "Pass",
+    "warn": "Warn",
+    "fail": "Fail",
+    "level": "Level",
+    "rule": "Check",
+    "detail": "Detail",
+    "index": "Entry",
+    "subject": "Subject",
+    "sans": "Subject alternative names",
+    "publicKey": "Public key",
+    "signatureAlgorithm": "Signature algorithm",
+    "fingerprint": "CSR fingerprint (SHA-256)",
+    "empty": "No check result to display"
+  },
+  "rules": {
+    "signature-valid": {
+      "label": "Self-signature",
+      "pass": "The self-signature of the request verifies",
+      "fail": "The self-signature of the request does not verify; the request may have been tampered with"
+    },
+    "subject-present": {
+      "label": "Subject present",
+      "pass": "The subject is present",
+      "fail": "The subject is empty, so the CA cannot identify the applicant"
+    },
+    "san-present": {
+      "label": "SAN present",
+      "pass": "Subject alternative names are present",
+      "warn": "No subject alternative name is present; modern browsers will reject the domain"
+    },
+    "cn-in-san": {
+      "label": "CN covered",
+      "pass": "The common name is covered by a subject alternative name",
+      "warn": "The common name is not covered by any subject alternative name; browsers only validate SAN"
+    },
+    "san-wildcard": {
+      "label": "Wildcard format",
+      "pass": "Wildcard names are well formed",
+      "warn": "A wildcard must appear only in the leftmost label and look like *.example.com"
+    },
+    "san-ip": {
+      "label": "IP alternative names",
+      "pass": "All IP alternative names are valid addresses",
+      "fail": "An IP alternative name is not a valid address; use the dNSName type instead"
+    },
+    "san-duplicate": {
+      "label": "Duplicate names",
+      "pass": "No duplicated subject alternative name",
+      "warn": "The subject alternative name list contains duplicates"
+    },
+    "key-strength": {
+      "label": "Key strength",
+      "pass": "The key size meets the current baseline",
+      "warn": "The RSA key is shorter than 2048 bits; mainstream CAs will refuse to issue"
+    },
+    "eku-match": {
+      "label": "Purpose match",
+      "pass": "The extended key usage matches the expected purpose",
+      "warn": "The extended key usage does not match the expected purpose",
+      "fail": "The extended key usage conflicts with the expected purpose"
+    },
+    "email-match": {
+      "label": "Email consistency",
+      "pass": "The email identity is consistent",
+      "warn": "The email identity is inconsistent between subject and alternative name"
+    },
+    "challenge-password": {
+      "label": "Challenge password",
+      "pass": "No challenge password is present",
+      "warn": "A challenge password is present and may need to be disclosed to the CA"
+    }
+  },
+  "examples": [
+    {
+      "label": "Check a server CSR",
+      "value": "Test CSR"
+    }
+  ],
+  "hints": {
+    "expected": "Selecting an expected purpose additionally compares the extended key usage; leave it unset to skip that check.",
+    "input": "Accepts PEM / DER / base64 / hex; a CSR only contains a public key, no private key."
+  },
+  "faq": [
+    {
+      "q": "Does the check modify the CSR?",
+      "a": "No. It only reads the request and evaluates rules; the request itself is untouched."
+    },
+    {
+      "q": "What is the difference between \"warn\" and \"fail\"?",
+      "a": "\"Fail\" is usually rejected outright by mainstream CAs; \"warn\" does not block issuance but indicates compatibility or security concerns."
+    },
+    {
+      "q": "Why is a missing SAN only a warning?",
+      "a": "Internal systems or non-domain use cases may not need SAN; for public domain services, a missing SAN makes browsers reject the certificate."
+    }
+  ]
+}

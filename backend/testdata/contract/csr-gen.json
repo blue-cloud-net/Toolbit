@@ -16,21 +16,54 @@
           "curve": "P-256"
         },
         "sans": [
-          "DNS:csr.example.com"
+          {
+            "type": "dns",
+            "value": "csr.example.com"
+          }
         ],
         "challengePassword": "test-only"
       },
       "expect": {
         "code": 0,
         "dataContains": {
+          "mode": "new",
+          "privateKeyFormat": "pkcs8",
           "keyType": "EC",
           "keyCurve": "P-256",
           "info": {
             "sans": [
-              "DNS:csr.example.com"
+              {
+                "type": "dns",
+                "value": "csr.example.com"
+              }
             ],
             "challengePasswordPresent": true,
             "signatureValid": true
+          }
+        }
+      }
+    },
+    {
+      "name": "生成 CA 预设的 CSR",
+      "request": {
+        "certType": "ca",
+        "subject": {
+          "CN": "Toolbit Test Root CA"
+        },
+        "key": {
+          "type": "EC",
+          "curve": "P-256"
+        }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "mode": "new",
+          "info": {
+            "keyUsage": [
+              "keyCertSign",
+              "cRLSign"
+            ]
           }
         }
       }
@@ -46,6 +79,125 @@
       "expect": {
         "code": 400,
         "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "未知的 SAN 类型",
+      "request": {
+        "certType": "server",
+        "subject": {
+          "CN": "csr.example.com"
+        },
+        "sans": [
+          {
+            "type": "unknown",
+            "value": "csr.example.com"
+          }
+        ]
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "SAN_INVALID"
+      }
+    },
+    {
+      "name": "SAN 的 IP 条目不是合法地址",
+      "request": {
+        "certType": "server",
+        "subject": {
+          "CN": "csr.example.com"
+        },
+        "sans": [
+          {
+            "type": "ip",
+            "value": "300.1.1.1"
+          }
+        ]
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "SAN_INVALID"
+      }
+    },
+    {
+      "name": "未知的生成模式",
+      "request": {
+        "mode": "unknown",
+        "subject": {
+          "CN": "csr.example.com"
+        }
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "由证书导出模式缺少证书",
+      "request": {
+        "mode": "from-cert",
+        "subject": {
+          "CN": "csr.example.com"
+        }
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "MISSING_FIELD"
+      }
+    },
+    {
+      "name": "显式指定签名摘要",
+      "request": {
+        "certType": "server",
+        "subject": {
+          "CN": "csr.example.com"
+        },
+        "key": {
+          "type": "EC",
+          "curve": "P-256"
+        },
+        "digest": "SHA-384"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "digest": "SHA-384",
+          "info": {
+            "signatureAlgorithm": "ecdsa-with-SHA384",
+            "signatureValid": true
+          }
+        }
+      }
+    },
+    {
+      "name": "未知的签名摘要",
+      "request": {
+        "certType": "server",
+        "subject": {
+          "CN": "csr.example.com"
+        },
+        "digest": "NOT-A-DIGEST"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "签名摘要与密钥算法不兼容",
+      "request": {
+        "certType": "server",
+        "subject": {
+          "CN": "csr.example.com"
+        },
+        "key": {
+          "type": "SM2"
+        },
+        "digest": "SHA-256"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "UNSUPPORTED_ALGORITHM"
       }
     }
   ]

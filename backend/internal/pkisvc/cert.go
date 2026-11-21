@@ -111,6 +111,48 @@ type NameEntryInfo struct {
 	Value string `json:"value"`
 }
 
+// SubjectEntriesOf 返回证书主体的 RDN 条目（按出现顺序）。
+//
+// 证书已关闭时返回空切片。
+func SubjectEntriesOf(c *Certificate) []NameEntryInfo {
+	if c == nil || c.cert == nil {
+		return []NameEntryInfo{}
+	}
+	return nameEntries(c.cert.SubjectEntries())
+}
+
+// SANEntriesOf 返回证书的主体备用名条目（结构化）。
+//
+// 证书已关闭或没有 SAN 扩展时返回空切片。
+func SANEntriesOf(c *Certificate) []SANEntry {
+	if c == nil || c.cert == nil {
+		return []SANEntry{}
+	}
+	return SANEntriesFromExtensions(c.cert.Extensions())
+}
+
+// PublicKeyFingerprintOf 返回证书公钥的 SPKI SHA-256 指纹（小写十六进制）。
+//
+// 它只依赖公钥，因此与对应私钥的公钥指纹相同，可直接用来判断
+// 「私钥是不是这张证书的」。
+func PublicKeyFingerprintOf(c *Certificate) (string, error) {
+	if c == nil || c.cert == nil {
+		return "", toolerrInvalidCert("certificate already closed")
+	}
+
+	pub, err := c.cert.PublicKey()
+	if err != nil {
+		return "", toolerrInvalidCert("cannot read public key")
+	}
+	defer func() { _ = asym.Close(pub) }()
+
+	pemBytes, err := pub.MarshalPublicKeyPEM()
+	if err != nil {
+		return "", toolerrInvalidCert("cannot export public key")
+	}
+	return publicFingerprintFromPEM(pemBytes)
+}
+
 // PublicKeyInfo 是公钥的元信息。
 type PublicKeyInfo struct {
 	// Algorithm 是算法标识（RSA / SM2 / EC …）。

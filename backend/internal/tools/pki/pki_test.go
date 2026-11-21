@@ -801,11 +801,11 @@ func minInt(a, b int) int {
 // 密码学正确性由 pkisvc 的测试与本文件的端到端链路负责。
 
 func TestCSRGenAndParseBack(t *testing.T) {
-	result, err := CSRGen(context.Background(), &CSRGenRequest{
-		CertType: CSRTypeServer,
+	result, err := CSRGen(context.Background(), nil, &CSRGenRequest{
+		CertType: CSRPresetServer,
 		Subject:  SubjectInput{C: "CN", O: "Toolbit Test", CN: "unit.example.com"},
 		Key:      KeyGenInput{Type: "EC", Curve: "P-256"},
-		Sans:     []string{"DNS:unit.example.com"},
+		Sans:     []pkisvc.SANEntry{{Type: pkisvc.SANTypeDNS, Value: "unit.example.com"}},
 	})
 	if err != nil {
 		t.Fatalf("生成 CSR 失败：%v", err)
@@ -820,13 +820,16 @@ func TestCSRGenAndParseBack(t *testing.T) {
 	if out.KeyType != "EC" || out.KeyCurve != "P-256" {
 		t.Errorf("密钥参数 = %s/%s，期望 EC/P-256", out.KeyType, out.KeyCurve)
 	}
+	if out.PrivateKeyFormat != PrivateKeyFormatPKCS8 {
+		t.Errorf("私钥格式 = %q，期望 %q", out.PrivateKeyFormat, PrivateKeyFormatPKCS8)
+	}
 
 	// 用已有私钥生成时**不**返回私钥。
 	existing := CSRGenRequest{
 		Subject:            SubjectInput{CN: "unit2.example.com"},
 		ExistingPrivateKey: &KeyInput{Data: out.PrivateKeyPem, Format: "pem"},
 	}
-	reused, err := CSRGen(context.Background(), &existing)
+	reused, err := CSRGen(context.Background(), nil, &existing)
 	if err != nil {
 		t.Fatalf("用已有私钥生成 CSR 失败：%v", err)
 	}
@@ -836,12 +839,56 @@ func TestCSRGenAndParseBack(t *testing.T) {
 }
 
 func TestCSRGenRejectsUnknownType(t *testing.T) {
-	_, err := CSRGen(context.Background(), &CSRGenRequest{
+	_, err := CSRGen(context.Background(), nil, &CSRGenRequest{
 		CertType: "unknown",
 		Subject:  SubjectInput{CN: "x.example.com"},
 	})
 	if err == nil {
 		t.Fatal("未知生成类型应报错")
+	}
+}
+
+// TestCSRGenDigest 验证签名摘要参数生效并校验兼容性。
+func TestCSRGenDigest(t *testing.T) {
+	// 正例：RSA + SHA-384。
+	result, err := CSRGen(context.Background(), nil, &CSRGenRequest{
+		CertType: CSRPresetServer,
+		Subject:  SubjectInput{CN: "digest.example.com"},
+		Key:      KeyGenInput{Type: "RSA", Bits: 2048},
+		Digest:   pkisvc.DigestSHA384,
+	})
+	if err != nil {
+		t.Fatalf("生成 CSR 失败：%v", err)
+	}
+	out := result.Data.(*CSRGenResult)
+	if out.Digest != pkisvc.DigestSHA384 {
+		t.Errorf("回显的摘要 = %q，期望 %q", out.Digest, pkisvc.DigestSHA384)
+	}
+	if out.Info.SignatureAlgorithm != "RSA-SHA384" {
+		t.Errorf("签名算法 = %q，期望 RSA-SHA384", out.Info.SignatureAlgorithm)
+	}
+	if !out.Info.SignatureValid {
+		t.Error("自签名校验应通过")
+	}
+
+	// 反例一：未知摘要名。
+	_, err = CSRGen(context.Background(), nil, &CSRGenRequest{
+		Subject: SubjectInput{CN: "digest.example.com"},
+		Key:     KeyGenInput{Type: "EC", Curve: "P-256"},
+		Digest:  "NOT-A-DIGEST",
+	})
+	if codeOf(t, err) != toolerr.CodeInvalidField {
+		t.Errorf("未知摘要名的错误码 = %v，期望 INVALID_FIELD", codeOf(t, err))
+	}
+
+	// 反例二：摘要与密钥算法不兼容（SM2 只接受 SM3）。
+	_, err = CSRGen(context.Background(), nil, &CSRGenRequest{
+		Subject: SubjectInput{CN: "digest.example.com"},
+		Key:     KeyGenInput{Type: "SM2"},
+		Digest:  pkisvc.DigestSHA256,
+	})
+	if codeOf(t, err) != toolerr.CodeUnsupportedAlgorithm {
+		t.Errorf("不兼容摘要的错误码 = %v，期望 UNSUPPORTED_ALGORITHM", codeOf(t, err))
 	}
 }
 
@@ -990,5 +1037,312 @@ func TestCAAGenRejectsUnknownTag(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("未知 CAA 标签应报错")
+	}
+}
+
+// ── CSR 生成增强：模式、预设、私钥口令 ─────────────────────────────
+
+// TestCSRGenEncryptedPrivateKey 验证私钥口令加密路径。
+func TestCSRGenEncryptedPrivateKey(t *testing.T) {
+	result, err := CSRGen(context.Background(), nil, &CSRGenRequest{
+		Subject:              SubjectInput{CN: "secret.example.com"},
+		Key:                  KeyGenInput{Type: "EC", Curve: "P-256"},
+		PrivateKeyPassphrase: "unit-test-pass",
+		PrivateKeyCipher:     "AES-256-CBC",
+	})
+	if err != nil {
+		t.Fatalf("生成 CSR 失败：%v", err)
+	}
+	out := result.Data.(*CSRGenResult)
+	if out.PrivateKeyFormat != PrivateKeyFormatPKCS8Encrypted {
+		t.Errorf("私钥格式 = %q，期望 %q", out.PrivateKeyFormat, PrivateKeyFormatPKCS8Encrypted)
+	}
+	if !strings.Contains(out.PrivateKeyPem, "ENCRYPTED PRIVATE KEY") {
+		t.Errorf("私钥应为加密形态：\n%s", out.PrivateKeyPem)
+	}
+	if strings.Contains(out.PrivateKeyPem, "unit-test-pass") {
+		t.Error("私钥口令不应出现在响应里")
+	}
+
+	// 密文私钥应能被口令解开并重新装载。
+	decrypted, err := pkisvc.DecryptPrivateKey([]byte(out.PrivateKeyPem), "unit-test-pass")
+	if err != nil {
+		t.Fatalf("解密私钥失败：%v", err)
+	}
+	if !strings.Contains(string(decrypted), "PRIVATE KEY") {
+		t.Errorf("解密结果不是私钥：\n%s", decrypted)
+	}
+}
+
+// TestCSRGenFromCertificate 验证「由证书导出 CSR」模式。
+func TestCSRGenFromCertificate(t *testing.T) {
+	// 先造一张证书与它的私钥。
+	generated, err := CertGen(context.Background(), &CertGenRequest{
+		SignMode:     pkisvc.SignModeSelf,
+		Subject:      SubjectInput{CN: "from-cert.example.com"},
+		Key:          KeyGenInput{Type: "EC", Curve: "P-256"},
+		NotAfterDays: 30,
+	})
+	if err != nil {
+		t.Fatalf("生成证书失败：%v", err)
+	}
+	pair := generated.Data.(*CertGenResult)
+
+	result, err := CSRGen(context.Background(), nil, &CSRGenRequest{
+		Mode:               CSRModeFromCert,
+		Certificate:        &PemBundle{Data: pair.ChainPem[0], Format: "pem"},
+		ExistingPrivateKey: &KeyInput{Data: pair.PrivateKeyPem, Format: "pem"},
+	})
+	if err != nil {
+		t.Fatalf("由证书导出 CSR 失败：%v", err)
+	}
+	out := result.Data.(*CSRGenResult)
+	if out.Mode != CSRModeFromCert {
+		t.Errorf("模式 = %q，期望 %q", out.Mode, CSRModeFromCert)
+	}
+	if !out.Info.SignatureValid {
+		t.Error("导出的 CSR 自签名应校验通过")
+	}
+	if out.PrivateKeyPem != "" {
+		t.Error("使用已有私钥时不应返回私钥")
+	}
+	if !strings.Contains(out.Info.SubjectText, "from-cert.example.com") {
+		t.Errorf("主体 = %q，期望沿用证书主体", out.Info.SubjectText)
+	}
+}
+
+// TestCSRGenFromCertificateRejectsMismatchedKey 验证私钥与证书不配对时报错。
+func TestCSRGenFromCertificateRejectsMismatchedKey(t *testing.T) {
+	generated, err := CertGen(context.Background(), &CertGenRequest{
+		SignMode:     pkisvc.SignModeSelf,
+		Subject:      SubjectInput{CN: "mismatch.example.com"},
+		Key:          KeyGenInput{Type: "EC", Curve: "P-256"},
+		NotAfterDays: 30,
+	})
+	if err != nil {
+		t.Fatalf("生成证书失败：%v", err)
+	}
+	pair := generated.Data.(*CertGenResult)
+
+	other, err := CSRGen(context.Background(), nil, &CSRGenRequest{
+		Subject: SubjectInput{CN: "other.example.com"},
+		Key:     KeyGenInput{Type: "EC", Curve: "P-256"},
+	})
+	if err != nil {
+		t.Fatalf("生成对照私钥失败：%v", err)
+	}
+	otherKey := other.Data.(*CSRGenResult).PrivateKeyPem
+
+	_, err = CSRGen(context.Background(), nil, &CSRGenRequest{
+		Mode:               CSRModeFromCert,
+		Certificate:        &PemBundle{Data: pair.ChainPem[0], Format: "pem"},
+		ExistingPrivateKey: &KeyInput{Data: otherKey, Format: "pem"},
+	})
+	if err == nil {
+		t.Fatal("私钥与证书不配对应报错")
+	}
+	var toolErr *toolerr.Error
+	if !errors.As(err, &toolErr) || toolErr.Code != toolerr.CodeKeyMismatch {
+		t.Fatalf("期望 KEY_MISMATCH，实际 %v", err)
+	}
+}
+
+// TestCSRGenRejectsUnknownMode 验证未知模式被拒绝。
+func TestCSRGenRejectsUnknownMode(t *testing.T) {
+	_, err := CSRGen(context.Background(), nil, &CSRGenRequest{
+		Mode:    "nope",
+		Subject: SubjectInput{CN: "x.example.com"},
+	})
+	if err == nil {
+		t.Fatal("未知模式应报错")
+	}
+}
+
+// TestCSRGenRejectsInvalidSAN 验证非法 SAN 被拒绝。
+func TestCSRGenRejectsInvalidSAN(t *testing.T) {
+	_, err := CSRGen(context.Background(), nil, &CSRGenRequest{
+		Subject: SubjectInput{CN: "x.example.com"},
+		Sans:    []pkisvc.SANEntry{{Type: pkisvc.SANTypeIP, Value: "300.1.1.1"}},
+	})
+	if err == nil {
+		t.Fatal("非法 IP 的 SAN 应报错")
+	}
+	var toolErr *toolerr.Error
+	if !errors.As(err, &toolErr) || toolErr.Code != toolerr.CodeSANInvalid {
+		t.Fatalf("期望 SAN_INVALID，实际 %v", err)
+	}
+}
+
+// TestCSRGenWithEd25519 验证 Ed25519 也能签出 CSR。
+func TestCSRGenWithEd25519(t *testing.T) {
+	result, err := CSRGen(context.Background(), nil, &CSRGenRequest{
+		Subject: SubjectInput{CN: "ed25519.example.com"},
+		Key:     KeyGenInput{Type: "Ed25519"},
+	})
+	if err != nil {
+		t.Fatalf("生成 Ed25519 CSR 失败：%v", err)
+	}
+	out := result.Data.(*CSRGenResult)
+	if out.KeyType != "Ed25519" {
+		t.Errorf("密钥类型 = %q，期望 Ed25519", out.KeyType)
+	}
+	if !out.Info.SignatureValid {
+		t.Error("Ed25519 CSR 自签名应校验通过")
+	}
+}
+
+// TestCSRPresets 验证预设集合完整且可按标识查找。
+func TestCSRPresets(t *testing.T) {
+	presets := CSRPresets()
+	if len(presets) != 6 {
+		t.Fatalf("预设数量 = %d，期望 6", len(presets))
+	}
+	for _, id := range []string{
+		CSRPresetServer,
+		CSRPresetClient,
+		CSRPresetEmail,
+		CSRPresetCodeSigning,
+		CSRPresetCA,
+		CSRPresetIntermediateCA,
+	} {
+		preset := csrPreset(id)
+		if preset == nil {
+			t.Errorf("缺少预设 %q", id)
+			continue
+		}
+		if len(preset.KeyUsage) == 0 {
+			t.Errorf("预设 %q 缺少默认密钥用途", id)
+		}
+	}
+	if csrPreset("nope") != nil {
+		t.Error("未知标识不应命中预设")
+	}
+}
+
+// TestCSRGenPresetDrivesExtensions 验证未显式提交扩展时，
+// 服务端按用途预设补齐密钥用途与基本约束。
+//
+// 前端的「基础模式」只提交主体、备用名与密钥参数，扩展由预设决定；
+// 这条测试守住该行为：客户端不提交扩展 ≠ 产物没有扩展。
+func TestCSRGenPresetDrivesExtensions(t *testing.T) {
+	cases := []struct {
+		preset string
+		// isCA 为 nil 表示该预设**不应**带基本约束扩展（叶证书预设）。
+		isCA *bool
+	}{
+		{CSRPresetServer, nil},
+		{CSRPresetCA, boolPtr(true)},
+		{CSRPresetIntermediateCA, boolPtr(true)},
+	}
+
+	for _, tc := range cases {
+		result, err := CSRGen(context.Background(), nil, &CSRGenRequest{
+			CertType: tc.preset,
+			Subject:  SubjectInput{CN: "preset.example.com"},
+			Key:      KeyGenInput{Type: "EC", Curve: "P-256"},
+		})
+		if err != nil {
+			t.Fatalf("预设 %q 生成 CSR 失败：%v", tc.preset, err)
+		}
+		out := result.Data.(*CSRGenResult)
+
+		if len(out.Info.KeyUsage) == 0 {
+			t.Errorf("预设 %q 未补齐密钥用途", tc.preset)
+		}
+		if tc.isCA == nil {
+			if out.Info.BasicConstraints != nil {
+				t.Errorf("预设 %q 不应带基本约束扩展", tc.preset)
+			}
+			continue
+		}
+		if out.Info.BasicConstraints == nil {
+			t.Errorf("预设 %q 未补齐基本约束", tc.preset)
+			continue
+		}
+		if out.Info.BasicConstraints.IsCA != *tc.isCA {
+			t.Errorf("预设 %q 的 IsCA = %v，期望 %v",
+				tc.preset, out.Info.BasicConstraints.IsCA, *tc.isCA)
+		}
+	}
+}
+
+// boolPtr 返回一个指向入参的布尔指针（测试辅助）。
+func boolPtr(v bool) *bool {
+	return &v
+}
+
+// TestCSRGenExplicitBasicConstraintsWins 验证显式提交的基本约束优先于预设。
+func TestCSRGenExplicitBasicConstraintsWins(t *testing.T) {
+	result, err := CSRGen(context.Background(), nil, &CSRGenRequest{
+		CertType:         CSRPresetCA,
+		Subject:          SubjectInput{CN: "leaf.example.com"},
+		Key:              KeyGenInput{Type: "EC", Curve: "P-256"},
+		BasicConstraints: &BasicConstraintsInput{IsCA: false, PathLen: -1},
+	})
+	if err != nil {
+		t.Fatalf("生成 CSR 失败：%v", err)
+	}
+	out := result.Data.(*CSRGenResult)
+	if out.Info.BasicConstraints == nil {
+		t.Fatal("显式提交的基本约束应生效")
+	}
+	if out.Info.BasicConstraints.IsCA {
+		t.Error("显式提交 IsCA=false 时不应被预设改写为 CA")
+	}
+}
+
+// ── CSR 合规体检 ─────────────────────────────────────────────────
+
+// TestCSRCheckReportsFindings 验证体检能报告具体问题。
+func TestCSRCheckReportsFindings(t *testing.T) {
+	// 生成一张没有 SAN 的 CSR：应报「无 SAN」与「CN 未被覆盖」。
+	generated, err := CSRGen(context.Background(), nil, &CSRGenRequest{
+		Subject: SubjectInput{CN: "leaf.example.com"},
+		Key:     KeyGenInput{Type: "EC", Curve: "P-256"},
+	})
+	if err != nil {
+		t.Fatalf("生成 CSR 失败：%v", err)
+	}
+	csrPem := generated.Data.(*CSRGenResult).CsrPem
+
+	result, err := CSRCheck(&CSRCheckRequest{
+		Input: PemBundle{Data: csrPem, Format: "pem"},
+	})
+	if err != nil {
+		t.Fatalf("体检失败：%v", err)
+	}
+	out := result.Data.(*CSRCheckResult)
+	if out.Summary.Warn < 2 {
+		t.Errorf("警告数 = %d，期望至少 2（无 SAN + CN 未覆盖）", out.Summary.Warn)
+	}
+	if out.Summary.Fail != 0 {
+		t.Errorf("不合规数 = %d，期望 0", out.Summary.Fail)
+	}
+
+	ids := map[string]string{}
+	for _, check := range out.Checks {
+		ids[check.ID] = check.Level
+		if check.Message == "" {
+			t.Errorf("规则 %q 缺少文案", check.ID)
+		}
+	}
+	if ids[CSRCheckSANPresent] != CSRCheckWarn {
+		t.Errorf("san-present 等级 = %q，期望 warn", ids[CSRCheckSANPresent])
+	}
+	if ids[CSRCheckCNInSAN] != CSRCheckWarn {
+		t.Errorf("cn-in-san 等级 = %q，期望 warn", ids[CSRCheckCNInSAN])
+	}
+	if ids[CSRCheckSignatureValid] != CSRCheckPass {
+		t.Errorf("signature-valid 等级 = %q，期望 pass", ids[CSRCheckSignatureValid])
+	}
+}
+
+// TestCSRCheckRejectsGarbage 验证非法输入被拒绝。
+func TestCSRCheckRejectsGarbage(t *testing.T) {
+	_, err := CSRCheck(&CSRCheckRequest{
+		Input: PemBundle{Data: "not a csr", Format: "pem"},
+	})
+	if err == nil {
+		t.Fatal("非法输入应报错")
 	}
 }

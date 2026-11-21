@@ -93,7 +93,16 @@ func Definitions(cli *pkicli.CLI) []tools.Definition {
 				return &CSRGenRequest{}
 			},
 			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
-				return CSRGen(ctx, req.(*CSRGenRequest))
+				return CSRGen(ctx, cli, req.(*CSRGenRequest))
+			},
+		},
+		{
+			Slug: "csr-check",
+			NewRequest: func() tools.Request {
+				return &CSRCheckRequest{}
+			},
+			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
+				return CSRCheck(req.(*CSRCheckRequest))
 			},
 		},
 		{

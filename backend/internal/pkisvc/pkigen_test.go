@@ -101,8 +101,11 @@ func TestCreateCSRAndParse(t *testing.T) {
 	key := newTestKey(t, AlgRSA, 2048, "")
 
 	result, err := CreateCSR(CSRGenOptions{
-		Subject:           testSubject("csr.example.com"),
-		SAN:               []string{"DNS:csr.example.com", "DNS:www.csr.example.com"},
+		Subject: testSubject("csr.example.com"),
+		SANEntries: []SANEntry{
+			{Type: SANTypeDNS, Value: "csr.example.com"},
+			{Type: SANTypeDNS, Value: "www.csr.example.com"},
+		},
 		KeyUsage:          []string{"critical", "digitalSignature"},
 		BasicConstraints:  &BasicConstraintsOption{IsCA: false, PathLen: -1},
 		ChallengePassword: "test-only",
@@ -122,6 +125,9 @@ func TestCreateCSRAndParse(t *testing.T) {
 	}
 	if len(result.Info.SAN) != 2 {
 		t.Errorf("SAN 条目数 = %d，期望 2", len(result.Info.SAN))
+	}
+	if result.Info.SAN[0].Type != SANTypeDNS || result.Info.SAN[0].Value != "csr.example.com" {
+		t.Errorf("SAN[0] = %+v，期望 dns/csr.example.com", result.Info.SAN[0])
 	}
 
 	// 重新解析应得到同样结论（PEM 可被独立读取）。
@@ -149,6 +155,130 @@ func TestCreateCSRRejectsInvalidDN(t *testing.T) {
 	var toolErr *toolerr.Error
 	if !asToolerr(err, &toolErr) || toolErr.Code != toolerr.CodeInvalidField {
 		t.Fatalf("期望 INVALID_FIELD，实际 %v", err)
+	}
+}
+
+// TestCreateCSRWithDigest 验证显式签名摘要生效。
+//
+// 上游 `SignWithDigest` 在 v0.14.0 起可用；不传摘要时保持「按密钥类型自动」。
+func TestCreateCSRWithDigest(t *testing.T) {
+	cases := []struct {
+		name      string
+		algorithm string
+		bits      int
+		curve     string
+		digest    string
+		wantAlg   string
+	}{
+		{"RSA/SHA-384", AlgRSA, 2048, "", DigestSHA384, "RSA-SHA384"},
+		{"RSA/SHA-512", AlgRSA, 2048, "", DigestSHA512, "RSA-SHA512"},
+		{"EC/SHA-384", AlgEC, 0, CurveP256, DigestSHA384, "ecdsa-with-SHA384"},
+		{"默认行为", AlgRSA, 2048, "", "", "RSA-SHA256"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			key := newTestKey(t, tc.algorithm, tc.bits, tc.curve)
+
+			result, err := CreateCSR(CSRGenOptions{
+				Subject: testSubject("digest.example.com"),
+				Digest:  tc.digest,
+			}, key)
+			if err != nil {
+				t.Fatalf("生成 CSR 失败：%v", err)
+			}
+			if result.Info == nil {
+				t.Fatal("元信息不应为空")
+			}
+			if result.Info.SignatureAlgorithm != tc.wantAlg {
+				t.Errorf("签名算法 = %q，期望 %q", result.Info.SignatureAlgorithm, tc.wantAlg)
+			}
+			if !result.Info.SignatureValid {
+				t.Error("自签名校验应通过")
+			}
+
+			// 独立解析应得到同样的结论。
+			parsed, err := ParseCSR(result.PEM, true)
+			if err != nil {
+				t.Fatalf("解析 CSR 失败：%v", err)
+			}
+			if parsed.SignatureAlgorithm != tc.wantAlg {
+				t.Errorf("重新解析的签名算法 = %q，期望 %q", parsed.SignatureAlgorithm, tc.wantAlg)
+			}
+		})
+	}
+}
+
+// TestCreateCSRRejectsIncompatibleDigest 验证摘要与密钥不兼容时直接报错。
+//
+// Ed25519 / Ed448 没有摘要概念，SM2 只接受 SM3 —— 这两类组合
+// 必须**明确报错**，不能静默回落成默认摘要。
+func TestCreateCSRRejectsIncompatibleDigest(t *testing.T) {
+	cases := []struct {
+		name      string
+		algorithm string
+		bits      int
+		curve     string
+		digest    string
+	}{
+		{"Ed25519 + SHA-256", AlgEd25519, 0, "", DigestSHA256},
+		{"Ed448 + SHA-384", AlgEd448, 0, "", DigestSHA384},
+		{"SM2 + SHA-256", AlgSM2, 0, "", DigestSHA256},
+		{"RSA + SM3", AlgRSA, 2048, "", DigestSM3},
+		{"EC + SM3", AlgEC, 0, CurveP256, DigestSM3},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			key := newTestKey(t, tc.algorithm, tc.bits, tc.curve)
+
+			_, err := CreateCSR(CSRGenOptions{
+				Subject: testSubject("digest.example.com"),
+				Digest:  tc.digest,
+			}, key)
+			if err == nil {
+				t.Fatal("不兼容的摘要组合应报错")
+			}
+		})
+	}
+}
+
+// TestValidateSigningDigest 验证摘要取值域与密钥兼容性校验。
+func TestValidateSigningDigest(t *testing.T) {
+	if err := ValidateSigningDigest("", AlgRSA); err != nil {
+		t.Errorf("空摘要应通过（按密钥类型自动）：%v", err)
+	}
+	if err := ValidateSigningDigest(DigestSHA384, AlgRSA); err != nil {
+		t.Errorf("RSA + SHA-384 应通过：%v", err)
+	}
+	if err := ValidateSigningDigest(DigestSM3, AlgSM2); err != nil {
+		t.Errorf("SM2 + SM3 应通过：%v", err)
+	}
+	if err := ValidateSigningDigest(DigestSHA256, AlgSM2); err == nil {
+		t.Error("SM2 + SHA-256 应报错")
+	}
+	if err := ValidateSigningDigest(DigestSHA256, AlgEd25519); err == nil {
+		t.Error("Ed25519 + SHA-256 应报错")
+	}
+	if err := ValidateSigningDigest("NOT-A-DIGEST", AlgRSA); err == nil {
+		t.Error("未知摘要名应报错")
+	}
+
+	// Ed25519 / Ed448 没有可选摘要。
+	if got := SigningDigestsFor(AlgEd25519); len(got) != 0 {
+		t.Errorf("Ed25519 的可选摘要 = %v，期望空", got)
+	}
+	if got := SigningDigestsFor(AlgSM2); len(got) != 1 || got[0] != DigestSM3 {
+		t.Errorf("SM2 的可选摘要 = %v，期望 [SM3]", got)
+	}
+	// SM3 与 RSA / EC 不兼容。
+	if got := SigningDigestsFor(AlgRSA); len(got) != 3 {
+		t.Errorf("RSA 的可选摘要 = %v，期望 3 项", got)
+	}
+	for _, d := range SigningDigestsFor(AlgRSA) {
+		if d == DigestSM3 {
+			t.Error("RSA 的可选摘要不应包含 SM3")
+		}
 	}
 }
 
@@ -739,4 +869,203 @@ func TestGenerateToolbitP12(t *testing.T) {
 		t.Fatalf("写入 %s 失败：%v", path, err)
 	}
 	t.Logf("已写入 %s（%d 字节）", path, len(der))
+}
+
+// ── CSR 结构化 SAN 与「由证书导出」 ────────────────────────────────
+
+// TestCreateCSRWithStructuredSAN 验证结构化 SAN 写入 CSR 后可被独立读回。
+func TestCreateCSRWithStructuredSAN(t *testing.T) {
+	key := newTestKey(t, AlgEC, 0, CurveP256)
+
+	result, err := CreateCSR(CSRGenOptions{
+		Subject: testSubject("san.example.com"),
+		SANEntries: []SANEntry{
+			{Type: SANTypeDNS, Value: "san.example.com"},
+			{Type: SANTypeIP, Value: "10.0.0.1"},
+			{Type: SANTypeEmail, Value: "ops@example.com"},
+			{Type: SANTypeURI, Value: "https://example.com/x"},
+		},
+	}, key)
+	if err != nil {
+		t.Fatalf("生成 CSR 失败：%v", err)
+	}
+
+	if len(result.Info.SAN) != 4 {
+		t.Fatalf("SAN 条目数 = %d，期望 4", len(result.Info.SAN))
+	}
+	want := []SANEntry{
+		{Type: SANTypeDNS, Value: "san.example.com"},
+		{Type: SANTypeIP, Value: "10.0.0.1"},
+		{Type: SANTypeEmail, Value: "ops@example.com"},
+		{Type: SANTypeURI, Value: "https://example.com/x"},
+	}
+	for i, entry := range want {
+		if result.Info.SAN[i] != entry {
+			t.Errorf("SAN[%d] = %+v，期望 %+v", i, result.Info.SAN[i], entry)
+		}
+	}
+}
+
+// TestFormatAndParseSANEntries 验证 SAN 条目与 OpenSSL 字符串形式互转。
+func TestFormatAndParseSANEntries(t *testing.T) {
+	entries := []SANEntry{
+		{Type: SANTypeDNS, Value: "a.example.com"},
+		{Type: SANTypeIP, Value: "10.0.0.1"},
+	}
+	formatted := FormatSANEntries(entries)
+	if formatted != "DNS:a.example.com,IP:10.0.0.1" {
+		t.Fatalf("格式化结果 = %q", formatted)
+	}
+
+	parsed, err := ParseSANEntries([]string{"DNS:a.example.com", "IP:10.0.0.1"})
+	if err != nil {
+		t.Fatalf("解析失败：%v", err)
+	}
+	if len(parsed) != 2 || parsed[0] != entries[0] || parsed[1] != entries[1] {
+		t.Fatalf("解析结果 = %+v", parsed)
+	}
+
+	if _, err := ParseSANEntries([]string{"a.example.com"}); err == nil {
+		t.Error("缺少前缀应报错")
+	}
+	if _, err := ParseSANEntries([]string{"XYZ:a.example.com"}); err == nil {
+		t.Error("未知前缀应报错")
+	}
+}
+
+// TestValidateSANEntries 验证 SAN 条目的硬校验。
+func TestValidateSANEntries(t *testing.T) {
+	cases := []struct {
+		name    string
+		entries []SANEntry
+		wantErr bool
+	}{
+		{"合法 DNS", []SANEntry{{Type: SANTypeDNS, Value: "a.example.com"}}, false},
+		{"合法通配符", []SANEntry{{Type: SANTypeDNS, Value: "*.example.com"}}, false},
+		{"非法 IP", []SANEntry{{Type: SANTypeIP, Value: "300.1.1.1"}}, true},
+		{"非法 URI", []SANEntry{{Type: SANTypeURI, Value: "not-a-uri"}}, true},
+		{"非法邮箱", []SANEntry{{Type: SANTypeEmail, Value: "nope"}}, true},
+		{"未知类型", []SANEntry{{Type: "nope", Value: "x"}}, true},
+		{"空值", []SANEntry{{Type: SANTypeDNS, Value: "  "}}, true},
+	}
+	for _, tc := range cases {
+		err := ValidateSANEntries(tc.entries, "sans")
+		if tc.wantErr && err == nil {
+			t.Errorf("%s：期望报错", tc.name)
+		}
+		if !tc.wantErr && err != nil {
+			t.Errorf("%s：期望通过，实际 %v", tc.name, err)
+		}
+	}
+}
+
+// TestCreateCSRFromCertificate 验证「由证书导出 CSR」的主体与 SAN 沿用。
+func TestCreateCSRFromCertificate(t *testing.T) {
+	pair := newTestPair(t, AlgEC, 0, CurveP256)
+	ca := issueTestCA(t, pair, "ca.example.com")
+
+	certPEM, err := ca.MarshalPEM()
+	if err != nil {
+		t.Fatalf("导出证书 PEM 失败：%v", err)
+	}
+
+	result, err := CreateCSRFromCertificate(certPEM, CSRGenOptions{
+		KeyUsage:         []string{"critical", "keyCertSign"},
+		BasicConstraints: &BasicConstraintsOption{IsCA: true, PathLen: -1},
+	}, pair.Private)
+	if err != nil {
+		t.Fatalf("由证书导出 CSR 失败：%v", err)
+	}
+	if !result.Info.SignatureValid {
+		t.Error("导出的 CSR 自签名应校验通过")
+	}
+	if result.Info.SubjectText != describeCertSubjectText(t, ca) {
+		t.Errorf("主体 = %q，期望 %q", result.Info.SubjectText, describeCertSubjectText(t, ca))
+	}
+}
+
+// TestCreateCSRFromCertificateOverrides 验证显式主体与 SAN 覆盖证书里的值。
+func TestCreateCSRFromCertificateOverrides(t *testing.T) {
+	pair := newTestPair(t, AlgEC, 0, CurveP256)
+	ca := issueTestCA(t, pair, "ca.example.com")
+
+	certPEM, err := ca.MarshalPEM()
+	if err != nil {
+		t.Fatalf("导出证书 PEM 失败：%v", err)
+	}
+
+	result, err := CreateCSRFromCertificate(certPEM, CSRGenOptions{
+		Subject:    []NameEntryInfo{{Field: "CN", Value: "override.example.com"}},
+		SANEntries: []SANEntry{{Type: SANTypeDNS, Value: "override.example.com"}},
+	}, pair.Private)
+	if err != nil {
+		t.Fatalf("由证书导出 CSR 失败：%v", err)
+	}
+	if result.Info.SubjectText != "/CN=override.example.com" {
+		t.Errorf("主体 = %q，期望被覆盖", result.Info.SubjectText)
+	}
+	if len(result.Info.SAN) != 1 || result.Info.SAN[0].Value != "override.example.com" {
+		t.Errorf("SAN = %+v，期望被覆盖", result.Info.SAN)
+	}
+}
+
+// TestCSRKeyUsageAndEKU 验证 CSR 的密钥用途与扩展用途可被解析。
+func TestCSRKeyUsageAndEKU(t *testing.T) {
+	key := newTestKey(t, AlgEC, 0, CurveP256)
+
+	result, err := CreateCSR(CSRGenOptions{
+		Subject:          testSubject("usage.example.com"),
+		KeyUsage:         []string{"critical", "digitalSignature", "keyEncipherment"},
+		ExtendedKeyUsage: []string{"serverAuth"},
+	}, key)
+	if err != nil {
+		t.Fatalf("生成 CSR 失败：%v", err)
+	}
+	if len(result.Info.KeyUsage) != 2 {
+		t.Errorf("密钥用途 = %v，期望 2 项", result.Info.KeyUsage)
+	}
+	if len(result.Info.ExtendedKeyUsage) != 1 || result.Info.ExtendedKeyUsage[0] != "serverAuth" {
+		t.Errorf("扩展用途 = %v，期望 serverAuth", result.Info.ExtendedKeyUsage)
+	}
+}
+
+// TestCSRBasicConstraintsPathLen 验证 CSR 的基本约束能带路径长度。
+func TestCSRBasicConstraintsPathLen(t *testing.T) {
+	key := newTestKey(t, AlgEC, 0, CurveP256)
+
+	result, err := CreateCSR(CSRGenOptions{
+		Subject:          testSubject("ca.example.com"),
+		BasicConstraints: &BasicConstraintsOption{IsCA: true, PathLen: 0},
+	}, key)
+	if err != nil {
+		t.Fatalf("生成 CSR 失败：%v", err)
+	}
+	if result.Info.BasicConstraints == nil {
+		t.Fatal("应解析出 basicConstraints")
+	}
+	if !result.Info.BasicConstraints.IsCA || result.Info.BasicConstraints.PathLen != 0 {
+		t.Errorf("基本约束 = %+v，期望 CA:true/pathlen:0", result.Info.BasicConstraints)
+	}
+}
+
+// TestSigningKeyAlgorithms 验证可签名算法白名单排除了密钥交换算法。
+func TestSigningKeyAlgorithms(t *testing.T) {
+	for _, alg := range SigningKeyAlgorithms() {
+		if alg == AlgX25519 || alg == AlgX448 {
+			t.Errorf("%s 不能签名，不应出现在白名单里", alg)
+		}
+	}
+	if len(SigningKeyAlgorithms()) != 5 {
+		t.Errorf("白名单长度 = %d，期望 5", len(SigningKeyAlgorithms()))
+	}
+}
+
+// describeCertSubjectText 读取证书主体的单行文本。
+func describeCertSubjectText(t *testing.T, cert *Certificate) string {
+	t.Helper()
+	info, err := Describe(cert, time.Time{}, nil)
+	if err != nil {
+		t.Fatalf("读取证书信息失败：%v", err)
+	}
+	return info.SubjectText
 }

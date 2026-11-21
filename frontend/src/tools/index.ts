@@ -68,6 +68,7 @@ export const toolRegistry: Record<string, ToolLoader> = {
   'cert-chain-repair': () => import('./certificates/cert-chain-repair/index'),
   'crl-parse': () => import('./certificates/crl-parse/index'),
   'csr-gen': () => import('./certificates/csr-gen/index'),
+  'csr-check': () => import('./certificates/csr-check/index'),
   'cert-gen': () => import('./certificates/cert-gen/index'),
   'crl-gen': () => import('./certificates/crl-gen/index'),
   'revocation-check': () => import('./certificates/revocation-check/index'),

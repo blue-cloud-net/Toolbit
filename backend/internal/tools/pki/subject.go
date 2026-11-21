@@ -85,13 +85,17 @@ type KeyGenInput struct {
 }
 
 // Validate 校验算法与参数。
+//
+// 算法白名单是 **SigningKeyAlgorithms**（可签名的算法）：
+// X25519 / X448 只能做密钥交换，**不能**签名，
+// 因此不出现在 CSR / 证书签发这类场景的取值域里。
 func (in KeyGenInput) Validate() error {
 	algorithm := in.Type
 	if algorithm == "" {
 		algorithm = pkisvc.AlgRSA
 	}
-	if !containsString(pkisvc.KeyAlgorithms(), algorithm) {
-		return tools.UnsupportedAlgorithm(algorithm, pkisvc.KeyAlgorithms())
+	if !containsString(pkisvc.SigningKeyAlgorithms(), algorithm) {
+		return tools.UnsupportedAlgorithm(algorithm, pkisvc.SigningKeyAlgorithms())
 	}
 	if algorithm == pkisvc.AlgRSA {
 		if in.Bits == 0 {

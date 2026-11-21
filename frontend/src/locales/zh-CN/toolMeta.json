@@ -85,11 +85,15 @@
   },
   "csr-gen": {
     "name": "CSR 生成",
-    "description": "生成 PKCS#10 证书签名请求，可按证书类型自动套用密钥用途与扩展用途。"
+    "description": "生成 PKCS#10 证书签名请求：支持用途预设、结构化 SAN、密钥用途与由证书导出。"
   },
   "csr-parse": {
     "name": "CSR 解析",
     "description": "解析 PKCS#10 证书签名请求的主体、公钥、扩展与签名，并给出 OpenSSL 风格文本视图。"
+  },
+  "csr-check": {
+    "name": "CSR 体检",
+    "description": "按 CA 常见规则逐条检查 CSR：自签名、SAN、密钥强度、用途匹配与挑战口令。"
   },
   "pem-der": {
     "name": "PEM/DER 转换",

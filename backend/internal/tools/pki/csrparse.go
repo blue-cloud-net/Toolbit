@@ -20,8 +20,8 @@ type CSRParseResult struct {
 	Subject []NameEntryOutput `json:"subject"`
 	// SubjectText 是主体的单行文本。
 	SubjectText string `json:"subjectText"`
-	// Sans 是主体备用名条目。
-	Sans []string `json:"sans"`
+	// Sans 是主体备用名条目（结构化）。
+	Sans []pkisvc.SANEntry `json:"sans"`
 	// PublicKey 是公钥元信息。
 	PublicKey PublicKeyOutput `json:"publicKey"`
 	// SignatureAlgorithm 是签名算法短名。

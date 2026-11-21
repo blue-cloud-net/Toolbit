@@ -15,8 +15,10 @@ import (
 type CSRGenOptions struct {
 	// Subject 是主体的 RDN 条目。
 	Subject []NameEntryInfo
-	// SAN 是主体备用名条目（如 `DNS:a.example.com`）。
-	SAN []string
+	// SANEntries 是主体备用名条目（结构化）。
+	//
+	// 为空表示不写入 SAN 扩展；非空时按顺序写入单条 subjectAltName 扩展。
+	SANEntries []SANEntry
 	// KeyUsage 是密钥用途位名。
 	KeyUsage []string
 	// ExtendedKeyUsage 是扩展密钥用途。
@@ -27,6 +29,78 @@ type CSRGenOptions struct {
 	//
 	// 口令值**不会**出现在响应里（只用 ChallengePasswordPresent 报告存在性）。
 	ChallengePassword string
+	// Digest 是签名摘要的 OpenSSL 短名（如 `SHA-384`）。
+	//
+	// 为空表示按密钥类型自动选择（RSA / EC → SHA-256、SM2 → SM3、
+	// Ed25519 / Ed448 → 各自的原生算法）。
+	//
+	// 非空时透传给上游 `SignWithDigest`；摘要与密钥不兼容时**直接报错**，
+	// 不做静默回落（Ed25519 / Ed448 没有摘要概念，SM2 只接受 SM3）。
+	Digest string
+}
+
+// 签名摘要的对外标识（OpenSSL 摘要短名）。
+const (
+	// DigestSHA256 是 SHA-256 摘要。
+	DigestSHA256 = "SHA-256"
+	// DigestSHA384 是 SHA-384 摘要。
+	DigestSHA384 = "SHA-384"
+	// DigestSHA512 是 SHA-512 摘要。
+	DigestSHA512 = "SHA-512"
+	// DigestSM3 是国密 SM3 摘要。
+	DigestSM3 = "SM3"
+)
+
+// SigningDigests 返回受支持的签名摘要标识（顺序稳定）。
+//
+// 该列表是**对外取值域**：接口里的 `digest` 字段取值必须落在其中。
+// 取值用 OpenSSL 的摘要短名，与上游 `SignWithDigest` 的入参一致。
+func SigningDigests() []string {
+	return []string{DigestSHA256, DigestSHA384, DigestSHA512, DigestSM3}
+}
+
+// SigningDigestsFor 返回某个密钥算法可用的签名摘要（顺序稳定）。
+//
+// 兼容性由上游决定，这里只把**已知不兼容**的组合提前排除：
+//
+//   - SM2 只接受 SM3（国密签名对，SHA-2 与之不兼容）；
+//   - Ed25519 / Ed448 没有摘要概念，只能用其原生算法（返回空列表）。
+//
+// RSA / EC 接受三种 SHA-2 摘要；**SM3 与 RSA / EC 不兼容**，
+// 因此不出现在它们的取值域里。
+func SigningDigestsFor(algorithm string) []string {
+	switch algorithm {
+	case AlgSM2:
+		return []string{DigestSM3}
+	case AlgEd25519, AlgEd448:
+		return nil
+	default:
+		return []string{DigestSHA256, DigestSHA384, DigestSHA512}
+	}
+}
+
+// ValidateSigningDigest 校验摘要与密钥算法是否兼容。
+//
+// digest 为空表示「按密钥类型自动」，一律通过。
+func ValidateSigningDigest(digestName, algorithm string) error {
+	if digestName == "" {
+		return nil
+	}
+	if !containsString(SigningDigests(), digestName) {
+		return toolerr.Newf(toolerr.CodeUnsupportedAlgorithm, map[string]any{
+			"algorithm": digestName,
+			"supported": SigningDigests(),
+		})
+	}
+	for _, allowed := range SigningDigestsFor(algorithm) {
+		if allowed == digestName {
+			return nil
+		}
+	}
+	return toolerr.Newf(toolerr.CodeUnsupportedAlgorithm, map[string]any{
+		"algorithm": digestName,
+		"supported": SigningDigestsFor(algorithm),
+	})
 }
 
 // CSRGenResult 是生成证书签名请求的结果。
@@ -35,6 +109,10 @@ type CSRGenResult struct {
 	PEM []byte
 	// Info 是刚生成的 CSR 的公开元信息（与 csr-parse 的字段一致）。
 	Info *CSRInfo
+	// PublicKeyFingerprint 是 CSR 公钥的 SPKI SHA-256 指纹（小写十六进制）。
+	//
+	// 它只依赖公钥，因此与对应私钥的公钥指纹相同，可用于配对判断。
+	PublicKeyFingerprint string
 }
 
 // CreateCSR 用给定私钥生成证书签名请求。
@@ -73,7 +151,9 @@ func CreateCSR(opts CSRGenOptions, signer *PrivateKey) (*CSRGenResult, error) {
 	if err := addCSRExtensions(req, opts); err != nil {
 		return nil, err
 	}
-	if err := req.Sign(signer.key); err != nil {
+	// 摘要非空时显式指定；为空时按密钥类型自动选择。
+	// 上游在「摘要与密钥不兼容」时直接报错，这里不做静默回落。
+	if err := req.SignWithDigest(signer.key, opts.Digest); err != nil {
 		return nil, toolerrInvalidCSR("cannot sign certificate request")
 	}
 
@@ -87,7 +167,49 @@ func CreateCSR(opts CSRGenOptions, signer *PrivateKey) (*CSRGenResult, error) {
 		return nil, err
 	}
 
-	return &CSRGenResult{PEM: pemBytes, Info: info}, nil
+	fingerprint, err := publicFingerprint(signer)
+	if err != nil {
+		return nil, err
+	}
+
+	return &CSRGenResult{
+		PEM:                  pemBytes,
+		Info:                 info,
+		PublicKeyFingerprint: fingerprint,
+	}, nil
+}
+
+// CreateCSRFromCertificate 由已有证书导出证书签名请求。
+//
+// 语义对齐 `openssl x509 -x509toreq`：取证书的**主体**与**主体备用名**，
+// 但**不**迁移原证书的密钥用途 / 扩展密钥用途 / 基本约束 —— 那些仍由
+// 预设或显式参数决定（CA 侧通常按自己的策略覆盖）。
+//
+// 覆盖规则：
+//
+//   - opts.Subject 非空时**覆盖**证书主体；
+//   - opts.SANEntries 非空时**覆盖**证书的 SAN。
+//
+// certPEM 是证书的 PEM 文本；signer 是用来签名的私钥。
+func CreateCSRFromCertificate(certPEM []byte, opts CSRGenOptions, signer *PrivateKey) (*CSRGenResult, error) {
+	if len(certPEM) == 0 {
+		return nil, toolerr.Newf(toolerr.CodeMissingField, map[string]any{"field": "certificate.data"})
+	}
+
+	cert, err := LoadCertificate(certPEM, true)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = cert.Close() }()
+
+	if len(opts.Subject) == 0 {
+		opts.Subject = nameEntries(cert.cert.SubjectEntries())
+	}
+	if len(opts.SANEntries) == 0 {
+		opts.SANEntries = SANEntriesFromExtensions(cert.cert.Extensions())
+	}
+
+	return CreateCSR(opts, signer)
 }
 
 // addCSRExtensions 按顺序写入 CSR 扩展（须在 Sign 之前调用）。
@@ -96,8 +218,8 @@ func addCSRExtensions(req *x509.CertificateRequest, opts CSRGenOptions) error {
 		return toolerrInvalidCSR("cannot apply request extension")
 	}
 
-	if len(opts.SAN) > 0 {
-		if err := req.AddSubjectAltName(strings.Join(opts.SAN, ",")); err != nil {
+	if len(opts.SANEntries) > 0 {
+		if err := req.AddSubjectAltName(FormatSANEntries(opts.SANEntries)); err != nil {
 			return fail()
 		}
 	}
@@ -112,7 +234,9 @@ func addCSRExtensions(req *x509.CertificateRequest, opts CSRGenOptions) error {
 		}
 	}
 	if opts.BasicConstraints != nil {
-		if err := req.AddBasicConstraints(opts.BasicConstraints.IsCA); err != nil {
+		// 走按名扩展入口：上游的 `AddBasicConstraints` 只认 IsCA，
+		// 写不出 pathlen（路径长度约束），而 CA 场景需要它。
+		if err := req.AddExtensionByName("basicConstraints", basicConstraintsValue(opts.BasicConstraints)); err != nil {
 			return fail()
 		}
 	}
@@ -127,7 +251,10 @@ func describeCSR(req *x509.CertificateRequest, pub asym.PublicKey) (*CSRInfo, er
 	info := &CSRInfo{
 		Subject:                  nameEntries(req.SubjectEntries()),
 		SubjectText:              req.SubjectText(),
-		SAN:                      sanFromExtensions(req.Extensions()),
+		SAN:                      SANEntriesFromExtensions(req.Extensions()),
+		KeyUsage:                 CSRKeyUsage(req.Extensions()),
+		ExtendedKeyUsage:         CSRExtKeyUsage(req.Extensions()),
+		BasicConstraints:         basicConstraintsInfoOf(req.Extensions()),
 		SignatureAlgorithm:       req.SignatureAlgorithm(),
 		SignatureAlgorithmOID:    req.SignatureAlgorithmOID(),
 		Extensions:               extensionInfos(req.Extensions()),

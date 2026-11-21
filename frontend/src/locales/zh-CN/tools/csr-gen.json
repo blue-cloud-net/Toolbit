@@ -1,27 +1,102 @@
 {
   "actions": {
-    "generate": "生成"
+    "generate": "生成 CSR"
   },
   "fields": {
-    "type": "证书类型",
+    "uiMode": "详细程度",
+    "mode": "生成方式",
+    "certType": "用途预设",
+    "certificate": "源证书",
     "cn": "通用名（CN）",
     "org": "组织（O）",
+    "ou": "组织单位（OU）",
     "country": "国家代码（C）",
-    "sans": "主体备用名",
+    "state": "省 / 州（ST）",
+    "locality": "城市（L）",
+    "serialNumber": "序列号",
+    "emailAddress": "邮箱",
+    "title": "职务",
+    "dc": "域组件（DC）",
+    "sans": "主体备用名（SAN）",
+    "sanType": "类型",
+    "sanValue": "值",
+    "addSan": "添加",
+    "removeSan": "删除",
     "challengePassword": "挑战口令",
     "useExisting": "使用已有私钥",
     "existingPrivateKey": "已有私钥",
-    "algorithm": "密钥算法",
+    "algorithm": "算法",
     "curve": "曲线",
-    "bits": "RSA 位数"
+    "bits": "RSA 位数",
+    "digest": "签名摘要",
+    "basicConstraints": "基本约束",
+    "isCa": "标记为 CA",
+    "pathLen": "路径长度",
+    "keyUsages": "密钥用途",
+    "extKeyUsages": "扩展密钥用途",
+    "privateKeyPassphrase": "加密口令",
+    "privateKeyCipher": "加密算法"
   },
   "options": {
-    "types": {
-      "server": "服务端（serverAuth）",
-      "client": "客户端（clientAuth）",
-      "email": "邮件（emailProtection）",
-      "code-signing": "代码签名（codeSigning）"
+    "uiModes": {
+      "basic": "基础",
+      "advanced": "高级"
+    },
+    "modes": {
+      "new": "新建密钥",
+      "from-cert": "由证书导出"
+    },
+    "presets": {
+      "server": "服务端",
+      "client": "客户端",
+      "email": "邮件",
+      "code-signing": "代码签名",
+      "ca": "根 CA",
+      "intermediate-ca": "中间 CA"
+    },
+    "sanTypes": {
+      "dns": "DNS 名",
+      "ip": "IP 地址",
+      "email": "邮箱",
+      "uri": "URI",
+      "registeredId": "已注册标识符"
+    },
+    "ku": {
+      "critical": "标记为 critical",
+      "digitalSignature": "数字签名",
+      "nonRepudiation": "不可否认",
+      "keyEncipherment": "密钥加密",
+      "dataEncipherment": "数据加密",
+      "keyAgreement": "密钥协商",
+      "keyCertSign": "签发证书",
+      "cRLSign": "签发 CRL",
+      "encipherOnly": "仅加密",
+      "decipherOnly": "仅解密"
+    },
+    "eku": {
+      "serverAuth": "TLS 服务端",
+      "clientAuth": "TLS 客户端",
+      "codeSigning": "代码签名",
+      "emailProtection": "邮件保护",
+      "timeStamping": "时间戳",
+      "ocspSigning": "OCSP 签名",
+      "anyExtendedKeyUsage": "任意用途"
+    },
+    "cipher": {
+      "AES-256-CBC": "AES-256-CBC（推荐）",
+      "DES-EDE3-CBC": "DES-EDE3-CBC（遗留）"
+    },
+    "digests": {
+      "auto": "自动（按密钥类型）"
     }
+  },
+  "sections": {
+    "options": "密钥与扩展",
+    "subject": "主体信息",
+    "san": "主体备用名",
+    "key": "密钥",
+    "extensions": "用途扩展",
+    "privateKey": "私钥输出"
   },
   "results": {
     "output": "生成结果",
@@ -29,36 +104,61 @@
     "sans": "主体备用名",
     "key": "密钥",
     "signatureValid": "自签名校验",
-    "fingerprint": "SHA-256 指纹"
+    "signatureAlgorithm": "签名算法",
+    "digest": "签名摘要",
+    "fingerprint": "CSR 指纹（SHA-256）",
+    "publicKeyFingerprint": "公钥指纹（SHA-256）",
+    "keyUsage": "密钥用途",
+    "extKeyUsage": "扩展密钥用途",
+    "basicConstraints": "基本约束",
+    "privateKeyFormat": "私钥格式",
+    "csr": "CSR（PEM）",
+    "keyPem": "私钥（PEM）",
+    "textView": "文本视图"
   },
-  "examples": [
-    {
-      "label": "用已有测试私钥生成服务端 CSR",
-      "value": "测试私钥"
-    }
-  ],
-  "hints": {
-    "san": "每行或用逗号分隔一个条目，例如 `DNS:a.example.com`、`IP:10.0.0.1`。",
-    "private": "新生成的私钥**只返回一次**，请立刻妥善保存。",
-    "challenge": "挑战口令只用于校验，响应里只报告**是否存在**，不回显口令值。"
-  },
-  "faq": [
-    {
-      "q": "CSR 有有效期吗？",
-      "a": "没有。有效期是 CA 签发证书时才确定的。"
-    },
-    {
-      "q": "为什么可以选「使用已有私钥」？",
-      "a": "续期时通常要复用原私钥，这样已部署的信任链不必重做。"
-    },
-    {
-      "q": "CSR 里的 SAN 会被 CA 采纳吗？",
-      "a": "多数 CA 会核对，**不要**写与主体不符的域名。"
-    }
-  ],
   "views": {
     "summary": "摘要",
     "csr": "CSR",
-    "key": "私钥"
-  }
+    "key": "私钥",
+    "text": "文本视图"
+  },
+  "examples": [
+    {
+      "label": "生成服务端 CSR（EC P-256）",
+      "value": "服务端证书请求"
+    },
+    {
+      "label": "由测试证书导出 CSR",
+      "value": "从证书导出"
+    }
+  ],
+  "hints": {
+    "uiMode": "基础模式只显示最常用的选项，其余按用途预设自动填入；高级模式开放全部字段。",
+    "basic": "需要完整主体 DN、用途扩展、挑战口令或私钥加密时，切换到「高级」。",
+    "mode": "「由证书导出」等价 openssl x509 -x509toreq：复用证书的主体与 SAN，用配对私钥重新签出请求。",
+    "preset": "预设决定默认的密钥用途与扩展用途（服务端 = serverAuth、客户端 = clientAuth、邮件 = emailProtection、代码签名 = codeSigning）；高级模式下可逐项调整。",
+    "san": "浏览器与服务端只认 SAN，不再认 CN。服务端证书务必把域名写进 SAN。",
+    "existing": "使用已有私钥时不会返回私钥；CSR 只包含公钥与签名。",
+    "passphrase": "口令只用于加密返回的私钥，绝不写日志、不回显。留空则输出明文 PKCS#8。",
+    "challenge": "挑战口令仅在 CSR 中携带（OpenSSL 的 challengePassword），响应只报告是否存在。",
+    "digest": "签名摘要默认按密钥类型选择（RSA / EC → SHA-256，SM2 → SM3）。摘要与密钥**不兼容**时服务端直接报错：SM2 只接受 SM3，Ed25519 / Ed448 没有摘要概念。"
+  },
+  "faq": [
+    {
+      "q": "CSR 里会包含私钥吗？",
+      "a": "不会。CSR 只包含公钥、主体信息、扩展与签名；私钥是独立产物，请自行妥善保存。"
+    },
+    {
+      "q": "为什么要填 SAN 而不是只填 CN？",
+      "a": "主流浏览器早已忽略 CN，只按 SAN 校验域名。只有 CN 没有 SAN 的证书会被直接判为不安全。"
+    },
+    {
+      "q": "生成的私钥应该怎么保存？",
+      "a": "私钥只在本页内存中短暂存在，离开页面即丢弃。请立即下载并加密保存，不要写入任何在线存储。"
+    },
+    {
+      "q": "「从证书导出」需要什么？",
+      "a": "需要源证书与配对的私钥：私钥用于对新 CSR 签名，若不配对会返回「密钥不匹配」。"
+    }
+  ]
 }

@@ -6,6 +6,7 @@
  */
 import { visitorHeaders } from '@/composables/useVisitorId'
 import type { Envelope, Meta, MetaResponse, Warning } from '@/types/api'
+import type { CSRPresetsData } from '@/types/csr'
 import type { NginxDirectivesData } from '@/types/nginx'
 import type { CatalogResponse } from '@/types/tools'
 
@@ -328,6 +329,19 @@ export function fetchNginxDirectives(
     { method: 'GET' },
     options,
   )
+}
+
+/**
+ * 拉取 CSR 用途预设。
+ *
+ * 预设是**只读**的静态目录，响应带 ETag 与 Cache-Control，
+ * 浏览器与中间代理都能缓存；因此这里不做本地缓存，
+ * 交给 HTTP 层处理。
+ */
+export function fetchCSRPresets(
+  options: RequestOptions = {},
+): Promise<ToolCallResult<CSRPresetsData>> {
+  return request<CSRPresetsData>('/api/v1/tools/csr-gen/presets', { method: 'GET' }, options)
 }
 
 /**

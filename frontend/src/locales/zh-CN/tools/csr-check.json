@@ -1,0 +1,131 @@
+{
+  "actions": {
+    "check": "开始体检"
+  },
+  "fields": {
+    "input": "CSR",
+    "expectedType": "预期用途"
+  },
+  "options": {
+    "expectedType": {
+      "none": "不比对用途"
+    },
+    "presets": {
+      "server": "服务端（serverAuth）",
+      "client": "客户端（clientAuth）",
+      "email": "邮件（emailProtection）",
+      "code-signing": "代码签名（codeSigning）",
+      "ca": "根 CA",
+      "intermediate-ca": "中间 CA（带路径长度约束）"
+    },
+    "levels": {
+      "pass": "通过",
+      "warn": "留意",
+      "fail": "不合规"
+    }
+  },
+  "views": {
+    "summary": "摘要",
+    "checks": "体检明细",
+    "details": "请求信息"
+  },
+  "results": {
+    "output": "体检结果",
+    "verdict": "总体结论",
+    "pass": "通过",
+    "warn": "留意",
+    "fail": "不合规",
+    "level": "等级",
+    "rule": "检查项",
+    "detail": "说明",
+    "index": "条目",
+    "subject": "主体",
+    "sans": "主体备用名",
+    "publicKey": "公钥",
+    "signatureAlgorithm": "签名算法",
+    "fingerprint": "CSR 指纹（SHA-256）",
+    "empty": "没有可展示的体检结论"
+  },
+  "rules": {
+    "signature-valid": {
+      "label": "自签名校验",
+      "pass": "CSR 的自签名校验通过",
+      "fail": "CSR 的自签名校验失败，请求可能已被篡改"
+    },
+    "subject-present": {
+      "label": "主体非空",
+      "pass": "主体信息完整",
+      "fail": "主体为空，CA 无法识别申请者"
+    },
+    "san-present": {
+      "label": "存在 SAN",
+      "pass": "已包含主体备用名",
+      "warn": "缺少主体备用名，现代浏览器将拒绝该域名"
+    },
+    "cn-in-san": {
+      "label": "CN 覆盖",
+      "pass": "通用名已被某个 SAN 覆盖",
+      "warn": "通用名未出现在任何 SAN 中，浏览器只按 SAN 校验"
+    },
+    "san-wildcard": {
+      "label": "通配符规范",
+      "pass": "通配符写法合规",
+      "warn": "通配符只能出现在最左侧标签，且形如 *.example.com"
+    },
+    "san-ip": {
+      "label": "IP 备用名",
+      "pass": "所有 IP 备用名都是合法地址",
+      "fail": "存在非法的 IP 备用名，应改用 dNSName 类型"
+    },
+    "san-duplicate": {
+      "label": "备用名去重",
+      "pass": "备用名没有重复",
+      "warn": "备用名列表存在重复条目"
+    },
+    "key-strength": {
+      "label": "密钥强度",
+      "pass": "密钥长度满足当前基线",
+      "warn": "RSA 密钥短于 2048 位，主流 CA 会拒绝签发"
+    },
+    "eku-match": {
+      "label": "用途匹配",
+      "pass": "扩展密钥用途与预期用途一致",
+      "warn": "扩展密钥用途与预期用途不一致",
+      "fail": "扩展密钥用途与预期用途冲突"
+    },
+    "email-match": {
+      "label": "邮箱一致性",
+      "pass": "主体与备用名中的邮箱一致",
+      "warn": "主体与备用名中的邮箱不一致"
+    },
+    "challenge-password": {
+      "label": "挑战口令",
+      "pass": "未携带挑战口令",
+      "warn": "携带了挑战口令，可能需要向 CA 披露该口令"
+    }
+  },
+  "examples": [
+    {
+      "label": "体检一张服务端 CSR",
+      "value": "测试用 CSR"
+    }
+  ],
+  "hints": {
+    "expected": "选择预期用途后，会额外比对扩展密钥用途是否匹配；不选则跳过该项。",
+    "input": "支持 PEM / DER / base64 / hex；CSR 只含公钥，不涉及私钥。"
+  },
+  "faq": [
+    {
+      "q": "体检会修改 CSR 吗？",
+      "a": "不会。体检只读取并用规则逐条核对，结论不会改动请求本身。"
+    },
+    {
+      "q": "「留意」和「不合规」有什么区别？",
+      "a": "「不合规」通常会被主流 CA 直接拒签；「留意」不阻断签发，但存在兼容性或安全隐患。"
+    },
+    {
+      "q": "为什么缺少 SAN 只是「留意」？",
+      "a": "内部系统或非域名场景可能确实不需要 SAN；但对公网域名服务，缺失 SAN 会导致浏览器拒绝。"
+    }
+  ]
+}

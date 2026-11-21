@@ -56,6 +56,7 @@ export const TOOL_ICONS: Record<string, IconName> = {
   'cert-parse': 'lucide:scroll-text',
   'csr-gen': 'lucide:file-plus',
   'csr-parse': 'lucide:file-scan',
+  'csr-check': 'lucide:clipboard-check',
   'pem-der': 'lucide:arrow-left-right',
   'asn1-view': 'tabler:binary-tree',
   'cert-chain-parse': 'lucide:git-branch',

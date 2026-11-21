@@ -137,7 +137,7 @@ func decode(t *testing.T, rec *httptest.ResponseRecorder) envelope {
 	return env
 }
 
-func TestCatalogEndpointReturns110Tools(t *testing.T) {
+func TestCatalogEndpointReturns111Tools(t *testing.T) {
 	h := newTestServer(t)
 	rec := get(t, h, "/api/v1/tools")
 
@@ -163,8 +163,8 @@ func TestCatalogEndpointReturns110Tools(t *testing.T) {
 	if err := json.Unmarshal(env.Data, &data); err != nil {
 		t.Fatalf("解析 data 失败: %v", err)
 	}
-	if len(data.Tools) != 110 {
-		t.Errorf("工具数量 = %d，期望 110", len(data.Tools))
+	if len(data.Tools) != 111 {
+		t.Errorf("工具数量 = %d，期望 111", len(data.Tools))
 	}
 	if len(data.Categories) != 11 {
 		t.Errorf("分类数量 = %d，期望 11", len(data.Categories))
@@ -403,11 +403,11 @@ func TestHealthEndpoints(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &health); err != nil {
 		t.Fatalf("解析健康信息失败: %v", err)
 	}
-	if health.Tools.Total != 110 {
-		t.Errorf("工具总数 = %d，期望 110", health.Tools.Total)
+	if health.Tools.Total != 111 {
+		t.Errorf("工具总数 = %d，期望 111", health.Tools.Total)
 	}
-	if health.Tools.Enabled != 110 {
-		t.Errorf("启用工具数 = %d，期望 110", health.Tools.Enabled)
+	if health.Tools.Enabled != 111 {
+		t.Errorf("启用工具数 = %d，期望 111", health.Tools.Enabled)
 	}
 }
 

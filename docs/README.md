@@ -35,7 +35,7 @@
 | 文档 | 说明 |
 | --- | --- |
 | [architecture.md](architecture.md) | 系统上下文、分层、关键决策 D1–D11 |
-| [tools.md](tools.md) | 110 个工具的产品规格与使用说明 |
+| [tools.md](tools.md) | 111 个工具的产品规格与使用说明 |
 | [tool-candidates.md](tool-candidates.md) | 未完成候选、增强与边界；交付后移除 |
 | [roadmap.md](roadmap.md) | 未完成版本、退出标准、1.x 展望与风险 |
 | [glossary.md](glossary.md) | 术语表 |
@@ -73,7 +73,7 @@
 | [api/tools/crypto.md](api/tools/crypto.md) | 加密（10） |
 | [api/tools/credentials.md](api/tools/credentials.md) | 凭据（4） |
 | [api/tools/keys.md](api/tools/keys.md) | 密钥（7） |
-| [api/tools/certificates.md](api/tools/certificates.md) | 证书（24） |
+| [api/tools/certificates.md](api/tools/certificates.md) | 证书（25） |
 | [api/tools/encoding.md](api/tools/encoding.md) | 编码（9） |
 | [api/tools/formatting.md](api/tools/formatting.md) | 格式化（9） |
 | [api/tools/text.md](api/tools/text.md) | 文本（7） |

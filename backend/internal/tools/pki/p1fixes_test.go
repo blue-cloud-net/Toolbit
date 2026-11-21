@@ -84,7 +84,7 @@ func TestCSRGenRespectsHeavyLimit(t *testing.T) {
 
 	done := make(chan error, 1)
 	go func() {
-		_, err := CSRGen(cancelCtx, &CSRGenRequest{
+		_, err := CSRGen(cancelCtx, nil, &CSRGenRequest{
 			Subject: SubjectInput{CN: "gate.unit.example.com"},
 			Key:     KeyGenInput{Type: "EC", Curve: "P-256"},
 		})

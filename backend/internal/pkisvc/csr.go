@@ -21,8 +21,14 @@ type CSRInfo struct {
 	Subject []NameEntryInfo `json:"subject"`
 	// SubjectText 是主体的单行文本。
 	SubjectText string `json:"subjectText"`
-	// SAN 是主体备用名条目。
-	SAN []string `json:"sans"`
+	// SAN 是主体备用名条目（结构化）。
+	SAN []SANEntry `json:"sans"`
+	// KeyUsage 是密钥用途位名。
+	KeyUsage []string `json:"keyUsage"`
+	// ExtendedKeyUsage 是扩展密钥用途。
+	ExtendedKeyUsage []string `json:"extendedKeyUsage"`
+	// BasicConstraints 是基本约束；nil 表示请求里没有该扩展。
+	BasicConstraints *BasicConstraintsInfo `json:"basicConstraints"`
 	// PublicKey 是公钥元信息。
 	PublicKey PublicKeyInfo `json:"publicKey"`
 	// SignatureAlgorithm 是签名算法短名。
@@ -70,7 +76,10 @@ func ParseCSR(source []byte, isPEM bool) (*CSRInfo, error) {
 	info := &CSRInfo{
 		Subject:                  nameEntries(csr.SubjectEntries()),
 		SubjectText:              csr.SubjectText(),
-		SAN:                      sanFromExtensions(csr.Extensions()),
+		SAN:                      SANEntriesFromExtensions(csr.Extensions()),
+		KeyUsage:                 CSRKeyUsage(csr.Extensions()),
+		ExtendedKeyUsage:         CSRExtKeyUsage(csr.Extensions()),
+		BasicConstraints:         basicConstraintsInfoOf(csr.Extensions()),
 		SignatureAlgorithm:       csr.SignatureAlgorithm(),
 		SignatureAlgorithmOID:    csr.SignatureAlgorithmOID(),
 		Extensions:               extensionInfos(csr.Extensions()),

@@ -1,14 +1,15 @@
 # 证书 API
 
-> 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-11-18
+> 状态：Stable ｜ 适用版本：v0.12.0 ｜ 最后更新：2026-11-20
 
-覆盖 **24** 个证书类工具 —— 本项目最大的分类。端点均为 `POST /api/v1/tools/{slug}`，除 `cert-chain-fetch`（multipart + 出网）外均为 JSON。
+覆盖 **25** 个证书类工具 —— 本项目最大的分类。端点均为 `POST /api/v1/tools/{slug}`，除 `cert-chain-fetch`（multipart + 出网）外均为 JSON。
 
 | slug | 名称 | 档位 | 出网 |
 | --- | --- | --- | --- |
 | [cert-parse](#cert-parse) | 证书解析 | standard | 否 |
 | [csr-gen](#csr-gen) | CSR 生成 | standard | 否 |
 | [csr-parse](#csr-parse) | CSR 解析 | standard | 否 |
+| [csr-check](#csr-check) | CSR 体检 | standard | 否 |
 | [pem-der](#pem-der) | PEM/DER 转换 | light | 否 |
 | [asn1-view](#asn1-view) | ASN.1 视图 | standard | 否 |
 | [cert-chain-parse](#cert-chain-parse) | 证书链解析 | standard | 否 |
@@ -152,36 +153,77 @@
 
 ## csr-gen
 
-生成 PKCS#10 证书签名请求。
+生成 PKCS#10 证书签名请求。支持两种模式：`new`（新建密钥）与 `from-cert`
+（由证书导出，等价 `openssl x509 -x509toreq`）。
+
+另提供只读端点 `GET /api/v1/tools/csr-gen/presets`，返回用途预设的默认值
+（密钥用途、扩展用途、密钥参数）与签名摘要目录，带 `ETag` 与 `Cache-Control`。
+
+预设端点的响应数据：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `presets` | array | 用途预设 `[{ id, keyUsage, extKeyUsage, isCa, pathLen, keyAlgorithm, keyBits, keyCurve, sanFromCn }]` |
+| `digests` | object | 签名摘要目录：`{ all, byAlgorithm }`；`byAlgorithm` 是「密钥算法 → 可用摘要」的映射 |
 
 ### 请求
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `certType` | string | 否 | `server`（默认）\| `client` \| `email` \| `code-signing`；决定默认的 KU / EKU |
-| `subject` | object | 是 | DN 字段（`CN` `C` `ST` `L` `O` `OU` `serialNumber` `emailAddress` `title` `DC`）；空字段被跳过 |
-| `key` | object | 否 | `{ type, bits, curve }`；缺省 `RSA` 2048 |
-| `existingPrivateKey` | object | 否 | 使用已有私钥（`KeyInput`）；提供时**不**返回私钥 |
-| `sans` | array | 否 | 主体备用名（`DNS:…` / `IP:…`） |
-| `challengePassword` | string | 否 | 挑战口令 |
+| `mode` | string | 否 | `new`（默认）\| `from-cert` |
+| `certType` | string | 否 | 用途预设：`server`（默认）\| `client` \| `email` \| `code-signing` \| `ca` \| `intermediate-ca`；决定默认的 KU / EKU / 基本约束 |
+| `certificate` | object | `from-cert` 必填 | `PemBundle`：源证书 |
+| `subject` | object | 否 | DN 字段（`CN` `C` `ST` `L` `O` `OU` `serialNumber` `emailAddress` `title` `DC`）；空字段被跳过。`from-cert` 下留空沿用证书主体，填写的字段**覆盖**同名字段 |
+| `key` | object | 否 | `{ type, bits, curve }`；缺省 `RSA` 2048。`type` ∈ `RSA` \| `SM2` \| `EC` \| `Ed25519` \| `Ed448` |
+| `existingPrivateKey` | object | `from-cert` 必填 | `KeyInput`（`{ data, format, passphrase }`，格式 `auto` / `pem` / `der` / `base64` / `hex`）；提供时**不**返回私钥 |
+| `sans` | array | 否 | 结构化备用名 `[{ type, value }]`；`type` ∈ `dns` \| `ip` \| `email` \| `uri` \| `registeredId`。`from-cert` 下留空沿用证书 SAN，非空则**整体覆盖** |
+| `challengePassword` | string | 否 | 挑战口令（响应只报告存在性） |
+| `digest` | string | 否 | 签名摘要（OpenSSL 短名）：`SHA-256` \| `SHA-384` \| `SHA-512` \| `SM3`；为空时按密钥类型自动选择。与密钥算法**不兼容**时返回 `UNSUPPORTED_ALGORITHM`（SM2 只接受 `SM3`；`SM3` 不适用于 RSA / EC；Ed25519 / Ed448 没有摘要概念） |
 | `keyUsages` / `extKeyUsages` | array | 否 | 覆盖按 `certType` 推出的默认值 |
-| `basicConstraints` | object | 否 | `{ isCa, pathLen }` |
+| `basicConstraints` | object | 否 | `{ isCa, pathLen }`；`pathLen` 为负数表示不指定。**未提交时按 `certType` 预设推导**（只有声明为 CA 的预设才带该扩展） |
+| `privateKeyPassphrase` | string | 否 | 用来加密返回的私钥；留空时输出明文 PKCS#8 |
+| `privateKeyCipher` | string | 否 | `AES-256-CBC`（默认）\| `DES-EDE3-CBC` |
 
 ### 响应
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
+| `mode` | string | 本次实际走的生成模式 |
 | `csrPem` | string | CSR 的 PEM |
-| `privateKeyPem` | string | 新生成时的 PKCS#8 私钥；使用已有私钥时为空 |
+| `privateKeyPem` | string | 新生成时的私钥 PEM；使用已有私钥时为空 |
+| `privateKeyFormat` | string | `pkcs8` \| `pkcs8-encrypted`；没有返回私钥时为空串 |
 | `keyType` / `keyBits` / `keyCurve` | string / int / string | 密钥参数 |
-| `info` | object | `{ subjectText, sans, publicKey, signatureAlgorithm, challengePasswordPresent, signatureValid, fingerprintSha256 }` |
+| `info` | object | `{ subjectText, sans, keyUsage, extendedKeyUsage, basicConstraints, publicKey, signatureAlgorithm, challengePasswordPresent, signatureValid, fingerprintSha256 }` |
+| `textView` | string | OpenSSL `req -text` 体例的文本视图（挑战口令值已脱敏）；命令行工具不可用时为空串 |
+| `publicKeyFingerprint` | string | CSR 公钥的 SPKI SHA-256 指纹 |
+| `digest` | string | 本次实际使用的签名摘要；为空表示按密钥类型自动选择 |
+
+`info.sans[]` 形如 `{ "type": "dns", "value": "example.com" }`；`info.basicConstraints` 为 `{ isCa, pathLen }`，请求里没有该扩展时为 `null`（叶证书预设即如此）。
 
 ### 错误
 
-`MISSING_FIELD`、`INVALID_FIELD`、`UNSUPPORTED_ALGORITHM`、`UNSUPPORTED_FORMAT`、`INVALID_KEY`。
+`MISSING_FIELD`、`INVALID_FIELD`、`UNSUPPORTED_ALGORITHM`、`UNSUPPORTED_FORMAT`、`INVALID_KEY`、`INVALID_CERT`、`KEY_MISMATCH`。
 
+### 警告
+
+`CLI_UNAVAILABLE`（文本视图未生成；其余字段照常返回）。
+
+> `from-cert` 模式要求私钥与源证书配对，否则返回 `KEY_MISMATCH`。
 > `challengePasswordPresent` **只报存在性**，口令值绝不回显（见 AGENTS.md §4.5）。
-> 已有私钥仅接受 PEM：DER 形式返回 `UNSUPPORTED_FORMAT`。
+> `privateKeyPassphrase` 绝不写入响应或日志；响应里只会出现加密后的私钥。
+
+### 签名摘要的兼容性
+
+`digest` 与**实际签名密钥**绑定，兼容性由上游决定：
+
+| 密钥算法 | 可用摘要 |
+| --- | --- |
+| RSA / EC | `SHA-256` / `SHA-384` / `SHA-512`（**不含 `SM3`**） |
+| SM2 | `SM3` |
+| Ed25519 / Ed448 | 无（没有摘要概念） |
+
+不兼容的组合直接返回 `UNSUPPORTED_ALGORITHM`，**不静默回落**成默认摘要。
+`GET /api/v1/tools/csr-gen/presets` 的 `digests` 字段给出同一份映射，客户端据此渲染选项。
 
 ---
 
@@ -201,7 +243,7 @@
 | --- | --- | --- |
 | `subject` | array | 主体 RDN 条目 `[{ field, value }]` |
 | `subjectText` | string | 主体单行文本（OpenSSL 风格） |
-| `sans` | array | 主体备用名条目 |
+| `sans` | array | 主体备用名条目 `[{ type, value }]`（`type` ∈ `dns` \| `ip` \| `email` \| `uri` \| `registeredId`） |
 | `publicKey` | object | `{ algorithm, bits, curve }` |
 | `signatureAlgorithm` / `signatureAlgorithmOid` | string | 签名算法短名 / 点分 OID |
 | `extensions` | array | 请求扩展 `[{ nid, oid, name, critical, value }]` |
@@ -219,7 +261,43 @@
 
 `CLI_UNAVAILABLE`（文本视图未生成；其余字段照常返回）。
 
-> CSR 的 SAN 当前由扩展结构解析得到。
+> CSR 的 SAN 以结构化条目返回（`{ type, value }`），不再使用 OpenSSL 前缀字符串。
+
+---
+
+## csr-check
+
+对一张 CSR 做合规体检，按固定规则逐条给出 `pass` / `warn` / `fail` 结论；
+只**报告**问题，不修改请求。
+
+### 请求
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `input` | object | 是 | `PemBundle`：待体检的 CSR |
+| `expectedType` | string | 否 | 预期用途预设（与 `csr-gen` 的 `certType` 同一取值域）；为空表示不比对扩展密钥用途 |
+
+### 响应
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `checks` | array | 逐条结论 `[{ id, level, message, index }]`；`level` ∈ `pass` \| `warn` \| `fail`，`index` 是相关 SAN 条目下标（`-1` 表示不针对具体条目） |
+| `summary` | object | `{ pass, warn, fail }` 计数 |
+| `subject` / `subjectText` | array / string | 主体 RDN 条目与单行文本 |
+| `sans` | array | 结构化备用名 `[{ type, value }]` |
+| `publicKey` | object | `{ algorithm, bits, curve }` |
+| `signatureAlgorithm` | string | 签名算法短名 |
+| `fingerprintSha256` | string | CSR 的 SHA-256 指纹 |
+
+`checks[].id` 是稳定的机器可读标识，客户端据此取本地化文案；`message` 是英文兜底文案。
+当前规则：`signature-valid`、`subject-present`、`san-present`、`cn-in-san`、`san-wildcard`、
+`san-ip`、`san-duplicate`、`key-strength`、`eku-match`、`email-match`、`challenge-password`。
+
+### 错误
+
+`MISSING_FIELD`、`INVALID_FIELD`、`INVALID_CSR`、`INVALID_PEM`、`INVALID_DER`。
+
+> 体检不涉及私钥；响应不会回显 CSR 里的任何原始输入文本。
 
 ---
 

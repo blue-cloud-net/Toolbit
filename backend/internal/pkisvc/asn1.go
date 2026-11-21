@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/blue-cloud-net/tongsuo-go/asn1"
-	"github.com/blue-cloud-net/tongsuo-go/x509"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 )
@@ -178,62 +177,11 @@ func buildASN1Node(node *asn1.Node, level, maxDepth int) ASN1Node {
 	return out
 }
 
-// sanFromExtensions 从扩展列表里提取主体备用名条目。
-//
-// 上游只给 Certificate 提供了 SAN() 方法，CSR 只能自己从扩展的
-// DER 值里解析（扩展值是 GeneralNames 的 DER 编码）。
-//
-// 找不到 subjectAltName 扩展时返回空切片。
-func sanFromExtensions(extensions []x509.Extension) []string {
-	for _, ext := range extensions {
-		if ext.Field != subjectAltNameName && ext.OID != subjectAltNameOID {
-			continue
-		}
-		return sanFromExtensionDER(ext.Data)
-	}
-	return []string{}
-}
-
 // subjectAltNameName 是 subjectAltName 扩展的短名。
 const subjectAltNameName = "subjectAltName"
 
 // subjectAltNameOID 是 subjectAltName 扩展的点分 OID。
 const subjectAltNameOID = "2.5.29.17"
-
-// sanFromExtensionDER 从 subjectAltName 扩展的 DER 值中提取条目。
-//
-// 条目格式与上游 Certificate.SAN() 一致：DNS: / IP: / email: / URI: / RegisteredID:。
-func sanFromExtensionDER(der []byte) []string {
-	if len(der) == 0 {
-		return []string{}
-	}
-	root, err := asn1.Parse(der)
-	if err != nil {
-		return []string{}
-	}
-
-	out := make([]string, 0, len(root.Children))
-	for _, child := range root.Children {
-		if child.Class != asn1.ClassContextSpecific {
-			continue
-		}
-		switch child.Number {
-		case 1:
-			out = append(out, "email:"+string(child.Value))
-		case 2:
-			out = append(out, "DNS:"+string(child.Value))
-		case 6:
-			out = append(out, "URI:"+string(child.Value))
-		case 7:
-			out = append(out, "IP:"+formatIP(child.Value))
-		case 8:
-			out = append(out, "RegisteredID:"+formatOID(child.Value))
-		default:
-			continue
-		}
-	}
-	return out
-}
 
 // formatIP 把 iPAddress 的原始字节渲染成点分或冒号分隔的地址。
 func formatIP(raw []byte) string {

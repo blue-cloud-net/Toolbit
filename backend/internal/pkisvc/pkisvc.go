@@ -82,6 +82,20 @@ func KeyAlgorithms() []string {
 	}
 }
 
+// SigningKeyAlgorithms 返回可用于**签名**的密钥算法（顺序稳定）。
+//
+// 与 KeyAlgorithms 的差别只有一项：X25519 / X448 只能做密钥交换，
+// **不能**签名，因此不出现在这里（用于 CSR / 证书签发等场景）。
+func SigningKeyAlgorithms() []string {
+	return []string{
+		AlgRSA,
+		AlgSM2,
+		AlgEC,
+		AlgEd25519,
+		AlgEd448,
+	}
+}
+
 // ECCurves 返回受支持的椭圆曲线名（顺序稳定）。
 //
 // 该列表同时适用于 EC 与 SM2：SM2 使用其中的 CurveSM2。

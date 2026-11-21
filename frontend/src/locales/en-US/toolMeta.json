@@ -85,11 +85,15 @@
   },
   "csr-gen": {
     "name": "CSR Generator",
-    "description": "Generate a PKCS#10 certificate signing request, with key usage presets per certificate type."
+    "description": "Generate a PKCS#10 certificate signing request with purpose presets, structured SAN entries, key usage and certificate-derived mode."
   },
   "csr-parse": {
     "name": "CSR Parser",
     "description": "Parse a PKCS#10 certificate signing request: subject, public key, extensions and signature, plus an OpenSSL-style text view."
+  },
+  "csr-check": {
+    "name": "CSR Checker",
+    "description": "Check a CSR against common CA rules: self-signature, SAN, key strength, purpose match and challenge password."
   },
   "pem-der": {
     "name": "PEM & DER Converter",

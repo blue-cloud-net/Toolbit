@@ -58,7 +58,7 @@ if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
 const csrResult = {
   subject: [{ field: 'CN', value: 'leaf.example.com' }],
   subjectText: '/C=CN/O=Toolbit Test/CN=leaf.example.com',
-  sans: ['DNS:leaf.example.com'],
+  sans: [{ type: 'dns', value: 'leaf.example.com' }],
   publicKey: { algorithm: 'RSA', bits: 2048, curve: '' },
   signatureAlgorithm: 'RSA-SHA256',
   signatureAlgorithmOid: '1.2.840.113549.1.1.11',
@@ -104,14 +104,17 @@ const keyResult = {
   curve: '',
   fingerprintSha256: 'b'.repeat(64),
   params: {
-    n: '00c1'.padEnd(8, '0'),
-    e: '10001',
-    d: '0f0e0d'.padEnd(8, '0'),
-    p: '0a0b'.padEnd(8, '0'),
-    q: '0c0d'.padEnd(8, '0'),
-    dp: '0102'.padEnd(8, '0'),
-    dq: '0304'.padEnd(8, '0'),
-    qi: '0506'.padEnd(8, '0'),
+    type: 'rsa' as const,
+    rsa: {
+      n: '00c1'.padEnd(8, '0'),
+      e: '10001',
+      d: '0f0e0d'.padEnd(8, '0'),
+      p: '0a0b'.padEnd(8, '0'),
+      q: '0c0d'.padEnd(8, '0'),
+      dp: '0102'.padEnd(8, '0'),
+      dq: '0304'.padEnd(8, '0'),
+      qi: '0506'.padEnd(8, '0'),
+    },
   },
   normalizedPem: '-----BEGIN PRIVATE KEY-----\nAA\n-----END PRIVATE KEY-----\n',
   textView: 'Private-Key: (2048 bit, 2 primes)\n',
@@ -219,13 +222,54 @@ describe('key-parse 多页签', () => {
     const wrapper = await mountWith(KeyParseTool, keyResult)
     const tabs = wrapper.findAll('.el-tabs__item')
     expect(tabs).toHaveLength(4)
-    expect(tabs.map((t) => t.text())).toEqual(['摘要', '私钥参数', '文本视图', '规范化密钥'])
+    expect(tabs.map((t) => t.text())).toEqual(['摘要', '参数', '文本视图', '规范化密钥'])
     expect(tabs[0]!.classes()).toContain('is-active')
   })
 
   it('公钥（无 params）时不抛错', async () => {
     const wrapper = await mountWith(KeyParseTool, { ...keyResult, params: undefined })
     expect(wrapper.findAll('.el-tabs__item')).toHaveLength(4)
+  })
+
+  it('参数页签展示 RSA 参数', async () => {
+    const wrapper = await mountWith(KeyParseTool, keyResult)
+    const vm = wrapper.vm as unknown as { activeView: string }
+    vm.activeView = 'params'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.text()).toContain('10001')
+  })
+
+  it('参数页签展示椭圆曲线参数', async () => {
+    const wrapper = await mountWith(KeyParseTool, {
+      ...keyResult,
+      algorithm: 'EC',
+      curve: 'P-256',
+      params: {
+        type: 'ec' as const,
+        ec: { curve: 'P-256', x: 'aa'.repeat(32), y: 'bb'.repeat(32), d: 'cc'.repeat(32) },
+      },
+    })
+    const vm = wrapper.vm as unknown as { activeView: string }
+    vm.activeView = 'params'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.text()).toContain('aa'.repeat(32))
+    expect(wrapper.text()).toContain('bb'.repeat(32))
+  })
+
+  it('参数页签展示原始字节参数', async () => {
+    const wrapper = await mountWith(KeyParseTool, {
+      ...keyResult,
+      algorithm: 'Ed25519',
+      params: {
+        type: 'raw' as const,
+        raw: { private: '11'.repeat(32), public: '22'.repeat(32) },
+      },
+    })
+    const vm = wrapper.vm as unknown as { activeView: string }
+    vm.activeView = 'params'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.text()).toContain('11'.repeat(32))
+    expect(wrapper.text()).toContain('22'.repeat(32))
   })
 
   it('文本视图页签渲染 CLI 输出（含私钥材料）', async () => {

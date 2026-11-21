@@ -27,7 +27,7 @@ import { DEFAULT_EXAMPLE } from '@/tools/certificates/csr-parse/example'
 interface CSRParseResult {
   subject: { field: string; value: string }[]
   subjectText: string
-  sans: string[]
+  sans: { type: string; value: string }[]
   publicKey: { algorithm: string; bits: number; curve: string }
   signatureAlgorithm: string
   signatureAlgorithmOid: string
@@ -52,6 +52,11 @@ interface FaqItem {
 }
 
 const { t, tm } = useI18n()
+
+/** 备用名条目的单行描述。 */
+function sanText(entries: { type: string; value: string }[]): string {
+  return entries.map((entry) => `${entry.type}:${entry.value}`).join(', ')
+}
 
 const csr = ref('')
 const csrFormat = ref('auto')
@@ -107,7 +112,7 @@ const resultText = computed(() => {
     `${t('tools.csr-parse.results.challengePassword')}: ${result.challengePasswordPresent}`,
   ]
   if (result.sans.length > 0) {
-    head.push(`${t('tools.csr-parse.results.sans')}: ${result.sans.join(', ')}`)
+    head.push(`${t('tools.csr-parse.results.sans')}: ${sanText(result.sans)}`)
   }
   if (result.extensions.length > 0) {
     head.push('')
@@ -151,7 +156,7 @@ const stats = computed<StatGridItem[]>(() => {
     },
     {
       label: t('tools.csr-parse.results.sans'),
-      value: result.sans.join(', ') || '-',
+      value: sanText(result.sans) || '-',
       wide: true,
     },
   ]
@@ -189,7 +194,7 @@ const publicKeyRows = computed<KeyValueRow[]>(() => {
   }
   rows.push({
     label: t('tools.csr-parse.results.sans'),
-    value: result.sans.join(', ') || '-',
+    value: sanText(result.sans) || '-',
   })
   return rows
 })

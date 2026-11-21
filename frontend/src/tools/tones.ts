@@ -78,6 +78,7 @@ export const TOOL_TONES: Record<string, Tone> = {
   'cert-parse': 'blue',
   'csr-gen': 'green',
   'csr-parse': 'teal',
+  'csr-check': 'amber',
   'pem-der': 'violet',
   'asn1-view': 'sky',
   'cert-chain-parse': 'indigo',

@@ -1,6 +1,6 @@
 # API 总览
 
-> 状态：Stable ｜ 适用版本：v0.10.0 ｜ 最后更新：2026-11-18
+> 状态：Stable ｜ 适用版本：v0.12.0 ｜ 最后更新：2026-11-20
 
 本文描述 Toolbit 的 HTTP 接口约定。所有工具共用**一个分发端点**，请求与响应结构由 catalog 驱动。
 
@@ -11,7 +11,7 @@
 | [crypto.md](tools/crypto.md) | 加密 | 7 |
 | [credentials.md](tools/credentials.md) | 凭据 | 6 |
 | [keys.md](tools/keys.md) | 密钥 | 7 |
-| [certificates.md](tools/certificates.md) | 证书 | 24 |
+| [certificates.md](tools/certificates.md) | 证书 | 25 |
 | [encoding.md](tools/encoding.md) | 编码 | 10 |
 | [formatting.md](tools/formatting.md) | 格式化 | 9 |
 | [text.md](tools/text.md) | 文本 | 7 |
@@ -38,7 +38,9 @@
 | `GET` | `/api/v1/stats/popular` | 公开聚合（工具使用排行） |
 | `GET` | `/api/v1/stats/overview` | 详细统计（需 `X-Stats-Token`） |
 
-> `/api/v1` 为版本化前缀。v1 内**只允许**向后兼容地新增字段；删除或改变字段语义**必须**引入 v2。
+> `/api/v1` 为版本化前缀。**1.0.0 之前（0.x）**契约仍可能发生破坏性变更，
+> 每次变更都在 [CHANGELOG](../../CHANGELOG.md) 的「破坏性变更」中给出迁移说明并同步本目录契约；
+> **1.0.0 起**，v1 内只允许向后兼容地新增字段，删除或改变字段语义**必须**引入 v2。
 
 ---
 
@@ -516,7 +518,9 @@ curl -sS -X POST http://localhost:30234/api/v1/tools/symmetric-crypt \
 ## 14. 版本与兼容
 
 - URL 路径前缀 `/api/v1`。
-- v1 内**只允许**新增**可选**字段；新增字段对旧客户端**必须**可忽略。
+- **0.x 阶段（当前）**：API 版本前缀固定为 `v1`，但**允许破坏性变更**。
+  破坏性变更**必须**在 `CHANGELOG.md` 中显式标注并给出迁移说明，同时同步本目录契约。
+- **`v1.0.0` 起**：v1 内**只允许**新增**可选**字段；新增字段对旧客户端**必须**可忽略。
 - 改变字段语义、删除字段、改变错误码含义 → **必须**引入 `/api/v2`。
 - `GET /api/v1/meta` 返回的 `version` 为**服务版本**（语义化），与 API 版本**独立**。
 

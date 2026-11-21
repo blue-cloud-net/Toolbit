@@ -128,6 +128,7 @@ func (s *Server) Handler() http.Handler {
 	api.Any("/v1/tools/:slug", s.handleTool)
 	api.GET("/v1/tools/:slug/stream", s.handleToolStream)
 	api.GET("/v1/tools/:slug/directives", s.handleNginxDirectives)
+	api.GET("/v1/tools/:slug/presets", s.handleCSRPresets)
 
 	// 统计端点：公开摘要、趋势与热门工具。
 	api.GET("/v1/stats/summary", s.handleStatsSummary)

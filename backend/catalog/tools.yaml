@@ -270,9 +270,19 @@ tools:
     timeoutMs: 20000
     sensitive: true
     autoRun: false
-    wide: false
+    wide: true
 
   - slug: csr-parse
+    category: certificates
+    enabled: true
+    rateClass: standard
+    maxBodyBytes: 4194304
+    timeoutMs: 15000
+    sensitive: false
+    autoRun: false
+    wide: false
+
+  - slug: csr-check
     category: certificates
     enabled: true
     rateClass: standard

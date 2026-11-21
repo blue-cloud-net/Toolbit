@@ -1,64 +1,164 @@
 {
   "actions": {
-    "generate": "Generate"
+    "generate": "Generate CSR"
   },
   "fields": {
-    "type": "Certificate type",
+    "uiMode": "Detail level",
+    "mode": "Source",
+    "certType": "Purpose preset",
+    "certificate": "Source certificate",
     "cn": "Common name (CN)",
     "org": "Organization (O)",
+    "ou": "Organizational unit (OU)",
     "country": "Country code (C)",
-    "sans": "Subject alternative names",
+    "state": "State / province (ST)",
+    "locality": "Locality (L)",
+    "serialNumber": "Serial number",
+    "emailAddress": "Email address",
+    "title": "Title",
+    "dc": "Domain component (DC)",
+    "sans": "Subject alternative names (SAN)",
+    "sanType": "Type",
+    "sanValue": "Value",
+    "addSan": "Add",
+    "removeSan": "Remove",
     "challengePassword": "Challenge password",
     "useExisting": "Use an existing private key",
     "existingPrivateKey": "Existing private key",
-    "algorithm": "Key algorithm",
+    "algorithm": "Algorithm",
     "curve": "Curve",
-    "bits": "RSA bits"
+    "bits": "RSA key size",
+    "digest": "Signature digest",
+    "basicConstraints": "Basic constraints",
+    "isCa": "Mark as CA",
+    "pathLen": "Path length",
+    "keyUsages": "Key usage",
+    "extKeyUsages": "Extended key usage",
+    "privateKeyPassphrase": "Encryption passphrase",
+    "privateKeyCipher": "Cipher"
   },
   "options": {
-    "types": {
-      "server": "Server (serverAuth)",
-      "client": "Client (clientAuth)",
-      "email": "Email (emailProtection)",
-      "code-signing": "Code signing (codeSigning)"
+    "uiModes": {
+      "basic": "Basic",
+      "advanced": "Advanced"
+    },
+    "modes": {
+      "new": "New key",
+      "from-cert": "From certificate"
+    },
+    "presets": {
+      "server": "Server",
+      "client": "Client",
+      "email": "Email",
+      "code-signing": "Code signing",
+      "ca": "Root CA",
+      "intermediate-ca": "Intermediate CA"
+    },
+    "sanTypes": {
+      "dns": "DNS name",
+      "ip": "IP address",
+      "email": "Email",
+      "uri": "URI",
+      "registeredId": "Registered ID"
+    },
+    "ku": {
+      "critical": "Mark as critical",
+      "digitalSignature": "Digital signature",
+      "nonRepudiation": "Non-repudiation",
+      "keyEncipherment": "Key encipherment",
+      "dataEncipherment": "Data encipherment",
+      "keyAgreement": "Key agreement",
+      "keyCertSign": "Certificate signing",
+      "cRLSign": "CRL signing",
+      "encipherOnly": "Encipher only",
+      "decipherOnly": "Decipher only"
+    },
+    "eku": {
+      "serverAuth": "TLS server",
+      "clientAuth": "TLS client",
+      "codeSigning": "Code signing",
+      "emailProtection": "Email protection",
+      "timeStamping": "Timestamping",
+      "ocspSigning": "OCSP signing",
+      "anyExtendedKeyUsage": "Any purpose"
+    },
+    "cipher": {
+      "AES-256-CBC": "AES-256-CBC (recommended)",
+      "DES-EDE3-CBC": "DES-EDE3-CBC (legacy)"
+    },
+    "digests": {
+      "auto": "Automatic (by key type)"
     }
   },
+  "sections": {
+    "options": "Key and extensions",
+    "subject": "Subject",
+    "san": "Subject alternative names",
+    "key": "Key",
+    "extensions": "Extensions",
+    "privateKey": "Private key output"
+  },
   "results": {
-    "output": "Result",
+    "output": "Generated result",
     "subject": "Subject",
     "sans": "Subject alternative names",
     "key": "Key",
-    "signatureValid": "Self-signature check",
-    "fingerprint": "SHA-256 fingerprint"
+    "signatureValid": "Self-signature",
+    "signatureAlgorithm": "Signature algorithm",
+    "digest": "Signature digest",
+    "fingerprint": "CSR fingerprint (SHA-256)",
+    "publicKeyFingerprint": "Public key fingerprint (SHA-256)",
+    "keyUsage": "Key usage",
+    "extKeyUsage": "Extended key usage",
+    "basicConstraints": "Basic constraints",
+    "privateKeyFormat": "Private key format",
+    "csr": "CSR (PEM)",
+    "keyPem": "Private key (PEM)",
+    "textView": "Text view"
   },
-  "examples": [
-    {
-      "label": "Generate a server CSR with an existing test key",
-      "value": "Test private key"
-    }
-  ],
-  "hints": {
-    "san": "One entry per line or comma-separated, for example `DNS:a.example.com` or `IP:10.0.0.1`.",
-    "private": "A newly generated private key is returned **only once** — store it immediately.",
-    "challenge": "The challenge password is only used for verification; the response reports whether it is **present**, never its value."
-  },
-  "faq": [
-    {
-      "q": "Does a CSR expire?",
-      "a": "No. Validity is decided when the CA issues the certificate."
-    },
-    {
-      "q": "Why offer \"use an existing private key\"?",
-      "a": "Renewals normally reuse the key so already deployed trust does not have to be rebuilt."
-    },
-    {
-      "q": "Will the CA honour the SANs in my CSR?",
-      "a": "Most CAs check them, so do not put names that do not belong to you."
-    }
-  ],
   "views": {
     "summary": "Summary",
     "csr": "CSR",
-    "key": "Private Key"
-  }
+    "key": "Private key",
+    "text": "Text view"
+  },
+  "examples": [
+    {
+      "label": "Generate a server CSR (EC P-256)",
+      "value": "Server certificate request"
+    },
+    {
+      "label": "Derive a CSR from a test certificate",
+      "value": "Derive from certificate"
+    }
+  ],
+  "hints": {
+    "uiMode": "Basic mode shows only the common options and fills the rest from the purpose preset; advanced mode exposes every field.",
+    "basic": "Switch to \"Advanced\" for the full subject DN, extension usage, challenge password or private key encryption.",
+    "mode": "\"From certificate\" mirrors openssl x509 -x509toreq: it reuses the subject and SAN of a certificate and re-signs a request with the matching key.",
+    "preset": "The preset picks the default key usage and extended key usage (server = serverAuth, client = clientAuth, email = emailProtection, code signing = codeSigning); advanced mode lets you adjust them item by item.",
+    "san": "Browsers and servers only honor SAN, never CN. Server certificates must list the domain in SAN.",
+    "existing": "With an existing private key no key is returned; the CSR only contains the public key and the signature.",
+    "passphrase": "The passphrase only encrypts the returned key. It is never logged or echoed. Leave it empty for plain PKCS#8 output.",
+    "challenge": "The challenge password is carried inside the CSR (OpenSSL challengePassword); the response only reports whether it is present.",
+    "digest": "The signature digest defaults to the key type (RSA / EC → SHA-256, SM2 → SM3). An incompatible digest fails outright: SM2 only accepts SM3, and Ed25519 / Ed448 have no digest concept."
+  },
+  "faq": [
+    {
+      "q": "Does the CSR contain the private key?",
+      "a": "No. A CSR only contains the public key, subject, extensions and signature; the private key is a separate artifact you must keep safe."
+    },
+    {
+      "q": "Why fill in SAN instead of just CN?",
+      "a": "Mainstream browsers ignore CN and validate domains against SAN only. A certificate with a CN but no SAN is treated as insecure."
+    },
+    {
+      "q": "How should I store the generated private key?",
+      "a": "The key lives in page memory only and is discarded when you leave. Download and encrypt it immediately; never store it in any online service."
+    },
+    {
+      "q": "What does \"Derive from a certificate\" require?",
+      "a": "A source certificate and its matching private key. The key signs the new CSR; a mismatched key returns \"key mismatch\"."
+    }
+  ]
 }
