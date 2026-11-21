@@ -305,7 +305,7 @@ flowchart LR
 | --- | --- | --- |
 | 密钥生成 | `Generate` | RSA / SM2 / EC / Ed25519 / Ed448 / X25519 / X448 |
 | 格式转换 | `Convert` | PKCS#1 / PKCS#8 / SPKI / DER / PEM 互转 |
-| 密钥解析 | `Inspect` | 算法、类型、位数、曲线、公钥指纹、RSA 参数 |
+| 密钥解析 | `Inspect` | 算法、类型、位数、曲线、公钥指纹、参数（RSA / 椭圆曲线 / 原始字节） |
 | 密钥运算 | `EncryptPrivateKey` / `DecryptPrivateKey` / `ChangePassphrase` / `ExtractPublicKey` | 口令加解密与改密 |
 | 配对检测 | `Match` | 私钥 ↔ 公钥 / 证书；依据公钥 SPKI 指纹 |
 | JWK / XML | `JWKFromPEM` / `PEMFromJWK` / `XMLFromPEM` / `PEMFromXML` | RFC 7517 与 .NET `RSAKeyValue` |
@@ -359,8 +359,9 @@ TLS / NTLS **传输层**封装：`tongsuo-go/tls` 的唯一入口。
   `noCommonVersion` / `noCommonCipher` / `handshakeFailure` / `network` / `timeout`，
   **不**做错误文本匹配。
 
-**当前边界**：OCSP 装订与会话复用仍依赖 [上游能力交付](upstream/tongsuo-go-issues.md)。
-安全重协商已接入；TLS 扩展 SCT 尚未接入，见 [接入计划](roadmap.md#71-tongsuo-go-能力接入与边界整理)。
+**当前边界**：OCSP 装订与会话复用**已接入**（上游 `v0.12.0` / `v0.11.0` 交付），
+见 [接入计划](roadmap.md#713-上游交付后的接入)。
+安全重协商已接入；TLS 扩展 SCT 尚未接入。
 压缩及主动漏洞探测不作为已检测能力，具体结果语义见 [网络 API](api/tools/network.md#ssl-check)。
 
 ---

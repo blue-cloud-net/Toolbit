@@ -209,9 +209,10 @@ v0.1.0 至 v0.8.0 的交付记录统一见 [CHANGELOG](../CHANGELOG.md)。
 **工具重组（本版本一并交付）**：目录由 111 降至 110 —— `password-gen` 与 `random-secret`
 合并为 `secret-gen`（三种生成模式：字符池 / 可发音口令 / 随机字节），
 `password-policy` 与 `totp` 由「加密」迁入「凭据」分类。
+本版另交付 `csr-check`（CSR 体检），目录回到 **111**。
 三个分类的语义轴由此清晰：**加密 = 算法与运算 / 凭据 = 口令与认证材料 / 密钥 = 密钥材料**。
 
-**计划新增工具**：4项；全部登记交付后目录预计由 110 增至 114。
+**计划新增工具**：4项；全部登记交付后目录预计由 111 增至 115。
 
 | 方案项 | 能力 | 首版范围与验收 |
 | --- | --- | --- |
@@ -310,7 +311,7 @@ v0.1.0 至 v0.8.0 的交付记录统一见 [CHANGELOG](../CHANGELOG.md)。
 
 ### 7.1 tongsuo-go 能力接入与边界整理
 
-**状态**：待实施；以已锁定的 `tongsuo-go v0.10.0` 为基线。
+**状态**：待实施；以已锁定的 `tongsuo-go v0.14.0` 为基线。
 这些任务属于 Toolbit；上游待实现功能另见
 [上游功能清单](upstream/tongsuo-go-issues.md)。旧编号仅用于追溯，不代表仍有上游缺口。
 各批次在 `0.16.0+` 开发预览轨道顺序交付，涉及契约扩展时单独安排 MINOR 版本。
@@ -345,12 +346,36 @@ v0.1.0 至 v0.8.0 的交付记录统一见 [CHANGELOG](../CHANGELOG.md)。
 
 #### 7.1.3 上游交付后的接入
 
-- I-25：上游会话恢复能力交付并验证后，设计 `ssl-check` 的缓存生命周期与两次连接预算；
-  分别表达未尝试、尝试未恢复和实际恢复，不把一次失败等同服务端永久不支持。
-- I-23：上游 OCSP 装订交付后，贯通响应快照、签名 / 身份 / 有效期验证及前端状态；
-  与主动 OCSP 查询分开展示，先更新评分口径与契约再启用评分。
+本节记录**Toolbit 侧**的接入方式与改动范围；
+仍需上游做的事项登记在 [上游台账](../upstream/tongsuo-go-issues.md)。
+
+- I-30：上游 `v0.14.0` 已交付 `x509` 的 `SignWithDigest`，**已接入** ——
+  `csr-gen` 的 `digest` 参数与界面上的「签名摘要」选项；摘要与密钥的兼容性
+  由后端判定（RSA / EC → SHA-2 三种，SM2 → 仅 SM3，Ed25519 / Ed448 → 无），
+  不兼容直接报错。
+- I-23：上游 OCSP 装订能力已交付，**已接入** ——
+  `tlssvc.State` 透出 `OCSPStapled` / `OCSPResponse` / `OCSPFromSession`，
+  `tlssvc.Options.RequestOCSP` 让客户端请求装订；
+  装订的**验证**不走上游（上游的客户端验证策略要求严格链验证，
+  而探测工具必须能读到无效证书的细节），改由 `pkisvc.ParseOCSPResponseDER` 完成。
+  `ssl-check` 真实探测并把装订内容与主动 OCSP 查询**分开**呈现（`revocation.stapled`）。
+- I-25：上游会话恢复能力已交付，**已接入** ——
+  `tlssvc.SessionCache` 与 `tlssvc.Session.WaitSession(ctx)` 提供会话缓存与快照，
+  `tlssvc.State.SessionReused` 透出「实际复用」标志；
+  `ssl-check` 用**两次连接**判定，并严格区分「未尝试 / 尝试未恢复 / 实际恢复」。
+  接入时发现上游按 `Config` 实例隔离会话作用域，已登记为上游诉求
+  [I-32](../upstream/tongsuo-go-issues.md#4-i-32-跨连接共享会话缓存的作用域约定)。
 - I-29：上游文本封装交付后，再评估替换 `pkicli`；保留敏感属性脱敏、显式私钥详情控制，
   并同步部署依赖与回归测试。上游尚无排期，不作为 GA 的阻塞条件。
+- **PQC（ML-DSA / SLH-DSA / ML-KEM）**：上游 `v0.13.0` 已交付，
+  本机运行时**全部可用**（`asym.PQCAvailable` 实测），
+  但 `pkisvc.KeyAlgorithms()` 尚未纳入，因此 `keygen` / `csr-gen` 还产不出 PQC 密钥。
+  接入会扩大算法取值域（需单独一轮契约与文档同步），不与本版特性探测混做。
+- **接入期发现并已修正的上游语义缺陷**：OCSP 响应级失败（`responseStatus != 0`）时，
+  上游把 `CertStatus` 留为零值（恰好是「正常」），会把「没拿到证书状态」
+  误报成「证书正常」。本项目统一经 `pkisvc.OCSPResponseInfo.CertStatusName()` 判定，
+  并已向上游登记诉求
+  [I-31](../upstream/tongsuo-go-issues.md#3-i-31-ocsp-响应级失败时的证书状态语义)。
 
 ---
 
