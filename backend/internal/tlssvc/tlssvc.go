@@ -195,6 +195,14 @@ type Options struct {
 	NextProtos []string
 	// HandshakeTimeout 是握手超时；0 表示用默认值。
 	HandshakeTimeout time.Duration
+	// SessionCache 是**跨连接**的客户端会话缓存；nil 表示禁用会话恢复。
+	//
+	// 要观察会话恢复，必须把**同一个**缓存实例传给两次握手。
+	SessionCache *SessionCache
+	// RequestOCSP 请求服务端装订 OCSP 响应。
+	//
+	// 装订响应的**验证**由调用方用 `pkisvc` 完成（本包不做信任判定）。
+	RequestOCSP bool
 	// Mode 是协议模式；零值是普通 TLS。
 	Mode Mode
 }
@@ -235,6 +243,20 @@ type State struct {
 	SecureRenegotiation bool
 	// SignedCertificateTimestamps 是 TLS 扩展携带的 SCT wire 编码。
 	SignedCertificateTimestamps [][]byte
+	// SessionReused 报告本次握手**实际**恢复了会话。
+	//
+	// 它是「真的复用了」而不是「第二次握手成功了」：
+	// 上游在原生层确认复用时才置位。
+	SessionReused bool
+	// OCSPStapled 报告本次客户端握手是否收到了装订响应。
+	OCSPStapled bool
+	// OCSPResponse 是装订响应的**独立 DER 副本**。
+	//
+	// 它只依赖字节内容，连接关闭后仍可交给 `pkisvc` 验证。
+	// **存在不代表有效** —— 响应是否可信由调用方自行判定。
+	OCSPResponse []byte
+	// OCSPFromSession 报告装订响应是否来自会话缓存。
+	OCSPFromSession bool
 }
 
 // FailureReason 是握手失败的语义分类。
@@ -333,6 +355,16 @@ func Handshake(ctx context.Context, raw net.Conn, opts Options) (*Session, error
 		ServerName:          opts.ServerName,
 		// 显式策略：只做协议层握手，不评估信任链。
 		Verification: tsTLS.VerifyNone,
+		// 装订验证**不**交给上游：上游的客户端验证策略要求严格链验证，
+		// 而探测工具必须能读到无效证书的细节。
+		// 这里只请求装订并取回原始 DER，验证由 `pkisvc` 在工具层完成。
+		RequestOCSP: opts.RequestOCSP,
+	}
+	if opts.SessionCache != nil && opts.SessionCache.inner != nil {
+		cfg.SessionCache = opts.SessionCache.inner
+		// 上游默认按**配置实例**隔离会话作用域；本包每次握手都新建配置，
+		// 必须显式给出共享作用域，否则缓存永远命中不了。
+		cfg.SessionPolicyID = opts.SessionCache.policyID
 	}
 	if list := strings.TrimSpace(opts.CipherList); list != "" {
 		// 族名走经典 cipher list 通道；上游按 `TLS_` 前缀区分两条通道。
@@ -386,6 +418,10 @@ func snapshot(conn *tsTLS.Conn, mode Mode) State {
 		Protocol:                    mode.String(),
 		SecureRenegotiation:         raw.SecureRenegotiation,
 		SignedCertificateTimestamps: raw.SignedCertificateTimestamps,
+		SessionReused:               raw.SessionReused,
+		OCSPStapled:                 raw.OCSPStapled,
+		OCSPResponse:                append([]byte(nil), raw.OCSPResponse...),
+		OCSPFromSession:             raw.OCSPFromSession,
 	}
 	if state.VersionName == "" {
 		// 上游在本机未识别的版本上用 CipherName 兜底不了，保留 wire 值即可。

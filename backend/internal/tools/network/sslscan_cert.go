@@ -230,11 +230,15 @@ func splitExtText(text string) []string {
 func (s *scanner) scanFeatures(negotiated ScanNegotiated, cert ScanCertificate) []FeatureResult {
 	features := make([]FeatureResult, 0, 6)
 
+	// 一次握手同时取 ALPN 与 OCSP 装订：两者都是握手期信息，
+	// 分开探测只是多花一次连接。
 	alpn := FeatureResult{Id: "alpnH2", Label: "HTTP/2 (ALPN)", Status: FeatureNotSupported}
+	stapling := FeatureResult{Id: "ocspStapling", Label: "OCSP 装订", Status: FeatureUnavailable}
 	if state, err := s.probe(tlssvc.Options{
 		ServerName:       s.sni,
 		NextProtos:       alpnProtos,
 		HandshakeTimeout: probeTimeout,
+		RequestOCSP:      true,
 	}); err == nil {
 		if state.ALPN == "h2" {
 			alpn.Status = FeatureSupported
@@ -242,20 +246,19 @@ func (s *scanner) scanFeatures(negotiated ScanNegotiated, cert ScanCertificate) 
 		} else if state.ALPN != "" {
 			alpn.Detail = state.ALPN
 		}
+
+		stapling, s.stapled = s.staplingOf(state)
 	} else {
 		alpn.Status = FeatureUnavailable
 		alpn.Detail = reasonOf(err)
+		stapling.Detail = reasonOf(err)
 	}
 	features = append(features, alpn)
+	features = append(features, stapling)
 
-	features = append(features, FeatureResult{
-		Id: "sessionResumption", Label: "会话恢复", Status: FeatureUnavailable,
-		Detail: "当前 TLS 引擎未暴露会话复用标志（上游 tongsuo-go I-25）",
-	})
-	features = append(features, FeatureResult{
-		Id: "ocspStapling", Label: "OCSP 装订", Status: FeatureUnavailable,
-		Detail: "当前 TLS 引擎未暴露装订响应（上游 tongsuo-go I-23），吊销结论以下方的主动查询为准",
-	})
+	// 会话恢复：需要**两次连接**才能判定 —— 一次只是建立会话，
+	// 第二次是否**实际复用**才是结论。
+	features = append(features, s.probeSessionResumption())
 
 	// 安全重协商：上游已提供原生 RFC 5746 标志（v0.10.0 起）。
 	//
@@ -289,6 +292,113 @@ func (s *scanner) scanFeatures(negotiated ScanNegotiated, cert ScanCertificate) 
 
 	_ = negotiated
 	return features
+}
+
+// staplingOf 判定装订能力并解析装订响应。
+//
+// 返回两样东西：特性结论（服务端是否装订）与装订内容（状态与有效期）。
+// **存在装订响应不代表它可信** —— 响应签名需要信任根才能验证，
+// 而探测工具不持有根证书，因此只能报告「已收到」与「响应自述的状态」。
+func (s *scanner) staplingOf(state *tlssvc.State) (FeatureResult, *StapledOCSP) {
+	feature := FeatureResult{Id: "ocspStapling", Label: "OCSP 装订", Status: FeatureNotSupported}
+	if !state.OCSPStapled || len(state.OCSPResponse) == 0 {
+		feature.Detail = "服务端未装订 OCSP 响应"
+		return feature, nil
+	}
+
+	feature.Status = FeatureSupported
+	feature.Detail = "服务端在握手中装订了 OCSP 响应"
+	stapled := &StapledOCSP{Received: true}
+
+	leaf, issuer, closePair, err := s.leafAndIssuer()
+	if err != nil {
+		stapled.Error = "无法读取证书链以验证装订响应"
+		return feature, stapled
+	}
+	defer closePair()
+
+	response, parseErr := pkisvc.ParseOCSPResponseDER(state.OCSPResponse, leaf, issuer)
+	if parseErr != nil {
+		stapled.Error = "装订响应无法解析"
+		return feature, stapled
+	}
+	defer func() { _ = response.Close() }()
+
+	info := response.Info()
+	stapled.Status = info.CertStatusName()
+	stapled.ThisUpdate = formatOptionalTime(info.ThisUpdate)
+	stapled.NextUpdate = formatOptionalTime(info.NextUpdate)
+	if info.Status != 0 {
+		// 响应级失败：没有证书状态。**不得**把它当成「正常」。
+		stapled.Error = "装订响应状态异常：" + info.StatusText
+	}
+	// 探测工具不持有信任根，因此**不做**签名验证：
+	// 报告 false 而不是假装验证过。
+	stapled.SignatureVerified = info.SignatureVerified
+	return feature, stapled
+}
+
+// probeSessionResumption 用两次连接判定会话恢复。
+//
+// 会话恢复**必须跨连接**才成立：同一把钥匙开两次门不算复用。
+// 因此这里建立**同一个**客户端会话缓存，连两次，看第二次是否**实际**恢复。
+//
+// 三种结论严格区分（不把一次失败等同服务端永久不支持）：
+//
+//   - 第一次握手就失败 → unavailable（无法判定）；
+//   - 两次握手都成功但第二次未复用 → not_supported（服务端不支持）；
+//   - 第二次确实复用了 → supported。
+func (s *scanner) probeSessionResumption() FeatureResult {
+	feature := FeatureResult{Id: "sessionResumption", Label: "会话恢复", Status: FeatureUnavailable}
+
+	cache, err := tlssvc.NewSessionCache(sessionCacheCapacity)
+	if err != nil {
+		feature.Detail = "无法创建会话缓存"
+		return feature
+	}
+
+	opts := tlssvc.Options{
+		ServerName:       s.sni,
+		NextProtos:       alpnProtos,
+		HandshakeTimeout: probeTimeout,
+		SessionCache:     cache,
+	}
+
+	first, err := s.probeSession(opts)
+	if err != nil {
+		feature.Detail = "首次握手失败：" + reasonOf(err)
+		return feature
+	}
+
+	// 等会话就绪：TLS 1.3 的票据在握手之后才送达。
+	waitCtx, cancel := context.WithTimeout(s.ctx, sessionWaitTimeout)
+	info, waitErr := first.WaitSession(waitCtx)
+	cancel()
+	_ = first.Close()
+	if waitErr != nil {
+		feature.Detail = "握手成功但未取得可恢复会话"
+		return feature
+	}
+	if !info.Resumable {
+		feature.Detail = "握手成功但服务端未给出可恢复会话"
+		return feature
+	}
+
+	second, err := s.probeSession(opts)
+	if err != nil {
+		feature.Detail = "第二次握手失败：" + reasonOf(err)
+		return feature
+	}
+	defer func() { _ = second.Close() }()
+
+	if second.State().SessionReused {
+		feature.Status = FeatureSupported
+		feature.Detail = "第二次连接实际复用了会话"
+		return feature
+	}
+	feature.Status = FeatureNotSupported
+	feature.Detail = "已尝试：两次握手均成功，但第二次未复用会话"
+	return feature
 }
 
 // scanOffsite 执行出网附加检查：吊销、CAA、HSTS。
@@ -373,9 +483,13 @@ func (s *scanner) queryOCSP(url string) RevocationEntry {
 	defer func() { _ = parsed.Close() }()
 
 	info := parsed.Info()
-	entry.Status = ocspStatusText(info.CertStatus)
+	entry.Status = info.CertStatusName()
 	entry.ThisUpdate = formatOptionalTime(info.ThisUpdate)
 	entry.NextUpdate = formatOptionalTime(info.NextUpdate)
+	if info.Status != 0 {
+		// 响应级失败：没有证书状态。**不得**把它当成「正常」。
+		entry.Error = "ocsp response status: " + info.StatusText
+	}
 	return entry
 }
 
@@ -473,18 +587,6 @@ func (s *scanner) leafAndIssuer() (*pkisvc.Certificate, *pkisvc.Certificate, fun
 		_ = leaf.Close()
 	}
 	return leaf, issuer, closePair, nil
-}
-
-// ocspStatusText 把状态码转成稳定标识。
-func ocspStatusText(status int) string {
-	switch status {
-	case pkisvc.OCSPCertGood:
-		return "good"
-	case pkisvc.OCSPCertRevoked:
-		return "revoked"
-	default:
-		return "unknown"
-	}
 }
 
 // formatOptionalTime 格式化可空时间。

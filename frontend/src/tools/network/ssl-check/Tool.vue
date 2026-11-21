@@ -150,10 +150,22 @@ interface RevocationEntry {
   error?: string
 }
 
+/** OCSP 装订结论。 */
+interface StapledOCSP {
+  received: boolean
+  status?: string
+  thisUpdate?: string
+  nextUpdate?: string
+  signatureVerified: boolean
+  error?: string
+}
+
 /** 吊销检查汇总。 */
 interface RevocationResult {
   ocsp: RevocationEntry[]
   crl: RevocationEntry[]
+  /** 握手时收到的装订结论；与主动查询分开。 */
+  stapled?: StapledOCSP
 }
 
 /** HSTS 结论。 */
@@ -558,6 +570,26 @@ const offsiteRows = computed<KeyValueRow[]>(() => {
     return []
   }
   const rows: KeyValueRow[] = []
+
+  // 装订结论与主动查询**分开**：前者来自握手，后者是本工具发起的。
+  const stapled = result.revocation.stapled
+  if (stapled) {
+    rows.push({
+      label: t('tools.ssl-check.results.ocspStapled'),
+      value: stapled.error
+        ? `${stapled.status ?? 'unknown'} (${stapled.error})`
+        : (stapled.status ?? 'unknown'),
+      hint: stapled.signatureVerified
+        ? t('tools.ssl-check.results.stapleVerified')
+        : t('tools.ssl-check.results.stapleUnverified'),
+      level:
+        stapled.status === 'revoked'
+          ? ('danger' as const)
+          : stapled.error || stapled.status === 'unknown'
+            ? ('warning' as const)
+            : ('success' as const),
+    })
+  }
 
   for (const entry of result.revocation.ocsp) {
     rows.push({

@@ -37,6 +37,11 @@ type ServerOptions struct {
 	// EncCertPEM / EncKeyPEM 是 NTLS 的**加密**证书与私钥。
 	EncCertPEM []byte
 	EncKeyPEM  []byte
+	// OCSPStaple 是服务端附加的 OCSP 装订响应 DER。
+	//
+	// 它只服务于**测试与自检**（回环上验证装订判定），
+	// 真实服务端由各自的证书服务提供。
+	OCSPStaple []byte
 }
 
 // Listen 在已有监听器上包一层 TLS。
@@ -139,6 +144,7 @@ func serverConfig(opts ServerOptions) (*tsTLS.Config, func(), error) {
 			CipherSuites: opts.CipherSuites,
 			NextProtos:   opts.NextProtos,
 			Verification: tsTLS.VerifyNone,
+			OCSPStaple:   opts.OCSPStaple,
 		}
 		release = func() {
 			_ = cert.Close()

@@ -174,7 +174,7 @@ resolve → connect → handshake → certificate → protocols → ciphers
 | `features` | array | `[{ id, label, status, detail? }]` |
 | `clients` | array | `[{ id, vendor, os, engine, profileVersion, supported, reason?, negotiatedVersion?, cipher?, alpn? }]` |
 | `caa` | object | `{ queried, records[], permitted, violations[], error? }` |
-| `revocation` | object | `{ ocsp[], crl[] }`，每项 `{ url, status, thisUpdate?, nextUpdate?, error? }` |
+| `revocation` | object | `{ ocsp[], crl[], stapled? }`，主动查询项为 `{ url, status, thisUpdate?, nextUpdate?, error? }`；`stapled` 见下 |
 | `hsts` | object | `{ present, maxAge, includeSubDomains, preload, error? }` |
 | `grade` | object | `{ letter, score, categories, caps[], issues[] }` |
 | `chains` | array | 抓到的全部证书链，结构同 `cert-chain-fetch` 的 `chains[]` |
@@ -216,6 +216,27 @@ resolve → connect → handshake → certificate → protocols → ciphers
 `features[].status` ∈ `supported` | `not_supported` | `unavailable`。
 **`unavailable` 与 `not_supported` 是不同结论**：前者表示当前 TLS 引擎拿不到该信息，
 不参与计分，也**不**触发档位上限。
+
+`sessionResumption` 与 `ocspStapling` 是**真实探测**出来的：
+
+- `sessionResumption` 用**两次连接**判定 —— 共享同一个客户端会话缓存，
+  看第二次是否**实际复用**了会话（`not_supported` = 两次握手均成功但第二次未复用；
+  `unavailable` = 握手失败或拿不到会话，**不等于**服务端不支持）；
+- `ocspStapling` 报告服务端**是否**在握手中装订了 OCSP 响应。
+
+`revocation.stapled` 是握手时收到的装订响应结论，
+与 `revocation.ocsp[]`（**主动**查询）**分开**：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `received` | bool | 是否收到装订响应 |
+| `status` | string | `good` \| `revoked` \| `unknown` |
+| `thisUpdate` / `nextUpdate` | string | 该状态的有效窗口（RFC 3339） |
+| `signatureVerified` | bool | 响应签名是否已验证（探测工具不持有信任根，通常为 `false`） |
+| `error` | string | 解析或响应级失败原因 |
+
+> **响应级失败不等于「证书正常」**：OCSP 响应的 `responseStatus != 0` 时没有证书状态，
+> 此时 `status` 为 `unknown` 且 `error` 给出原因，**不会**报成 `good`。
 
 `ciphers[].verdict` ∈ `supported` | `rejected` | `unavailable`。
 
@@ -278,8 +299,6 @@ resolve → connect → handshake → certificate → protocols → ciphers
 | 能力 | 原因 |
 | --- | --- |
 | SSLv2 / SSLv3 | Tongsuo 基于 OpenSSL 3.x 兼容层，协议已被移除 |
-| OCSP 装订响应 | 上游未暴露装订原文（`tongsuo-go` I-23）；吊销结论改用**主动 OCSP 查询** |
-| 会话恢复 | 上游未暴露会话复用标志（I-25） |
 | TLS 压缩 | 本工具未采集；安全重协商已由原生状态真实判定，不在不可测项内 |
 | SCT（TLS 扩展形式） | 上游已有 `CaptureSCT`，本项目尚未接入；证书内嵌 SCT 仍可读 |
 | 握手失败的具体 alert 码 | 当前响应不输出具体 alert；归因采用对照握手，错误分类仍待复核 |

@@ -18,6 +18,14 @@ import (
 // 返回监听地址、端口与关停函数。私钥在测试内生成，**不**落盘。
 func selfSignedServer(t *testing.T, minVersion uint16) (string, int, func()) {
 	t.Helper()
+	return selfSignedServerWithStaple(t, minVersion, nil)
+}
+
+// selfSignedServerWithStaple 起一个带 OCSP 装订响应的自签名服务端。
+//
+// staple 为空表示服务端不装订。
+func selfSignedServerWithStaple(t *testing.T, minVersion uint16, staple []byte) (string, int, func()) {
+	t.Helper()
 
 	pair, err := pkisvc.Generate("EC", 0, "P-256")
 	if err != nil {
@@ -63,6 +71,7 @@ func selfSignedServer(t *testing.T, minVersion uint16) (string, int, func()) {
 		CertPEM:    certPEM,
 		KeyPEM:     keyPEM,
 		MinVersion: minVersion,
+		OCSPStaple: staple,
 	}
 	done := make(chan struct{})
 	go func() {

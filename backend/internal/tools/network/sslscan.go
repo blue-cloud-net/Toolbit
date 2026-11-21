@@ -77,6 +77,13 @@ const (
 	scanWorkers = 4
 	// maxCiphersPerVersion 是每个版本最多探测的套件数。
 	maxCiphersPerVersion = 40
+	// sessionCacheCapacity 是会话恢复探测用的客户端缓存容量。
+	sessionCacheCapacity = 4
+	// sessionWaitTimeout 是等待会话票据到达的窗口。
+	//
+	// TLS 1.3 的票据在握手之后才送达；窗口太短会漏判，
+	// 太长会拖慢扫描 —— 两次握手 + 等待都在总预算内。
+	sessionWaitTimeout = 3 * time.Second
 )
 
 // 特性状态。
@@ -310,10 +317,33 @@ type RevocationEntry struct {
 
 // RevocationResult 是吊销检查汇总。
 type RevocationResult struct {
-	// Ocsp 是 OCSP 查询记录。
+	// Ocsp 是**主动** OCSP 查询记录。
 	Ocsp []RevocationEntry `json:"ocsp"`
 	// Crl 是 CRL 查询记录。
 	Crl []RevocationEntry `json:"crl"`
+	// Stapled 是握手时收到的 **OCSP 装订**结论。
+	//
+	// 它与上面的主动查询**分开**：装订是服务端在 TLS 握手里附带的，
+	// 主动查询是本工具自己发起的 —— 两者不可互相替代，
+	// 也不能用主动查询的结果去证明「服务端支持装订」。
+	Stapled *StapledOCSP `json:"stapled,omitempty"`
+}
+
+// StapledOCSP 是 OCSP 装订响应的结论。
+type StapledOCSP struct {
+	// Received 报告握手是否收到装订响应。
+	Received bool `json:"received"`
+	// Status 是 good / revoked / unknown；未收到时为空串。
+	Status string `json:"status,omitempty"`
+	// ThisUpdate / NextUpdate 是该状态的有效窗口。
+	ThisUpdate string `json:"thisUpdate,omitempty"`
+	NextUpdate string `json:"nextUpdate,omitempty"`
+	// SignatureVerified 报告响应签名是否已验证。
+	//
+	// 未验证时**不代表**响应可信（见 `pkisvc` 的说明）。
+	SignatureVerified bool `json:"signatureVerified"`
+	// Error 是解析或验证失败原因。
+	Error string `json:"error,omitempty"`
 }
 
 // HSTSResult 是 HSTS 头检查结论。
@@ -487,6 +517,8 @@ type scanner struct {
 	onEvent func(ScanEvent)
 	// chainDER 是首次握手拿到的证书链 DER（叶 → 根）。
 	chainDER [][]byte
+	// stapled 是握手时收到的 OCSP 装订结论；未探测时为 nil。
+	stapled *StapledOCSP
 	// done 是已完成项数。
 	done int
 	// total 是总项数。
@@ -525,6 +557,20 @@ func (s *scanner) reportItem(phase, item string) {
 // 每次探测都重新建连（HTTP/1.1 的连接复用语义不适用于「换参数再握手」），
 // 但地址只解析一次 —— DNS 由 `DialTCP` 内部复用同一解析结果。
 func (s *scanner) probe(opts tlssvc.Options) (*tlssvc.State, error) {
+	session, err := s.probeSession(opts)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = session.Close() }()
+	state := session.State()
+	return &state, nil
+}
+
+// probeSession 在已校验的地址上做一次握手，并**保留**连接。
+//
+// 会话恢复的判定需要在握手后继续等待会话票据（TLS 1.3 的票据在握手后才到），
+// 因此需要一个不立即关闭的入口。
+func (s *scanner) probeSession(opts tlssvc.Options) (*tlssvc.Session, error) {
 	raw, _, err := s.guard.DialTCP(s.ctx, s.host, s.port)
 	if err != nil {
 		return nil, err
@@ -533,9 +579,7 @@ func (s *scanner) probe(opts tlssvc.Options) (*tlssvc.State, error) {
 	if hsErr != nil {
 		return nil, hsErr
 	}
-	defer func() { _ = session.Close() }()
-	state := session.State()
-	return &state, nil
+	return session, nil
 }
 
 // ScanTLS 执行一次完整扫描。
@@ -649,6 +693,8 @@ func ScanTLS(
 		result.Revocation, result.Caa, result.Hsts = s.scanOffsite(leafURLs, host, port, checks)
 		s.report(ScanPhaseOffsite, "")
 	}
+	// 装订结论与主动查询**分开**：它来自握手，与是否发起主动查询无关。
+	result.Revocation.Stapled = s.stapled
 
 	result.Grade = gradeScan(result, checks)
 	s.report(ScanPhaseGrade, "")
