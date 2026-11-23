@@ -1,6 +1,6 @@
 # 前端规范
 
-> 状态：Draft ｜ 适用版本：v0.9.0 ｜ 最后更新：2026-11-18
+> 状态：Draft ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-23
 
 适用目录：`frontend/`。
 
@@ -184,9 +184,9 @@ ToolPageLayout
 | `MaterialInput` | **通用**材料输入框，供所有以 PEM 文本承载的材料共用（证书 / CSR / CRL / P7B / PFX …）：**两个互斥入口**，一屏只渲染一个面板——「上传文件」（大拖放区）与「粘贴文本」（纯文本框），用分段控件（`ElRadioGroup` + `ElRadioButton`）切换，右侧是「格式」下拉；**禁止**做成「文本框上叠一个浮层 + 隐藏开关」——那种布局要靠「点哪儿都收起」的隐式规则维持，容易出现状态不闭环；文件选择用 Element Plus 的 `ElUpload`（拖放模式）作拖放区，拖入时嗅探 PEM / DER / base64 / 十六进制并自动切换格式，导入成功后自动切到「粘贴文本」面板；已导入文件显示为胶囊标签；`append` 让多文件追加成 bundle，`slug` 让体积上限取工具目录登记的请求体限额 |
 | `FileTextInput` | 文件或文本二选一 |
 | `FileDropZone` | 拖拽上传区，含大小与类型提示 |
-| `CodeEditor` | 等宽多行编辑（Tab 处理、折行开关、可选行号）；行号是编辑框内的**窄轨**，与输入区共用同一外框，**禁止**做成并列的独立盒子 |
+| `CodeEditor` | 等宽多行编辑（Tab 处理、折行开关、可选行号）；行号是编辑框内的**窄轨**，与输入区共用同一外框，**禁止**做成并列的独立盒子。**必须**通过 `defineExpose` 暴露 `focusPosition(line, column)`、`getSelection()`、`replaceSelection(text)` 三个方法，供「定位并选中错误区间」「从结果回填输入」使用 |
 | `SearchField` | 键入即筛选的搜索框（自带标签、清空按钮、可选自动聚焦） |
-| `JsonViewer` | 折叠树形 JSON 展示 |
+| `JsonViewer` | 折叠树形 JSON 展示；**必须**通过 `defineEmits` 发出 `copy-path` 与 `copy-value`（携带节点路径与节点值），供「复制 JSONPath」「复制该节点值」使用 |
 | `ByteView` | 十六进制转储 |
 | `Asn1Tree` | ASN.1 结构树 |
 | `CertChainTable` | 证书链梯（叶 → 根的竖向链：角色徽标、有效期、剩余天数、指纹、连接诊断与详情入口；断链点就地标出） |
@@ -203,6 +203,8 @@ ToolPageLayout
 | `CopyButton` / `DownloadButton` | 复制（**图标式**，tooltip 固定为「复制」，结果用 `ElMessage` 提示） / 下载（文本走 `content`，**二进制产物**如 PNG 走 `base64`，解码逻辑见 `components/tool/base64.ts`） |
 | `EmptyState` / `ErrorAlert` / `LoadingSkeleton` | 状态展示 |
 | `ProgressStream` | 流式进度（ssl-check） |
+| `DiffView` | 差异视图（`text-diff` 等）：统一 / 并排双视图、行号列、hunk 列表、上一处 / 下一处差异导航、**单侧为空**时的显式标注；窄屏（≤640px）自动由并排堆叠为统一 |
+| `NextStepCard` | 「下一步」卡片：显示目标工具名、**推荐原因**与待交接字段预览；点击后**必须**先弹确认对话框，用户确认才跳转 |
 
 **禁止**在工具组件内重复实现上述能力。
 
@@ -235,6 +237,11 @@ ToolPageLayout
 - 「清理缓存」**必须**二次确认，**必须**在清理后重新加载页面，让分栏比例等页面内状态一并回到默认。
 - 工具内部状态用 `ref` / `reactive` / `computed` 局部管理。
 - 组合式函数**必须**在卸载时清理副作用（定时器、事件监听、AbortController）。
+- **跨工具交接只允许走内存**：由 `frontend/src/tools/handoff.ts` 这个专用 store 暂存**用户已确认**的字段。
+  - 交接数据**禁止**写入 `localStorage` / `sessionStorage` / IndexedDB，也**禁止**进入 URL 查询串；
+  - 字段**必须**走白名单（未登记的字段一律丢弃），暂存有 TTL（默认 60 s），**命中即清**；
+  - 离开来源工具路由时**必须**清除暂存；
+  - 目标工具**只预填参数，不自动运行**——是否发起请求由用户决定。
 
 ---
 
@@ -481,6 +488,12 @@ ToolPageLayout
 - **语义色只能来自共享组件。** 取值范围是 `DataTable` 的 `cellLevels` / `row.level` / `badges` 与 `StatGrid` 的 `level`；
   需要「彩色标签」时用 `DataTable` 的 `badges`，**禁止**在工具页自造颜色（如 `#4caf50`），也**不引入** `ElTag`。
 - 页签选中项**禁止**持久化（不写 `localStorage` / `sessionStorage`），刷新后回到默认页签。
+- **下载必须覆盖文本与二进制两类产物。**
+  - 文本产物走 `DownloadButton` 的 `content`，**必须**给出明确的文件名与 mime（如 `decoded.txt`、`chain.pem`）；
+  - 二进制产物**必须**提供下载：后端返回 base64，前端走 `DownloadButton` 的二进制通道（`components/tool/base64.ts`），
+    **禁止**把二进制只渲染成文本而不给下载；
+  - 解码出的字节**不是合法 UTF-8** 时，**禁止**用 `String(bytes)` 转换（会把字节替换成 `U+FFFD`），
+    **必须**走后端 base64 通道以保证字节无损。
 
 ---
 

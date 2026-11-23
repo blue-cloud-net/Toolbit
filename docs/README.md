@@ -1,6 +1,6 @@
 # 文档索引
 
-> 状态：Stable ｜ 适用版本：v0.10.0 ｜ 最后更新：2026-11-18
+> 状态：Stable ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-23
 
 本目录是 Toolbit 的完整文档集。
 
@@ -38,6 +38,7 @@
 | [tools.md](tools.md) | 113 个工具的产品规格与使用说明 |
 | [tool-candidates.md](tool-candidates.md) | 未完成候选、增强与边界；交付后移除 |
 | [roadmap.md](roadmap.md) | 未完成版本、退出标准、1.x 展望与风险 |
+| [v0.13.0.md](v0.13.0.md) | v0.13.0「现有工具体验完善」的逐项细则、验收矩阵与批次顺序 |
 | [glossary.md](glossary.md) | 术语表 |
 | [third-party.md](third-party.md) | 第三方依赖的用途、许可、能力边界与基线 |
 
