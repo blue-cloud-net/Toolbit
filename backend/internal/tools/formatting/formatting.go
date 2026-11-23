@@ -27,11 +27,22 @@ const (
 	//
 	// 只对 `js-format` 生效，其它格式化工具**不接受**这个动作。
 	ActionObfuscate = "obfuscate"
+	// ActionQuery 查询：按 JSONPath 受限子集定位节点。
+	//
+	// 只对 `json-format` 生效，其它格式化工具**不接受**这个动作。
+	ActionQuery = "query"
 )
 
 // Actions 返回受支持的操作名（顺序稳定）。
 func Actions() []string {
 	return []string{ActionFormat, ActionMinify, ActionValidate}
+}
+
+// JSONActions 返回 json-format 支持的操作名（顺序稳定）。
+//
+// 与通用集合的区别只在 `query`：只有 JSON 有结构化定位需求。
+func JSONActions() []string {
+	return []string{ActionFormat, ActionMinify, ActionValidate, ActionQuery}
 }
 
 // JSActions 返回 JavaScript 格式化工具支持的操作名（顺序稳定）。
@@ -56,6 +67,8 @@ type SyntaxError struct {
 	Line int `json:"line"`
 	// Column 是出错列号，从 1 开始；无法定位时为 0。
 	Column int `json:"column"`
+	// Offset 是出错位置的字节偏移，从 1 开始；无法定位时为 0。
+	Offset int `json:"offset"`
 	// Message 是错误原因（英文，不含用户输入）。
 	Message string `json:"message"`
 }
@@ -67,6 +80,7 @@ func SyntaxErr(code toolerr.Code, se SyntaxError) error {
 	params := map[string]any{
 		"line":    se.Line,
 		"column":  se.Column,
+		"offset":  se.Offset,
 		"message": se.Message,
 	}
 	return toolerr.Newf(code, params)
@@ -87,6 +101,19 @@ func validateAction(raw string) error {
 		return nil
 	default:
 		return tools.InvalidField("action", Actions(), raw)
+	}
+}
+
+// validateJSONAction 校验 json-format 的操作名。
+//
+// 与通用校验的区别只在 `query`：只有 JSON 有结构化定位需求，
+// 其它格式化工具**不能**用它。
+func validateJSONAction(raw string) error {
+	switch raw {
+	case "", ActionFormat, ActionMinify, ActionValidate, ActionQuery:
+		return nil
+	default:
+		return tools.InvalidField("action", JSONActions(), raw)
 	}
 }
 

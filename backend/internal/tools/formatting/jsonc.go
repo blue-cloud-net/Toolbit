@@ -65,7 +65,7 @@ func stripJSONC(text string) (string, error) {
 			// 块注释：抹到 `*/`，换行符保留（否则行号会错）。
 			end := strings.Index(string(buf[i+2:]), "*/")
 			if end < 0 {
-				return "", errUnterminatedComment
+				return "", &jsoncError{reason: "unterminated comment", offset: i + 1}
 			}
 			for j := i; j < i+2+end+2 && j < len(buf); j++ {
 				if buf[j] != '\n' {
@@ -100,13 +100,12 @@ func nextJSONCTokenIsClose(buf []byte, start int) bool {
 	return false
 }
 
-// errUnterminatedComment 是块注释没有闭合时的错误。
-var errUnterminatedComment = &jsoncError{reason: "unterminated comment"}
-
 // jsoncError 是 JSONC 预处理阶段的错误。
 type jsoncError struct {
 	// reason 是错误原因（不含用户输入）。
 	reason string
+	// offset 是出错位置的字节偏移，从 1 开始。
+	offset int
 }
 
 // Error 返回错误描述。

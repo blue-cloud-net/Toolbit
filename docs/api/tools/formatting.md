@@ -1,6 +1,6 @@
 # 格式化 API
 
-> 状态：Stable ｜ 适用版本：v0.12.0 ｜ 最后更新：2026-11-23
+> 状态：Stable ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-23
 
 覆盖 **11** 个格式化类工具。端点均为 `POST /api/v1/tools/{slug}`；
 除 `xml-schema-validate` 为 `standard` 档位外，其余均为 `light` 档位。
@@ -32,8 +32,11 @@
 | `indent` | int | 否 | 缩进宽度，默认 2 |
 
 - `action: validate` **不**改写内容，只返回是否合法；
-- 语法错误返回 `INVALID_JSON` / `INVALID_XML` / `INVALID_YAML` / `INVALID_TOML`，`params` 含 `line` 与 `column`；
-- 服务端**必须**在解析失败时**原样保留**用户输入（前端在错误提示中展示）。
+- 语法错误是**结论**而不是请求失败：格式化类工具返回 HTTP `200` 与 `valid: false`，
+  位置与原因放在响应的 `error` 字段里；
+- 例外是 `format-convert`：跨格式转换失败时返回
+  `INVALID_JSON` / `INVALID_YAML` / `INVALID_TOML` / `INVALID_XML`，`params` 含 `line` 与 `column`；
+- 错误响应的 `message` 与 `params` **不含**用户输入内容（字段名与枚举值可以出现）。
 
 > `js-format` 额外接受 `obfuscate` 动作，详见该工具的章节；
 > `xml-schema-validate` **不**共用这套字段（它是双输入的校验工具）。
@@ -47,8 +50,9 @@
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `input` | object | 是 | `{ data }` |
-| `action` | string | 否 | `format` \| `minify` \| `validate` |
-| `indent` | int | 否 | 缩进宽度（默认 2）；`minify` 时忽略 |
+| `action` | string | 否 | `format`（默认）\| `minify` \| `validate` \| `query` |
+| `path` | string | 否 | JSONPath 受限子集（见下）；`action: query` 时必填 |
+| `indent` | int | 否 | 缩进宽度（默认 2，取值 `0`–`10`）；`minify` 与 `query` 时忽略 |
 | `sortKeys` | bool | 否 | 是否按键排序 |
 | `escapeUnicode` | bool | 否 | 是否转义非 ASCII 字符 |
 | `dialect` | string | 否 | `json`（默认）\| `jsonc` |
@@ -57,13 +61,46 @@
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `output` | string | 格式化结果 |
-| `valid` | bool | 是否合法 |
-| `error` | object | `{ line, column, message }` |
+| `output` | string | `format` / `minify` 的结果；`validate` 与 `query` 时为空串 |
+| `valid` | bool | 内容是否合法 |
+| `found` | bool | `query` 是否命中节点；未命中不算错误 |
+| `nodeType` | string | 命中节点的类型：`object` \| `array` \| `string` \| `number` \| `boolean` \| `null`；单命中时出现 |
+| `value` | string | 命中节点的**压缩** JSON 文本；单命中时出现 |
+| `matches` | array | 通配命中的全部节点，元素为 `{ path, value }`；路径含 `[*]` 时出现 |
+| `error` | object | `{ line, column, offset, message }`；合法时缺省 |
 
 ### 错误
 
-`INVALID_JSON`、`INVALID_FIELD`。
+`MISSING_FIELD`（`action: query` 未填 `path`）、`INVALID_FIELD`（`action` / `dialect` 不在枚举内、`indent` 越界，或 `path` 使用了不支持的语法）。
+
+> 语法错误**不是**错误响应：状态码仍为 `200`，`valid` 为 `false`，位置与原因放在 `error` 里。
+> `error.message` 只给稳定的原因短语（`duplicate object key`、`trailing content`、`invalid JSONC` 等），
+> **不包含**用户输入。
+>
+> 三个位置字段的口径不同，前端按需选用：`line` 与 `column` 从 1 起算、`column` 以**字符（rune）**计，
+> 可直接用于编辑器光标定位；`offset` 是从 1 起算的**字节**偏移，供程序精确切分原文。
+> 以下三类此前无位置的错误现在都会给出位置：**重复键**（指向重复键本身）、
+> **尾随内容**（指向第一个多余字符）、**JSONC 去注释失败**（指向未闭合的注释起点）。
+
+### JSONPath 受限子集
+
+`action: query` 只接受**定位**够用的语法：
+
+| 形式 | 含义 |
+| --- | --- |
+| `$` | 根节点 |
+| `.name` | 对象成员；`name` 不能含空白、引号或方括号，含这些字符时改用 `['name']` |
+| `['name']` | 对象成员；单双引号皆可，支持 `\'`、`\"` 与 `\\` 转义，因此可含任意字符 |
+| `[n]` | 数组下标；从 0 起算，不接受负数与前导空白 |
+| `[*]` | 通配；数组按下标展开，对象按成员展开 |
+
+- 过滤器（`[?(...)]`）、脚本表达式（`[(...)]`）、递归下降（`..`）与成员通配（`.*`）**一律拒绝**，
+  返回 `INVALID_FIELD`（`field: path`，`actual` 只放简短原因标记，如 `recursive descent`、`filter or script`，
+  **不回显**填写的路径）；
+- **未命中不算错误**：返回 `found: false` 且 `valid: true`，前端据此显示「未命中」而不是错误；
+- 通配命中时返回 `matches`，每条带**规范化路径**（如 `$.items[0].id`），可直接粘回查询框再次查询；
+- 键名不是合法标识符（含空格、中文标点等）时，规范化路径改用 `['...']` 形式，并对 `\` 与 `'` 转义；
+- `query` 与 `dialect: jsonc` 可以组合：JSONC 先被抹成等长 JSON，再按路径取值。
 
 > `dialect: jsonc` 支持 `//` 行注释、`/* */` 块注释与尾逗号。
 > 注释与尾逗号在解析前被抹成**等长空白**，因此**键序、重复键检测与错误位置**

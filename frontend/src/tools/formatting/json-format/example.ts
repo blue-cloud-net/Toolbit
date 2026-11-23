@@ -8,8 +8,10 @@ export interface JsonFormatExample {
   label: string
   /** 输入内容。 */
   input: string
-  /** 操作：format / minify / validate。 */
-  action: 'format' | 'minify' | 'validate'
+  /** 操作：format / minify / validate / query。 */
+  action: 'format' | 'minify' | 'validate' | 'query'
+  /** 查询路径；仅 `query` 使用。 */
+  path?: string
   /** 缩进宽度。 */
   indent: number
   /** 是否按键排序。 */
@@ -48,9 +50,21 @@ export const SORT_EXAMPLE: JsonFormatExample = {
   escapeUnicode: false,
 }
 
+/** 查询示例：按受限 JSONPath 定位一个节点。 */
+export const QUERY_EXAMPLE: JsonFormatExample = {
+  label: '按路径查询',
+  input: '{"store":{"book":[{"title":"入门","price":39},{"title":"进阶","price":59}]}}',
+  action: 'query',
+  path: '$.store.book[0].title',
+  indent: 2,
+  sortKeys: false,
+  escapeUnicode: false,
+}
+
 /** 全部示例。 */
 export const EXAMPLES: readonly JsonFormatExample[] = [
   DEFAULT_EXAMPLE,
   MINIFY_EXAMPLE,
   SORT_EXAMPLE,
+  QUERY_EXAMPLE,
 ]

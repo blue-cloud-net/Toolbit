@@ -2,7 +2,8 @@
   "actions": {
     "format": "Format",
     "minify": "Minify",
-    "validate": "Validate"
+    "validate": "Validate",
+    "query": "Query"
   },
   "fields": {
     "input": "JSON text",
@@ -10,13 +11,15 @@
     "indent": "Indent width",
     "sortKeys": "Sort keys",
     "escapeUnicode": "Escape non-ASCII characters",
-    "dialect": "Dialect"
+    "dialect": "Dialect",
+    "path": "Query path"
   },
   "options": {
     "action": {
       "format": "Format (re-indent)",
       "minify": "Minify (strip whitespace)",
-      "validate": "Validate (syntax only)"
+      "validate": "Validate (syntax only)",
+      "query": "Query (read a node by path)"
     },
     "dialect": {
       "json": "JSON (standard)",
@@ -30,30 +33,52 @@
     "valid": "Valid",
     "invalid": "Invalid",
     "position": "Error position",
-    "reason": "Error reason"
+    "reason": "Error reason",
+    "found": "Query result",
+    "hit": "Matched",
+    "notFound": "The path matched no node",
+    "nodeType": "Node type",
+    "matches": "Matches",
+    "path": "Path",
+    "value": "Value",
+    "locate": "Go to the error position"
   },
   "examples": [
     {
       "label": "Format JSON",
-      "value": "{\"name\":\"toolbit\",\"version\":1}"
+      "value": "{\"name\":\"toolbit\",\"version\":1,\"tags\":[\"cli\",\"web\"]}"
     },
     {
       "label": "Minify JSON",
       "value": "{\n  \"a\" : 1\n}"
     },
     {
-      "label": "Duplicate key sample",
-      "value": "{\"a\":1,\"a\":2}"
+      "label": "Sort keys",
+      "value": "{\"b\":1,\"a\":2,\"c\":3}"
+    },
+    {
+      "label": "Query by path",
+      "value": "{\"store\":{\"book\":[{\"title\":\"Getting started\",\"price\":39},{\"title\":\"Advanced\",\"price\":59}]}}"
     }
   ],
   "hints": {
     "input": "The tool keeps the original order of object keys; duplicate keys are reported as invalid instead of being silently overwritten.",
-    "action": "Validate only reports whether the syntax is legal; it does not rewrite the content.",
+    "action": "Validate only reports whether the syntax is legal and never rewrites the content; Query reads the selected node without modifying it.",
     "indent": "The indent width is measured in spaces; 2, 4 and 8 are available.",
     "sortKeys": "Sorting only affects the key order of objects; array order never changes.",
     "escapeUnicode": "Escaping turns Chinese and other characters into \\uXXXX form, which is handy for environments that only accept ASCII.",
     "dialect": "JSONC accepts `//` and `/* */` comments as well as trailing commas; they are blanked out before parsing, so key order and error positions stay the same. JSON5 is not supported.",
-    "output": "Format re-indents with the chosen width; minify removes every unnecessary whitespace character."
+    "output": "Format re-indents with the chosen width; minify removes every unnecessary whitespace character.",
+    "path": "Only the locating subset is supported: `$`, `.name`, `['name']`, `[n]` and `[*]`. Filters, recursive descent and script expressions are rejected; use an explicit index or key instead.",
+    "pathErrors": {
+      "empty": "Enter a query path, for example `$.store.book[0].title`.",
+      "prefix": "The path must start with `$`.",
+      "recursive": "Recursive descent `..` is not supported; write out the full levels.",
+      "wildcardMember": "`.*` is not supported; use `[*]` for array wildcards or name the key explicitly.",
+      "filterOrScript": "Filters and script expressions are not supported; use an explicit index or key.",
+      "bracket": "The bracket expression is incomplete; use `['name']`, `[0]` or `[*]`.",
+      "segment": "A path segment is incomplete; check that `.` and brackets are paired."
+    }
   },
   "faq": [
     {
@@ -67,6 +92,10 @@
     {
       "q": "Do large integers lose precision?",
       "a": "No. Numbers are parsed as their original literal, so values beyond the JavaScript safe integer range are emitted unchanged."
+    },
+    {
+      "q": "Why is only part of JSONPath supported?",
+      "a": "Filters and recursive descent differ a lot between languages, so results are easy to misread. This tool offers only the locating subset that behaves predictably: `$`, `.name`, `['name']`, `[n]` and `[*]`. For more complex filtering, read the array first and filter it yourself."
     }
   ]
 }

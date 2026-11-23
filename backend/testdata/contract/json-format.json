@@ -58,13 +58,98 @@
       }
     },
     {
-      "name": "重复键判为非法",
+      "name": "重复键判为非法并给出位置",
       "request": {
         "input": { "data": "{\"a\":1,\"a\":2}" }
       },
       "expect": {
         "code": 0,
-        "dataContains": { "valid": false }
+        "dataContains": {
+          "valid": false,
+          "error": {
+            "line": 1,
+            "column": 8,
+            "offset": 8,
+            "message": "duplicate object key"
+          }
+        }
+      }
+    },
+    {
+      "name": "尾随内容给出位置",
+      "request": {
+        "input": { "data": "{\"a\":1} extra" }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "valid": false,
+          "error": {
+            "line": 1,
+            "column": 9,
+            "message": "trailing content"
+          }
+        }
+      }
+    },
+    {
+      "name": "查询命中单节点",
+      "request": {
+        "input": { "data": "{\"a\":1}" },
+        "action": "query",
+        "path": "$.a"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "valid": true,
+          "found": true,
+          "nodeType": "number",
+          "value": "1"
+        }
+      }
+    },
+    {
+      "name": "查询未命中不算错误",
+      "request": {
+        "input": { "data": "{\"a\":1}" },
+        "action": "query",
+        "path": "$.missing"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "valid": true, "found": false }
+      }
+    },
+    {
+      "name": "查询通配返回全部命中",
+      "request": {
+        "input": { "data": "{\"items\":[{\"id\":1},{\"id\":2}]}" },
+        "action": "query",
+        "path": "$.items[*].id"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "valid": true,
+          "found": true,
+          "matches": [
+            { "path": "$.items[0].id", "value": "1" },
+            { "path": "$.items[1].id", "value": "2" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "查询拒绝不支持的路径",
+      "request": {
+        "input": { "data": "{\"a\":1}" },
+        "action": "query",
+        "path": "$.a[?(@.x)]"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
       }
     },
     {

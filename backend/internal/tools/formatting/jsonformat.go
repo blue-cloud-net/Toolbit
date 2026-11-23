@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
@@ -15,8 +16,10 @@ import (
 type JSONFormatRequest struct {
 	// Input 是待处理的 JSON 文本。
 	Input TextInput `json:"input"`
-	// Action 是 format、minify 或 validate。
+	// Action 是 format、minify、validate 或 query。
 	Action string `json:"action"`
+	// Path 是 JSONPath 受限子集表达式；仅 query 时使用。
+	Path string `json:"path"`
 	// Indent 是缩进宽度；默认 2。
 	Indent int `json:"indent"`
 	// SortKeys 是否按键排序。
@@ -29,12 +32,28 @@ type JSONFormatRequest struct {
 
 // JSONFormatResult 是 json-format 工具的响应。
 type JSONFormatResult struct {
-	// Output 是处理结果；validate 时为空串。
+	// Output 是处理结果；validate 与 query 时为空串。
 	Output string `json:"output"`
 	// Valid 是内容是否合法。
 	Valid bool `json:"valid"`
+	// Found 是 query 是否命中节点。
+	Found bool `json:"found"`
+	// NodeType 是命中节点的 JSON 类型；query 单命中时有效。
+	NodeType string `json:"nodeType,omitempty"`
+	// Value 是命中节点的原始 JSON 文本；query 单命中时有效。
+	Value string `json:"value,omitempty"`
+	// Matches 是通配路径命中的全部节点；query 含通配时有效。
+	Matches []JSONPathMatch `json:"matches,omitempty"`
 	// Error 是语法错误的位置与原因；合法时为 nil。
 	Error *SyntaxError `json:"error,omitempty"`
+}
+
+// JSONPathMatch 是 query 命中的一个节点。
+type JSONPathMatch struct {
+	// Path 是规范化路径，可直接粘回查询框。
+	Path string `json:"path"`
+	// Value 是节点的原始 JSON 文本。
+	Value string `json:"value"`
 }
 
 // JSONFormat 美化、压缩或校验 JSON。
@@ -54,6 +73,11 @@ func JSONFormat(req *JSONFormatRequest) (JSONFormatResult, error) {
 		stripped, stripErr := stripJSONC(text)
 		if stripErr != nil {
 			se := SyntaxError{Message: "invalid JSONC"}
+			var cause *jsoncError
+			if errors.As(stripErr, &cause) && cause.offset > 0 {
+				se.Offset = cause.offset
+				se.Line, se.Column = positionOf(text, cause.offset)
+			}
 			return JSONFormatResult{Output: "", Valid: false, Error: &se}, nil
 		}
 		text = stripped
@@ -66,6 +90,10 @@ func JSONFormat(req *JSONFormatRequest) (JSONFormatResult, error) {
 			Valid:  false,
 			Error:  synErr,
 		}, nil
+	}
+
+	if action(req.Action) == ActionQuery {
+		return queryJSON(value, req)
 	}
 
 	if action(req.Action) == ActionValidate {
@@ -88,7 +116,7 @@ func JSONFormat(req *JSONFormatRequest) (JSONFormatResult, error) {
 
 // Validate 做字段级校验。
 func (r *JSONFormatRequest) Validate() error {
-	if err := validateAction(r.Action); err != nil {
+	if err := validateJSONAction(r.Action); err != nil {
 		return err
 	}
 	if err := validateIndent(r.Indent); err != nil {
@@ -99,7 +127,69 @@ func (r *JSONFormatRequest) Validate() error {
 	default:
 		return tools.InvalidField("dialect", JSONDialects(), r.Dialect)
 	}
+	if action(r.Action) == ActionQuery {
+		if _, err := r.pathSteps(); err != nil {
+			return err
+		}
+	}
 	return r.Input.Validate("input")
+}
+
+// pathSteps 解析并校验路径。
+//
+// 语法错误统一报 `INVALID_FIELD`（`field="path"`）：`actual` 只放简短的
+// 原因标记，**不**回显用户填写的路径。
+func (r *JSONFormatRequest) pathSteps() ([]jsonPathStep, error) {
+	if strings.TrimSpace(r.Path) == "" {
+		return nil, tools.MissingField("path")
+	}
+	steps, pathErr := parseJSONPath(r.Path)
+	if pathErr != nil {
+		return nil, tools.InvalidField("path", jsonPathForms(), pathErr.reason)
+	}
+	return steps, nil
+}
+
+// queryJSON 按受限 JSONPath 定位节点。
+//
+// 通配路径返回全部命中（`matches`），单目标路径返回节点类型与原始文本；
+// 未命中时 `found=false`，**不**报错 —— 查不到不是语法错误。
+func queryJSON(value any, req *JSONFormatRequest) (JSONFormatResult, error) {
+	steps, err := req.pathSteps()
+	if err != nil {
+		return JSONFormatResult{}, err
+	}
+
+	matches := evalJSONPath(value, steps)
+	out := JSONFormatResult{Valid: true}
+	if len(matches) == 0 {
+		return out, nil
+	}
+
+	out.Found = true
+	if jsonPathHasWildcard(steps) {
+		out.Matches = make([]JSONPathMatch, 0, len(matches))
+		for _, match := range matches {
+			out.Matches = append(out.Matches, JSONPathMatch{
+				Path:  match.path,
+				Value: jsonValueText(match.value),
+			})
+		}
+		return out, nil
+	}
+
+	out.NodeType = jsonNodeType(matches[0].value)
+	out.Value = jsonValueText(matches[0].value)
+	return out, nil
+}
+
+// jsonValueText 把节点渲染成压缩的 JSON 文本。
+func jsonValueText(value any) string {
+	var buf bytes.Buffer
+	if err := writeFormattedJSON(&buf, value, 0, false, 0, false); err != nil {
+		return ""
+	}
+	return buf.String()
 }
 
 // dialect 返回方言；缺省为 json。
@@ -144,23 +234,42 @@ func parseJSON(text string) (any, *SyntaxError) {
 	dec := json.NewDecoder(strings.NewReader(text))
 	dec.UseNumber()
 
-	value, err := decodeJSONValue(dec)
+	value, err := decodeJSONValue(dec, text)
 	if err != nil {
 		se := jsonSyntaxError(text, err)
 		return nil, &se
 	}
 
 	// 拒绝尾随内容：请求体只允许一个 JSON 值。
+	// 位置取**第一个非空白字符**，而不是解码器读到的位置。
+	trailingOffset := firstNonSpace(text, int(dec.InputOffset()))
 	if _, err := dec.Token(); err != io.EOF {
-		se := jsonSyntaxError(text, fmt.Errorf("trailing content"))
+		se := SyntaxError{Message: "trailing content"}
+		if trailingOffset < len(text) {
+			se.Offset = trailingOffset + 1
+			se.Line, se.Column = positionOf(text, se.Offset)
+		}
 		return nil, &se
 	}
 
 	return value, nil
 }
 
+// firstNonSpace 返回从 from 起的第一个非空白字节下标；没有则返回 len(text)。
+func firstNonSpace(text string, from int) int {
+	for i := from; i < len(text); i++ {
+		switch text[i] {
+		case ' ', '\t', '\r', '\n':
+			continue
+		default:
+			return i
+		}
+	}
+	return len(text)
+}
+
 // decodeJSONValue 递归解析 JSON 值，并检查对象内的重复键。
-func decodeJSONValue(dec *json.Decoder) (any, error) {
+func decodeJSONValue(dec *json.Decoder, source string) (any, error) {
 	tok, err := dec.Token()
 	if err != nil {
 		return nil, err
@@ -170,9 +279,9 @@ func decodeJSONValue(dec *json.Decoder) (any, error) {
 	case json.Delim:
 		switch t {
 		case '{':
-			return decodeJSONObject(dec)
+			return decodeJSONObject(dec, source)
 		case '[':
-			return decodeJSONArray(dec)
+			return decodeJSONArray(dec, source)
 		default:
 			return nil, fmt.Errorf("unexpected delimiter")
 		}
@@ -182,7 +291,7 @@ func decodeJSONValue(dec *json.Decoder) (any, error) {
 }
 
 // decodeJSONObject 解析 JSON 对象，保持键序。
-func decodeJSONObject(dec *json.Decoder) (*jsonObject, error) {
+func decodeJSONObject(dec *json.Decoder, source string) (*jsonObject, error) {
 	out := &jsonObject{index: make(map[string]int, 8)}
 
 	for dec.More() {
@@ -195,10 +304,18 @@ func decodeJSONObject(dec *json.Decoder) (*jsonObject, error) {
 			return nil, fmt.Errorf("object key is not a string")
 		}
 		if _, dup := out.index[key]; dup {
-			return nil, fmt.Errorf("duplicate key %q", key)
+			// InputOffset 在读完键之后，指向闭合引号之后；
+			// 向前找回键的起始引号，报错位置才对得上原文。
+			end := int(dec.InputOffset())
+			start := stringTokenStart(source, end)
+			offset := 0
+			if start >= 0 {
+				offset = start + 1
+			}
+			return nil, &duplicateKeyError{key: key, offset: offset}
 		}
 
-		value, err := decodeJSONValue(dec)
+		value, err := decodeJSONValue(dec, source)
 		if err != nil {
 			return nil, err
 		}
@@ -214,11 +331,11 @@ func decodeJSONObject(dec *json.Decoder) (*jsonObject, error) {
 }
 
 // decodeJSONArray 解析 JSON 数组。
-func decodeJSONArray(dec *json.Decoder) (*jsonArray, error) {
+func decodeJSONArray(dec *json.Decoder, source string) (*jsonArray, error) {
 	out := &jsonArray{}
 
 	for dec.More() {
-		value, err := decodeJSONValue(dec)
+		value, err := decodeJSONValue(dec, source)
 		if err != nil {
 			return nil, err
 		}
@@ -365,22 +482,65 @@ func jsonSyntaxError(source string, err error) SyntaxError {
 
 	var syntaxErr *json.SyntaxError
 	if errors.As(err, &syntaxErr) {
-		se.Line, se.Column = positionOf(source, int(syntaxErr.Offset))
+		se.Offset = int(syntaxErr.Offset)
+		se.Line, se.Column = positionOf(source, se.Offset)
 		return se
 	}
 
 	var typeErr *json.UnmarshalTypeError
 	if errors.As(err, &typeErr) {
 		if typeErr.Offset > 0 {
-			se.Line, se.Column = positionOf(source, int(typeErr.Offset))
+			se.Offset = int(typeErr.Offset)
+			se.Line, se.Column = positionOf(source, se.Offset)
 		}
 		se.Message = "invalid JSON value type"
 		return se
 	}
 
-	// 重复键等自定义错误：消息里带字段名，**不含**输入内容。
-	if msg := err.Error(); strings.HasPrefix(msg, "duplicate key ") {
+	// 重复键：位置取**该键**的起始引号，消息里带字段名但**不含**输入内容。
+	var dupErr *duplicateKeyError
+	if errors.As(err, &dupErr) {
 		se.Message = "duplicate object key"
+		if dupErr.offset > 0 {
+			se.Offset = dupErr.offset
+			se.Line, se.Column = positionOf(source, se.Offset)
+		}
+		return se
 	}
+
 	return se
+}
+
+// duplicateKeyError 是重复键错误，携带键的起始偏移。
+type duplicateKeyError struct {
+	// key 是重复的键名。
+	key string
+	// offset 是键的起始位置，从 1 开始；无法定位时为 0。
+	offset int
+}
+
+// Error 返回错误描述。
+func (e *duplicateKeyError) Error() string {
+	return "duplicate key " + strconv.Quote(e.key)
+}
+
+// stringTokenStart 从字符串字面量的结束位置向前找回起始引号。
+//
+// end 是闭合引号之后的下标（解码器 InputOffset 的口径）。
+// 找不到时返回 -1。
+func stringTokenStart(source string, end int) int {
+	for i := end - 2; i >= 0; i-- {
+		if source[i] != '"' {
+			continue
+		}
+		// 前导反斜杠为偶数个时，这个引号才是字符串的起点。
+		slashes := 0
+		for j := i - 1; j >= 0 && source[j] == '\\'; j-- {
+			slashes++
+		}
+		if slashes%2 == 0 {
+			return i
+		}
+	}
+	return -1
 }
