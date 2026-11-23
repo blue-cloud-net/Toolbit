@@ -92,8 +92,8 @@ GET /api/v1/meta
     "apiVersion": "v1",
     "catalog": {
       "schemaVersion": 1,
-      "total": 111,
-      "enabled": 111,
+      "total": 113,
+      "enabled": 113,
       "source": "embedded",
       "path": "",
       "hash": "1a2b3c4d",
@@ -142,8 +142,8 @@ GET /api/v1/stats/summary
     "todayVisitors": 320,
     "totalCalls": 15420,
     "totalVisitors": 4820,
-    "tools": 111,
-    "categories": 10
+    "tools": 113,
+    "categories": 11
   },
   "error": null,
   "meta": { "durationMs": 2, "inputBytes": 0, "outputBytes": 168, "warnings": [] },
@@ -375,8 +375,8 @@ GET /readyz
   "buildTime": "2026-10-27T08:00:00Z",
   "goVersion": "go1.25.0",
   "platform": "linux/amd64",
-  "catalogTools": 111,
-  "catalogEnabled": 111
+  "catalogTools": 113,
+  "catalogEnabled": 113
 }
 ```
 

@@ -181,7 +181,7 @@ All cryptographic operations are performed server-side through **Tongsuo**
 (OpenAtom 铜锁) via the `github.com/blue-cloud-net/tongsuo-go` wrapper —
 SM2, SM3, SM4, X.509, CSR, CRL, OCSP, PKCS#7/#12 and more.
 
-The v1 release targets **111 tools** across 11 categories.
+The v1 release targets **113 tools** across 11 categories.
 The frontend build output is served directly by the Go process from a static
 directory (no Nginx), and the project ships as a multi-stage container image
 published to GHCR for `linux/amd64` and `linux/arm64`.
