@@ -1,0 +1,47 @@
+{
+  "slug": "xml-schema-validate",
+  "description": "XML / XSD 校验的契约测试数据。",
+  "cases": [
+    {
+      "name": "满足模式的实例",
+      "request": {
+        "schema": "<?xml version=\"1.0\"?><xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"><xs:element name=\"root\"><xs:complexType><xs:sequence><xs:element name=\"item\" type=\"xs:string\" maxOccurs=\"unbounded\"/></xs:sequence></xs:complexType></xs:element></xs:schema>",
+        "instance": "<root><item>a</item></root>"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "valid": true, "errorCount": 0 }
+      }
+    },
+    {
+      "name": "违反模式的实例给出错误码与位置",
+      "request": {
+        "schema": "<?xml version=\"1.0\"?><xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"><xs:element name=\"root\"><xs:complexType><xs:sequence><xs:element name=\"item\" type=\"xs:string\" maxOccurs=\"unbounded\"/></xs:sequence></xs:complexType></xs:element></xs:schema>",
+        "instance": "<root>\n  <wrong/>\n</root>"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "valid": false, "errorCount": 1 }
+      }
+    },
+    {
+      "name": "引用外部模式的 schema 被拒绝",
+      "request": {
+        "schema": "<?xml version=\"1.0\"?><xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"><xs:include schemaLocation=\"https://example.com/remote.xsd\"/></xs:schema>",
+        "instance": "<root/>"
+      },
+      "expect": {
+        "code": 400
+      }
+    },
+    {
+      "name": "缺 schema 字段",
+      "request": {
+        "instance": "<root/>"
+      },
+      "expect": {
+        "code": 400
+      }
+    }
+  ]
+}

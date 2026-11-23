@@ -255,6 +255,14 @@
     "name": "Color Converter",
     "description": "Convert colours between HEX, RGB, HSL and OKLCH, and compute contrast ratios."
   },
+  "css-format": {
+    "name": "CSS Formatter",
+    "description": "Pretty-print, minify or validate CSS text while preserving string and custom property semantics."
+  },
+  "xml-schema-validate": {
+    "name": "XML / XSD Validator",
+    "description": "Validate an XML document against an XSD schema and report error codes with line and column positions."
+  },
   "regex-tester": {
     "name": "Regex Tester",
     "description": "Test regular expressions with RE2 syntax and inspect every match, its position and capture groups."

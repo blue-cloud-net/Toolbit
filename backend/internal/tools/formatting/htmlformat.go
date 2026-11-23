@@ -16,6 +16,11 @@ type HTMLFormatRequest struct {
 	Action string `json:"action"`
 	// Indent 是缩进宽度；默认 2。
 	Indent int `json:"indent"`
+	// RemoveComments 是否移除注释；缺省为 false，即保留注释。
+	//
+	// 条件注释（`<!--[if IE]>…<![endif]-->`）**始终保留**：
+	// 它里面装的是标记，删掉会改变旧版浏览器的渲染结果。
+	RemoveComments bool `json:"removeComments"`
 }
 
 // HTMLFormatResult 是 html-format 工具的响应。
@@ -35,6 +40,9 @@ type HTMLFormatResult struct {
 //
 // 解析走 **fragment** 模式：不会给输入硬套上 `<html><head><body>`，
 // 因为那等于往用户的内容里插入元素。
+//
+// `RemoveComments` 打开时移除普通注释；条件注释**保留**，
+// 因为它里面装的是标记，删掉会改变旧版浏览器的渲染结果。
 //
 // 输出**不是**净化结果：格式化后的 HTML **不要**直接嵌入网页，
 // 需要净化请另行处理。
@@ -64,11 +72,12 @@ func HTMLFormat(req *HTMLFormatRequest) (HTMLFormatResult, error) {
 	linkSiblings(nodes)
 
 	var out string
+	writer := &htmlWriter{removeComments: req.RemoveComments}
 	switch action(req.Action) {
 	case ActionMinify:
-		out = minifyHTML(nodes)
+		out = writer.minify(nodes)
 	default:
-		out = formatHTML(nodes, indentWidth(req.Indent))
+		out = writer.format(nodes, indentWidth(req.Indent))
 	}
 
 	return HTMLFormatResult{Output: out, Valid: true}, nil
@@ -103,13 +112,22 @@ var voidElements = map[atom.Atom]bool{
 	atom.Wbr:    true,
 }
 
-// formatHTML 美化 HTML。
-func formatHTML(nodes []*html.Node, indent int) string {
+// htmlWriter 是写出 HTML 时的选项集合。
+//
+// 写出的策略（缩进、空白处理）由节点自身决定，
+// 这里只放**由调用方选择**的开关。
+type htmlWriter struct {
+	// removeComments 是否移除注释。
+	removeComments bool
+}
+
+// format 美化 HTML。
+func (w *htmlWriter) format(nodes []*html.Node, indent int) string {
 	pad := indentString(indent)
 	var buf bytes.Buffer
 
 	for _, node := range nodes {
-		writeHTMLNode(&buf, node, pad, 0, atom.Body, htmlHasMixedContent(nodes))
+		w.writeNode(&buf, node, pad, 0, atom.Body, htmlHasMixedContent(nodes))
 	}
 
 	return strings.TrimRight(buf.String(), "\n")
@@ -152,17 +170,20 @@ var (
 	}
 )
 
-// writeHTMLNode 递归写出 HTML 节点。
+// writeNode 递归写出 HTML 节点。
 //
 // parent 是父元素的 atom：文本的语义取决于父元素。
 // inlineMode 为真时整个子树保持在一行内（内联上下文）。
-func writeHTMLNode(buf *bytes.Buffer, node *html.Node, pad string, depth int,
+func (w *htmlWriter) writeNode(buf *bytes.Buffer, node *html.Node, pad string, depth int,
 	parent atom.Atom, inlineMode bool) {
 	switch node.Type {
 	case html.TextNode:
 		writeHTMLText(buf, node, pad, depth, parent, inlineMode)
 
 	case html.CommentNode:
+		if w.removeComments && !htmlKeepComment(node.Data) {
+			return
+		}
 		buf.WriteString(strings.Repeat(pad, depth))
 		buf.WriteString("<!--" + strings.TrimSpace(node.Data) + "-->")
 		if !inlineMode {
@@ -177,13 +198,22 @@ func writeHTMLNode(buf *bytes.Buffer, node *html.Node, pad string, depth int,
 		}
 
 	case html.ElementNode:
-		writeHTMLElement(buf, node, pad, depth, inlineMode)
+		w.writeElement(buf, node, pad, depth, inlineMode)
 
 	case html.DocumentNode:
 		for _, child := range childNodes(node) {
-			writeHTMLNode(buf, child, pad, depth, parent, inlineMode)
+			w.writeNode(buf, child, pad, depth, parent, inlineMode)
 		}
 	}
+}
+
+// htmlKeepComment 判断注释是否必须保留。
+//
+// 条件注释（`<!--[if IE]>…<![endif]-->` 与 `<![if !IE]>`）里装的是**标记**，
+// 删掉它会改变旧版浏览器的渲染结果，因此移除注释时也要保留。
+func htmlKeepComment(data string) bool {
+	trimmed := strings.TrimSpace(data)
+	return strings.HasPrefix(trimmed, "[if") || strings.HasPrefix(trimmed, "[endif")
 }
 
 // writeHTMLText 写出文本节点。
@@ -304,8 +334,8 @@ func childNodes(node *html.Node) []*html.Node {
 	return children
 }
 
-// writeHTMLElement 写出元素节点。
-func writeHTMLElement(buf *bytes.Buffer, node *html.Node, pad string, depth int,
+// writeElement 写出元素节点。
+func (w *htmlWriter) writeElement(buf *bytes.Buffer, node *html.Node, pad string, depth int,
 	inlineMode bool) {
 	raw := htmlRawTextElements[node.DataAtom]
 	preserve := htmlPreserveWhitespaceElements[node.DataAtom] ||
@@ -340,19 +370,19 @@ func writeHTMLElement(buf *bytes.Buffer, node *html.Node, pad string, depth int,
 	case preserve:
 		// 空白敏感：内容紧跟开始标签，不加换行与缩进。
 		for _, child := range childNodes(node) {
-			writeHTMLNode(buf, child, "", 0, node.DataAtom, true)
+			w.writeNode(buf, child, "", 0, node.DataAtom, true)
 		}
 
 	case selfInline:
 		// 内联：子节点也保持内联，不换行。
 		for _, child := range childNodes(node) {
-			writeHTMLNode(buf, child, "", 0, node.DataAtom, true)
+			w.writeNode(buf, child, "", 0, node.DataAtom, true)
 		}
 
 	default:
 		buf.WriteString("\n")
 		for _, child := range childNodes(node) {
-			writeHTMLNode(buf, child, pad, depth+1, node.DataAtom, false)
+			w.writeNode(buf, child, pad, depth+1, node.DataAtom, false)
 		}
 		buf.WriteString(strings.Repeat(pad, depth))
 	}
@@ -384,19 +414,19 @@ func htmlHasOnlyText(node *html.Node) bool {
 	return hasChild
 }
 
-// minifyHTML 压缩 HTML：去掉标签之间的空白。
-func minifyHTML(nodes []*html.Node) string {
+// minify 压缩 HTML：去掉标签之间的空白。
+func (w *htmlWriter) minify(nodes []*html.Node) string {
 	var buf bytes.Buffer
 	for _, node := range nodes {
-		writeHTMLMinified(&buf, node, atom.Body)
+		w.writeMinified(&buf, node, atom.Body)
 	}
 	return buf.String()
 }
 
-// writeHTMLMinified 递归写出压缩后的 HTML 节点。
+// writeMinified 递归写出压缩后的 HTML 节点。
 //
 // parent 是父元素的 atom：原始文本与空白敏感的元素内容不能动。
-func writeHTMLMinified(buf *bytes.Buffer, node *html.Node, parent atom.Atom) {
+func (w *htmlWriter) writeMinified(buf *bytes.Buffer, node *html.Node, parent atom.Atom) {
 	switch node.Type {
 	case html.TextNode:
 		switch {
@@ -415,6 +445,9 @@ func writeHTMLMinified(buf *bytes.Buffer, node *html.Node, parent atom.Atom) {
 		}
 
 	case html.CommentNode:
+		if w.removeComments && !htmlKeepComment(node.Data) {
+			return
+		}
 		buf.WriteString("<!--" + strings.TrimSpace(node.Data) + "-->")
 
 	case html.DoctypeNode:
@@ -432,7 +465,7 @@ func writeHTMLMinified(buf *bytes.Buffer, node *html.Node, parent atom.Atom) {
 		writeHTMLLeadingNewline(buf, node)
 
 		for _, child := range childNodes(node) {
-			writeHTMLMinified(buf, child, node.DataAtom)
+			w.writeMinified(buf, child, node.DataAtom)
 		}
 
 		if !voidElements[node.DataAtom] {
@@ -441,7 +474,7 @@ func writeHTMLMinified(buf *bytes.Buffer, node *html.Node, parent atom.Atom) {
 
 	case html.DocumentNode:
 		for _, child := range childNodes(node) {
-			writeHTMLMinified(buf, child, parent)
+			w.writeMinified(buf, child, parent)
 		}
 	}
 }

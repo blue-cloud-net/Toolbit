@@ -7,7 +7,8 @@
   "fields": {
     "input": "HTML fragment",
     "action": "Action",
-    "indent": "Indent width"
+    "indent": "Indent width",
+    "removeComments": "Remove comments"
   },
   "options": {
     "action": {
@@ -37,12 +38,17 @@
     {
       "label": "Void element sample",
       "value": "<img src=\"a.png\" alt=\"a\">"
+    },
+    {
+      "label": "Remove comments",
+      "value": "<div><!-- 说明 --><p>hello</p><!--[if IE]><p>ie</p><![endif]--></div>"
     }
   ],
   "hints": {
-    "input": "The tool parses a fragment and never wraps the content in `<html><head><body>`.",
+    "input": "The tool parses a fragment and never wraps the content in `<html><head><body>`; a `<!DOCTYPE>` inside the fragment is not kept either.",
     "action": "Validate only reports whether a structure can be parsed; it does not rewrite the content.",
     "indent": "The indent width is measured in spaces; 2, 4 and 8 are available.",
+    "removeComments": "Ordinary comments are dropped; conditional comments (`<!--[if …]>`) are kept because they carry markup.",
     "output": "Format indents by depth and keeps attributes; minify strips the whitespace between tags."
   },
   "faq": [

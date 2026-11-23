@@ -23,11 +23,20 @@ const (
 	ActionMinify = "minify"
 	// ActionValidate 校验：只判断是否合法，不改写内容。
 	ActionValidate = "validate"
+	// ActionObfuscate 混淆：重命名标识符并压缩。
+	//
+	// 只对 `js-format` 生效，其它格式化工具**不接受**这个动作。
+	ActionObfuscate = "obfuscate"
 )
 
 // Actions 返回受支持的操作名（顺序稳定）。
 func Actions() []string {
 	return []string{ActionFormat, ActionMinify, ActionValidate}
+}
+
+// JSActions 返回 JavaScript 格式化工具支持的操作名（顺序稳定）。
+func JSActions() []string {
+	return []string{ActionFormat, ActionMinify, ActionValidate, ActionObfuscate}
 }
 
 // DefaultIndent 是默认缩进宽度。
@@ -78,6 +87,19 @@ func validateAction(raw string) error {
 		return nil
 	default:
 		return tools.InvalidField("action", Actions(), raw)
+	}
+}
+
+// validateJSAction 校验 JavaScript 格式化工具的操作名。
+//
+// 与通用校验的区别只在 `obfuscate`：只有 JS 工具接受它，
+// 其它格式化工具**不能**用它。
+func validateJSAction(raw string) error {
+	switch raw {
+	case "", ActionFormat, ActionMinify, ActionValidate, ActionObfuscate:
+		return nil
+	default:
+		return tools.InvalidField("action", JSActions(), raw)
 	}
 }
 

@@ -7,7 +7,8 @@
   "fields": {
     "input": "HTML 片段",
     "action": "操作",
-    "indent": "缩进宽度"
+    "indent": "缩进宽度",
+    "removeComments": "移除注释"
   },
   "options": {
     "action": {
@@ -37,12 +38,17 @@
     {
       "label": "含自闭合标签",
       "value": "<img src=\"a.png\" alt=\"a\">"
+    },
+    {
+      "label": "移除注释",
+      "value": "<div><!-- 说明 --><p>hello</p><!--[if IE]><p>ie</p><![endif]--></div>"
     }
   ],
   "hints": {
-    "input": "工具按片段解析，不会给内容硬套上 `<html><head><body>`。",
+    "input": "工具按片段解析，不会给内容硬套上 `<html><head><body>`；片段里的 `<!DOCTYPE>` 也不会保留。",
     "action": "「校验」只判断能否解析出结构，不改写内容。",
     "indent": "缩进宽度以空格计，可选 2、4 或 8。",
+    "removeComments": "删除普通注释；条件注释（`<!--[if …]>`）保留，因为里面装的是标记。",
     "output": "「美化」按层级缩进并保留属性；「压缩」去掉标签之间的空白。"
   },
   "faq": [

@@ -8,7 +8,7 @@ import { ElInput } from 'element-plus/es/components/input/index'
 import 'element-plus/es/components/input/style/css'
 import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import EncodingSelect from '@/components/tool/EncodingSelect.vue'
@@ -36,7 +36,7 @@ interface FaqItem {
 }
 
 type Operation = 'compress' | 'decompress'
-type ContainerFormat = 'gzip' | 'deflate' | 'raw'
+type ContainerFormat = 'gzip' | 'deflate' | 'raw' | 'zstd' | 'brotli'
 type TransferEncoding = 'utf8' | 'hex' | 'base64' | 'base64url'
 
 const { t, tm } = useI18n()
@@ -95,6 +95,32 @@ const TRANSFER_ENCODINGS: readonly TransferEncoding[] = ['utf8', 'hex', 'base64'
 
 /** 压缩级别。 */
 const LEVEL_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const
+
+/** zstd 的压缩级别区间（与 gzip 的 0–9 不是同一个刻度）。 */
+const ZSTD_LEVEL_OPTIONS = [1, 3, 6, 9, 12, 15, 19, 22] as const
+
+/** brotli 的压缩级别区间。 */
+const BROTLI_LEVEL_OPTIONS = [0, 1, 4, 6, 8, 10, 11] as const
+
+/** 当前格式可选的压缩级别。 */
+const levelOptions = computed<readonly number[]>(() => {
+  switch (format.value) {
+    case 'zstd':
+      return ZSTD_LEVEL_OPTIONS
+    case 'brotli':
+      return BROTLI_LEVEL_OPTIONS
+    default:
+      return LEVEL_OPTIONS
+  }
+})
+
+/** 切换格式时把级别拉回该格式的合法区间。 */
+watch(format, () => {
+  const allowed = levelOptions.value
+  if (!allowed.includes(level.value)) {
+    level.value = allowed[0] ?? 0
+  }
+})
 
 const faq = computed<FaqItem[]>(() => tm('tools.gzip-deflate.faq') as FaqItem[])
 
@@ -227,6 +253,14 @@ function onKeydown(event: KeyboardEvent): void {
                   :label="t('tools.gzip-deflate.options.format.raw')"
                   value="raw"
                 />
+                <ElOption
+                  :label="t('tools.gzip-deflate.options.format.zstd')"
+                  value="zstd"
+                />
+                <ElOption
+                  :label="t('tools.gzip-deflate.options.format.brotli')"
+                  value="brotli"
+                />
               </ElSelect>
             </label>
 
@@ -241,7 +275,7 @@ function onKeydown(event: KeyboardEvent): void {
                 :aria-label="t('tools.gzip-deflate.fields.level')"
               >
                 <ElOption
-                  v-for="item in LEVEL_OPTIONS"
+                  v-for="item in levelOptions"
                   :key="item"
                   :label="String(item)"
                   :value="item"

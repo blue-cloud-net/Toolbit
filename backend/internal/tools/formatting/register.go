@@ -92,6 +92,24 @@ func Definitions() []tools.Definition {
 				return ColorConvert(ctx, req.(*ColorConvertRequest))
 			},
 		},
+		{
+			Slug: "css-format",
+			NewRequest: func() tools.Request {
+				return &CSSFormatRequest{}
+			},
+			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
+				return runFormat(ctx, req.(*CSSFormatRequest), CSSFormat)
+			},
+		},
+		{
+			Slug: "xml-schema-validate",
+			NewRequest: func() tools.Request {
+				return &XMLSchemaValidateRequest{}
+			},
+			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
+				return XMLSchemaValidate(ctx, req.(*XMLSchemaValidateRequest))
+			},
+		},
 	}
 }
 

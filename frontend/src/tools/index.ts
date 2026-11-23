@@ -35,6 +35,8 @@ export const toolRegistry: Record<string, ToolLoader> = {
   'sql-format': () => import('./formatting/sql-format/index'),
   'format-convert': () => import('./formatting/format-convert/index'),
   'color-convert': () => import('./formatting/color-convert/index'),
+  'css-format': () => import('./formatting/css-format/index'),
+  'xml-schema-validate': () => import('./formatting/xml-schema-validate/index'),
 
   // ── 密码学 / Crypto ──
   'hash-calc': () => import('./crypto/hash-calc/index'),

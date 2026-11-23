@@ -53,6 +53,7 @@ const action = ref<Action>('format')
 const indent = ref(2)
 const sortKeys = ref(false)
 const escapeUnicode = ref(false)
+const dialect = ref<'json' | 'jsonc'>('json')
 
 const {
   state,
@@ -142,6 +143,7 @@ function run(): void {
     indent: indent.value,
     sortKeys: sortKeys.value,
     escapeUnicode: escapeUnicode.value,
+    dialect: dialect.value,
   })
 }
 
@@ -152,7 +154,7 @@ const { validation } = useValidation(input, { format: 'json' })
 useAutoRun({
   slug: 'json-format',
   run,
-  watch: [input, action, indent, sortKeys, escapeUnicode],
+  watch: [input, action, indent, sortKeys, escapeUnicode, dialect],
   enabled: () => input.value !== '',
 })
 
@@ -241,6 +243,24 @@ function fillExample(index: number): void {
                   :key="size"
                   :label="String(size)"
                   :value="size"
+                />
+              </ElSelect>
+            </label>
+
+            <label class="field">
+              <span class="field__label">{{ t('tools.json-format.fields.dialect') }}</span>
+              <ElSelect
+                v-model="dialect"
+                class="field__select"
+                :aria-label="t('tools.json-format.fields.dialect')"
+              >
+                <ElOption
+                  :label="t('tools.json-format.options.dialect.json')"
+                  value="json"
+                />
+                <ElOption
+                  :label="t('tools.json-format.options.dialect.jsonc')"
+                  value="jsonc"
                 />
               </ElSelect>
             </label>

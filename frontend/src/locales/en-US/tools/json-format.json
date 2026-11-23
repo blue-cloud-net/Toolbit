@@ -9,13 +9,18 @@
     "action": "Action",
     "indent": "Indent width",
     "sortKeys": "Sort keys",
-    "escapeUnicode": "Escape non-ASCII characters"
+    "escapeUnicode": "Escape non-ASCII characters",
+    "dialect": "Dialect"
   },
   "options": {
     "action": {
       "format": "Format (re-indent)",
       "minify": "Minify (strip whitespace)",
       "validate": "Validate (syntax only)"
+    },
+    "dialect": {
+      "json": "JSON (standard)",
+      "jsonc": "JSONC (comments and trailing commas allowed)"
     }
   },
   "results": {
@@ -47,6 +52,7 @@
     "indent": "The indent width is measured in spaces; 2, 4 and 8 are available.",
     "sortKeys": "Sorting only affects the key order of objects; array order never changes.",
     "escapeUnicode": "Escaping turns Chinese and other characters into \\uXXXX form, which is handy for environments that only accept ASCII.",
+    "dialect": "JSONC accepts `//` and `/* */` comments as well as trailing commas; they are blanked out before parsing, so key order and error positions stay the same. JSON5 is not supported.",
     "output": "Format re-indents with the chosen width; minify removes every unnecessary whitespace character."
   },
   "faq": [
