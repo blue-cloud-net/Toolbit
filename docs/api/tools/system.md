@@ -59,16 +59,21 @@
 
 生成与解释 Crontab 表达式。
 
+支持两种输入方式：`mode` 缺省为 `fields`（逐字段填写），`mode` 为 `paste` 时直接粘贴整行表达式。
+
 ### 请求
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `preset` | string | 二选一 | 预设名：`every-minute` `every-5-minutes` `hourly` `daily` `weekly` `monthly` `yearly` |
-| `minute` | string | 二选一 | 分钟字段 |
-| `hour` | string | 二选一 | 小时字段 |
-| `dayOfMonth` | string | 二选一 | 日字段 |
-| `month` | string | 二选一 | 月字段 |
-| `dayOfWeek` | string | 二选一 | 星期字段 |
+| `mode` | string | 否 | `fields`（默认）\| `paste` |
+| `preset` | string | `fields` 模式二选一 | 预设名：`every-minute` `every-5-minutes` `hourly` `daily` `weekly` `monthly` `yearly` |
+| `minute` | string | `fields` 模式二选一 | 分钟字段 |
+| `hour` | string | `fields` 模式二选一 | 小时字段 |
+| `dayOfMonth` | string | `fields` 模式二选一 | 日字段 |
+| `month` | string | `fields` 模式二选一 | 月字段 |
+| `dayOfWeek` | string | `fields` 模式二选一 | 星期字段 |
+| `expression` | string | `paste` 模式必填 | 整行表达式或宏（≤ 1 KiB） |
+| `command` | string | 否 | 粘贴行末的命令（≤ 1 KiB）；服务端**只透传不执行** |
 | `timezone` | string | 否 | IANA 时区名；缺省 UTC |
 | `count` | int | 否 | 预览的触发次数；默认 5（≤ 10） |
 
@@ -76,8 +81,12 @@
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `expression` | string | 五段式表达式 |
-| `description` | string | 人类可读描述 |
+| `expression` | string | 表达式原文 |
+| `mode` | string | 实际生效的输入模式：`fields` \| `paste` |
+| `normalized` | string | 归一化后的表达式（去掉多余前导零等）；`@reboot` 为空串 |
+| `macro` | string | 命中的宏名（如 `@daily`）；非宏为空串 |
+| `fields` | array | 拆解出的字段 `[{ name, raw, normalized }]`；`name` ∈ `second` `minute` `hour` `dayOfMonth` `month` `dayOfWeek` |
+| `command` | string | 粘贴行里的命令（未提供时为空串） |
 | `occurrences` | array | 未来若干次触发时间 `[{ time }]`（RFC 3339） |
 | `timezone` | string | 使用的时区 |
 
@@ -85,7 +94,11 @@
 
 `INVALID_CRON`、`INVALID_FIELD`、`MISSING_FIELD`。
 
-> 表达式为**五段**（分 时 日 月 周），**不**支持秒级与 `@reboot` 等扩展语法（`@daily` 等预设**会**被转换展开）。周字段 `0` 与 `7` 均表示周日。
+> 表达式为**五段**（分 时 日 月 周）或**六段**（首段为秒）。
+> 粘贴模式**跳过**空行与 `#` 注释行，取首个有效行；`@daily` `@hourly` `@weekly`
+> `@monthly` `@yearly` 会被展开为对应表达式，`@reboot` 原样保留（无预览时刻）。
+> 周字段 `0` 与 `7` 均表示周日。
+> 错误只回**段名**（`INVALID_CRON` 的 `params.field`），**不回显**表达式原文。
 
 ---
 

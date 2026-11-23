@@ -3,6 +3,7 @@
     "generate": "Generate expression"
   },
   "fields": {
+    "mode": "Input mode",
     "preset": "Preset",
     "fields": "Time fields",
     "minute": "Minute",
@@ -10,10 +11,16 @@
     "dayOfMonth": "Day of month",
     "month": "Month",
     "dayOfWeek": "Day of week",
+    "expression": "Expression",
+    "command": "Command",
     "timezone": "Timezone",
     "count": "Preview count"
   },
   "options": {
+    "mode": {
+      "fields": "Fill fields",
+      "paste": "Paste a line"
+    },
     "preset": {
       "every-minute": "Every minute",
       "every-5-minutes": "Every 5 minutes",
@@ -27,9 +34,22 @@
   },
   "results": {
     "expression": "Expression",
-    "description": "Meaning",
+    "normalized": "Normalized expression",
     "timezone": "Timezone used",
-    "occurrences": "Next trigger times"
+    "occurrences": "Next trigger times",
+    "fields": "Parsed fields",
+    "command": "Command",
+    "segments": "Pasted segments",
+    "describe": {
+      "everyMinute": "every minute",
+      "minute": "minute {value}",
+      "everyHour": "every hour",
+      "hour": "hour {value}",
+      "dayOfMonth": "day {value}",
+      "month": "month {value}",
+      "dayOfWeek": "weekday {value}",
+      "separator": ", "
+    }
   },
   "views": {
     "expression": "Cron expression"
@@ -52,7 +72,10 @@
     "preset": "With a preset the five time fields are ignored.",
     "fields": "The fields are minute, hour, day of month, month and day of week; *, a, a-b, */n and comma lists are supported.",
     "timezone": "Use an IANA name such as Asia/Shanghai; an empty value means UTC.",
-    "output": "Trigger times are listed in the selected timezone, in RFC 3339 format."
+    "output": "Trigger times are listed in the selected timezone, in RFC 3339 format.",
+    "expressionPlaceholder": "for example 30 4 * * * /usr/bin/backup.sh",
+    "macros": "The @hourly, @daily, @weekly, @monthly, @yearly and @reboot macros are accepted; blank lines and # comments are skipped.",
+    "command": "The command part is only passed through and displayed; the tool never runs or evaluates it."
   },
   "faq": [
     {
@@ -66,6 +89,10 @@
     {
       "q": "Does this tool produce the command to run?",
       "a": "No. It only produces the time expression; it neither interprets the command part nor performs any safety assessment."
+    },
+    {
+      "q": "Does paste mode support seconds?",
+      "a": "Yes, the six-field form is supported with the second first. When the sixth token is still a valid field it is read as seconds; otherwise everything from the sixth token on is the command part."
     }
   ],
   "quick": {

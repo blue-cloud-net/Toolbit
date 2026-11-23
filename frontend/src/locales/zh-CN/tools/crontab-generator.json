@@ -3,6 +3,7 @@
     "generate": "生成表达式"
   },
   "fields": {
+    "mode": "输入方式",
     "preset": "预设",
     "fields": "时间字段",
     "minute": "分钟",
@@ -10,10 +11,16 @@
     "dayOfMonth": "日",
     "month": "月",
     "dayOfWeek": "星期",
+    "expression": "表达式",
+    "command": "命令",
     "timezone": "时区",
     "count": "预览次数"
   },
   "options": {
+    "mode": {
+      "fields": "逐字段填写",
+      "paste": "粘贴整行"
+    },
     "preset": {
       "every-minute": "每分钟",
       "every-5-minutes": "每 5 分钟",
@@ -27,9 +34,22 @@
   },
   "results": {
     "expression": "表达式",
-    "description": "含义",
+    "normalized": "归一化表达式",
     "timezone": "使用的时区",
-    "occurrences": "接下来的触发时刻"
+    "occurrences": "接下来的触发时刻",
+    "fields": "解析出的字段",
+    "command": "命令",
+    "segments": "粘贴内容分段",
+    "describe": {
+      "everyMinute": "每分钟",
+      "minute": "第 {value} 分钟",
+      "everyHour": "每小时",
+      "hour": "第 {value} 小时",
+      "dayOfMonth": "第 {value} 日",
+      "month": "第 {value} 月",
+      "dayOfWeek": "星期 {value}",
+      "separator": "，"
+    }
   },
   "views": {
     "expression": "Cron 表达式"
@@ -52,7 +72,10 @@
     "preset": "选预设时，五个时间字段会被忽略。",
     "fields": "字段顺序为 分 时 日 月 星期，支持 *、a、a-b、*/n 与逗号列表。",
     "timezone": "时区用 IANA 名称（如 Asia/Shanghai）；留空按 UTC 计算。",
-    "output": "触发时刻按所选时区给出，RFC 3339 格式。"
+    "output": "触发时刻按所选时区给出，RFC 3339 格式。",
+    "expressionPlaceholder": "如 30 4 * * * /usr/bin/backup.sh",
+    "macros": "可粘贴 @hourly、@daily、@weekly、@monthly、@yearly、@reboot 宏；空行与 # 注释会被跳过。",
+    "command": "命令部分只做原样透传与展示，工具不会执行、也不会评估其中的内容。"
   },
   "faq": [
     {
@@ -66,6 +89,10 @@
     {
       "q": "这个工具会生成要执行的命令吗？",
       "a": "不会。它只产出时间表达式，不解释也不评估命令部分，更不做任何安全评估。"
+    },
+    {
+      "q": "粘贴模式下支持秒级吗？",
+      "a": "支持六段式（首段为秒）。第六段若仍是合法字段则按秒处理，否则自第六段起视为命令部分。"
     }
   ],
   "quick": {

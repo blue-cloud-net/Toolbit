@@ -7,7 +7,7 @@
       "request": { "preset": "every-minute" },
       "expect": {
         "code": 0,
-        "dataContains": { "expression": "* * * * *", "timezone": "UTC" }
+        "dataContains": { "expression": "* * * * *", "timezone": "UTC", "mode": "fields" }
       }
     },
     {
@@ -51,6 +51,77 @@
       }
     },
     {
+      "name": "粘贴模式拆出命令",
+      "request": {
+        "mode": "paste",
+        "expression": "30 4 * * * /usr/bin/backup.sh",
+        "count": 3
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "mode": "paste",
+          "normalized": "30 4 * * *",
+          "command": "/usr/bin/backup.sh",
+          "macro": "",
+          "fields": [
+            { "name": "minute", "raw": "30", "normalized": "30" },
+            { "name": "hour", "raw": "4", "normalized": "4" },
+            { "name": "dayOfMonth", "raw": "*", "normalized": "*" },
+            { "name": "month", "raw": "*", "normalized": "*" },
+            { "name": "dayOfWeek", "raw": "*", "normalized": "*" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "粘贴模式展开宏",
+      "request": {
+        "mode": "paste",
+        "expression": "@daily",
+        "count": 2
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "mode": "paste", "macro": "@daily", "normalized": "0 0 * * *" }
+      }
+    },
+    {
+      "name": "粘贴模式跳过注释行",
+      "request": {
+        "mode": "paste",
+        "expression": "# 每天备份\n30 4 * * *",
+        "count": 2
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "mode": "paste", "normalized": "30 4 * * *" }
+      }
+    },
+    {
+      "name": "粘贴模式支持六段式",
+      "request": {
+        "mode": "paste",
+        "expression": "0 30 4 * * *",
+        "count": 2
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "mode": "paste",
+          "normalized": "0 30 4 * * *",
+          "fields": [
+            { "name": "second", "raw": "0", "normalized": "0" },
+            { "name": "minute", "raw": "30", "normalized": "30" },
+            { "name": "hour", "raw": "4", "normalized": "4" },
+            { "name": "dayOfMonth", "raw": "*", "normalized": "*" },
+            { "name": "month", "raw": "*", "normalized": "*" },
+            { "name": "dayOfWeek", "raw": "*", "normalized": "*" }
+          ]
+        }
+      }
+    },
+    {
       "name": "分钟越界",
       "request": { "minute": "99" },
       "expect": {
@@ -75,6 +146,33 @@
       "expect": {
         "code": 400,
         "errorCode": "INVALID_TIME"
+      }
+    },
+    {
+      "name": "粘贴模式表达式非法",
+      "request": {
+        "mode": "paste",
+        "expression": "bad expr"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_CRON"
+      }
+    },
+    {
+      "name": "粘贴模式缺少表达式",
+      "request": { "mode": "paste" },
+      "expect": {
+        "code": 400,
+        "errorCode": "MISSING_FIELD"
+      }
+    },
+    {
+      "name": "未知输入模式",
+      "request": { "mode": "nope" },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
       }
     }
   ]

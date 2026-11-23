@@ -18,7 +18,7 @@ func parseAtTime(value string) (time.Time, error) {
 	at, err := time.Parse(time.RFC3339, value)
 	if err != nil {
 		return time.Time{}, toolerr.Newf(toolerr.CodeInvalidTime, map[string]any{
-			"field":    "atTime",
+			"value":    "atTime",
 			"expected": "RFC3339",
 		})
 	}

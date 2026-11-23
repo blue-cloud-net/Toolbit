@@ -10,6 +10,8 @@ import { ElInputNumber } from 'element-plus/es/components/input-number/index'
 import 'element-plus/es/components/input-number/style/css'
 import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
+import { ElRadioButton, ElRadioGroup } from 'element-plus/es/components/radio/index'
+import 'element-plus/es/components/radio/style/css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -24,6 +26,12 @@ import { buildSummary } from '@/components/tool/summary'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES, type CronPreset } from '@/tools/system/crontab-generator/example'
+import {
+  describeCron,
+  highlightCronText,
+  parseCronText,
+  type CronFieldPart,
+} from '@/tools/system/crontab-generator/crontabModel'
 
 /** 一次触发时间。 */
 interface CronOccurrence {
@@ -33,10 +41,18 @@ interface CronOccurrence {
 
 /** 后端 crontab-generator 工具的响应。 */
 interface CrontabGeneratorResult {
-  /** 五段式表达式。 */
+  /** 表达式原文。 */
   expression: string
-  /** 表达式的人类可读描述。 */
-  description: string
+  /** 本次使用的输入模式。 */
+  mode: string
+  /** 归一化后的表达式。 */
+  normalized: string
+  /** 命中的宏名；未使用宏时为空。 */
+  macro: string
+  /** 逐段解析结果。 */
+  fields: CronFieldPart[]
+  /** 命令部分（只透传不执行）。 */
+  command: string
   /** 接下来的触发时间。 */
   occurrences: CronOccurrence[]
   /** 使用的时区。 */
@@ -65,13 +81,19 @@ const PRESETS: readonly CronPreset[] = [
 /** 预览次数上限，与服务端保持一致。 */
 const MAX_COUNT = 10
 
+/** 输入模式。 */
+type CronMode = 'fields' | 'paste'
+
+const mode = ref<CronMode>('fields')
 const preset = ref<CronPreset | ''>('daily')
 const minute = ref('0')
 const hour = ref('0')
 const dayOfMonth = ref('*')
 const month = ref('*')
 const dayOfWeek = ref('*')
-const timezone = ref('UTC')
+const expression = ref('')
+const command = ref('')
+const timezone = ref(browserTimezone())
 const count = ref(5)
 
 const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<CrontabGeneratorResult>(
@@ -81,14 +103,14 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<C
 const running = computed(() => state.value === 'loading')
 
 /** 结果文本：生成的表达式。 */
-const resultText = computed(() => data.value?.expression ?? '')
+const resultText = computed(() => data.value?.normalized ?? data.value?.expression ?? '')
 
 /** 摘要卡片：2 项关键字段。 */
 const stats = computed(() =>
   buildSummary(
     data.value as unknown as Record<string, unknown> | null,
     [
-      { key: 'description', label: t('tools.crontab-generator.results.description') },
+      { key: 'normalized', label: t('tools.crontab-generator.results.normalized') },
       { key: 'timezone', label: t('tools.crontab-generator.results.timezone') },
     ],
     { yes: t('common.states.yes'), no: t('common.states.no') },
@@ -106,6 +128,29 @@ const activeView = ref('summary')
 
 /** 接下来的触发时间。 */
 const occurrences = computed<CronOccurrence[]>(() => data.value?.occurrences ?? [])
+
+/** 服务端返回的逐段字段。 */
+const resultFields = computed<CronFieldPart[]>(() => data.value?.fields ?? [])
+
+/** 「含义」描述：按字段组句，文案来自 i18n 词条。 */
+const description = computed(() => {
+  const parts = describeCron(resultFields.value)
+  if (parts.length === 0) {
+    return ''
+  }
+  const separator = t('tools.crontab-generator.results.describe.separator')
+  return parts
+    .map((part) =>
+      part.params ? t(`tools.crontab-generator.results.describe.${part.key}`, part.params) : t(`tools.crontab-generator.results.describe.${part.key}`),
+    )
+    .join(separator)
+})
+
+/** 粘贴文本的逐段高亮。 */
+const pasteSegments = computed(() => highlightCronText(expression.value))
+
+/** 粘贴预览里识别出的字段。 */
+const pasteFields = computed(() => parseCronText(expression.value).fields)
 
 /** 是否使用自定义字段。 */
 const custom = computed(() => preset.value === '')
@@ -127,9 +172,29 @@ function presetLabel(value: CronPreset | ''): string {
   return t(`tools.crontab-generator.options.preset.${key}`)
 }
 
+/** 浏览器时区；取不到时回落到 UTC。 */
+function browserTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  } catch {
+    return 'UTC'
+  }
+}
+
 /** 运行当前输入。 */
 function run(): void {
+  if (mode.value === 'paste') {
+    void execute({
+      mode: 'paste',
+      expression: expression.value,
+      command: command.value,
+      timezone: timezone.value,
+      count: countValue.value,
+    })
+    return
+  }
   void execute({
+    mode: 'fields',
     preset: preset.value,
     minute: minute.value,
     hour: hour.value,
@@ -141,7 +206,6 @@ function run(): void {
   })
 }
 
-/** 输入变化后自动运行（catalog 的 autoRun 为 true 时生效）。 */
 /**
  * 快速参考条目：点击后填入输入框。
  *
@@ -188,18 +252,21 @@ function applyQuickRef(value: string, item: QuickRefItem): void {
 useAutoRun({
   slug: 'crontab-generator',
   run,
-  watch: [preset, minute, hour, dayOfMonth, month, dayOfWeek, timezone, count],
+  watch: [mode, preset, minute, hour, dayOfMonth, month, dayOfWeek, expression, command, timezone, count],
 })
 
 /** 重置表单与结果。 */
 function reset(): void {
+  mode.value = 'fields'
   preset.value = 'daily'
   minute.value = '0'
   hour.value = '0'
   dayOfMonth.value = '*'
   month.value = '*'
   dayOfWeek.value = '*'
-  timezone.value = 'UTC'
+  expression.value = ''
+  command.value = ''
+  timezone.value = browserTimezone()
   count.value = 5
   resetRun()
 }
@@ -210,12 +277,15 @@ function fillExample(index: number): void {
   if (!example) {
     return
   }
+  mode.value = 'fields'
   preset.value = example.preset
   minute.value = example.minute
   hour.value = example.hour
   dayOfMonth.value = example.dayOfMonth
   month.value = example.month
   dayOfWeek.value = example.dayOfWeek
+  expression.value = ''
+  command.value = ''
   timezone.value = example.timezone
   count.value = example.count
   resetRun()
@@ -230,32 +300,122 @@ function fillExample(index: number): void {
       <ToolPanel>
         <template #input>
           <label class="field">
-            <span class="field__label">{{ t('tools.crontab-generator.fields.preset') }}</span>
-            <ElSelect
-              v-model="preset"
+            <span class="field__label">{{ t('tools.crontab-generator.fields.mode') }}</span>
+            <ElRadioGroup
+              v-model="mode"
               class="field__select"
-              :aria-label="t('tools.crontab-generator.fields.preset')"
+              :aria-label="t('tools.crontab-generator.fields.mode')"
             >
-              <ElOption
-                v-for="item in PRESETS"
-                :key="item"
-                :label="presetLabel(item)"
-                :value="item"
-              />
-              <ElOption
-                :label="presetLabel('')"
-                value=""
-              />
-            </ElSelect>
+              <ElRadioButton value="fields">
+                {{ t('tools.crontab-generator.options.mode.fields') }}
+              </ElRadioButton>
+              <ElRadioButton value="paste">
+                {{ t('tools.crontab-generator.options.mode.paste') }}
+              </ElRadioButton>
+            </ElRadioGroup>
           </label>
 
-          <p class="field__hint">
-            {{ t('tools.crontab-generator.hints.preset') }}
-          </p>
+          <template v-if="mode === 'fields'">
+            <label class="field">
+              <span class="field__label">{{ t('tools.crontab-generator.fields.preset') }}</span>
+              <ElSelect
+                v-model="preset"
+                class="field__select"
+                :aria-label="t('tools.crontab-generator.fields.preset')"
+              >
+                <ElOption
+                  v-for="item in PRESETS"
+                  :key="item"
+                  :label="presetLabel(item)"
+                  :value="item"
+                />
+                <ElOption
+                  :label="presetLabel('')"
+                  value=""
+                />
+              </ElSelect>
+            </label>
+
+            <p class="field__hint">
+              {{ t('tools.crontab-generator.hints.preset') }}
+            </p>
+          </template>
+
+          <template v-else>
+            <label class="field">
+              <span class="field__label">{{ t('tools.crontab-generator.fields.expression') }}</span>
+              <ElInput
+                v-model="expression"
+                class="field__input tb-mono"
+                type="textarea"
+                :rows="3"
+                autocomplete="off"
+                :placeholder="t('tools.crontab-generator.hints.expressionPlaceholder')"
+                :aria-label="t('tools.crontab-generator.fields.expression')"
+              />
+            </label>
+
+            <p class="field__hint">
+              {{ t('tools.crontab-generator.hints.macros') }}
+            </p>
+
+            <label class="field">
+              <span class="field__label">{{ t('tools.crontab-generator.fields.command') }}</span>
+              <ElInput
+                v-model="command"
+                class="field__input tb-mono"
+                autocomplete="off"
+                :aria-label="t('tools.crontab-generator.fields.command')"
+              />
+            </label>
+
+            <p class="field__hint">
+              {{ t('tools.crontab-generator.hints.command') }}
+            </p>
+
+            <div
+              v-if="pasteSegments.length > 0"
+              class="segments"
+            >
+              <span class="segments__label">
+                {{ t('tools.crontab-generator.results.segments') }}
+              </span>
+              <ul class="segments__list">
+                <li
+                  v-for="(segment, index) in pasteSegments"
+                  :key="index"
+                  class="segments__item"
+                  :class="`segments__item--${segment.type}`"
+                >
+                  <code class="tb-mono">{{ segment.text }}</code>
+                </li>
+              </ul>
+            </div>
+
+            <div
+              v-if="pasteFields.length > 0"
+              class="fields"
+            >
+              <span class="fields__label">
+                {{ t('tools.crontab-generator.results.fields') }}
+              </span>
+              <ul class="fields__list">
+                <li
+                  v-for="(item, index) in pasteFields"
+                  :key="index"
+                  class="fields__item"
+                >
+                  <span class="fields__name">{{ item.name }}</span>
+                  <code class="fields__value tb-mono">{{ item.normalized }}</code>
+                </li>
+              </ul>
+            </div>
+          </template>
         </template>
 
         <template #options>
           <fieldset
+            v-if="mode === 'fields'"
             class="field"
             :disabled="!custom"
           >
@@ -315,7 +475,10 @@ function fillExample(index: number): void {
               </label>
             </div>
           </fieldset>
-          <p class="field__hint">
+          <p
+            v-if="mode === 'fields'"
+            class="field__hint"
+          >
             {{ t('tools.crontab-generator.hints.fields') }}
           </p>
 
@@ -376,6 +539,42 @@ function fillExample(index: number): void {
           <template v-if="viewId === 'summary' && data">
             <StatGrid :items="stats" />
 
+            <p
+              v-if="description"
+              class="description"
+            >
+              {{ description }}
+            </p>
+
+            <div
+              v-if="resultFields.length > 0"
+              class="fields"
+            >
+              <span class="fields__label">
+                {{ t('tools.crontab-generator.results.fields') }}
+              </span>
+              <ul class="fields__list">
+                <li
+                  v-for="(item, index) in resultFields"
+                  :key="index"
+                  class="fields__item"
+                >
+                  <span class="fields__name">{{ item.name }}</span>
+                  <code class="fields__value tb-mono">{{ item.normalized }}</code>
+                </li>
+              </ul>
+            </div>
+
+            <div
+              v-if="data.command"
+              class="fields"
+            >
+              <span class="fields__label">
+                {{ t('tools.crontab-generator.results.command') }}
+              </span>
+              <code class="fields__value tb-mono">{{ data.command }}</code>
+            </div>
+
             <div
               v-if="occurrences.length > 0"
               class="occurrences"
@@ -398,7 +597,7 @@ function fillExample(index: number): void {
           <ProductText
             v-else-if="viewId === 'expression' && data"
             :label="t('tools.crontab-generator.views.expression')"
-            :content="String(data.expression ?? '')"
+            :content="String(data.normalized ?? data.expression ?? '')"
           />
         </template>
       </ResultPanel>
@@ -438,16 +637,62 @@ function fillExample(index: number): void {
 
 <style scoped>
 
-
-
-
-.occurrences {
+.segments {
   margin-top: var(--tb-space-3);
 }
 
+.segments__label,
+.fields__label,
 .occurrences__label {
   font-size: var(--tb-font-xs);
   color: var(--tb-text-tertiary);
+}
+
+.segments__list {
+  margin: var(--tb-space-1) 0 0;
+  padding-left: var(--tb-space-4);
+  font-size: var(--tb-font-sm);
+}
+
+.segments__item--comment {
+  color: var(--tb-text-tertiary);
+}
+
+.segments__item--macro {
+  color: var(--tb-primary);
+}
+
+.segments__item--command {
+  color: var(--tb-text-secondary);
+}
+
+.fields {
+  margin-top: var(--tb-space-3);
+}
+
+.fields__list {
+  margin: var(--tb-space-1) 0 0;
+  padding-left: var(--tb-space-4);
+  font-size: var(--tb-font-sm);
+}
+
+.fields__name {
+  color: var(--tb-text-tertiary);
+  margin-right: var(--tb-space-2);
+}
+
+.fields__value {
+  color: var(--tb-text-secondary);
+}
+
+.description {
+  margin: var(--tb-space-3) 0 0;
+  font-size: var(--tb-font-sm);
+  color: var(--tb-text-secondary);
+}
+
+.occurrences {
+  margin-top: var(--tb-space-3);
 }
 
 .occurrences__list {

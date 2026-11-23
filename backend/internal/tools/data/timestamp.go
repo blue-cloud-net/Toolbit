@@ -240,7 +240,7 @@ func (r *TimestampRequest) Validate() error {
 	if r.Timezone != "" {
 		if _, err := time.LoadLocation(r.Timezone); err != nil {
 			return toolerr.Newf(toolerr.CodeInvalidTime, map[string]any{
-				"field": "timezone",
+				"value": "timezone",
 			})
 		}
 	}
@@ -263,7 +263,7 @@ func (r *TimestampRequest) location() (*time.Location, error) {
 	loc, err := time.LoadLocation(r.Timezone)
 	if err != nil {
 		return nil, toolerr.Newf(toolerr.CodeInvalidTime, map[string]any{
-			"field": "timezone",
+			"value": "timezone",
 		})
 	}
 	return loc, nil
@@ -282,7 +282,7 @@ func (r *TimestampRequest) parseTimestamp() (time.Time, error) {
 	value, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil {
 		return time.Time{}, toolerr.Newf(toolerr.CodeInvalidTime, map[string]any{
-			"field": "value",
+			"value": "value",
 		})
 	}
 
@@ -337,6 +337,6 @@ func (r *TimestampRequest) parseDate() (time.Time, error) {
 	}
 
 	return time.Time{}, toolerr.Newf(toolerr.CodeInvalidTime, map[string]any{
-		"field": "value",
+		"value": "value",
 	})
 }
