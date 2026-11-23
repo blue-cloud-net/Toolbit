@@ -52,8 +52,32 @@ type TextDiffRequest struct {
 	Right DiffInput `json:"right"`
 	// IgnoreWhitespace 是否忽略行尾空白。
 	IgnoreWhitespace bool `json:"ignoreWhitespace"`
+	// IgnoreCase 是否忽略大小写。
+	IgnoreCase bool `json:"ignoreCase"`
+	// IgnoreBlankLines 是否忽略空行。
+	IgnoreBlankLines bool `json:"ignoreBlankLines"`
 	// ContextLines 是每处差异保留的上下文行数；默认 3。
 	ContextLines int `json:"contextLines"`
+}
+
+// 忽略规则码：响应里回显**实际生效**的规则。
+const (
+	// DiffIgnoreWhitespace 忽略行尾空白。
+	DiffIgnoreWhitespace = "ignoreWhitespace"
+	// DiffIgnoreCase 忽略大小写。
+	DiffIgnoreCase = "ignoreCase"
+	// DiffIgnoreBlankLines 忽略空行。
+	DiffIgnoreBlankLines = "ignoreBlankLines"
+)
+
+// DiffHunk 是一处差异块（含上下文行）。
+type DiffHunk struct {
+	// LeftStart 是基准侧起始行号；该侧无内容时为 0。
+	LeftStart int `json:"leftStart"`
+	// RightStart 是对比侧起始行号；该侧无内容时为 0。
+	RightStart int `json:"rightStart"`
+	// Lines 是该块包含的行（含上下文行）。
+	Lines []DiffLine `json:"lines"`
 }
 
 // DiffLine 是一行差异。
@@ -90,6 +114,8 @@ type DiffStat struct {
 	Unchanged int `json:"unchanged"`
 	// Changes 是结构化差异条数（JSON 模式）。
 	Changes int `json:"changes"`
+	// Hunks 是差异块数量（text 模式）。
+	Hunks int `json:"hunks"`
 }
 
 // TextDiffResult 是 text-diff 工具的响应。
@@ -102,6 +128,14 @@ type TextDiffResult struct {
 	Lines []DiffLine `json:"lines"`
 	// Changes 是结构化差异（json 模式）。
 	Changes []DiffChange `json:"changes"`
+	// AppliedIgnore 是**实际生效**的忽略规则（服务端回执）；顺序稳定。
+	//
+	// JSON 模式不套用行级忽略规则，此时为空数组。
+	AppliedIgnore []string `json:"appliedIgnore"`
+	// Hunks 是按上下文切分出的差异块（text 模式）。
+	Hunks []DiffHunk `json:"hunks"`
+	// OmittedLines 是未包含在任何差异块中的未变行数。
+	OmittedLines int `json:"omittedLines"`
 	// Stat 是差异统计。
 	Stat DiffStat `json:"stat"`
 }
@@ -140,13 +174,8 @@ func TextDiff(ctx context.Context, req *TextDiffRequest) (tools.Result, error) {
 
 // diffText 做行级 LCS 对比。
 func diffText(ctx context.Context, req *TextDiffRequest) (tools.Result, error) {
-	leftLines := splitDiffLines(req.Left.Data)
-	rightLines := splitDiffLines(req.Right.Data)
-
-	if req.IgnoreWhitespace {
-		leftLines = trimLineSpace(leftLines)
-		rightLines = trimLineSpace(rightLines)
-	}
+	leftLines := buildDiffLines(req.Left.Data, req)
+	rightLines := buildDiffLines(req.Right.Data, req)
 
 	ops, err := lcsDiff(ctx, leftLines, rightLines)
 	if err != nil {
@@ -172,13 +201,36 @@ func diffText(ctx context.Context, req *TextDiffRequest) (tools.Result, error) {
 		})
 	}
 
+	hunks, omitted := buildDiffHunks(lines, req.ContextLines)
+	stat.Hunks = len(hunks)
+
 	return tools.Result{Data: TextDiffResult{
-		Mode:      DiffModeText,
-		Identical: stat.Added == 0 && stat.Removed == 0,
-		Lines:     lines,
-		Changes:   []DiffChange{},
-		Stat:      stat,
+		Mode:          DiffModeText,
+		Identical:     stat.Added == 0 && stat.Removed == 0,
+		Lines:         lines,
+		Changes:       []DiffChange{},
+		AppliedIgnore: appliedIgnoreRules(req),
+		Hunks:         hunks,
+		OmittedLines:  omitted,
+		Stat:          stat,
 	}}, nil
+}
+
+// appliedIgnoreRules 返回**实际生效**的忽略规则（顺序稳定）。
+//
+// 规则码是稳定标识，文案由前端按 i18n 组装。
+func appliedIgnoreRules(req *TextDiffRequest) []string {
+	rules := []string{}
+	if req.IgnoreWhitespace {
+		rules = append(rules, DiffIgnoreWhitespace)
+	}
+	if req.IgnoreCase {
+		rules = append(rules, DiffIgnoreCase)
+	}
+	if req.IgnoreBlankLines {
+		rules = append(rules, DiffIgnoreBlankLines)
+	}
+	return rules
 }
 
 // diffJSON 做结构化路径差异对比。
@@ -209,8 +261,55 @@ func diffJSON(req *TextDiffRequest) (tools.Result, error) {
 		Identical: len(changes) == 0,
 		Lines:     []DiffLine{},
 		Changes:   changes,
-		Stat:      stat,
+		// JSON 模式按结构比对，不套用行级忽略规则。
+		AppliedIgnore: []string{},
+		Hunks:         []DiffHunk{},
+		OmittedLines:  0,
+		Stat:          stat,
 	}}, nil
+}
+
+// diffLine 是参与比较的一行。
+type diffLine struct {
+	// num 是原始行号（1 基）。
+	num int
+	// text 是原文。
+	text string
+	// key 是比较键：按忽略规则归一化后的文本。
+	key string
+}
+
+// buildDiffLines 切分文本并为每行计算比较键。
+//
+// 行号始终取**原始行号**：忽略空行不会让后续行的行号错位。
+func buildDiffLines(text string, req *TextDiffRequest) []diffLine {
+	raw := splitDiffLines(text)
+	lines := make([]diffLine, 0, len(raw))
+	for i, line := range raw {
+		if req.IgnoreBlankLines && strings.TrimSpace(line) == "" {
+			continue
+		}
+		lines = append(lines, diffLine{
+			num:  i + 1,
+			text: line,
+			key:  diffKey(line, req),
+		})
+	}
+	return lines
+}
+
+// diffKey 按忽略规则计算比较键。
+//
+// 行尾空白与大小写只影响**比较**，不影响输出：输出始终是原文。
+func diffKey(line string, req *TextDiffRequest) string {
+	key := line
+	if req.IgnoreWhitespace {
+		key = strings.TrimRight(key, " \t")
+	}
+	if req.IgnoreCase {
+		key = strings.ToLower(key)
+	}
+	return key
 }
 
 // diffOp 是一次 LCS 转移的结果。
@@ -234,7 +333,7 @@ type diffOp struct {
 // 单元用 int32 存储，把预算内的峰值内存压到约 32 MB。
 //
 // 计算过程**响应 ctx 取消**：取消后立刻返回，不继续占用 CPU。
-func lcsDiff(ctx context.Context, left, right []string) ([]diffOp, error) {
+func lcsDiff(ctx context.Context, left, right []diffLine) ([]diffOp, error) {
 	n, m := len(left), len(right)
 	if n == 0 && m == 0 {
 		return []diffOp{}, nil
@@ -266,7 +365,7 @@ func lcsDiff(ctx context.Context, left, right []string) ([]diffOp, error) {
 			}
 		}
 		for j := m - 1; j >= 0; j-- {
-			if left[i] == right[j] {
+			if left[i].key == right[j].key {
 				dp[i][j] = dp[i+1][j+1] + 1
 				continue
 			}
@@ -282,25 +381,85 @@ func lcsDiff(ctx context.Context, left, right []string) ([]diffOp, error) {
 	i, j := 0, 0
 	for i < n && j < m {
 		switch {
-		case left[i] == right[j]:
-			ops = append(ops, diffOp{op: DiffOpEqual, leftNum: i + 1, rightNum: j + 1, text: left[i]})
+		case left[i].key == right[j].key:
+			ops = append(ops, diffOp{op: DiffOpEqual, leftNum: left[i].num, rightNum: right[j].num, text: left[i].text})
 			i++
 			j++
 		case dp[i+1][j] >= dp[i][j+1]:
-			ops = append(ops, diffOp{op: DiffOpDelete, leftNum: i + 1, rightNum: 0, text: left[i]})
+			ops = append(ops, diffOp{op: DiffOpDelete, leftNum: left[i].num, rightNum: 0, text: left[i].text})
 			i++
 		default:
-			ops = append(ops, diffOp{op: DiffOpInsert, leftNum: 0, rightNum: j + 1, text: right[j]})
+			ops = append(ops, diffOp{op: DiffOpInsert, leftNum: 0, rightNum: right[j].num, text: right[j].text})
 			j++
 		}
 	}
 	for ; i < n; i++ {
-		ops = append(ops, diffOp{op: DiffOpDelete, leftNum: i + 1, rightNum: 0, text: left[i]})
+		ops = append(ops, diffOp{op: DiffOpDelete, leftNum: left[i].num, rightNum: 0, text: left[i].text})
 	}
 	for ; j < m; j++ {
-		ops = append(ops, diffOp{op: DiffOpInsert, leftNum: 0, rightNum: j + 1, text: right[j]})
+		ops = append(ops, diffOp{op: DiffOpInsert, leftNum: 0, rightNum: right[j].num, text: right[j].text})
 	}
 	return ops, nil
+}
+
+// buildDiffHunks 按上下文行数把差异切成若干块。
+//
+// 返回差异块与**未包含在任何块中**的未变行数（省略行数）。
+func buildDiffHunks(lines []DiffLine, contextLines int) ([]DiffHunk, int) {
+	changed := []int{}
+	for i, line := range lines {
+		if line.Op != DiffOpEqual {
+			changed = append(changed, i)
+		}
+	}
+	if len(changed) == 0 {
+		return []DiffHunk{}, len(lines)
+	}
+
+	type span struct {
+		start int
+		end   int
+	}
+	spans := []span{}
+	for _, idx := range changed {
+		start := idx - contextLines
+		if start < 0 {
+			start = 0
+		}
+		end := idx + contextLines
+		if end > len(lines)-1 {
+			end = len(lines) - 1
+		}
+		if len(spans) > 0 && start <= spans[len(spans)-1].end+1 {
+			if end > spans[len(spans)-1].end {
+				spans[len(spans)-1].end = end
+			}
+			continue
+		}
+		spans = append(spans, span{start: start, end: end})
+	}
+
+	hunks := make([]DiffHunk, 0, len(spans))
+	covered := 0
+	for _, s := range spans {
+		block := lines[s.start : s.end+1]
+		hunk := DiffHunk{Lines: block}
+		for _, line := range block {
+			if line.LeftLineNum > 0 {
+				hunk.LeftStart = line.LeftLineNum
+				break
+			}
+		}
+		for _, line := range block {
+			if line.RightLineNum > 0 {
+				hunk.RightStart = line.RightLineNum
+				break
+			}
+		}
+		hunks = append(hunks, hunk)
+		covered += len(block)
+	}
+	return hunks, len(lines) - covered
 }
 
 // splitDiffLines 按行切分文本。
@@ -316,15 +475,6 @@ func splitDiffLines(text string) []string {
 		lines = lines[:len(lines)-1]
 	}
 	return lines
-}
-
-// trimLineSpace 去掉每行两端空白。
-func trimLineSpace(lines []string) []string {
-	out := make([]string, len(lines))
-	for i, line := range lines {
-		out[i] = strings.TrimSpace(line)
-	}
-	return out
 }
 
 // decodeJSONValue 解析 JSON 文本。

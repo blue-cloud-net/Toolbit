@@ -10,10 +10,12 @@ import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
 import { ElCheckbox } from 'element-plus/es/components/checkbox/index'
 import 'element-plus/es/components/checkbox/style/css'
+import { ElInputNumber } from 'element-plus/es/components/input-number/index'
+import 'element-plus/es/components/input-number/style/css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import ProductText from '@/components/tool/ProductText.vue'
+import DiffView, { type DiffLine as DiffViewLine, type DiffHunk } from '@/components/tool/DiffView.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid from '@/components/tool/StatGrid.vue'
@@ -23,6 +25,7 @@ import { buildSummary } from '@/components/tool/summary'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/text/text-diff/example'
+import { diffMarker, ignoreLabelKeys } from '@/tools/text/text-diff/diffModel'
 
 /** 一行差异。 */
 interface DiffLine {
@@ -58,6 +61,18 @@ interface DiffStat {
   unchanged: number
   /** 结构化差异条数。 */
   changes: number
+  /** 差异块数量。 */
+  hunks: number
+}
+
+/** 一处差异块。 */
+interface DiffHunkPayload {
+  /** 基准侧起始行号。 */
+  leftStart: number
+  /** 对比侧起始行号。 */
+  rightStart: number
+  /** 块内行。 */
+  lines: DiffLine[]
 }
 
 /** 后端 text-diff 工具的响应。 */
@@ -70,6 +85,12 @@ interface TextDiffResult {
   lines: DiffLine[]
   /** 结构化差异。 */
   changes: DiffChange[]
+  /** 实际生效的忽略规则（服务端回执）。 */
+  appliedIgnore: string[]
+  /** 差异块。 */
+  hunks: DiffHunkPayload[]
+  /** 未包含在任何差异块中的未变行数。 */
+  omittedLines: number
   /** 差异统计。 */
   stat: DiffStat
 }
@@ -86,6 +107,9 @@ const mode = ref('text')
 const left = ref('line A\nline B\nline C')
 const right = ref('line A\nline B\nline D')
 const ignoreWhitespace = ref(false)
+const ignoreCase = ref(false)
+const ignoreBlankLines = ref(false)
+const contextLines = ref(3)
 
 const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<TextDiffResult>({
   slug: 'text-diff',
@@ -105,11 +129,40 @@ const resultText = computed(() => {
   }
   return data.value.lines
     .map((line) => {
-      const marker = line.op === 'insert' ? '+' : line.op === 'delete' ? '-' : ' '
+      const marker = diffMarker(line.op)
       return `${marker} ${line.text}`
     })
     .join('\n')
 })
+
+/** 差异视图用的行数据。 */
+const diffLines = computed<DiffViewLine[]>(() =>
+  (data.value?.lines ?? []).map((line) => ({
+    op: line.op as DiffViewLine['op'],
+    leftLineNum: line.leftLineNum,
+    rightLineNum: line.rightLineNum,
+    text: line.text,
+  })),
+)
+
+/** 差异视图用的区块数据。 */
+const diffHunks = computed<DiffHunk[]>(() =>
+  (data.value?.hunks ?? []).map((hunk) => ({
+    leftStart: hunk.leftStart,
+    rightStart: hunk.rightStart,
+    lines: hunk.lines.map((line) => ({
+      op: line.op as DiffViewLine['op'],
+      leftLineNum: line.leftLineNum,
+      rightLineNum: line.rightLineNum,
+      text: line.text,
+    })),
+  })),
+)
+
+/** 实际生效的忽略规则文案（服务端回执）。 */
+const appliedIgnoreLabels = computed(() =>
+  ignoreLabelKeys(data.value?.appliedIgnore ?? []).map((key) => t(key)),
+)
 
 /** 摘要卡片：4 项关键字段。 */
 const stats = computed(() =>
@@ -159,6 +212,9 @@ function run(): void {
     left: { data: left.value },
     right: { data: right.value },
     ignoreWhitespace: ignoreWhitespace.value,
+    ignoreCase: ignoreCase.value,
+    ignoreBlankLines: ignoreBlankLines.value,
+    contextLines: contextLines.value,
   })
 }
 
@@ -166,7 +222,7 @@ function run(): void {
 useAutoRun({
   slug: 'text-diff',
   run,
-  watch: [mode, left, right, ignoreWhitespace],
+  watch: [mode, left, right, ignoreWhitespace, ignoreCase, ignoreBlankLines, contextLines],
   enabled: () => mode.value === 'text'
     ? left.value !== '' || right.value !== ''
     : left.value !== '' && right.value !== '',
@@ -178,6 +234,9 @@ function reset(): void {
   left.value = 'line A\nline B\nline C'
   right.value = 'line A\nline B\nline D'
   ignoreWhitespace.value = false
+  ignoreCase.value = false
+  ignoreBlankLines.value = false
+  contextLines.value = 3
   resetRun()
 }
 
@@ -243,13 +302,55 @@ function fillExample(index: number): void {
             />
           </label>
 
-          <label class="field field--check">
+          <label
+            v-if="mode === 'text'"
+            class="field field--check"
+          >
             <ElCheckbox
               v-model="ignoreWhitespace"
               :aria-label="t('tools.text-diff.fields.ignoreWhitespace')"
             >
               {{ t('tools.text-diff.fields.ignoreWhitespace') }}
             </ElCheckbox>
+          </label>
+
+          <label
+            v-if="mode === 'text'"
+            class="field field--check"
+          >
+            <ElCheckbox
+              v-model="ignoreCase"
+              :aria-label="t('tools.text-diff.fields.ignoreCase')"
+            >
+              {{ t('tools.text-diff.fields.ignoreCase') }}
+            </ElCheckbox>
+          </label>
+
+          <label
+            v-if="mode === 'text'"
+            class="field field--check"
+          >
+            <ElCheckbox
+              v-model="ignoreBlankLines"
+              :aria-label="t('tools.text-diff.fields.ignoreBlankLines')"
+            >
+              {{ t('tools.text-diff.fields.ignoreBlankLines') }}
+            </ElCheckbox>
+          </label>
+
+          <label
+            v-if="mode === 'text'"
+            class="field field--narrow"
+          >
+            <span class="field__label">{{ t('tools.text-diff.fields.contextLines') }}</span>
+            <ElInputNumber
+              v-model="contextLines"
+              class="field__number"
+              :min="0"
+              :max="100"
+              :step="1"
+              :aria-label="t('tools.text-diff.fields.contextLines')"
+            />
           </label>
 
           <p class="field__hint">
@@ -284,17 +385,49 @@ function fillExample(index: number): void {
         @retry="run"
       >
         <template #view="{ viewId }">
-          <StatGrid
+          <div
             v-if="viewId === 'summary' && data"
-            :items="stats"
+            class="summary"
+          >
+            <StatGrid :items="stats" />
+            <div
+              v-if="appliedIgnoreLabels.length > 0"
+              class="summary__rules"
+            >
+              <span class="summary__rules-label">{{ t('tools.text-diff.results.ignore.title') }}</span>
+              <ul class="summary__rules-list">
+                <li
+                  v-for="(label, index) in appliedIgnoreLabels"
+                  :key="index"
+                  class="summary__rule"
+                >
+                  {{ label }}
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <DiffView
+            v-else-if="viewId === 'diff' && data && data.mode === 'text'"
+            :lines="diffLines"
+            :hunks="diffHunks"
+            :left-label="t('tools.text-diff.fields.left')"
+            :right-label="t('tools.text-diff.fields.right')"
           />
 
-          <ProductText
+          <pre
             v-else-if="viewId === 'diff' && data"
-            :label="t('tools.text-diff.views.diff')"
-            :content="resultText"
-            filename="diff.txt"
-          />
+            class="result__output"
+          ><code>{{ resultText }}</code></pre>
+        </template>
+
+        <template #extra>
+          <p
+            v-if="data && data.omittedLines > 0"
+            class="summary__omitted"
+          >
+            {{ t('tools.text-diff.results.omittedLines', { count: data.omittedLines }) }}
+          </p>
         </template>
       </ResultPanel>
     </template>

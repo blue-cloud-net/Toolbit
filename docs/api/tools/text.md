@@ -147,8 +147,10 @@ Go 使用 RE2 方言。`dialectNotes[].code` 来自固定清单，**不含散文
 | `mode` | string | 否 | `text` 行级对比 / `json` 结构化对比，默认 `text` |
 | `left` | object | 是 | `{ data }`，基准侧文本 |
 | `right` | object | 是 | `{ data }`，对比侧文本 |
-| `ignoreWhitespace` | bool | 否 | 忽略行尾空白，默认 `false` |
-| `contextLines` | int | 否 | 上下文行数，取值 0–100 |
+| `ignoreWhitespace` | bool | 否 | 忽略**行尾**空白，默认 `false` |
+| `ignoreCase` | bool | 否 | 忽略大小写，默认 `false` |
+| `ignoreBlankLines` | bool | 否 | 忽略空行，默认 `false` |
+| `contextLines` | int | 否 | 每处差异保留的上下文行数，取值 0–100，默认 `3` |
 
 ### 响应
 
@@ -158,7 +160,22 @@ Go 使用 RE2 方言。`dialectNotes[].code` 来自固定清单，**不含散文
 | `identical` | bool | 两侧是否完全一致 |
 | `lines` | array | `[{ op, leftLineNum, rightLineNum, text }]` |
 | `changes` | array | JSON 模式的结构化差异 `[{ path, op, left, right }]` |
-| `stat` | object | `{ added, removed, unchanged, changes }` |
+| `appliedIgnore` | array | **实际生效**的忽略规则（服务端回执），顺序稳定 |
+| `hunks` | array | 按上下文切分出的差异块 `[{ leftStart, rightStart, lines }]` |
+| `omittedLines` | int | 未包含在任何差异块中的未变行数 |
+| `stat` | object | `{ added, removed, unchanged, changes, hunks }` |
+
+`appliedIgnore` 取值：`ignoreWhitespace` `ignoreCase` `ignoreBlankLines`；
+JSON 模式按结构比对，不套用行级忽略规则，此时为空数组。
+
+> 忽略规则只影响**比较**：输出始终是原文，行首缩进仍算差异
+> （`ignoreWhitespace` 只去掉行尾空白）。
+> 忽略空行时行号取**原始行号**，不会错位。
+>
+> `hunks[].lines` 是块内行（含上下文行）；`leftStart` / `rightStart` 是块内
+> 首行在该侧的原始行号，该侧无内容时为 `0`。
+> 一处变更在 `lines` 中占两行（先删后增），因此 `contextLines` 为 1 时
+> 块内通常是 4 行。
 
 ### 错误
 

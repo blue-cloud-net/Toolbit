@@ -6,12 +6,18 @@
     "mode": "Diff mode",
     "left": "Base text",
     "right": "Compared text",
-    "ignoreWhitespace": "Ignore trailing whitespace"
+    "ignoreWhitespace": "Ignore trailing whitespace",
+    "ignoreCase": "Ignore case",
+    "ignoreBlankLines": "Ignore blank lines",
+    "contextLines": "Context lines"
   },
   "options": {
     "mode": {
       "text": "Text",
       "json": "JSON"
+    },
+    "contextLines": {
+      "hint": "Context lines kept around each change (0 ~ 100)"
     }
   },
   "results": {
@@ -20,6 +26,14 @@
     "removed": "Removed",
     "unchanged": "Unchanged",
     "changes": "Structured changes",
+    "hunks": "Hunks",
+    "omittedLines": "{count} unchanged lines omitted",
+    "ignore": {
+      "title": "Ignore rules in effect",
+      "ignoreWhitespace": "Ignore trailing whitespace",
+      "ignoreCase": "Ignore case",
+      "ignoreBlankLines": "Ignore blank lines"
+    },
     "summary": "Diff summary"
   },
   "examples": [
@@ -34,7 +48,8 @@
   ],
   "hints": {
     "mode": "Text mode diffs line by line with LCS; JSON mode annotates changes by structured path such as $.items[0].name.",
-    "output": "The result reports added, removed and unchanged counts; in JSON mode every change is listed by path."
+    "output": "The result reports added, removed and unchanged counts; in JSON mode every change is listed by path.",
+    "ignoreRules": "\"Ignore trailing whitespace\" applies to line ends only — leading indentation still counts as a difference. Ignore rules affect comparison only; the output keeps the original text."
   },
   "faq": [
     {

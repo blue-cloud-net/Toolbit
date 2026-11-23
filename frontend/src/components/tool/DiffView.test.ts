@@ -76,11 +76,41 @@ describe('DiffView', () => {
       ...mountOptions,
       props: {
         lines: [{ op: 'insert', leftLineNum: 0, rightLineNum: 5, text: 'a' }],
-        hunks: [{ leftStart: 1, rightStart: 5, lines: 3 }],
+        hunks: [
+          {
+            leftStart: 1,
+            rightStart: 5,
+            lines: [{ op: 'insert', leftLineNum: 0, rightLineNum: 5, text: 'a' }],
+          },
+        ],
       },
     })
 
     expect(wrapper.findAll('.diff-view__hunk')).toHaveLength(1)
-    expect(wrapper.get('.diff-view__hunk').text()).toBe('1-3')
+    expect(wrapper.get('.diff-view__hunk').text()).toBe('1-1')
+  })
+
+  it('给出 hunk 时只展示区块内的行', () => {
+    const wrapper = mount(DiffView, {
+      ...mountOptions,
+      props: {
+        lines: [
+          { op: 'equal', leftLineNum: 1, rightLineNum: 1, text: 'same' },
+          { op: 'insert', leftLineNum: 0, rightLineNum: 2, text: 'a' },
+          { op: 'equal', leftLineNum: 2, rightLineNum: 3, text: 'same' },
+        ],
+        hunks: [
+          {
+            leftStart: 2,
+            rightStart: 2,
+            lines: [{ op: 'insert', leftLineNum: 0, rightLineNum: 2, text: 'a' }],
+          },
+        ],
+      },
+    })
+
+    const rows = wrapper.findAll('.diff-view__row')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.attributes('data-op')).toBe('insert')
   })
 })

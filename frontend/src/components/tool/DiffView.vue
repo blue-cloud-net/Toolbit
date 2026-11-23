@@ -31,8 +31,8 @@ export interface DiffHunk {
   leftStart: number
   /** 区块在右侧的起始行号。 */
   rightStart: number
-  /** 区块内的行数。 */
-  lines: number
+  /** 区块内的行（含上下文行）。 */
+  lines: DiffLine[]
 }
 
 defineOptions({ name: 'DiffView' })
@@ -74,6 +74,14 @@ interface ChangeBlock {
   rightStart: number
 }
 
+/** 视图实际展示的行：给出 hunk 时只展示区块内的行。 */
+const effectiveLines = computed<DiffLine[]>(() => {
+  if (props.hunks.length === 0) {
+    return props.lines
+  }
+  return props.hunks.flatMap((hunk) => hunk.lines)
+})
+
 /** 并排视图的行：删除与新增按出现顺序两两配对。 */
 const splitRows = computed<SplitRow[]>(() => {
   const rows: SplitRow[] = []
@@ -95,7 +103,7 @@ const splitRows = computed<SplitRow[]>(() => {
     rights = []
   }
 
-  for (const line of props.lines) {
+  for (const line of effectiveLines.value) {
     if (line.op === 'equal') {
       flush()
       rows.push({
@@ -134,7 +142,7 @@ const viewRows = computed<DiffLine[]>(() =>
         rightLineNum: row.right?.num ?? 0,
         text: row.right?.text ?? row.left?.text ?? '',
       }))
-    : props.lines,
+    : effectiveLines.value,
 )
 
 /** 变更块列表（按当前视图的行下标）。 */
@@ -162,14 +170,16 @@ const changeBlocks = computed<ChangeBlock[]>(() => {
 /** hunk 列表：优先使用后端给出的区块。 */
 const hunkList = computed(() => {
   if (props.hunks.length > 0) {
-    return props.hunks.map((hunk) => ({
-      label: `${hunk.leftStart}-${hunk.leftStart + hunk.lines - 1}`,
+    return props.hunks.map((hunk, index) => ({
+      label: `${hunk.leftStart}-${hunk.leftStart + hunk.lines.length - 1}`,
       target: hunk,
+      index,
     }))
   }
-  return changeBlocks.value.map((block) => ({
+  return changeBlocks.value.map((block, index) => ({
     label: `${block.leftStart}-${block.leftStart + block.size - 1}`,
     target: block,
+    index,
   }))
 })
 
@@ -241,13 +251,24 @@ function gotoHunk(index: number): void {
   if (!hunk) {
     return
   }
-  const blockIndex = changeBlocks.value.findIndex(
-    (block) =>
-      block.leftStart === hunk.target.leftStart && block.rightStart === hunk.target.rightStart,
-  )
-  if (blockIndex >= 0) {
-    gotoBlock(blockIndex)
-    return
+  const target = 'target' in hunk.target && 'lines' in hunk.target ? hunk.target : undefined
+  const changed = target?.lines?.find((line) => line.op !== 'equal')
+  const num = changed ? changed.rightLineNum || changed.leftLineNum : 0
+  if (num > 0) {
+    const container = document.querySelector<HTMLElement>('.diff-view__body')
+    const byRight = container?.querySelector<HTMLElement>(`[data-right-num="${num}"]`)
+    const byLeft = container?.querySelector<HTMLElement>(`[data-left-num="${num}"]`)
+    const hit = byRight ?? byLeft
+    if (hit) {
+      hit.scrollIntoView?.({ block: 'center' })
+      const blockIndex = changeBlocks.value.findIndex((block) =>
+        block.leftStart === num || block.rightStart === num,
+      )
+      if (blockIndex >= 0) {
+        activeBlock.value = blockIndex
+      }
+      return
+    }
   }
   scrollToRow(0)
 }
@@ -341,6 +362,8 @@ function gotoHunk(index: number): void {
           ]"
           :data-row="index"
           :data-op="row.op"
+          :data-left-num="row.leftLineNum"
+          :data-right-num="row.rightLineNum"
         >
           <template v-if="mode === 'unified'">
             <span class="diff-view__num">{{ row.leftLineNum || '' }}</span>
