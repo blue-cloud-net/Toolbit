@@ -16,6 +16,30 @@
     "base64": "Base64",
     "base64url": "Base64 (URL-safe)"
   },
+  "json": {
+    "copyPath": "Copy path",
+    "copyValue": "Copy value"
+  },
+  "diff": {
+    "modeLabel": "Diff view mode",
+    "unified": "Unified",
+    "split": "Split",
+    "prevDiff": "Previous difference",
+    "nextDiff": "Next difference",
+    "diffCount": "Difference {current} of {total}",
+    "identical": "Both sides are identical",
+    "hunks": "Hunks",
+    "emptySide": "(empty)"
+  },
+  "nextStep": {
+    "title": "Next step",
+    "reasonLabel": "Why:",
+    "goto": "Continue with these values",
+    "confirmTitle": "Confirm handed-over values",
+    "confirmHint": "The values below are handed over to the target tool; they are kept in memory on this page only.",
+    "cancel": "Cancel",
+    "confirm": "Confirm and continue"
+  },
   "result": {
     "idle": "Not run yet",
     "idleHint": "Fill in the options and click Run.",

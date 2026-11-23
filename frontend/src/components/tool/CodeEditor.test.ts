@@ -67,3 +67,50 @@ describe('codeEditor 行号窄轨', () => {
     expect(Number(style.getPropertyValue('--tb-editor-cursor-line'))).toBe(1)
   })
 })
+
+describe('codeEditor 定位与选区', () => {
+  it('按行列定位并选中一段文本', () => {
+    const wrapper = mountEditor()
+    const vm = wrapper.vm as unknown as {
+      focusPosition: (line: number, column: number, length?: number) => void
+      getSelection: () => { text: string; start: number; end: number }
+    }
+
+    vm.focusPosition(2, 1, 1)
+
+    expect(vm.getSelection().text).toBe('b')
+  })
+
+  it('行列越界时收敛到有效范围', () => {
+    const wrapper = mountEditor()
+    const vm = wrapper.vm as unknown as {
+      focusPosition: (line: number, column: number, length?: number) => void
+      getSelection: () => { text: string; start: number; end: number }
+    }
+
+    vm.focusPosition(99, 99)
+
+    // 最后一行的最后一列之后没有内容，选区应为空。
+    expect(vm.getSelection().text).toBe('')
+  })
+
+  it('replaceSelection 用给定文本替换当前选区', () => {
+    const emitted: string[] = []
+    const wrapper = mount(CodeEditor, {
+      props: {
+        modelValue: 'a\nb\nc',
+        'onUpdate:modelValue': (value: string) => emitted.push(value),
+      },
+      global: { plugins: [i18n] },
+    })
+    const vm = wrapper.vm as unknown as {
+      focusPosition: (line: number, column: number, length?: number) => void
+      replaceSelection: (text: string) => void
+    }
+
+    vm.focusPosition(1, 1, 1)
+    vm.replaceSelection('X')
+
+    expect(emitted).toEqual(['X\nb\nc'])
+  })
+})

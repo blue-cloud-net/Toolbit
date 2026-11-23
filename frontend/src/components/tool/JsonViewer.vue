@@ -12,19 +12,30 @@ import CopyButton from '@/components/tool/CopyButton.vue'
 export interface JsonNode {
   key: string
   value: unknown
+  /** 节点的 JSONPath 风格路径；缺省时由父级推导。 */
+  path?: string
 }
 
 defineOptions({ name: 'JsonViewer' })
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     /** 节点列表。 */
     nodes: JsonNode[]
     /** 默认展开层级；0 表示全部折叠。 */
     defaultExpandDepth?: number
+    /** 当前节点的路径前缀（JSONPath 风格），根节点为 `$`。 */
+    path?: string
   }>(),
-  { defaultExpandDepth: 1 },
+  { defaultExpandDepth: 1, path: '$' },
 )
+
+const emit = defineEmits<{
+  /** 请求复制节点路径。 */
+  'copy-path': [path: string]
+  /** 请求复制节点值。 */
+  'copy-value': [path: string, value: string]
+}>()
 
 const { t } = useI18n()
 
@@ -72,19 +83,30 @@ function scalarText(value: unknown): string {
   return JSON.stringify(value)
 }
 
-/** 子节点列表。 */
+/** 子节点列表；子路径以节点自身路径为基准逐级拼接。 */
 function childrenOf(node: JsonNode): JsonNode[] {
   const value = node.value
+  const base = pathOf(node)
   if (Array.isArray(value)) {
-    return value.map((item, index) => ({ key: String(index), value: item }))
+    return value.map((item, index) => ({
+      key: String(index),
+      value: item,
+      path: `${base}[${index}]`,
+    }))
   }
   if (value !== null && typeof value === 'object') {
     return Object.entries(value as Record<string, unknown>).map(([key, item]) => ({
       key,
       value: item,
+      path: `${base}.${key}`,
     }))
   }
   return []
+}
+
+/** 节点的完整路径（根节点为 `$`）。 */
+function pathOf(node: JsonNode): string {
+  return node.path ?? props.path
 }
 
 /** 复合值的概览文本。 */
@@ -116,21 +138,30 @@ function summaryOf(node: JsonNode): string {
           <button
             type="button"
             class="json-viewer__toggle"
-            :aria-expanded="isExpanded(node.key, 0, defaultExpandDepth)"
-            @click="toggle(node.key, 0, defaultExpandDepth)"
+            :aria-expanded="isExpanded(pathOf(node), 0, defaultExpandDepth)"
+            @click="toggle(pathOf(node), 0, defaultExpandDepth)"
           >
             <span
               class="json-viewer__caret"
-              :class="{ 'json-viewer__caret--open': isExpanded(node.key, 0, defaultExpandDepth) }"
+              :class="{ 'json-viewer__caret--open': isExpanded(pathOf(node), 0, defaultExpandDepth) }"
             >▸</span>
             <span class="json-viewer__key">{{ node.key }}</span>
             <span class="json-viewer__summary">{{ summaryOf(node) }}</span>
           </button>
+          <CopyButton
+            :text="pathOf(node)"
+            size="small"
+            :label="t('tools.common.json.copyPath')"
+            @copied="emit('copy-path', pathOf(node))"
+          />
           <JsonViewer
-            v-if="isExpanded(node.key, 0, defaultExpandDepth)"
+            v-if="isExpanded(pathOf(node), 0, defaultExpandDepth)"
             v-model:toggled="toggled"
             :nodes="childrenOf(node)"
             :default-expand-depth="defaultExpandDepth"
+            :path="pathOf(node)"
+            @copy-path="(p: string) => emit('copy-path', p)"
+            @copy-value="(p: string, v: string) => emit('copy-value', p, v)"
           />
         </template>
         <template v-else>
@@ -142,6 +173,7 @@ function summaryOf(node: JsonNode): string {
           <CopyButton
             :text="scalarText(node.value)"
             size="small"
+            @copied="emit('copy-value', pathOf(node), scalarText(node.value))"
           />
         </template>
       </li>

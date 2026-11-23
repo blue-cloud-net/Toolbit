@@ -16,6 +16,30 @@
     "base64": "Base64",
     "base64url": "Base64（URL 安全）"
   },
+  "json": {
+    "copyPath": "复制路径",
+    "copyValue": "复制该值"
+  },
+  "diff": {
+    "modeLabel": "差异视图模式",
+    "unified": "统一",
+    "split": "并排",
+    "prevDiff": "上一处差异",
+    "nextDiff": "下一处差异",
+    "diffCount": "第 {current} / {total} 处差异",
+    "identical": "两侧内容一致",
+    "hunks": "差异块",
+    "emptySide": "（空）"
+  },
+  "nextStep": {
+    "title": "下一步",
+    "reasonLabel": "推荐原因：",
+    "goto": "带参数前往",
+    "confirmTitle": "确认交接参数",
+    "confirmHint": "以下参数将带到目标工具，只在本页内存中暂存。",
+    "cancel": "取消",
+    "confirm": "确认并前往"
+  },
   "result": {
     "idle": "尚未运行",
     "idleHint": "填写参数后点击「运行」。",

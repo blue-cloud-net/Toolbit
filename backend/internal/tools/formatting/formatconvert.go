@@ -69,32 +69,47 @@ type FormatConvertResult struct {
 // 中间表示**保留键序**（JSON 的键序是用户数据，不能打乱），
 // 数字也保留原始字面量（避免大整数在 float64 上丢精度）。
 func FormatConvert(req *FormatConvertRequest) (FormatConvertResult, error) {
+	result, _, err := FormatConvertWithWarnings(req)
+	return result, err
+}
+
+// FormatConvertWithWarnings 执行转换并返回随行警告。
+//
+// 转换有损时下发 `LOSSY_FORMAT`：这是**结论**的一部分，
+// 只在 `data.lossy` 里标一个布尔值不足以让用户知道「丢了什么」。
+func FormatConvertWithWarnings(req *FormatConvertRequest) (FormatConvertResult, []toolerr.Warning, error) {
 	if err := req.Validate(); err != nil {
-		return FormatConvertResult{}, err
+		return FormatConvertResult{}, nil, err
 	}
 
 	text, err := req.Input.Text()
 	if err != nil {
-		return FormatConvertResult{}, err
+		return FormatConvertResult{}, nil, err
 	}
 
 	value, lossy, reason, err := parseStructured(req.From, text)
 	if err != nil {
-		return FormatConvertResult{}, err
+		return FormatConvertResult{}, nil, err
 	}
 
 	out, err := renderStructured(req.To, value, indentWidth(req.Indent), req.pretty())
 	if err != nil {
-		return FormatConvertResult{}, err
+		return FormatConvertResult{}, nil, err
 	}
 
-	return FormatConvertResult{
+	result := FormatConvertResult{
 		Output:      out,
 		From:        req.From,
 		To:          req.To,
 		Lossy:       lossy,
 		LossyReason: reason,
-	}, nil
+	}
+
+	var warnings []toolerr.Warning
+	if lossy {
+		warnings = append(warnings, toolerr.NewWarning(toolerr.WarnLossyFormat, nil))
+	}
+	return result, warnings, nil
 }
 
 // Validate 做字段级校验。

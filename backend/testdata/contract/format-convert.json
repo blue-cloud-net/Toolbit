@@ -39,6 +39,19 @@
       }
     },
     {
+      "name": "含属性的 XML 转 JSON 时下发有损警告",
+      "request": {
+        "input": { "data": "<root id=\"1\"><name>toolbit</name></root>" },
+        "from": "xml",
+        "to": "json"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "lossy": true },
+        "warnings": ["LOSSY_FORMAT"]
+      }
+    },
+    {
       "name": "JSON 语法错误",
       "request": {
         "input": { "data": "{not json" },
