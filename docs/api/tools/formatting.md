@@ -149,6 +149,7 @@
 | `input` | object | 是 | `{ data }` |
 | `action` | string | 否 | `format` \| `minify` \| `validate` |
 | `indent` | int | 否 | 缩进宽度 |
+| `removeComments` | bool | 否 | 是否移除注释（默认 `false`，即保留注释） |
 
 ### 响应
 
@@ -163,6 +164,8 @@
 `INVALID_FIELD`、`INVALID_XML`。
 
 > 美化与压缩保留脚本、混合文本及 `pre` / `textarea` 子树中的有效空白；仅纯块级结构之间可以调整排版空白。
+> `removeComments` 为 `true` 时移除**普通注释**，条件注释（`<!--[if …]>`）**始终保留** ——
+> 它里面装的是标记，删掉会改变旧版浏览器的渲染结果。
 > 输出**必须**经过 HTML 转义上下文处理，**禁止**直接回显未净化内容到可执行上下文。
 
 ---
