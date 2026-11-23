@@ -1,0 +1,77 @@
+{
+  "actions": {
+    "validate": "校验"
+  },
+  "fields": {
+    "schema": "XSD 模式",
+    "schemaPlaceholder": "<?xml version=\"1.0\"?>\n<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">…",
+    "instance": "待校验的 XML",
+    "instancePlaceholder": "<root>…</root>",
+    "version": "XSD 版本",
+    "maxErrors": "错误条数上限"
+  },
+  "options": {
+    "version": {
+      "1.0": "XSD 1.0",
+      "1.1": "XSD 1.1"
+    }
+  },
+  "results": {
+    "validity": "校验结论",
+    "passed": "通过",
+    "failed": "未通过，共 {count} 处",
+    "version": "XSD 版本",
+    "errorCount": "错误总数",
+    "truncated": "明细已截断",
+    "size": "输入规模",
+    "sizeValue": "模式 {schema} 字节 / 文档 {instance} 字节",
+    "code": "错误码",
+    "path": "元素路径",
+    "position": "行列",
+    "reason": "错误原因",
+    "raw": "原始响应"
+  },
+  "examples": [
+    {
+      "label": "合法文档",
+      "value": "<root version=\"1.0\">\n  <item>first</item>\n</root>"
+    },
+    {
+      "label": "缺少必填属性",
+      "value": "<root>\n  <item>first</item>\n</root>"
+    },
+    {
+      "label": "未声明的元素",
+      "value": "<root version=\"1.0\">\n  <unexpected/>\n</root>"
+    }
+  ],
+  "hints": {
+    "schema": "模式必须**自包含**：`xs:include` 与 `xs:import` 指向的外部文档一律被拒绝。",
+    "instance": "文档里的 `DOCTYPE` 会被拒绝，因此不会有 XXE 风险。",
+    "version": "默认按 XSD 1.0 处理；需要 1.1 的断言与开放内容时才切换。",
+    "maxErrors": "明细最多返回 200 条；超出时只返回前若干条并标记「已截断」。",
+    "security": "工具**不联网、不读本地文件**：全部计算在内存中完成，模式与文档都不会离开本服务。"
+  },
+  "faq": [
+    {
+      "q": "为什么模式里引用外部文件会报错？",
+      "a": "工具不读取任何外部资源。模式若引用了外部文档，那份模式就不是自包含的，继续校验会得到「缺了一半组件」的假通过结果，因此直接报错更安全。"
+    },
+    {
+      "q": "文档里的 DOCTYPE 为什么被拒绝？",
+      "a": "DOCTYPE 是外部实体（XXE）的入口，可能被用来读取服务端文件或耗尽内存。工具拒绝它，因此不存在这类风险。"
+    },
+    {
+      "q": "错误码是什么？",
+      "a": "错误码沿用 XML Schema 规范的定义（如 `cvc-complex-type.2.4.a`），与其它 XSD 工具一致，便于对照定位问题。"
+    },
+    {
+      "q": "语法错误为什么有时没有行列？",
+      "a": "XSD 引擎能判定文档是否合法，但语法错误不带位置。工具会用标准库解析器再解析一次来定位，取不到时只给出原因。"
+    },
+    {
+      "q": "响应里会回显文档内容吗？",
+      "a": "不会。响应只含错误码、位置与原因，不含文档里的字面量。"
+    }
+  ]
+}

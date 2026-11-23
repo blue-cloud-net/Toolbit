@@ -19,7 +19,9 @@
     "format": {
       "gzip": "gzip (header and checksum)",
       "deflate": "zlib (RFC 1950)",
-      "raw": "raw deflate (RFC 1951)"
+      "raw": "raw deflate (RFC 1951)",
+      "zstd": "zstd (RFC 8878)",
+      "brotli": "brotli (RFC 7932)"
     }
   },
   "results": {
@@ -40,7 +42,8 @@
   ],
   "hints": {
     "input": "For compression the input is the original content; for decompression it is the compressed stream, so set the input encoding to the form it is actually stored in.",
-    "format": "gzip, zlib and raw deflate are three different containers; mixing them up makes decompression fail.",
+    "format": "gzip, zlib and raw deflate are three different containers; mixing them up makes decompression fail. zstd and brotli are separate formats too.",
+    "level": "The compression level range **varies by format**: 0–9 for gzip / zlib / raw deflate, 1–22 for zstd and 0–11 for brotli.",
     "output": "The ratio is output bytes over input bytes; after decompression it shows how large the payload expands."
   },
   "faq": [

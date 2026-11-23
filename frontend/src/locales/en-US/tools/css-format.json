@@ -1,0 +1,69 @@
+{
+  "actions": {
+    "format": "Pretty-print",
+    "minify": "Minify",
+    "validate": "Validate"
+  },
+  "fields": {
+    "input": "CSS text",
+    "action": "Action",
+    "indent": "Indent width",
+    "keepComments": "Keep comments"
+  },
+  "options": {
+    "action": {
+      "format": "Pretty-print (re-indent)",
+      "minify": "Minify (strip whitespace)",
+      "validate": "Validate (syntax only)"
+    }
+  },
+  "results": {
+    "output": "Result",
+    "outputHint": "The result can be copied directly.",
+    "validity": "Validity",
+    "valid": "Valid",
+    "invalid": "Invalid",
+    "position": "Error position",
+    "reason": "Error reason",
+    "commentsLost": "Comments dropped"
+  },
+  "examples": [
+    {
+      "label": "Pretty-print CSS",
+      "value": ".card{color:#333;padding:12px 16px}"
+    },
+    {
+      "label": "Minify CSS",
+      "value": ".card {\n  color: #333;\n}\n"
+    },
+    {
+      "label": "Media query",
+      "value": "@media screen and (min-width:768px){.card{display:flex}}"
+    }
+  ],
+  "hints": {
+    "input": "No external resource is loaded: the target of `@import` is neither read nor downloaded.",
+    "action": "“Validate” only checks whether the syntax is valid; it does not rewrite the content.",
+    "indent": "Indent width is measured in spaces; 2, 4 and 8 are available.",
+    "keepComments": "Unchecking drops comments; when minifying only `/*!` comments are kept.",
+    "output": "“Pretty-print” re-indents to the chosen width, “Minify” removes all unnecessary whitespace."
+  },
+  "faq": [
+    {
+      "q": "Does it change CSS semantics?",
+      "a": "No. Declaration values are taken verbatim from the source, so the spaces in `calc(1px + 2px)`, functions and strings are all preserved; only indentation, line breaks and selector spacing are rearranged."
+    },
+    {
+      "q": "Are consecutive spaces inside custom properties merged?",
+      "a": "No. A custom property value is an arbitrary token sequence where whitespace may be significant, so only leading and trailing whitespace is trimmed and inner spacing is left alone."
+    },
+    {
+      "q": "Why does validation say valid when the CSS is clearly wrong?",
+      "a": "The CSS syntax specification requires parsers to recover from errors, closing unterminated brackets and blocks automatically. The tool additionally checks block closure and stray braces; everything else follows the specification."
+    },
+    {
+      "q": "Are SCSS and Less supported?",
+      "a": "No. The tool handles standard CSS only and does not parse variables, nesting or mixins from preprocessors."
+    }
+  ]
+}

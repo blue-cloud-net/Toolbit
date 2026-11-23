@@ -195,10 +195,20 @@ JWT 解码、编码与校验。
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `operation` | string | 是 | `compress` \| `decompress` |
-| `format` | string | 否 | `gzip`（默认）\| `deflate`（zlib）\| `raw`（无头） |
+| `format` | string | 否 | `gzip`（默认）\| `deflate`（zlib）\| `raw`（无头）\| `zstd` \| `brotli` |
 | `input` | object | 是 | `{ data, encoding }` |
-| `level` | int | 否 | 压缩级别（0–9） |
+| `level` | int | 否 | 压缩级别；区间**随格式而变**（见下表） |
 | `outputEncoding` | string | 否 | 默认 `base64` |
+
+压缩级别的取值区间：
+
+| `format` | 级别区间 | 说明 |
+| --- | --- | --- |
+| `gzip` / `deflate` / `raw` | 0–9 | 缺省用压缩库的默认级别 |
+| `zstd` | 1–22 | 数值越大压缩率越高、速度越慢 |
+| `brotli` | 0–11 | 数值越大压缩率越高、速度越慢 |
+
+超出区间返回 `INVALID_FIELD`，`params` 含 `field` 与允许区间。
 
 ### 响应
 
@@ -213,6 +223,9 @@ JWT 解码、编码与校验。
 `INVALID_FIELD`、`TOO_LARGE`、`DECRYPT_FAILED`（解压失败统一映射）。
 
 > 解压时对输出有上限保护（默认 400 MB），超出返回 `TOO_LARGE`，防止**解压炸弹**。
+> 该上限对**全部**格式生效，包括 `zstd` 与 `brotli`。
+>
+> `zstd` 与 `brotli` **只做压缩与解压**，不涉及任何密码学运算。
 
 ---
 

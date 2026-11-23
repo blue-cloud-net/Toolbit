@@ -101,6 +101,8 @@ export const TOOL_ICONS: Record<string, IconName> = {
   'yaml-format': 'lucide:list-tree',
   'format-convert': 'lucide:arrow-right-left',
   'color-convert': 'lucide:palette',
+  'css-format': 'lucide:swatch-book',
+  'xml-schema-validate': 'lucide:file-check-2',
 
   // ── 文本 / Text ──
   'regex-tester': 'lucide:regex',

@@ -1,0 +1,77 @@
+{
+  "actions": {
+    "validate": "Validate"
+  },
+  "fields": {
+    "schema": "XSD schema",
+    "schemaPlaceholder": "<?xml version=\"1.0\"?>\n<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">…",
+    "instance": "XML document",
+    "instancePlaceholder": "<root>…</root>",
+    "version": "XSD version",
+    "maxErrors": "Maximum error details"
+  },
+  "options": {
+    "version": {
+      "1.0": "XSD 1.0",
+      "1.1": "XSD 1.1"
+    }
+  },
+  "results": {
+    "validity": "Verdict",
+    "passed": "Passed",
+    "failed": "Failed with {count} error(s)",
+    "version": "XSD version",
+    "errorCount": "Total errors",
+    "truncated": "Details truncated",
+    "size": "Input size",
+    "sizeValue": "schema {schema} bytes / document {instance} bytes",
+    "code": "Error code",
+    "path": "Element path",
+    "position": "Line:column",
+    "reason": "Error reason",
+    "raw": "Raw response"
+  },
+  "examples": [
+    {
+      "label": "Valid document",
+      "value": "<root version=\"1.0\">\n  <item>first</item>\n</root>"
+    },
+    {
+      "label": "Missing required attribute",
+      "value": "<root>\n  <item>first</item>\n</root>"
+    },
+    {
+      "label": "Undeclared element",
+      "value": "<root version=\"1.0\">\n  <unexpected/>\n</root>"
+    }
+  ],
+  "hints": {
+    "schema": "The schema must be **self-contained**: any `xs:include` or `xs:import` pointing at an external document is refused.",
+    "instance": "A `DOCTYPE` in the document is refused, so there is no XXE exposure.",
+    "version": "XSD 1.0 is used by default; switch to 1.1 only when assertions or open content are needed.",
+    "maxErrors": "At most 200 details are returned; beyond that only the first ones are shown and the list is marked truncated.",
+    "security": "The tool **does not use the network and does not read local files**: everything is computed in memory and neither the schema nor the document leaves this service."
+  },
+  "faq": [
+    {
+      "q": "Why does referencing an external file in the schema fail?",
+      "a": "The tool reads no external resource. A schema that references an external document is not self-contained, and validating it anyway would give a false “pass” against half the components — so it is reported as an error instead."
+    },
+    {
+      "q": "Why is DOCTYPE in the document refused?",
+      "a": "DOCTYPE is the entry point for external entities (XXE), which can be used to read server files or exhaust memory. Refusing it removes that exposure entirely."
+    },
+    {
+      "q": "What are the error codes?",
+      "a": "They follow the XML Schema specification (such as `cvc-complex-type.2.4.a`), consistent with other XSD tooling so problems are easy to trace."
+    },
+    {
+      "q": "Why do syntax errors sometimes lack a line and column?",
+      "a": "The XSD engine decides whether a document is valid but does not attach positions to syntax errors. The tool parses once more with the standard library to locate it, and reports only the reason when no position can be found."
+    },
+    {
+      "q": "Does the response echo document content?",
+      "a": "No. The response contains only error codes, positions and reasons — never the literals from your document."
+    }
+  ]
+}

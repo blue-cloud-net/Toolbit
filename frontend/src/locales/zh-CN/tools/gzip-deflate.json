@@ -19,7 +19,9 @@
     "format": {
       "gzip": "gzip（含头部与校验）",
       "deflate": "zlib（RFC 1950）",
-      "raw": "裸 deflate（RFC 1951）"
+      "raw": "裸 deflate（RFC 1951）",
+      "zstd": "zstd（RFC 8878）",
+      "brotli": "brotli（RFC 7932）"
     }
   },
   "results": {
@@ -40,7 +42,8 @@
   ],
   "hints": {
     "input": "压缩时输入是原始内容；解压时输入是压缩流，请把「输入编码」设为它实际所在的编码。",
-    "format": "gzip、zlib 与裸 deflate 是三种不同的容器，混用会解压失败。",
+    "format": "gzip、zlib 与裸 deflate 是三种不同的容器，混用会解压失败；zstd 与 brotli 同样是独立格式。",
+    "level": "压缩级别的区间**随格式而变**：gzip / zlib / 裸 deflate 是 0–9，zstd 是 1–22，brotli 是 0–11。",
     "output": "压缩比是输出字节数与输入字节数之比；解压时它表示还原后的体积倍率。"
   },
   "faq": [

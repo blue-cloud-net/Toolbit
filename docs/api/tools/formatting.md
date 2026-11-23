@@ -1,8 +1,9 @@
 # 格式化 API
 
-> 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-11-18
+> 状态：Stable ｜ 适用版本：v0.12.0 ｜ 最后更新：2026-11-23
 
-覆盖 **9** 个格式化类工具。端点均为 `POST /api/v1/tools/{slug}`，全部为 `light` 档位。
+覆盖 **11** 个格式化类工具。端点均为 `POST /api/v1/tools/{slug}`；
+除 `xml-schema-validate` 为 `standard` 档位外，其余均为 `light` 档位。
 
 | slug | 名称 |
 | --- | --- |
@@ -15,6 +16,8 @@
 | [yaml-format](#yaml-format) | YAML 格式化 |
 | [format-convert](#format-convert) | 格式转换 |
 | [color-convert](#color-convert) | 颜色转换 |
+| [css-format](#css-format) | CSS 格式化 |
+| [xml-schema-validate](#xml-schema-validate) | XML / XSD 校验 |
 
 ---
 
@@ -32,6 +35,9 @@
 - 语法错误返回 `INVALID_JSON` / `INVALID_XML` / `INVALID_YAML` / `INVALID_TOML`，`params` 含 `line` 与 `column`；
 - 服务端**必须**在解析失败时**原样保留**用户输入（前端在错误提示中展示）。
 
+> `js-format` 额外接受 `obfuscate` 动作，详见该工具的章节；
+> `xml-schema-validate` **不**共用这套字段（它是双输入的校验工具）。
+
 ---
 
 ## json-format
@@ -45,6 +51,7 @@
 | `indent` | int | 否 | 缩进宽度（默认 2）；`minify` 时忽略 |
 | `sortKeys` | bool | 否 | 是否按键排序 |
 | `escapeUnicode` | bool | 否 | 是否转义非 ASCII 字符 |
+| `dialect` | string | 否 | `json`（默认）\| `jsonc` |
 
 ### 响应
 
@@ -58,6 +65,11 @@
 
 `INVALID_JSON`、`INVALID_FIELD`。
 
+> `dialect: jsonc` 支持 `//` 行注释、`/* */` 块注释与尾逗号。
+> 注释与尾逗号在解析前被抹成**等长空白**，因此**键序、重复键检测与错误位置**
+> 与标准 JSON 完全一致。
+> JSON5 **不在**本版范围。
+
 ---
 
 ## js-format
@@ -67,10 +79,13 @@
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `input` | object | 是 | `{ data }` |
-| `action` | string | 否 | `format` \| `minify` |
+| `action` | string | 否 | `format` \| `minify` \| `validate` \| `obfuscate` |
 | `indent` | int | 否 | 缩进宽度 |
 | `quotes` | string | 否 | `single` \| `double`（默认） |
 | `semi` | bool | 否 | 是否保留分号 |
+| `mangle` | bool | 否 | 是否重命名标识符（仅 `obfuscate`；默认 `true`） |
+| `keepNames` | bool | 否 | 是否保留函数与类的 `name` 属性（仅 `obfuscate`；默认 `false`） |
+| `iife` | bool | 否 | 是否把顶层代码收进立即调用函数（仅 `obfuscate`；默认 `false`） |
 
 ### 响应
 
@@ -84,8 +99,15 @@
 
 `INVALID_FIELD`。
 
-> 解析与打印由 JS 解析器完成（纯语法操作，**不执行**代码）。压缩时保留变量名，
-> 避免改变运行时行为。
+> 解析与打印由 JS 解析器完成（纯语法操作，**不执行**代码）。
+>
+> `minify` **保留变量名**，避免改变运行时行为；
+> `obfuscate` 会**重命名标识符**并压缩，代码不再可读。
+> 两者必须区分：混淆**不是安全措施**，它不加密、不隐藏业务逻辑。
+>
+> 顶层标识符默认**不重命名**（模块语义要求顶层名字可见）；
+> 需要连顶层一起重命名时传 `iife: true`，把代码收进立即调用函数 ——
+> 含 `import` / `export` 的模块**不支持**该模式。
 
 ---
 
@@ -299,6 +321,94 @@ JSON / YAML / TOML / XML 之间的结构转换。
 `MISSING_FIELD`、`INVALID_FIELD`。
 
 > 对比度按 WCAG 相对亮度公式计算；只支持 IPv4 / sRGB 色彩空间。
+
+---
+
+## css-format
+
+### 请求
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `input` | object | 是 | `{ data }` |
+| `action` | string | 否 | `format` \| `minify` \| `validate` |
+| `indent` | int | 否 | 缩进宽度（默认 2）；`minify` 时忽略 |
+| `keepComments` | bool | 否 | 是否保留注释（默认 `true`） |
+
+### 响应
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `output` | string | 结果 |
+| `valid` | bool | 是否合法 |
+| `error` | object | `{ line, column, message }` |
+| `commentsLost` | bool | 注释是否被丢弃 |
+
+### 错误
+
+`INVALID_FIELD`。
+
+> **不加载任何外部资源**：`@import` 的目标既不读取也不下载。
+>
+> 声明的值**逐字取自原文**，因此 `calc(1px + 2px)` 里的空格、函数与字符串
+> 都不会被改写；自定义属性（`--x: 1px  solid blue`）的连续空格同样保留。
+> 只重排缩进、换行与选择器的空格。
+>
+> CSS 语法规范要求解析器做**错误恢复**（自动补齐未闭合的括号与块），
+> 因此「校验」不能覆盖所有畸形写法。工具**额外**检查块是否闭合与多余花括号，
+> 未闭合时报 `unclosed block` 并给出位置。
+>
+> 压缩时只保留 `/*!` 开头的**重要注释**，其余注释一律丢弃，
+> 并在 `commentsLost` 中标记。
+
+---
+
+## xml-schema-validate
+
+### 请求
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `schema` | string | 是 | XSD 模式文本 |
+| `instance` | string | 是 | 待校验的 XML 文档 |
+| `version` | string | 否 | `1.0`（默认）\| `1.1` |
+| `maxErrors` | int | 否 | 返回的错误条数上限（默认 50，上限 200） |
+
+### 响应
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `valid` | bool | 文档是否满足模式 |
+| `version` | string | 实际生效的 XSD 版本 |
+| `errors` | array | 校验失败明细；**恒为数组**，不会是 `null` |
+| `errorCount` | number | 发现的违规总数（可能大于 `len(errors)`） |
+| `truncated` | bool | 明细是否被 `maxErrors` 截断 |
+| `stats` | object | `{ schemaBytes, instanceBytes }` |
+
+`errors[]` 的每一项：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `code` | string | 规范错误码，如 `cvc-complex-type.2.4.a` |
+| `message` | string | 失败原因（英文，**不含**用户数据） |
+| `path` | string | 实例内的元素路径，如 `/root/item[2]` |
+| `line` | number | 出错行号；无法定位时为 0 |
+| `column` | number | 出错列号；无法定位时为 0 |
+
+### 错误
+
+`MISSING_FIELD`、`INVALID_FIELD`、`TOO_LARGE`。
+
+> **安全边界**：
+>
+> - 文档里的 `DOCTYPE` 被**拒绝**（外部实体 / XXE 的入口）；
+> - 模式里的 `xs:include` / `xs:import` 指向**任何**位置
+>   （远程或本地）都是**硬错误** —— 不配解析器就不会打开任何文件；
+> - 体积上限：模式 256 KiB、文档 512 KiB，超出返回 `TOO_LARGE`；
+> - 深度与节点数由解析器限额约束；
+> - **不联网、不读本地文件**，全部计算在内存中完成。
+>
+> 响应只含**位置**与**原因**，**不回显**实例里的字面量。
 
 ---
 

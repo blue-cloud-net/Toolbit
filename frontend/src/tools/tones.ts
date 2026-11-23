@@ -120,6 +120,8 @@ export const TOOL_TONES: Record<string, Tone> = {
   'yaml-format': 'violet',
   'format-convert': 'green',
   'color-convert': 'rose',
+  'css-format': 'cyan',
+  'xml-schema-validate': 'slate',
 
   // ── 文本 / Text ──
   'regex-tester': 'violet',

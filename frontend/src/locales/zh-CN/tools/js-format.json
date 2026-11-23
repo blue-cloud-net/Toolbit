@@ -2,20 +2,25 @@
   "actions": {
     "format": "美化",
     "minify": "压缩",
-    "validate": "校验"
+    "validate": "校验",
+    "obfuscate": "混淆"
   },
   "fields": {
     "input": "JavaScript 源码",
     "action": "操作",
     "indent": "缩进宽度",
     "quotes": "引号风格",
-    "semi": "保留分号"
+    "semi": "保留分号",
+    "mangle": "重命名标识符",
+    "keepNames": "保留函数与类的 name",
+    "iife": "收进立即调用函数（IIFE）"
   },
   "options": {
     "action": {
       "format": "美化（重新排版）",
       "minify": "压缩（去掉空白）",
-      "validate": "校验（只检查语法）"
+      "validate": "校验（只检查语法）",
+      "obfuscate": "混淆（重命名标识符并压缩）"
     },
     "quotes": {
       "double": "双引号",
@@ -50,6 +55,10 @@
     "action": "「校验」只判断语法是否合法，不改写内容。",
     "indent": "缩进宽度以空格计，可选 2、4 或 8。",
     "semi": "取消勾选会去掉行尾分号；字符串里的分号不受影响。",
+    "mangle": "开启后局部标识符会被改成短名。",
+    "keepNames": "开启后保留函数与类的 `name` 属性（依赖它做反射的代码需要）。",
+    "iife": "开启后顶层标识符也会被重命名，但含 `import` / `export` 的模块不支持。",
+    "obfuscateWarning": "混淆不是安全措施：它不加密、不隐藏业务逻辑，拿到产物的人都能还原出等价代码。",
     "output": "「美化」按缩进宽度重排；「压缩」去掉注释与多余空白，但保留变量名。"
   },
   "faq": [

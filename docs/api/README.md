@@ -13,7 +13,7 @@
 | [keys.md](tools/keys.md) | 密钥 | 7 |
 | [certificates.md](tools/certificates.md) | 证书 | 25 |
 | [encoding.md](tools/encoding.md) | 编码 | 10 |
-| [formatting.md](tools/formatting.md) | 格式化 | 9 |
+| [formatting.md](tools/formatting.md) | 格式化 | 11 |
 | [text.md](tools/text.md) | 文本 | 7 |
 | [data.md](tools/data.md) | 数据 | 15 |
 | [system.md](tools/system.md) | 系统 | 8 |

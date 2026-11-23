@@ -4,6 +4,8 @@
  *
  * 输入只存在于组件局部状态；离开页面即丢弃，**不写**任何浏览器存储。
  */
+import { ElAlert } from 'element-plus/es/components/alert/index'
+import 'element-plus/es/components/alert/style/css'
 import { ElCheckbox } from 'element-plus/es/components/checkbox/index'
 import 'element-plus/es/components/checkbox/style/css'
 import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
@@ -43,7 +45,7 @@ interface FaqItem {
   a: string
 }
 
-type Action = 'format' | 'minify' | 'validate'
+type Action = 'format' | 'minify' | 'validate' | 'obfuscate'
 
 const { t, tm } = useI18n()
 
@@ -52,6 +54,12 @@ const action = ref<Action>('format')
 const indent = ref(2)
 const quotes = ref<'double' | 'single'>('double')
 const semi = ref(true)
+const mangle = ref(true)
+const keepNames = ref(false)
+const iife = ref(false)
+
+/** 是否处于混淆模式：混淆相关选项只在该模式下出现。 */
+const isObfuscate = computed(() => action.value === 'obfuscate')
 
 const {
   state,
@@ -109,6 +117,9 @@ function run(): void {
     indent: indent.value,
     quotes: quotes.value,
     semi: semi.value,
+    mangle: isObfuscate.value ? mangle.value : undefined,
+    keepNames: isObfuscate.value ? keepNames.value : undefined,
+    iife: isObfuscate.value ? iife.value : undefined,
   })
 }
 
@@ -116,7 +127,7 @@ function run(): void {
 useAutoRun({
   slug: 'js-format',
   run,
-  watch: [input, action, indent, quotes, semi],
+  watch: [input, action, indent, quotes, semi, mangle, keepNames, iife],
   enabled: () => input.value !== '',
 })
 
@@ -127,6 +138,9 @@ function reset(): void {
   indent.value = 2
   quotes.value = 'double'
   semi.value = true
+  mangle.value = true
+  keepNames.value = false
+  iife.value = false
   resetRun()
 }
 
@@ -189,6 +203,10 @@ function fillExample(index: number): void {
                   :label="t('tools.js-format.options.action.validate')"
                   value="validate"
                 />
+                <ElOption
+                  :label="t('tools.js-format.options.action.obfuscate')"
+                  value="obfuscate"
+                />
               </ElSelect>
             </label>
 
@@ -236,6 +254,47 @@ function fillExample(index: number): void {
           <p class="field__hint">
             {{ t('tools.js-format.hints.semi') }}
           </p>
+
+          <template v-if="isObfuscate">
+            <ElAlert
+              class="alert"
+              type="warning"
+              :closable="false"
+              show-icon
+            >
+              {{ t('tools.js-format.hints.obfuscateWarning') }}
+            </ElAlert>
+
+            <ElCheckbox
+              v-model="mangle"
+              class="field__checkbox"
+            >
+              {{ t('tools.js-format.fields.mangle') }}
+            </ElCheckbox>
+            <p class="field__hint">
+              {{ t('tools.js-format.hints.mangle') }}
+            </p>
+
+            <ElCheckbox
+              v-model="keepNames"
+              class="field__checkbox"
+            >
+              {{ t('tools.js-format.fields.keepNames') }}
+            </ElCheckbox>
+            <p class="field__hint">
+              {{ t('tools.js-format.hints.keepNames') }}
+            </p>
+
+            <ElCheckbox
+              v-model="iife"
+              class="field__checkbox"
+            >
+              {{ t('tools.js-format.fields.iife') }}
+            </ElCheckbox>
+            <p class="field__hint">
+              {{ t('tools.js-format.hints.iife') }}
+            </p>
+          </template>
         </template>
 
         <template #footer>

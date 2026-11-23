@@ -2,20 +2,25 @@
   "actions": {
     "format": "Format",
     "minify": "Minify",
-    "validate": "Validate"
+    "validate": "Validate",
+    "obfuscate": "Obfuscate"
   },
   "fields": {
     "input": "JavaScript source",
     "action": "Action",
     "indent": "Indent width",
     "quotes": "Quote style",
-    "semi": "Keep semicolons"
+    "semi": "Keep semicolons",
+    "mangle": "Rename identifiers",
+    "keepNames": "Keep function and class names",
+    "iife": "Wrap in an immediately invoked function (IIFE)"
   },
   "options": {
     "action": {
       "format": "Format (re-indent)",
       "minify": "Minify (strip whitespace)",
-      "validate": "Validate (syntax only)"
+      "validate": "Validate (syntax only)",
+      "obfuscate": "Obfuscate (rename identifiers and minify)"
     },
     "quotes": {
       "double": "Double quotes",
@@ -50,6 +55,10 @@
     "action": "Validate only reports whether the syntax is legal; it does not rewrite the content.",
     "indent": "The indent width is measured in spaces; 2, 4 and 8 are available.",
     "semi": "Disabling the option removes trailing semicolons; semicolons inside strings are untouched.",
+    "mangle": "When enabled, local identifiers are replaced with short names.",
+    "keepNames": "When enabled, the `name` property of functions and classes is preserved (needed by code that reflects on it).",
+    "iife": "When enabled, top-level identifiers are renamed too, but modules using `import` / `export` are not supported.",
+    "obfuscateWarning": "Obfuscation is not a security measure: it neither encrypts nor hides business logic, and anyone with the output can recover equivalent code.",
     "output": "Format re-indents with the chosen width; minify removes comments and redundant whitespace but keeps variable names."
   },
   "faq": [

@@ -255,6 +255,14 @@
     "name": "颜色格式转换",
     "description": "在 HEX、RGB、HSL 与 OKLCH 之间转换颜色，并计算对比度。"
   },
+  "css-format": {
+    "name": "CSS 格式化",
+    "description": "美化、压缩或校验 CSS 文本，保留字符串与自定义属性的语义。"
+  },
+  "xml-schema-validate": {
+    "name": "XML / XSD 校验",
+    "description": "按 XSD 模式校验 XML 文档，给出错误码与行列位置。"
+  },
   "regex-tester": {
     "name": "正则测试",
     "description": "用 RE2 语法测试正则表达式，列出每条匹配的位置与捕获组。"

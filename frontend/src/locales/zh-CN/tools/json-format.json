@@ -9,13 +9,18 @@
     "action": "操作",
     "indent": "缩进宽度",
     "sortKeys": "按键排序",
-    "escapeUnicode": "转义非 ASCII 字符"
+    "escapeUnicode": "转义非 ASCII 字符",
+    "dialect": "方言"
   },
   "options": {
     "action": {
       "format": "美化（重新排版）",
       "minify": "压缩（去掉空白）",
       "validate": "校验（只检查语法）"
+    },
+    "dialect": {
+      "json": "JSON（标准）",
+      "jsonc": "JSONC（允许注释与尾逗号）"
     }
   },
   "results": {
@@ -47,6 +52,7 @@
     "indent": "缩进宽度以空格计，可选 2、4 或 8。",
     "sortKeys": "排序只影响对象的键顺序，不改变数组顺序。",
     "escapeUnicode": "转义后中文等内容会变成 \\uXXXX 形式，便于嵌入只接受 ASCII 的环境。",
+    "dialect": "JSONC 支持 `//` 与 `/* */` 注释和尾逗号；注释与尾逗号在解析前被抹成空白，因此键序与错误位置不变。JSON5 不在支持范围。",
     "output": "「美化」按缩进宽度重新排版，「压缩」去掉所有非必要空白。"
   },
   "faq": [
