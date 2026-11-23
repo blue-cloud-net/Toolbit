@@ -5,7 +5,11 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [未发布]
+> `0.9.0` ~ `0.12.0` 已完成开发并合入 `dev`，但按[路线图 §3.1 常设发布门禁](docs/roadmap.md#31-常设发布门禁)
+> 尚未打 tag、尚未发布；下列日期为该版本**合入 dev** 的日期，不代表已发布。
+> 发布顺序见[路线图 §2.2](docs/roadmap.md#22-发布节奏)。
+
+## [0.12.0] - 2026-11-23（未发版）
 
 ### Added
 
@@ -126,6 +130,72 @@
   - 自定义字符集与「每类至少一个」仍**互斥**（共存会被服务端拒绝），
     填了自定义字符集即自动取消并置灰后者
 
+### Changed
+
+- **容器基础镜像不再固定 digest**
+  - `deployments/Dockerfile` 的三个基础镜像改为按**标签**拉取（`golang:1.25-bookworm` /
+    `node:22-alpine` / `debian:bookworm-slim`），上游安全更新随标签自动生效
+  - 代价：同一标签可能漂移，构建**不保证逐位可复现**；
+    [docs/standards/08-deploy.md](docs/standards/08-deploy.md) 的对应条款已同步
+
+- **上游台账（`docs/upstream/tongsuo-go-issues.md`）改为只登记「需要上游做的事」**
+  - 已交付能力（I-23 / I-25 / I-30）的接入细节移到
+    [路线图 §7.1.3](docs/roadmap.md#713-上游交付后的接入)，台账只留一句话结论
+  - 新增两条上游诉求：
+    - **I-31（高）**：OCSP **响应级失败**时上游把 `CertStatus` 留零值
+      （零值恰好是「正常」），会把「没拿到证书状态」误报成「证书正常」——
+      方向相反的吊销结论错误
+    - **I-32（中）**：会话缓存键含**配置作用域**，默认按 `Config` 实例隔离；
+      「每次握手新建 `Config` + 共享缓存」这一核心用法会**静默永不命中**
+  - PQC 明确标注为**非上游缺口**（上游 `0.13.0` 已交付，本项目侧待办）
+
+- **依赖升级：`github.com/blue-cloud-net/tongsuo-go` v0.10.0 → v0.14.0**
+  - `0.11.0`：TLS / NTLS / RFC 8998 会话恢复（上游能力，**本次已接入**）
+  - `0.12.0`：OCSP 装订与 HTTP/1.1 传输层（OCSP 装订**本次已接入**；HTTP 传输层未接入）
+  - `0.13.0`：`asym.GenerateKey`、ML-DSA / SLH-DSA / ML-KEM（上游能力，Toolbit 尚未接入）
+  - `0.14.0`：`x509` 的 `SignWithDigest` —— **本次已接入**（见上）
+  - 升级不涉及破坏性变更：Toolbit 现有调用全部编译通过且测试无回归
+
+- **破坏性变更：CSR 的 SAN 改为结构化条目**
+  - `csr-gen` 请求与 `csr-gen` / `csr-parse` / `csr-check` 响应里的 SAN 不再是
+    OpenSSL 前缀字符串（如 `DNS:a.example.com`），而是 `{ "type": "dns", "value": "a.example.com" }`
+  - 旧字符串数组的客户端需改为按 `type` + `value` 渲染（目前处于 0.x，允许破坏性变更，
+    见 [docs/api/README.md](docs/api/README.md) §14）
+  - `csr-gen` 的 `subject` 由必填改为可选：`from-cert` 模式留空时沿用证书主体
+
+- **密钥解析（`key-parse`）**：参数不再只覆盖 RSA
+  - 响应 `params` 改为**按算法分族**：`{ type, rsa?, ec?, raw? }`
+    —— `type` ∈ `rsa` / `ec` / `raw`
+  - `ec` 族给曲线名、公钥点坐标 `x` / `y` 与私钥标量 `d`
+    （EC / SM2 通用）；坐标与标量是**定宽**十六进制，宽度由曲线决定
+  - `raw` 族给 Ed25519 / Ed448 / X25519 / X448 的原始私钥字节与原始公钥字节
+  - **公钥**也返回参数，但只含公开分量（RSA 的 `n` / `e`、EC 的 `x` / `y`、
+    Ed/X 的原始公钥字节）；私钥分量只在解析私钥时出现
+  - 前端「私钥参数」页签更名为「参数」，并按参数族渲染对应条目
+  - 契约数据 `backend/testdata/contract/key-parse.json` 同步更新
+
+- **口令类工具归入「凭据」分类**：三个分类的语义轴由此清晰
+  —— **加密 = 算法与运算 / 凭据 = 口令与认证材料 / 密钥 = 密钥材料**
+  - `password-policy`（口令策略检查）与 `totp`（TOTP 生成校验）
+    由「加密」迁入「凭据」；凭据类工具统一 `autoRun: false`
+  - 前端工具目录同步搬迁（`frontend/src/tools/crypto/` → `frontend/src/tools/credentials/`）；
+    `PasswordPolicyResult` 与 `SecretGenResult` 统一到 `frontend/src/types/credentials.ts`
+
+### Removed
+
+- **`password-gen`（密码生成）**：能力并入 `secret-gen`
+  - 旧端点 `POST /api/v1/tools/password-gen` 返回 `TOOL_NOT_FOUND`
+  - 原「可发音口令」不再是模板，而是 `secret-gen` 的 `mode: passphrase`
+
+- **`random-secret`（随机密钥生成）**：能力并入 `secret-gen` 的 `mode: bytes`
+  - 旧端点 `POST /api/v1/tools/random-secret` 返回 `TOOL_NOT_FOUND`
+  - 原 `bytes` 字段改名为 `length`（单位随模式而变），
+    `purpose` / `encoding` / `separator` 语义保持不变
+
+## [0.11.0] - 2026-11-19（未发版）
+
+### Added
+
 - **v0.11.0 结构校验与域名策略**（新增 3 个工具，目录由 108 增至 111）
   - `json-schema-validate`（数据类）：用 JSON Schema 校验 JSON 实例
     - 支持 draft-07 / draft/2019-09 / draft/2020-12；Schema 的 `$schema` 优先
@@ -144,6 +214,10 @@
   - `idn-convert`（编码类）：Unicode 域名与 Punycode 互转
     - UTS #46 非过渡 / 过渡 / 注册校验三种 IDNA 配置，逐标签转换与定位
     - 独立判定 `xn--` 双重编码；「脚本混用」只是提示，**不比对同形字符数据库**
+
+## [0.10.0] - 2026-11-18（未发版）
+
+### Added
 
 - **凭据类工具（v0.10.0）**：新增「凭据」分类，交付 4 个工具
   - `random-secret` —— 按字节数生成随机密钥材料，支持 Hex / Base64 / Base64url
@@ -189,24 +263,6 @@
   - 升级 `tongsuo-go`：v0.9.0 → v0.10.0（RFC 8998 严格模式、有序握手诊断、
     TLS 扩展 SCT 快照与安全重协商标志）
 
-- **统计体系（v0.9.0）**：匿名统计从「只落库」升级为「可读、可展示」
-  - 新增 `0002` 迁移：`tool_calls` 增两个可空访客列（`visitor_key` / `ip_day_hash`），
-    新增日聚合表 `stats_daily`、日访客去重表 `stats_daily_visitors` 与密钥表 `stats_secret`
-  - 新增四个端点：
-    - `GET /api/v1/stats/summary` —— 实时在线、今日与累计的浏览与访客、工具与分类数
-    - `GET /api/v1/stats/trend` —— 近 24 小时（按小时）与近 30 天（按天）趋势
-    - `GET /api/v1/stats/popular` —— 热门工具排行（新增 `viewers` 字段）
-    - `GET /api/v1/stats/overview` —— 详情，**需** `X-Stats-Token`
-  - `overview` **仅在**配置了 `TOOLBIT_STATS_TOKEN` 时注册；未配置时端点不存在（404）
-  - Token 比较使用**常数时间**算法；详情端点 `Cache-Control: no-store`
-  - 新增统计页 `/stats`：数字卡、趋势图、热门工具表格与口径说明
-  - 新增实时活跃窗口（2 分钟滑动窗口，内存维护，**不落库**）
-  - 新增**日聚合后台任务**：启动时回填历史日期，之后每分钟聚合当天与昨天（幂等）
-  - 爬虫请求在内存中按 UA 特征过滤，UA 原文既不入库也不入日志
-  - 新增依赖 `chart.js` v4.6.1（**唯一允许**的图表库，仅统计页使用；
-    同步放开 `docs/standards/01-frontend.md` §11 的禁令，
-    并新增「统计页 chunk < 120 KB gzip」预算）
-
 - **CT 日志查询（`ct-search`）**：查询公开证书透明日志，按主机名反查
   历史证书（`crt.sh`）
   - 匹配方式分三种：精确（名字相等）、包含（按标签边界，
@@ -226,73 +282,30 @@
 
 ### Changed
 
-- **容器基础镜像不再固定 digest**
-  - `deployments/Dockerfile` 的三个基础镜像改为按**标签**拉取（`golang:1.25-bookworm` /
-    `node:22-alpine` / `debian:bookworm-slim`），上游安全更新随标签自动生效
-  - 代价：同一标签可能漂移，构建**不保证逐位可复现**；
-    [docs/standards/08-deploy.md](docs/standards/08-deploy.md) 的对应条款已同步
-- **上游台账（`docs/upstream/tongsuo-go-issues.md`）改为只登记「需要上游做的事」**
-  - 已交付能力（I-23 / I-25 / I-30）的接入细节移到
-    [路线图 §7.1.3](docs/roadmap.md#713-上游交付后的接入)，台账只留一句话结论
-  - 新增两条上游诉求：
-    - **I-31（高）**：OCSP **响应级失败**时上游把 `CertStatus` 留零值
-      （零值恰好是「正常」），会把「没拿到证书状态」误报成「证书正常」——
-      方向相反的吊销结论错误
-    - **I-32（中）**：会话缓存键含**配置作用域**，默认按 `Config` 实例隔离；
-      「每次握手新建 `Config` + 共享缓存」这一核心用法会**静默永不命中**
-  - PQC 明确标注为**非上游缺口**（上游 `0.13.0` 已交付，本项目侧待办）
-
-- **依赖升级：`github.com/blue-cloud-net/tongsuo-go` v0.10.0 → v0.14.0**
-  - `0.11.0`：TLS / NTLS / RFC 8998 会话恢复（上游能力，**本次已接入**）
-  - `0.12.0`：OCSP 装订与 HTTP/1.1 传输层（OCSP 装订**本次已接入**；HTTP 传输层未接入）
-  - `0.13.0`：`asym.GenerateKey`、ML-DSA / SLH-DSA / ML-KEM（上游能力，Toolbit 尚未接入）
-  - `0.14.0`：`x509` 的 `SignWithDigest` —— **本次已接入**（见上）
-  - 升级不涉及破坏性变更：Toolbit 现有调用全部编译通过且测试无回归
-
-- **破坏性变更：CSR 的 SAN 改为结构化条目**
-  - `csr-gen` 请求与 `csr-gen` / `csr-parse` / `csr-check` 响应里的 SAN 不再是
-    OpenSSL 前缀字符串（如 `DNS:a.example.com`），而是 `{ "type": "dns", "value": "a.example.com" }`
-  - 旧字符串数组的客户端需改为按 `type` + `value` 渲染（目前处于 0.x，允许破坏性变更，
-    见 [docs/api/README.md](docs/api/README.md) §14）
-  - `csr-gen` 的 `subject` 由必填改为可选：`from-cert` 模式留空时沿用证书主体
-
-- **密钥解析（`key-parse`）**：参数不再只覆盖 RSA
-  - 响应 `params` 改为**按算法分族**：`{ type, rsa?, ec?, raw? }`
-    —— `type` ∈ `rsa` / `ec` / `raw`
-  - `ec` 族给曲线名、公钥点坐标 `x` / `y` 与私钥标量 `d`
-    （EC / SM2 通用）；坐标与标量是**定宽**十六进制，宽度由曲线决定
-  - `raw` 族给 Ed25519 / Ed448 / X25519 / X448 的原始私钥字节与原始公钥字节
-  - **公钥**也返回参数，但只含公开分量（RSA 的 `n` / `e`、EC 的 `x` / `y`、
-    Ed/X 的原始公钥字节）；私钥分量只在解析私钥时出现
-  - 前端「私钥参数」页签更名为「参数」，并按参数族渲染对应条目
-  - 契约数据 `backend/testdata/contract/key-parse.json` 同步更新
-
-- **口令类工具归入「凭据」分类**：三个分类的语义轴由此清晰
-  —— **加密 = 算法与运算 / 凭据 = 口令与认证材料 / 密钥 = 密钥材料**
-  - `password-policy`（口令策略检查）与 `totp`（TOTP 生成校验）
-    由「加密」迁入「凭据」；凭据类工具统一 `autoRun: false`
-  - 前端工具目录同步搬迁（`frontend/src/tools/crypto/` → `frontend/src/tools/credentials/`）；
-    `PasswordPolicyResult` 与 `SecretGenResult` 统一到 `frontend/src/types/credentials.ts`
 - **口令生成（`password-gen`）**：熵改为按**生成过程的取值空间**计算
   - 启用「每类字符至少一个」时，取值空间用**容斥原理**精确计算
     （`big.Int`，避免大池长口令溢出 `float64`），
     报告值因此**低于**字符池 × 长度的朴素公式 —— 更保守，不夸大
   - 响应新增 `entropyMethod`（`charset` / `passphrase`），说明这个数**怎么算出来的**
   - 结果区新增下载，页面新增到「口令强度评估」的跳转（**不携带**生成结果）
+
 - **口令策略检查（`password-policy`）**：明确合规语义
   - 响应字段 `strength` 改名为 `complianceLevel`，取值改为
     `low` / `medium` / `high` / `full`，**只反映规则通过率**，不掺入长度
   - 响应新增 `notice`（固定 `compliance_is_not_guessability`），
     声明「规则全过 ≠ 抗猜测强」
   - 页面新增到「口令强度评估」的跳转（**不携带**口令）
+
 - **文档整理**：删除已完成的 SSL 重构设计及重复交付细节，统一候选、上游接入与部署说明的维护入口；
   修正文档中的未实现指标端点、访客标识传输、统计保留期与上游能力归属，补充文档保留和清理规则。
 
 - **后续版本计划重排**：新工具优先，`v0.10.0` 规划密码与凭据工具，
   原结构校验、数据辅助批次分别调整至 `v0.11.0`、`v0.12.0`；
-  原正确性与体验版本后移至 `v0.13.0`、`v0.14.0`，冻结与硬化顺延。
+  原正确性批次取消独立版本号，统一回归判据升格为**常设发布门禁**，
+  体验与流程版本顺延至 `v0.13.0`、`v0.14.0`，冻结与硬化顺延至 `v0.15.0`+。
   复用现有随机密码生成器，计划新增密码强度评估、随机密钥与令牌、HTTP Basic 及配置凭据检查工具。
-  v0.10.0 的 4 项及 v0.11.0 的 3 项均已交付，当前实际目录为 110 项，其余 4 项新增仍属规划。
+  v0.10.0 的 4 项、v0.11.0 的 3 项与 v0.12.0 的 2 项均已交付，
+  当前实际目录为 113 项，无剩余规划新增工具。
   排除依赖第三方接口的泄露口令查询；Basic Auth 独立入口保持低优先级评审，配置凭据检查纳入首批计划。
   配置检查仅返回位置、类别、遮罩与建议，不保存材料、不调用第三方接口、不验证凭据有效性。
 
@@ -315,21 +328,6 @@
   - 新增 `scripts/build-tongsuo.sh` —— 本地与 CI 共用同一条安装路径
   - `docs/api/admin.md` 的 `/api/v1/meta` 与 `/internal/version` 示例与实现对齐：
     删除代码里并不存在的 `tongsuoVersion` / `nodeVersion`，补上 `catalog`
-- **访客标识改为伪匿名值**：原先的访客哈希方案已替换为两层派生
-  - `visitor_key = HMAC-SHA256(实例密钥, "visitor|" + 浏览器随机标识)[:16]` —— **不存原值**
-  - `ip_day_hash = HMAC-SHA256(日盐, IP)[:16]`，日盐**按日轮换** → 跨日不可关联
-  - 浏览器随机标识的**原值只留在浏览器**（`localStorage['toolbit.visitor']`）
-  - `privacy.md` 如实披露：`visitor_key` 跨日稳定，**能看出「同一浏览器多天访问」**
-
-### Removed
-
-- **`password-gen`（密码生成）**：能力并入 `secret-gen`
-  - 旧端点 `POST /api/v1/tools/password-gen` 返回 `TOOL_NOT_FOUND`
-  - 原「可发音口令」不再是模板，而是 `secret-gen` 的 `mode: passphrase`
-- **`random-secret`（随机密钥生成）**：能力并入 `secret-gen` 的 `mode: bytes`
-  - 旧端点 `POST /api/v1/tools/random-secret` 返回 `TOOL_NOT_FOUND`
-  - 原 `bytes` 字段改名为 `length`（单位随模式而变），
-    `purpose` / `encoding` / `separator` 语义保持不变
 
 ### Fixed
 
@@ -342,9 +340,6 @@
   对称加密回填的密文与认证参数快照、文件读取取消与卸载清理。
   OCSP 示例补齐历史测试响应；重置取消自动运行，自动运行结果不触发滚动，
   文本差异允许单侧为空时自动运行；侧栏接入共享任务搜索索引。
-
-- 聚合与趋势查询改走**独立的只读连接**：写入连接被限制为 1 条（SQLite 并发写能力有限），
-  原先查询会阻塞统计写入
 
 - **P1 缺陷修复（20 项）**：全仓代码与工具体验审查（2026-11-17）的 P1 批次
   - **句柄释放**：`cryptosvc.LoadPublicKey` 返回的公钥持有**独立**的原生句柄，
@@ -507,6 +502,41 @@
     改为只要求**不同时为空**
   - 搜索索引此前只按工具名做子串匹配，搜「脱敏」找不到「敏感数据脱敏」——
     改为共享索引 + 任务关键词表
+
+## [0.9.0] - 2026-11-10（未发版）
+
+### Added
+
+- **统计体系（v0.9.0）**：匿名统计从「只落库」升级为「可读、可展示」
+  - 新增 `0002` 迁移：`tool_calls` 增两个可空访客列（`visitor_key` / `ip_day_hash`），
+    新增日聚合表 `stats_daily`、日访客去重表 `stats_daily_visitors` 与密钥表 `stats_secret`
+  - 新增四个端点：
+    - `GET /api/v1/stats/summary` —— 实时在线、今日与累计的浏览与访客、工具与分类数
+    - `GET /api/v1/stats/trend` —— 近 24 小时（按小时）与近 30 天（按天）趋势
+    - `GET /api/v1/stats/popular` —— 热门工具排行（新增 `viewers` 字段）
+    - `GET /api/v1/stats/overview` —— 详情，**需** `X-Stats-Token`
+  - `overview` **仅在**配置了 `TOOLBIT_STATS_TOKEN` 时注册；未配置时端点不存在（404）
+  - Token 比较使用**常数时间**算法；详情端点 `Cache-Control: no-store`
+  - 新增统计页 `/stats`：数字卡、趋势图、热门工具表格与口径说明
+  - 新增实时活跃窗口（2 分钟滑动窗口，内存维护，**不落库**）
+  - 新增**日聚合后台任务**：启动时回填历史日期，之后每分钟聚合当天与昨天（幂等）
+  - 爬虫请求在内存中按 UA 特征过滤，UA 原文既不入库也不入日志
+  - 新增依赖 `chart.js` v4.6.1（**唯一允许**的图表库，仅统计页使用；
+    同步放开 `docs/standards/01-frontend.md` §11 的禁令，
+    并新增「统计页 chunk < 120 KB gzip」预算）
+
+### Changed
+
+- **访客标识改为伪匿名值**：原先的访客哈希方案已替换为两层派生
+  - `visitor_key = HMAC-SHA256(实例密钥, "visitor|" + 浏览器随机标识)[:16]` —— **不存原值**
+  - `ip_day_hash = HMAC-SHA256(日盐, IP)[:16]`，日盐**按日轮换** → 跨日不可关联
+  - 浏览器随机标识的**原值只留在浏览器**（`localStorage['toolbit.visitor']`）
+  - `privacy.md` 如实披露：`visitor_key` 跨日稳定，**能看出「同一浏览器多天访问」**
+
+### Fixed
+
+- 聚合与趋势查询改走**独立的只读连接**：写入连接被限制为 1 条（SQLite 并发写能力有限），
+  原先查询会阻塞统计写入
 
 ## [0.8.0] - 2026-11-09
 
@@ -1615,7 +1645,6 @@ PKI 解析与链验证：能读懂证书，并能判定一条链是否可信。
 - CI 工作流骨架：`ci`（lint / test）、`builder`（构建 Tongsuo 基础镜像）、`docker`（多架构镜像推 GHCR）
 - 文档校验：Markdown lint、相对链接检查、catalog / 错误码 / 环境变量覆盖率检查
 
-[未发布]: https://github.com/blue-cloud-net/Toolbit/compare/v0.3.1...HEAD
 [0.3.1]: https://github.com/blue-cloud-net/Toolbit/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/blue-cloud-net/Toolbit/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/blue-cloud-net/Toolbit/compare/v0.2.0...v0.2.1
