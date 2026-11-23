@@ -318,5 +318,116 @@
     "copy": "复制",
     "download": "下载",
     "clear": "清空"
+  },
+  "regex": {
+    "dialects": {
+      "RE2": "RE2（Go 正则）",
+      "unknown": "未知方言"
+    },
+    "position": "第 {line} 行第 {column} 列",
+    "offset": "字节偏移 {offset}",
+    "offsetUnknown": "位置未知",
+    "messageCodes": {
+      "emptyPattern": "表达式为空，请先填写正则表达式。",
+      "expressionTooLarge": "表达式长度超过 64 KiB 上限。",
+      "internalError": "正则引擎内部错误。",
+      "invalidCharClass": "字符类写法有误（例如缺少右方括号）。",
+      "invalidCharRange": "字符范围非法或颠倒（例如 [z-a]）。",
+      "invalidEscape": "存在非法的转义序列。",
+      "invalidNamedCapture": "命名捕获组语法非法。",
+      "invalidPerlOp": "使用了 RE2 不支持的 Perl 语法（前后向断言、回溯引用、原子分组等）。",
+      "invalidRepeatOp": "重复运算符重复出现或位置不对。",
+      "invalidRepeatSize": "重复次数非法（例如 {2,1} 或超过上限的次数）。",
+      "invalidUTF8": "表达式包含非法的 UTF-8 字节。",
+      "missingBracket": "缺少右方括号 ]。",
+      "missingParen": "缺少右括号 )。",
+      "missingRepeatArgument": "重复运算符缺少作用对象。",
+      "nestingDepthExceeded": "嵌套层数过深。",
+      "trailingBackslash": "表达式以孤立的反斜杠结尾。",
+      "unexpectedParen": "出现多余的右括号 )。",
+      "syntaxError": "表达式存在语法错误。",
+      "unknown": "表达式存在语法错误（错误类型未识别）。"
+    },
+    "dialectNotes": {
+      "lookahead": "RE2 不支持前置断言 (?=…) 与 (?!…)，需要断言时请改写表达式。",
+      "lookbehind": "RE2 不支持后置断言 (?<=…) 与 (?<!…)。",
+      "backreference": "RE2 不支持回溯引用（如 \\1、\\k<name>），请改用捕获组重新取值。",
+      "atomicGroup": "RE2 不支持原子分组 (?>…)。",
+      "possessiveQuantifier": "RE2 不支持占有量词（如 a++、a*+）。",
+      "recursion": "RE2 不支持递归 (?R) 一类结构。",
+      "conditional": "RE2 不支持条件分支 (?(cond)…)。",
+      "inlineComment": "RE2 不支持 (?#…) 形式的行内注释。",
+      "endAnchor": "RE2 不支持 \\Z 锚点；无 m 标志时可用 $ 匹配文本末尾。",
+      "unsupportedEscape": "RE2 不支持该转义序列。",
+      "extendedFlag": "扩展模式（x）由本工具在编译前剥离空白与注释，不会生成 (?x) 前缀。",
+      "asciiClass": "\\d、\\w、\\s 在 RE2 中只匹配 ASCII；目标语言可能按 Unicode 匹配。",
+      "posixClass": "RE2 支持 POSIX 字符类（如 [[:alpha:]]），部分目标语言不支持。",
+      "namedGroup": "命名分组写法因语言而异：RE2 与 Python 用 (?P<name>…)，JavaScript 与 .NET 用 (?<name>…)。",
+      "inlineFlags": "内联标志（如 (?i)）只对其后的表达式生效，各语言写法可能不同。",
+      "ungreedy": "RE2 用 (?U) 反转贪婪模式，其他语言多写成量词后缀 ?。",
+      "absoluteAnchor": "RE2 用 \\A 与 \\z 表示文本首尾锚点，其他语言写法不同。",
+      "unicodeProperty": "RE2 支持 \\p{...} 形式的 Unicode 属性（如 \\p{Han}）；目标语言可能不支持或名称不同。",
+      "quoteEscape": "\\Q…\\E 之间的内容按字面量处理，部分目标语言不支持该语法。",
+      "dollarEnd": "无 m 标志时 $ 只匹配文本末尾；部分目标语言还会匹配结尾换行之前的位置。",
+      "unknown": "存在未识别的方言差异。"
+    },
+    "literalNotes": {
+      "goRawString": "使用反引号原始字符串，反斜杠无需二次转义。",
+      "goQuotedString": {
+        "backtick": "表达式含反引号，无法使用反引号原始字符串，已回退为双引号字符串。",
+        "control": "表达式含换行等控制字符，无法使用反引号原始字符串，已回退为双引号字符串。",
+        "unknown": "表达式不适合反引号原始字符串，已回退为双引号字符串。"
+      },
+      "flagsInline": "标志已内联为表达式前缀 {flags}。",
+      "flagsSeparate": "标志作为单独参数传入，不内联到表达式里。",
+      "plainString": "使用双引号字符串，反斜杠按该语言的规则转义。",
+      "unknown": "存在未识别的字面量形式。"
+    },
+    "suggestions": {
+      "unbalancedParen": "圆括号不配对，请补全或删除多余的括号。",
+      "unbalancedBracket": "方括号不配对，请补全或删除多余的方括号。",
+      "unbalancedBrace": "花括号不配对，请检查重复次数的写法。",
+      "doubleQuantifier": "连续出现两个量词，前一个缺少作用对象。",
+      "unusedCapture": "存在空捕获组 ()，如只需分组可改为非捕获组 (?:…)。",
+      "greedyRepeat": "连续使用 .* 可能带来不必要的回溯。",
+      "longPattern": "表达式较长，建议拆分或改用更简单的写法。",
+      "unknown": "存在未识别的建议。"
+    },
+    "parts": {
+      "prefix": "固定前缀",
+      "anyChar": "任意字符",
+      "digits": "数字",
+      "letters": "字母",
+      "word": "单词字符",
+      "space": "空白字符",
+      "upper": "大写字母",
+      "lower": "小写字母",
+      "chinese": "中文字符",
+      "hyphen": "连字符",
+      "dot": "点号",
+      "at": "邮箱符号",
+      "slash": "斜杠",
+      "suffix": "固定后缀",
+      "unknown": "未识别片段"
+    },
+    "priorities": {
+      "high": "高",
+      "medium": "中",
+      "low": "低",
+      "unknown": "未知"
+    },
+    "expectations": {
+      "match": "应当匹配",
+      "no-match": "不应匹配",
+      "unknown": "未知期望"
+    },
+    "languages": {
+      "go": "Go",
+      "javascript": "JavaScript",
+      "python": "Python",
+      "java": "Java",
+      "dotnet": ".NET",
+      "unknown": "未知语言"
+    }
   }
 }

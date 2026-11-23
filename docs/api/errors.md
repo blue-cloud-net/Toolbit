@@ -41,7 +41,7 @@
 | `INVALID_XML` | 400 | XML 语法错误 | `line`, `column` |
 | `INVALID_JWT` | 400 | JWT 结构非法 | `part` |
 | `INVALID_CIDR` | 400 | CIDR 非法 | `value` |
-| `INVALID_REGEX` | 400 | 正则编译失败 | `pattern` |
+| `INVALID_REGEX` | 400 | 正则编译失败 | `messageCode` |
 | `INVALID_CRON` | 400 | Crontab 表达式非法 | `field` |
 | `INVALID_CHMOD` | 400 | 权限值非法 | `value` |
 | `INVALID_TIME` | 400 | 时间无法解析 | `value` |

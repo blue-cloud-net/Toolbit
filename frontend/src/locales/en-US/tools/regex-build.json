@@ -34,7 +34,11 @@
     "validity": "Validity",
     "captureGroups": "Capture groups",
     "explainMeaning": "Meaning",
-    "explainFragment": "Fragment"
+    "explainFragment": "Fragment",
+    "dialect": "Dialect",
+    "dialectNotes": "Dialect differences",
+    "noDialectNotes": "No dialect differences found",
+    "errorCode": "Error type"
   },
   "examples": [
     {
@@ -48,7 +52,8 @@
   ],
   "hints": {
     "parts": "Tick the parts you need; the generator assembles them in a fixed order and explains each one.",
-    "output": "The result is validated against the RE2 flavour; invalid combinations such as an empty pattern are flagged."
+    "output": "The result is validated against the RE2 flavour; invalid combinations such as an empty pattern are flagged.",
+    "dialect": "The generated pattern is validated against RE2 (Go regular expressions); dialect differences are listed separately with a warning."
   },
   "faq": [
     {
@@ -61,6 +66,7 @@
     }
   ],
   "views": {
+    "summary": "Summary",
     "pattern": "Generated pattern"
   }
 }

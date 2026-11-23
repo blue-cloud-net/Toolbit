@@ -3,7 +3,6 @@ package text
 import (
 	"context"
 
-	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
 
@@ -23,14 +22,10 @@ func Definitions() []tools.Definition {
 				if err != nil {
 					return tools.Result{}, err
 				}
-				warnings := []toolerr.Warning{}
-				if hasDialectDifference(request.Pattern) {
-					warnings = append(warnings, toolerr.NewWarning(
-						toolerr.WarnRegexDialectDifference, map[string]any{
-							"dialect": "RE2",
-						}))
-				}
-				return tools.Result{Data: result, Warnings: warnings}, nil
+				return tools.Result{
+					Data:     result,
+					Warnings: regexDialectWarnings(result.DialectNotes),
+				}, nil
 			},
 		},
 		{
@@ -70,7 +65,15 @@ func Definitions() []tools.Definition {
 				return &RegexBuildRequest{}
 			},
 			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
-				return RegexBuild(ctx, req.(*RegexBuildRequest))
+				result, err := RegexBuild(ctx, req.(*RegexBuildRequest))
+				if err != nil {
+					return tools.Result{}, err
+				}
+				// 生成结果也可能命中方言差异（例如前缀里带 `$`）。
+				if buildResult, ok := result.Data.(RegexBuildResult); ok {
+					result.Warnings = regexDialectWarnings(buildResult.DialectNotes)
+				}
+				return result, nil
 			},
 		},
 		{

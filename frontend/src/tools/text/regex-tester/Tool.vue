@@ -3,27 +3,54 @@
  * 正则测试工具页。
  *
  * 输入只存在于组件局部状态；离开页面即丢弃，**不写**任何浏览器存储。
+ *
+ * 方言、方言差异、目标语言字面量与正反例测试集都由服务端计算：
+ * 页面只负责把**稳定码**翻译成文案（见 `regexShared.ts`）。
  */
+import { ElButton } from 'element-plus/es/components/button/index'
+import 'element-plus/es/components/button/style/css'
 import { ElCheckbox } from 'element-plus/es/components/checkbox/index'
 import 'element-plus/es/components/checkbox/style/css'
 import { ElInput } from 'element-plus/es/components/input/index'
 import 'element-plus/es/components/input/style/css'
 import { ElInputNumber } from 'element-plus/es/components/input-number/index'
 import 'element-plus/es/components/input-number/style/css'
+import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
+import 'element-plus/es/components/select/style/css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import CodeEditor from '@/components/tool/CodeEditor.vue'
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
 import QuickReference from '@/components/tool/QuickReference.vue'
-import ResultPanel from '@/components/tool/ResultPanel.vue'
+import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
-import StatGrid from '@/components/tool/StatGrid.vue'
+import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
-import { buildSummary } from '@/components/tool/summary'
+import WarningList from '@/components/tool/WarningList.vue'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/text/regex-tester/example'
+import {
+  type RegexError,
+  type RegexLiteral,
+  type RegexNote,
+  type RegexTestCase,
+  type RegexTestCaseResult,
+  canAddTestCase,
+  dialectNoteText,
+  dialectText,
+  expectationOptions,
+  expectationText,
+  languageText,
+  literalNoteText,
+  messageCodeText,
+  offsetText,
+  positionText,
+  withAddedTestCase,
+  withRemovedTestCase,
+  withUpdatedTestCase,
+} from '@/tools/text/regexShared'
 
 /** 一条匹配。 */
 interface RegexMatch {
@@ -33,7 +60,7 @@ interface RegexMatch {
   text: string
   /** 匹配所在行号，从 1 开始。 */
   line: number
-  /** 匹配所在列号，从 1 开始。 */
+  /** 匹配所在字符列号，从 1 开始。 */
   column: number
   /** 捕获组内容；未参与匹配的组为空串。 */
   groups: string[]
@@ -43,14 +70,30 @@ interface RegexMatch {
 
 /** 后端 regex-tester 工具的响应。 */
 interface RegexTesterResult {
+  /** 实际使用的正则。 */
+  pattern: string
+  /** 正则方言；固定为 RE2。 */
+  dialect: string
+  /** 方言差异说明。 */
+  dialectNotes: RegexNote[]
+  /** 目标语言字面量。 */
+  literals: RegexLiteral[]
+  /** 表达式是否可用。 */
+  valid: boolean
+  /** 语法错误；可用时为 null。 */
+  error: RegexError | null
   /** 匹配列表。 */
   matches: RegexMatch[]
   /** 匹配总数。 */
   count: number
   /** 是否因上限截断。 */
   truncated: boolean
-  /** 实际使用的正则。 */
-  pattern: string
+  /** 用例结果。 */
+  cases: RegexTestCaseResult[]
+  /** 通过用例数。 */
+  passed: number
+  /** 失败用例数。 */
+  failed: number
 }
 
 /** 常见问题条目。 */
@@ -72,6 +115,7 @@ const input = ref('')
 const flags = ref<string[]>([])
 const maxMatches = ref(0)
 const groupNames = ref('')
+const testCases = ref<RegexTestCase[]>([])
 
 const {
   state,
@@ -99,6 +143,9 @@ const resultText = computed(() => (data.value?.matches ?? []).map((m) => m.text)
 /** 匹配列表。 */
 const matches = computed<RegexMatch[]>(() => data.value?.matches ?? [])
 
+/** 用例结果。 */
+const caseResults = computed<RegexTestCaseResult[]>(() => data.value?.cases ?? [])
+
 /** 捕获组名称，按顺序对应第 1、2 … 组。 */
 const groupNameList = computed(() =>
   groupNames.value
@@ -116,18 +163,121 @@ const maxMatchesValue = computed(() => {
   return Math.min(Math.trunc(value), MAX_MATCH_LIMIT)
 })
 
-/** 摘要卡片：1 项关键字段。 */
-const stats = computed(() =>
-  buildSummary(
-    data.value as unknown as Record<string, unknown> | null,
-    [
-      { key: 'count', label: t('tools.regex-tester.results.count') },
-    ],
-    { yes: t('common.states.yes'), no: t('common.states.no') },
-  ),
+/** 方言差异文案（已本地化）。 */
+const dialectNoteLines = computed(() =>
+  (data.value?.dialectNotes ?? []).map((note) => {
+    const text = dialectNoteText(note)
+    return t(text.key, text.params)
+  }),
+)
+
+/** 摘要卡片。 */
+const summaryItems = computed<StatGridItem[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  const items: StatGridItem[] = [
+    {
+      label: t('tools.regex-tester.results.dialect'),
+      value: t(dialectText(result.dialect).key),
+      mono: true,
+    },
+    {
+      label: t('tools.regex-tester.results.validity'),
+      value: result.valid ? t('tools.regex-tester.results.valid') : t('tools.regex-tester.results.invalid'),
+      level: result.valid ? 'success' : 'danger',
+    },
+    { label: t('tools.regex-tester.results.count'), value: String(result.count), mono: true },
+    { label: t('tools.regex-tester.results.passed'), value: String(result.passed), mono: true },
+    {
+      label: t('tools.regex-tester.results.failed'),
+      value: String(result.failed),
+      mono: true,
+      level: result.failed > 0 ? 'danger' : 'muted',
+    },
+  ]
+  const codeText = messageCodeText(result.error)
+  if (codeText) {
+    items.push({
+      label: t('tools.regex-tester.results.errorCode'),
+      value: t(codeText.key, codeText.params),
+      level: 'danger',
+      wide: true,
+    })
+  }
+  const pos = positionText(result.error?.position)
+  if (result.error) {
+    items.push({
+      label: t('tools.regex-tester.results.errorPosition'),
+      value: pos ? t(pos.key, pos.params) : t(offsetText(result.error.offset).key),
+      mono: true,
+      wide: true,
+    })
+  }
+  return items
+})
+
+/** 字面量表格列。 */
+const literalColumns = computed<DataTableColumn[]>(() => [
+  { key: 'language', label: t('tools.regex-tester.results.literalLanguage') },
+  { key: 'literal', label: t('tools.regex-tester.results.literalText'), mono: true },
+  { key: 'note', label: t('tools.regex-tester.results.literalNote') },
+])
+
+/** 字面量表格行。 */
+const literalRows = computed<DataTableRow[]>(() =>
+  (data.value?.literals ?? []).map((item) => {
+    const note = literalNoteText(item.note)
+    return {
+      key: item.language,
+      cells: {
+        language: t(languageText(item.language).key),
+        literal: item.literal,
+        note: note ? t(note.key, note.params) : '',
+      },
+    }
+  }),
+)
+
+/** 用例结果表格列。 */
+const caseColumns = computed<DataTableColumn[]>(() => [
+  { key: 'name', label: t('tools.regex-tester.results.caseName') },
+  { key: 'input', label: t('tools.regex-tester.results.caseInput'), mono: true },
+  { key: 'expect', label: t('tools.regex-tester.results.caseExpect') },
+  { key: 'actual', label: t('tools.regex-tester.results.caseActual') },
+  { key: 'result', label: t('tools.regex-tester.results.caseResult') },
+])
+
+/** 用例结果表格行。 */
+const caseRows = computed<DataTableRow[]>(() =>
+  caseResults.value.map((item, index) => ({
+    key: `${index}-${item.name}`,
+    cells: {
+      name: item.name,
+      input: item.input,
+      expect: t(expectationText(item.expect).key),
+      actual: item.matched ? t('tools.regex-tester.results.hit') : t('tools.regex-tester.results.miss'),
+      result: item.passed
+        ? t('tools.regex-tester.results.casePassed')
+        : t('tools.regex-tester.results.caseFailed'),
+    },
+    cellLevels: { result: item.passed ? 'success' : 'danger' },
+  })),
 )
 
 const faq = computed<FaqItem[]>(() => tm('tools.regex-tester.faq') as FaqItem[])
+
+/** 结果页签：摘要 / 匹配 / 用例 / 字面量。 */
+const views = computed<ResultView[]>(() => [
+  { id: 'summary', label: t('tools.regex-tester.views.summary') },
+  { id: 'matches', label: t('tools.regex-tester.views.matches') },
+  { id: 'cases', label: t('tools.regex-tester.views.cases') },
+  { id: 'literals', label: t('tools.regex-tester.views.literals') },
+])
+
+/** 当前页签；默认停在「摘要」。 */
+const activeView = ref('summary')
 
 /** 表格列定义。 */
 const matchColumns = computed<DataTableColumn[]>(() => [
@@ -173,7 +323,21 @@ function groupLabel(index: number): string {
   return t('tools.regex-tester.results.groupIndex', { index: index + 1 })
 }
 
-/** 运行当前输入。 */
+/** 追加一条用例。 */
+function addCase(): void {
+  testCases.value = withAddedTestCase(testCases.value)
+}
+
+/** 删除指定用例。 */
+function removeCase(index: number): void {
+  testCases.value = withRemovedTestCase(testCases.value, index)
+}
+
+/** 更新用例字段。 */
+function updateCase(index: number, patch: Partial<RegexTestCase>): void {
+  testCases.value = withUpdatedTestCase(testCases.value, index, patch)
+}
+
 /**
  * 快速参考条目：点击后填入输入框。
  *
@@ -184,34 +348,34 @@ function groupLabel(index: number): string {
  * 因此它们标为**只读参考**（不可点击），只解释含义。
  */
 const quickRefItems = computed(() => [
-    { label: t('tools.regex-tester.quick.anyChar'), value: '.' },
-    { label: t('tools.regex-tester.quick.digit'), value: '\\d' },
-    { label: t('tools.regex-tester.quick.nonDigit'), value: '\\D' },
-    { label: t('tools.regex-tester.quick.wordChar'), value: '\\w' },
-    { label: t('tools.regex-tester.quick.spaceChar'), value: '\\s' },
-    { label: t('tools.regex-tester.quick.lineStart'), value: '^' },
-    { label: t('tools.regex-tester.quick.lineEnd'), value: '$' },
-    { label: t('tools.regex-tester.quick.alternation'), value: '|' },
-    { label: t('tools.regex-tester.quick.group'), value: '()' },
-    {
-      label: t('tools.regex-tester.quick.quantifierOnePlus'),
-      value: '+',
-      disabled: true,
-      hint: t('tools.regex-tester.quick.quantifierHint'),
-    },
-    {
-      label: t('tools.regex-tester.quick.quantifierOptional'),
-      value: '?',
-      disabled: true,
-      hint: t('tools.regex-tester.quick.quantifierHint'),
-    },
-    {
-      label: t('tools.regex-tester.quick.quantifierZeroPlus'),
-      value: '*',
-      disabled: true,
-      hint: t('tools.regex-tester.quick.quantifierHint'),
-    },
-  ])
+  { label: t('tools.regex-tester.quick.anyChar'), value: '.' },
+  { label: t('tools.regex-tester.quick.digit'), value: '\\d' },
+  { label: t('tools.regex-tester.quick.nonDigit'), value: '\\D' },
+  { label: t('tools.regex-tester.quick.wordChar'), value: '\\w' },
+  { label: t('tools.regex-tester.quick.spaceChar'), value: '\\s' },
+  { label: t('tools.regex-tester.quick.lineStart'), value: '^' },
+  { label: t('tools.regex-tester.quick.lineEnd'), value: '$' },
+  { label: t('tools.regex-tester.quick.alternation'), value: '|' },
+  { label: t('tools.regex-tester.quick.group'), value: '()' },
+  {
+    label: t('tools.regex-tester.quick.quantifierOnePlus'),
+    value: '+',
+    disabled: true,
+    hint: t('tools.regex-tester.quick.quantifierHint'),
+  },
+  {
+    label: t('tools.regex-tester.quick.quantifierOptional'),
+    value: '?',
+    disabled: true,
+    hint: t('tools.regex-tester.quick.quantifierHint'),
+  },
+  {
+    label: t('tools.regex-tester.quick.quantifierZeroPlus'),
+    value: '*',
+    disabled: true,
+    hint: t('tools.regex-tester.quick.quantifierHint'),
+  },
+])
 
 /** 把速查条目填入输入框。 */
 function applyQuickRef(value: string): void {
@@ -225,6 +389,7 @@ function run(): void {
     input: { data: input.value },
     maxMatches: maxMatchesValue.value,
     groupNames: groupNameList.value,
+    testCases: testCases.value,
   })
 }
 
@@ -235,6 +400,7 @@ function reset(): void {
   flags.value = []
   maxMatches.value = 0
   groupNames.value = ''
+  testCases.value = []
   resetRun()
 }
 
@@ -249,6 +415,7 @@ function fillExample(index: number): void {
   flags.value = [...example.flags]
   maxMatches.value = example.maxMatches
   groupNames.value = example.groupNames.join(', ')
+  testCases.value = example.testCases.map((item) => ({ ...item }))
   resetRun()
 }
 </script>
@@ -335,6 +502,69 @@ function fillExample(index: number): void {
           <p class="field__hint">
             {{ t('tools.regex-tester.hints.groupNames') }}
           </p>
+
+          <div class="field">
+            <span class="field__label">{{ t('tools.regex-tester.fields.testCases') }}</span>
+            <div
+              v-if="testCases.length > 0"
+              class="case-list"
+            >
+              <div
+                v-for="(item, index) in testCases"
+                :key="index"
+                class="case-row"
+              >
+                <ElInput
+                  :model-value="item.name"
+                  class="case-row__name"
+                  autocomplete="off"
+                  :placeholder="t('tools.regex-tester.fields.caseName')"
+                  :aria-label="t('tools.regex-tester.fields.caseName')"
+                  @update:model-value="updateCase(index, { name: String($event) })"
+                />
+                <ElInput
+                  :model-value="item.input"
+                  class="case-row__input tb-mono"
+                  autocomplete="off"
+                  :placeholder="t('tools.regex-tester.fields.caseInput')"
+                  :aria-label="t('tools.regex-tester.fields.caseInput')"
+                  @update:model-value="updateCase(index, { input: String($event) })"
+                />
+                <ElSelect
+                  :model-value="item.expect"
+                  class="case-row__expect"
+                  :aria-label="t('tools.regex-tester.fields.caseExpect')"
+                  @update:model-value="updateCase(index, { expect: String($event) })"
+                >
+                  <ElOption
+                    v-for="expect in expectationOptions()"
+                    :key="expect"
+                    :label="t(expectationText(expect).key)"
+                    :value="expect"
+                  />
+                </ElSelect>
+                <ElButton
+                  text
+                  type="danger"
+                  :aria-label="t('tools.regex-tester.actions.removeCase')"
+                  @click="removeCase(index)"
+                >
+                  ×
+                </ElButton>
+              </div>
+            </div>
+            <ElButton
+              text
+              type="primary"
+              :disabled="!canAddTestCase(testCases)"
+              @click="addCase"
+            >
+              {{ t('tools.regex-tester.actions.addCase') }}
+            </ElButton>
+            <p class="field__hint">
+              {{ t('tools.regex-tester.hints.testCases') }}
+            </p>
+          </div>
         </template>
 
         <template #footer>
@@ -352,35 +582,80 @@ function fillExample(index: number): void {
 
     <template #result>
       <ResultPanel
+        v-model:active-view="activeView"
         :state="state"
         :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.regex-tester.results.matches')"
+        :views="views"
         :use-as-input="useAsInput"
         hide-text
         @retry="run"
       >
-        <template
-          v-if="data"
-          #extra
-        >
-          <StatGrid :items="stats" />
+        <template #view="{ viewId }">
+          <template v-if="viewId === 'summary' && data">
+            <StatGrid :items="summaryItems" />
 
-          <p
-            v-if="data?.truncated"
-            class="notice"
-          >
-            {{ t('tools.regex-tester.results.truncated') }}
-          </p>
+            <p
+              v-if="data.dialectNotes.length === 0"
+              class="hint-line"
+            >
+              {{ t('tools.regex-tester.results.noDialectNotes') }}
+            </p>
+            <WarningList
+              v-else
+              :items="dialectNoteLines"
+              :label="t('tools.regex-tester.results.dialectNotes')"
+            />
+          </template>
 
-          <DataTable
-            class="table"
-            :columns="matchColumns"
-            :rows="matchRows"
-            :copy-column="'text'"
-            :empty="t('tools.regex-tester.results.empty')"
-          />
+          <template v-else-if="viewId === 'matches' && data">
+            <p
+              v-if="data.truncated"
+              class="notice"
+            >
+              {{ t('tools.regex-tester.results.truncated') }}
+            </p>
+            <DataTable
+              class="table"
+              :columns="matchColumns"
+              :rows="matchRows"
+              :copy-column="'text'"
+              :empty="t('tools.regex-tester.results.empty')"
+            />
+          </template>
+
+          <template v-else-if="viewId === 'cases' && data">
+            <p
+              v-if="data.cases.length === 0"
+              class="hint-line"
+            >
+              {{ t('tools.regex-tester.results.noCases') }}
+            </p>
+            <DataTable
+              v-else
+              class="table"
+              :columns="caseColumns"
+              :rows="caseRows"
+              :copy-column="'input'"
+            />
+            <p class="hint-line">
+              {{ t('tools.regex-tester.hints.cases') }}
+            </p>
+          </template>
+
+          <template v-else-if="viewId === 'literals' && data">
+            <DataTable
+              class="table"
+              :columns="literalColumns"
+              :rows="literalRows"
+              :copy-column="'literal'"
+            />
+            <p class="hint-line">
+              {{ t('tools.regex-tester.hints.literals') }}
+            </p>
+          </template>
         </template>
       </ResultPanel>
     </template>
@@ -396,6 +671,9 @@ function fillExample(index: number): void {
     <template #usage>
       <p class="prose">
         {{ t('tools.regex-tester.hints.output') }}
+      </p>
+      <p class="prose">
+        {{ t('tools.regex-tester.hints.dialect') }}
       </p>
     </template>
 
@@ -424,9 +702,25 @@ function fillExample(index: number): void {
   gap: var(--tb-space-2) var(--tb-space-4);
 }
 
+.case-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-2);
+  margin-bottom: var(--tb-space-2);
+}
 
+.case-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 10rem) auto;
+  gap: var(--tb-space-2);
+  align-items: center;
+}
 
-
+.case-row__name,
+.case-row__input,
+.case-row__expect {
+  min-width: 0;
+}
 
 .notice {
   margin: var(--tb-space-2) 0 0;
@@ -434,12 +728,18 @@ function fillExample(index: number): void {
   color: var(--tb-warning);
 }
 
+.hint-line {
+  margin: var(--tb-space-2) 0 0;
+  font-size: var(--tb-font-xs);
+  color: var(--tb-text-secondary);
+}
+
 .table {
   margin-top: var(--tb-space-3);
 }
 
 .prose {
-  margin: 0;
+  margin: 0 0 var(--tb-space-2);
   font-size: var(--tb-font-sm);
   color: var(--tb-text-secondary);
 }
@@ -458,5 +758,11 @@ function fillExample(index: number): void {
 .faq__a {
   margin: var(--tb-space-1) 0 0;
   color: var(--tb-text-secondary);
+}
+
+@media (max-width: 720px) {
+  .case-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

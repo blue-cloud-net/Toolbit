@@ -10,19 +10,71 @@
       },
       "expect": {
         "code": 0,
-        "dataContains": { "count": 1, "truncated": false }
+        "dataContains": {
+          "count": 1,
+          "truncated": false,
+          "dialect": "RE2",
+          "valid": true
+        }
       }
     },
     {
-      "name": "忽略大小写标志",
+      "name": "正反例测试集",
       "request": {
-        "pattern": "abc",
-        "flags": ["i"],
-        "input": { "data": "ABC" }
+        "pattern": "a.c",
+        "input": { "data": "abc" },
+        "testCases": [
+          { "name": "正例", "input": "abc", "expect": "match" },
+          { "name": "反例", "input": "xyz", "expect": "no-match" }
+        ]
       },
       "expect": {
         "code": 0,
-        "dataContains": { "count": 1 }
+        "dataContains": {
+          "valid": true,
+          "dialect": "RE2",
+          "passed": 2,
+          "failed": 0,
+          "cases": [
+            { "name": "正例", "expect": "match", "matched": true, "passed": true },
+            { "name": "反例", "expect": "no-match", "matched": false, "passed": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "方言构造给出可读结论",
+      "request": {
+        "pattern": "(?=b)",
+        "input": { "data": "ab" }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "dialect": "RE2",
+          "valid": false,
+          "dialectNotes": [{ "code": "lookahead" }]
+        },
+        "warnings": ["REGEX_DIALECT_DIFFERENCE"]
+      }
+    },
+    {
+      "name": "目标语言字面量",
+      "request": {
+        "pattern": "^a\\.c$",
+        "input": { "data": "abc" }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "literals": [
+            { "language": "go", "literal": "`^a\\.c$`" },
+            { "language": "javascript", "literal": "\"^a\\\\.c$\"" },
+            { "language": "python", "literal": "\"^a\\\\.c$\"" },
+            { "language": "java", "literal": "\"^a\\\\.c$\"" },
+            { "language": "dotnet", "literal": "\"^a\\\\.c$\"" }
+          ]
+        }
       }
     },
     {
@@ -52,6 +104,18 @@
         "pattern": "a",
         "flags": ["z"],
         "input": { "data": "abc" }
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "用例期望值非法",
+      "request": {
+        "pattern": "a",
+        "input": { "data": "abc" },
+        "testCases": [{ "input": "abc", "expect": "maybe" }]
       },
       "expect": {
         "code": 400,

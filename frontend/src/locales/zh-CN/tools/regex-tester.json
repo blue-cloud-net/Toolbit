@@ -1,13 +1,19 @@
 {
   "actions": {
-    "test": "测试"
+    "test": "测试",
+    "addCase": "添加用例",
+    "removeCase": "删除用例"
   },
   "fields": {
     "pattern": "正则表达式",
     "input": "待匹配文本",
     "flags": "标志",
     "maxMatches": "匹配条数上限",
-    "groupNames": "捕获组名称"
+    "groupNames": "捕获组名称",
+    "testCases": "正反例测试集",
+    "caseName": "用例名称",
+    "caseInput": "用例输入",
+    "caseExpect": "期望结果"
   },
   "options": {
     "flags": {
@@ -27,7 +33,32 @@
     "truncated": "结果已按上限截断，可能还有更多匹配。",
     "position": "位置",
     "offset": "字节偏移",
-    "groupIndex": "第 {index} 组"
+    "groupIndex": "第 {index} 组",
+    "dialect": "正则方言",
+    "dialectNotes": "方言差异",
+    "noDialectNotes": "未发现方言差异",
+    "literals": "目标语言字面量",
+    "literalLanguage": "目标语言",
+    "literalText": "字面量",
+    "literalNote": "说明",
+    "validity": "表达式状态",
+    "valid": "表达式可用",
+    "invalid": "表达式不可用",
+    "errorCode": "错误类型",
+    "errorPosition": "错误位置",
+    "cases": "用例结果",
+    "caseName": "用例名称",
+    "caseInput": "用例输入",
+    "caseExpect": "期望",
+    "caseActual": "实际",
+    "caseResult": "结论",
+    "casePassed": "通过",
+    "caseFailed": "未通过",
+    "passed": "通过用例数",
+    "failed": "失败用例数",
+    "noCases": "未设置测试用例",
+    "hit": "命中",
+    "miss": "未命中"
   },
   "examples": [
     {
@@ -44,20 +75,24 @@
     }
   ],
   "hints": {
-    "input": "服务端使用 RE2 语法，匹配是线性时间；不支持反向引用与前后向断言。",
+    "input": "服务端固定使用 RE2（Go 正则），匹配是线性时间；不支持回溯引用、前后向断言等构造。",
     "flags": "多个标志可以同时生效。",
     "maxMatches": "0 表示使用服务端默认值（1000）。",
     "groupNames": "用逗号分隔，按顺序对应第 1、2 … 个捕获组。",
-    "output": "结果里给出每条匹配的行列位置、匹配文本与捕获组内容。"
+    "output": "结果里给出每条匹配的行列位置、匹配文本与捕获组内容。",
+    "testCases": "每条用例可单独填写输入与期望；用例输入留空时使用上面的待匹配文本，最多 50 条。",
+    "cases": "通过数按「实际结果符合期望」统计。",
+    "literals": "字面量由服务端按各语言的字符串规则转义，可直接粘贴到代码里。",
+    "dialect": "服务端固定使用 RE2（Go 正则）：线性时间匹配，不支持回溯引用与前后向断言。"
   },
   "faq": [
     {
-      "q": "为什么我的前瞻语法报错？",
-      "a": "服务端使用 RE2 语法，编译期就会拒绝 (?=、(?!、(?<=、(?<! 这类构造。需要它们时请改用支持 PCRE 的环境。"
+      "q": "为什么前瞻语法不再直接报错？",
+      "a": "RE2 不支持前置断言 (?=…)，服务端仍会完成本次调用，但把表达式标记为不可用，并在方言差异里说明原因、附带警告。"
     },
     {
       "q": "位置和偏移为什么不太直观？",
-      "a": "偏移是匹配在原文中的起始字节位置，列号同样按字节计数，便于与后端日志逐字节对齐。"
+      "a": "偏移是匹配起点在原文中的字节位置；行号与列号按字符计数（一个汉字算一列），便于和屏幕上的位置对照。"
     },
     {
       "q": "结果被截断了怎么办？",
@@ -78,5 +113,11 @@
     "quantifierOptional": "量词 0-1 次（只读参考）",
     "quantifierZeroPlus": "量词 0-∞ 次（只读参考）",
     "quantifierHint": "量词必须跟在目标之后，不能单独使用；此项仅供参考。"
+  },
+  "views": {
+    "summary": "摘要",
+    "matches": "匹配结果",
+    "cases": "用例结果",
+    "literals": "目标语言字面量"
   }
 }

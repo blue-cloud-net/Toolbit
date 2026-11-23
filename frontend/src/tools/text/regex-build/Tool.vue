@@ -3,6 +3,9 @@
  * 正则表达式生成工具页。
  *
  * 输入只存在于组件局部状态；离开页面即丢弃，**不写**任何浏览器存储。
+ *
+ * 服务端逐段返回**稳定码 + 参数**（`code` / `params`），
+ * 释义文案由 `regexShared.ts` 映射到 i18n 词条。
  */
 import { ElCheckbox } from 'element-plus/es/components/checkbox/index'
 import 'element-plus/es/components/checkbox/style/css'
@@ -19,13 +22,23 @@ import DataTable, { type DataTableColumn, type DataTableRow } from '@/components
 import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
-import StatGrid from '@/components/tool/StatGrid.vue'
+import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
-import { buildSummary } from '@/components/tool/summary'
+import WarningList from '@/components/tool/WarningList.vue'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/text/regex-build/example'
+import {
+  type RegexError,
+  type RegexNote,
+  dialectNoteText,
+  dialectText,
+  messageCodeText,
+  offsetText,
+  partText,
+  positionText,
+} from '@/tools/text/regexShared'
 
 /** 一段释义。 */
 interface RegexPartExplain {
@@ -33,8 +46,10 @@ interface RegexPartExplain {
   part: string
   /** 表达式片段。 */
   fragment: string
-  /** 片段含义。 */
-  description: string
+  /** 释义稳定码。 */
+  code: string
+  /** 释义参数。 */
+  params?: Record<string, unknown>
 }
 
 /** 后端 regex-build 工具的响应。 */
@@ -43,24 +58,16 @@ interface RegexBuildResult {
   pattern: string
   /** 是否合法。 */
   valid: boolean
+  /** 正则方言。 */
+  dialect: string
+  /** 方言差异说明。 */
+  dialectNotes: RegexNote[]
   /** 逐段释义。 */
   explanation: RegexPartExplain[]
   /** 校验错误。 */
   error: RegexError | null
   /** 捕获组数量。 */
   captureGroups: number
-}
-
-/** 语法错误。 */
-interface RegexError {
-  /** 错误码标识。 */
-  code: string
-  /** 错误说明。 */
-  message: string
-  /** 错误偏移。 */
-  offset: number
-  /** 错误位置。 */
-  position: string
 }
 
 /** 常见问题条目。 */
@@ -87,37 +94,94 @@ const running = computed(() => state.value === 'loading')
 /** 结果文本：生成的表达式。 */
 const resultText = computed(() => data.value?.pattern ?? '')
 
-/** 摘要卡片：3 项关键字段。 */
-const stats = computed(() =>
-  buildSummary(
-    data.value as unknown as Record<string, unknown> | null,
-    [
-      { key: 'valid', label: t('tools.regex-build.results.validity'), format: (v) => (v ? t('tools.regex-build.results.valid') : t('tools.regex-build.results.error')), booleanLevel: { true: 'success', false: 'danger' } },
-      { key: 'captureGroups', label: t('tools.regex-build.results.captureGroups') },
-      { key: 'error.message', label: t('tools.regex-build.results.error') },
-    ],
-    { yes: t('common.states.yes'), no: t('common.states.no') },
-  ),
+/** 错误类型文案。 */
+const errorCodeLine = computed(() => {
+  const text = messageCodeText(data.value?.error)
+  return text ? t(text.key, text.params) : ''
+})
+
+/** 错误位置文案。 */
+const errorPositionLine = computed(() => {
+  const err = data.value?.error
+  if (!err) {
+    return ''
+  }
+  const text = positionText(err.position)
+  return text ? t(text.key, text.params) : t(offsetText(err.offset).key)
+})
+
+/** 摘要卡片。 */
+const summaryItems = computed<StatGridItem[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  const items: StatGridItem[] = [
+    {
+      label: t('tools.regex-build.results.dialect'),
+      value: t(dialectText(result.dialect).key),
+      mono: true,
+    },
+    {
+      label: t('tools.regex-build.results.validity'),
+      value: result.valid ? t('tools.regex-build.results.valid') : t('tools.regex-build.results.error'),
+      level: result.valid ? 'success' : 'danger',
+    },
+    {
+      label: t('tools.regex-build.results.captureGroups'),
+      value: String(result.captureGroups),
+      mono: true,
+    },
+  ]
+  if (result.error) {
+    items.push({
+      label: t('tools.regex-build.results.errorCode'),
+      value: errorCodeLine.value,
+      level: 'danger',
+      wide: true,
+    })
+    items.push({
+      label: t('tools.regex-build.results.error'),
+      value: errorPositionLine.value,
+      mono: true,
+      wide: true,
+    })
+  }
+  return items
+})
+
+/** 方言差异文案（已本地化）。 */
+const dialectNoteLines = computed(() =>
+  (data.value?.dialectNotes ?? []).map((note) => {
+    const text = dialectNoteText(note)
+    return t(text.key, text.params)
+  }),
 )
 
-/** 明细表格列定义（第 1 组）。 */
-const tableColumns0 = computed<DataTableColumn[]>(() => [
-  { key: 'description', label: t('tools.regex-build.results.explainMeaning') },
+/** 明细表格列定义。 */
+const explanationColumns = computed<DataTableColumn[]>(() => [
+  { key: 'meaning', label: t('tools.regex-build.results.explainMeaning') },
   { key: 'fragment', label: t('tools.regex-build.results.explainFragment'), mono: true },
 ])
 
-/** 明细表格行（第 1 组）。 */
-const tableRows0 = computed<DataTableRow[]>(() =>
-  (data.value?.explanation ?? []).map((item) => ({
-    key: ((m) => m.part)(item),
-    cells: ((m) => ({ description: m.description, fragment: m.fragment }))(item),
-  })),
+/** 明细表格行：释义按 `code` + `params` 组装。 */
+const explanationRows = computed<DataTableRow[]>(() =>
+  (data.value?.explanation ?? []).map((item, index) => {
+    const text = partText(item.part)
+    return {
+      key: `${index}-${item.part}`,
+      cells: {
+        meaning: t(text.key, text.params),
+        fragment: item.fragment,
+      },
+    }
+  }),
 )
 
 /** 结果页签：摘要 / 产物。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary' },
-  { id: 'pattern' },
+  { id: 'summary', label: t('tools.regex-build.views.summary') },
+  { id: 'pattern', label: t('tools.regex-build.views.pattern') },
 ])
 
 /** 当前页签；默认停在「摘要」。 */
@@ -312,17 +376,30 @@ function fillExample(index: number): void {
         :verdict="verdict"
         :views="views"
         :title="t('tools.regex-build.results.pattern')"
+        hide-text
         @retry="run"
       >
         <template #view="{ viewId }">
           <template v-if="viewId === 'summary' && data">
-            <StatGrid :items="stats" />
+            <StatGrid :items="summaryItems" />
+
+            <p
+              v-if="data.dialectNotes.length === 0"
+              class="hint-line"
+            >
+              {{ t('tools.regex-build.results.noDialectNotes') }}
+            </p>
+            <WarningList
+              v-else
+              :items="dialectNoteLines"
+              :label="t('tools.regex-build.results.dialectNotes')"
+            />
 
             <DataTable
-              v-if="tableRows0.length > 0"
+              v-if="explanationRows.length > 0"
               class="table"
-              :columns="tableColumns0"
-              :rows="tableRows0"
+              :columns="explanationColumns"
+              :rows="explanationRows"
               :copy-column="'fragment'"
             />
           </template>
@@ -334,6 +411,12 @@ function fillExample(index: number): void {
           />
         </template>
       </ResultPanel>
+    </template>
+
+    <template #usage>
+      <p class="prose">
+        {{ t('tools.regex-build.hints.dialect') }}
+      </p>
     </template>
 
     <template #faq>
@@ -353,3 +436,37 @@ function fillExample(index: number): void {
     </template>
   </ToolPageLayout>
 </template>
+
+<style scoped>
+.hint-line {
+  margin: var(--tb-space-2) 0 0;
+  font-size: var(--tb-font-xs);
+  color: var(--tb-text-secondary);
+}
+
+.table {
+  margin-top: var(--tb-space-3);
+}
+
+.prose {
+  margin: 0;
+  font-size: var(--tb-font-sm);
+  color: var(--tb-text-secondary);
+}
+
+.faq {
+  margin: 0;
+  font-size: var(--tb-font-sm);
+}
+
+.faq__q {
+  margin-top: var(--tb-space-2);
+  font-weight: 600;
+  color: var(--tb-text);
+}
+
+.faq__a {
+  margin: var(--tb-space-1) 0 0;
+  color: var(--tb-text-secondary);
+}
+</style>
