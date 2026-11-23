@@ -198,7 +198,7 @@
 
 | 主题 | 文档 |
 | --- | --- |
-| 依赖安全门禁 | [路线图 §7](roadmap.md#7-v0160--质量与硬化可继续递增) |
+| 依赖安全门禁 | [路线图 §7](roadmap.md#7-v0150--质量与硬化可继续递增) |
 | 依赖引入规则 | [../AGENTS.md](../AGENTS.md) §12 |
 | 密码学实现约束 | [standards/03-crypto.md](standards/03-crypto.md) |
 | 凭据类工具契约 | [api/tools/credentials.md](api/tools/credentials.md) |
