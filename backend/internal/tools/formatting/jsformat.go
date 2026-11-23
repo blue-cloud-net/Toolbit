@@ -20,7 +20,7 @@ var jsLineRE = regexp.MustCompile(`line (\d+)`)
 type JSFormatRequest struct {
 	// Input 是待处理的 JavaScript 源码。
 	Input TextInput `json:"input"`
-	// Action 是 format 或 minify。
+	// Action 是 format、minify、validate 或 obfuscate。
 	Action string `json:"action"`
 	// Indent 是缩进宽度；默认 2。
 	Indent int `json:"indent"`
@@ -28,6 +28,14 @@ type JSFormatRequest struct {
 	Quotes string `json:"quotes"`
 	// Semi 是否保留分号。
 	Semi *bool `json:"semi"`
+	// Mangle 是否重命名标识符；仅 obfuscate 使用，缺省为 true。
+	Mangle *bool `json:"mangle"`
+	// KeepNames 是否保留函数与类的 name 属性；仅 obfuscate 使用，缺省为 false。
+	KeepNames *bool `json:"keepNames"`
+	// IIFE 是否把顶层代码收进立即调用函数；仅 obfuscate 使用，缺省为 false。
+	//
+	// 开启后顶层标识符也能重命名，但含 `import` / `export` 的模块**不能**开启。
+	IIFE *bool `json:"iife"`
 }
 
 // JSFormatResult 是 js-format 工具的响应。
@@ -83,6 +91,13 @@ func JSFormat(req *JSFormatRequest) (JSFormatResult, error) {
 			return JSFormatResult{Output: "", Valid: false, Error: &se}, nil
 		}
 		return JSFormatResult{Output: out, Valid: true}, nil
+	case ActionObfuscate:
+		out, err := obfuscateJS(text, req.mangle(), req.keepNames(), req.iife())
+		if err != nil {
+			se := jsSyntaxError(err)
+			return JSFormatResult{Output: "", Valid: false, Error: &se}, nil
+		}
+		return JSFormatResult{Output: out, Valid: true}, nil
 	default:
 		out := formatJS(ast.JSString(), indentWidth(req.Indent), req.Quotes, req.semi())
 		return JSFormatResult{Output: out, Valid: true}, nil
@@ -91,7 +106,7 @@ func JSFormat(req *JSFormatRequest) (JSFormatResult, error) {
 
 // Validate 做字段级校验。
 func (r *JSFormatRequest) Validate() error {
-	if err := validateAction(r.Action); err != nil {
+	if err := validateJSAction(r.Action); err != nil {
 		return err
 	}
 	if err := validateIndent(r.Indent); err != nil {
@@ -103,6 +118,30 @@ func (r *JSFormatRequest) Validate() error {
 		return tools.InvalidField("quotes", []string{JSQuotesDouble, JSQuotesSingle}, r.Quotes)
 	}
 	return r.Input.Validate("input")
+}
+
+// mangle 返回是否重命名标识符；缺省为 true。
+func (r *JSFormatRequest) mangle() bool {
+	if r.Mangle == nil {
+		return true
+	}
+	return *r.Mangle
+}
+
+// keepNames 返回是否保留函数与类的 name 属性；缺省为 false。
+func (r *JSFormatRequest) keepNames() bool {
+	if r.KeepNames == nil {
+		return false
+	}
+	return *r.KeepNames
+}
+
+// iife 返回是否把顶层代码收进立即调用函数；缺省为 false。
+func (r *JSFormatRequest) iife() bool {
+	if r.IIFE == nil {
+		return false
+	}
+	return *r.IIFE
 }
 
 // semi 返回是否保留分号；缺省为 true。

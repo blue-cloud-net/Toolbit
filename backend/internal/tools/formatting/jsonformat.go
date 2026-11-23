@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
 
 // JSONFormatRequest 是 json-format 工具的请求。
@@ -21,6 +23,8 @@ type JSONFormatRequest struct {
 	SortKeys bool `json:"sortKeys"`
 	// EscapeUnicode 是否转义非 ASCII 字符。
 	EscapeUnicode bool `json:"escapeUnicode"`
+	// Dialect 是方言；默认 json（JSONC 也支持）。
+	Dialect string `json:"dialect"`
 }
 
 // JSONFormatResult 是 json-format 工具的响应。
@@ -42,6 +46,17 @@ func JSONFormat(req *JSONFormatRequest) (JSONFormatResult, error) {
 	text, err := req.Input.Text()
 	if err != nil {
 		return JSONFormatResult{}, err
+	}
+
+	// JSONC 先被转成**等长**的 JSON：注释与尾逗号被抹成空白，
+	// 因此键序、重复键检测与错误位置都与标准 JSON 一致。
+	if req.dialect() == JSONDialectJSONC {
+		stripped, stripErr := stripJSONC(text)
+		if stripErr != nil {
+			se := SyntaxError{Message: "invalid JSONC"}
+			return JSONFormatResult{Output: "", Valid: false, Error: &se}, nil
+		}
+		text = stripped
 	}
 
 	value, synErr := parseJSON(text)
@@ -79,7 +94,20 @@ func (r *JSONFormatRequest) Validate() error {
 	if err := validateIndent(r.Indent); err != nil {
 		return err
 	}
+	switch r.Dialect {
+	case "", JSONDialectJSON, JSONDialectJSONC:
+	default:
+		return tools.InvalidField("dialect", JSONDialects(), r.Dialect)
+	}
 	return r.Input.Validate("input")
+}
+
+// dialect 返回方言；缺省为 json。
+func (r *JSONFormatRequest) dialect() string {
+	if r.Dialect == "" {
+		return JSONDialectJSON
+	}
+	return r.Dialect
 }
 
 // jsonMember 是 JSON 对象的一个成员（**有序**）。

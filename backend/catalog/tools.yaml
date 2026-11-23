@@ -692,6 +692,26 @@ tools:
     autoRun: true
     wide: false
 
+  - slug: css-format
+    category: formatting
+    enabled: true
+    rateClass: light
+    maxBodyBytes: 8388608
+    timeoutMs: 10000
+    sensitive: false
+    autoRun: true
+    wide: true
+
+  - slug: xml-schema-validate
+    category: formatting
+    enabled: true
+    rateClass: standard
+    maxBodyBytes: 1048576
+    timeoutMs: 15000
+    sensitive: false
+    autoRun: false
+    wide: true
+
   - slug: regex-tester
     category: text
     enabled: true
