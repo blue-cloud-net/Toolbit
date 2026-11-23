@@ -24,6 +24,18 @@
         "code": 0,
         "dataContains": { "valid": true }
       }
+    },
+    {
+      "name": "移除注释",
+      "request": {
+        "input": { "data": "<div><!-- 注释 --><p>hello</p></div>" },
+        "action": "minify",
+        "removeComments": true
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "valid": true, "output": "<div><p>hello</p></div>" }
+      }
     }
   ]
 }

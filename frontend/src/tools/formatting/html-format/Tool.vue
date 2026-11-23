@@ -4,6 +4,8 @@
  *
  * 输入只存在于组件局部状态；离开页面即丢弃，**不写**任何浏览器存储。
  */
+import { ElCheckbox } from 'element-plus/es/components/checkbox/index'
+import 'element-plus/es/components/checkbox/style/css'
 import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
 import { computed, ref } from 'vue'
@@ -48,6 +50,7 @@ const { t, tm } = useI18n()
 const input = ref('')
 const action = ref<Action>('format')
 const indent = ref(2)
+const removeComments = ref(false)
 
 const {
   state,
@@ -103,6 +106,7 @@ function run(): void {
     input: { data: input.value },
     action: action.value,
     indent: indent.value,
+    removeComments: removeComments.value,
   })
 }
 
@@ -110,7 +114,7 @@ function run(): void {
 useAutoRun({
   slug: 'html-format',
   run,
-  watch: [input, action, indent],
+  watch: [input, action, indent, removeComments],
   enabled: () => input.value !== '',
 })
 
@@ -119,6 +123,7 @@ function reset(): void {
   input.value = ''
   action.value = 'format'
   indent.value = 2
+  removeComments.value = false
   resetRun()
 }
 
@@ -131,6 +136,7 @@ function fillExample(index: number): void {
   input.value = example.input
   action.value = example.action
   indent.value = example.indent
+  removeComments.value = example.removeComments
   resetRun()
 }
 </script>
@@ -198,6 +204,16 @@ function fillExample(index: number): void {
               </ElSelect>
             </label>
           </div>
+
+          <ElCheckbox
+            v-model="removeComments"
+            class="field__checkbox"
+          >
+            {{ t('tools.html-format.fields.removeComments') }}
+          </ElCheckbox>
+          <p class="field__hint">
+            {{ t('tools.html-format.hints.removeComments') }}
+          </p>
         </template>
 
         <template #footer>
