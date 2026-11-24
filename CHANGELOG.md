@@ -5,7 +5,7 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-> `0.9.0` ~ `0.12.0` 已完成开发并合入 `dev`，但按[路线图 §3.1 常设发布门禁](docs/roadmap.md#31-常设发布门禁)
+> `0.9.0` ~ `0.13.0` 已完成开发并合入 `dev`，但按[路线图 §3.1 常设发布门禁](docs/roadmap.md#31-常设发布门禁)
 > 尚未打 tag、尚未发布；下列日期为该版本**合入 dev** 的日期，不代表已发布。
 > 发布顺序见[路线图 §2.2](docs/roadmap.md#22-发布节奏)。
 
