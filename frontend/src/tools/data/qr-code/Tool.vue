@@ -4,6 +4,8 @@
  *
  * 图片只在浏览器内存中转成 base64 后提交，**不写**任何浏览器存储。
  */
+import { ElButton } from 'element-plus/es/components/button/index'
+import 'element-plus/es/components/button/style/css'
 import { ElColorPicker } from 'element-plus/es/components/color-picker/index'
 import 'element-plus/es/components/color-picker/style/css'
 import { ElInput } from 'element-plus/es/components/input/index'
@@ -12,6 +14,8 @@ import { ElInputNumber } from 'element-plus/es/components/input-number/index'
 import 'element-plus/es/components/input-number/style/css'
 import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
+import { ElSwitch } from 'element-plus/es/components/switch/index'
+import 'element-plus/es/components/switch/style/css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -19,6 +23,7 @@ import Base64FileInput, { type LoadedFile } from '@/components/tool/Base64FileIn
 import DownloadButton from '@/components/tool/DownloadButton.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
+import SensitiveInput from '@/components/tool/SensitiveInput.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
@@ -26,6 +31,22 @@ import ValidationHint from '@/components/tool/ValidationHint.vue'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/data/qr-code/example'
 import type { QRECLevel, QROperation } from '@/tools/data/qr-code/example'
+import {
+  CONTENT_MODES,
+  SCENARIO_FIELD_SPECS,
+  buildScenarioRequest,
+  emptyScenarioFields,
+  isContentKind,
+  missingRequiredField,
+  scenarioToFields,
+  scenarioToMode,
+} from '@/tools/data/qr-code/scenario'
+import type {
+  QRContentMode,
+  QRScenario,
+  QRScenarioFieldSpec,
+  QRScenarioKind,
+} from '@/tools/data/qr-code/scenario'
 
 /** 后端 qr-code 工具的响应。 */
 interface QRCodeResult {
@@ -41,6 +62,12 @@ interface QRCodeResult {
   content?: string
   /** 图片格式（`decode`）。 */
   format?: string
+  /** 拼装好的载荷（`generate`，场景模式）。 */
+  payload?: string
+  /** 场景：生成时回显请求的场景，识别时是解析出的场景。 */
+  scenario?: QRScenario
+  /** 识别出的内容类别（`decode`）。 */
+  contentKind?: string
 }
 
 /** 常见问题条目。 */
@@ -81,6 +108,12 @@ const imageName = ref('')
 const imageMime = ref('')
 const imageBytes = ref(0)
 const fileError = ref('')
+/** 内容类型：自由文本或某个场景。 */
+const contentMode = ref<QRContentMode>('text')
+/** 当前场景的字段值；键是字段名，值是用户填的内容。 */
+const scenarioFields = ref<Record<string, string>>(emptyScenarioFields('url'))
+/** 是否刚把识别结果载入表单。 */
+const loadedScenario = ref(false)
 
 const { state, data, meta, error, run: execute, reset: resetRun, bindInput, useAsInput } =
   useToolRun<QRCodeResult>({
@@ -130,6 +163,43 @@ const textValidation = computed<ValidationState | null>(() => {
   return { level: 'error', message: t('tools.qr-code.hints.textTooLong') }
 })
 
+/** 当前场景类型；自由文本模式没有场景。 */
+const scenarioKind = computed<QRScenarioKind | null>(() =>
+  contentMode.value === 'text' ? null : contentMode.value,
+)
+
+/** 当前场景的字段规格。 */
+const scenarioSpecs = computed<readonly QRScenarioFieldSpec[]>(() =>
+  scenarioKind.value === null ? [] : SCENARIO_FIELD_SPECS[scenarioKind.value],
+)
+
+/** 场景必填项的校验结论。 */
+const scenarioValidation = computed<ValidationState | null>(() => {
+  const kind = scenarioKind.value
+  if (kind === null) {
+    return null
+  }
+  const missing = missingRequiredField(kind, scenarioFields.value)
+  if (missing === null) {
+    return null
+  }
+  return {
+    level: 'error',
+    message: t('tools.qr-code.hints.scenarioRequired', {
+      field: t(`tools.qr-code.fields.${missing}`),
+    }),
+  }
+})
+
+/** 识别结果的内容类别标签。 */
+const contentKindLabel = computed<string>(() => {
+  const kind = data.value?.contentKind ?? ''
+  if (!isContentKind(kind)) {
+    return ''
+  }
+  return t(`tools.qr-code.options.contentKind.${kind}`)
+})
+
 /** 取色器的当前值；输入非法时回落到默认色。 */
 const fgPicker = computed(() => (HEX_COLOR.test(fg.value) ? fg.value : FALLBACK_FG))
 const bgPicker = computed(() => (HEX_COLOR.test(bg.value) ? bg.value : FALLBACK_BG))
@@ -138,6 +208,9 @@ const bgPicker = computed(() => (HEX_COLOR.test(bg.value) ? bg.value : FALLBACK_
 const runDisabled = computed(() => {
   if (operation.value === 'decode') {
     return imageBase64.value === ''
+  }
+  if (scenarioKind.value !== null) {
+    return scenarioValidation.value !== null || colorValidation.value !== null
   }
   return (
     text.value.trim() === '' ||
@@ -169,13 +242,20 @@ const stats = computed<StatGridItem[]>(() => {
 
   if (operation.value === 'decode') {
     const content = result.content ?? ''
-    return [
+    const items: StatGridItem[] = [
       { label: t('tools.qr-code.results.format'), value: result.format ?? '' },
       {
         label: t('tools.qr-code.results.bytes'),
         value: `${new TextEncoder().encode(content).length} B`,
       },
     ]
+    if (contentKindLabel.value !== '') {
+      items.push({
+        label: t('tools.qr-code.results.contentKind'),
+        value: contentKindLabel.value,
+      })
+    }
+    return items
   }
 
   const dimension = result.dimension ?? 0
@@ -225,7 +305,61 @@ function run(): void {
     options.bg = bg.value
   }
 
-  void execute({ operation: 'generate', text: text.value, options })
+  const payload: Record<string, unknown> = { operation: 'generate', options }
+  const kind = scenarioKind.value
+  if (kind === null) {
+    payload.text = text.value
+  } else {
+    payload.scenario = buildScenarioRequest(kind, scenarioFields.value)
+  }
+
+  void execute(payload)
+}
+
+/** 切换内容类型：换场景时清空该场景的字段。 */
+function onContentModeChange(mode: QRContentMode): void {
+  scenarioFields.value = emptyScenarioFields(mode === 'text' ? 'url' : mode)
+  loadedScenario.value = false
+  activeView.value = ''
+  resetRun()
+}
+
+/** 开关型场景字段（Wi-Fi 隐藏网络）。 */
+function onScenarioSwitch(key: string, value: string | number | boolean): void {
+  scenarioFields.value[key] = value === 'true' || value === true ? 'true' : 'false'
+}
+
+/** 写入一个场景字段。 */
+function onScenarioField(key: string, value: string): void {
+  scenarioFields.value[key] = value
+}
+
+/**
+ * 把识别结果载入场景表单。
+ *
+ * 只填充表单并切回生成模式：**不**自动生成、不自动上传，
+ * 由用户确认后再点「生成二维码」。
+ */
+function loadAsScenario(): void {
+  const scenario = data.value?.scenario
+  if (!scenario) {
+    return
+  }
+  const mode = scenarioToMode(scenario.kind)
+  if (mode === null) {
+    return
+  }
+  if (mode === 'text') {
+    contentMode.value = 'text'
+    text.value = scenario.fields?.text ?? data.value?.content ?? ''
+  } else {
+    contentMode.value = mode
+    scenarioFields.value = scenarioToFields(mode, scenario.fields)
+  }
+  operation.value = 'generate'
+  loadedScenario.value = true
+  activeView.value = ''
+  resetRun()
 }
 
 /** 切换操作：清掉上一次的结果与页签。 */
@@ -273,6 +407,9 @@ function clearImage(): void {
 function reset(): void {
   fileInput.value?.cancelRead()
   operation.value = 'generate'
+  contentMode.value = 'text'
+  scenarioFields.value = emptyScenarioFields('url')
+  loadedScenario.value = false
   text.value = 'https://example.com'
   size.value = 6
   margin.value = 4
@@ -292,7 +429,14 @@ function fillExample(index: number): void {
     return
   }
   operation.value = example.operation
-  text.value = example.text
+  loadedScenario.value = false
+  if (example.scenario && example.scenario !== 'text') {
+    contentMode.value = example.scenario
+    scenarioFields.value = scenarioToFields(example.scenario, example.scenarioFields)
+  } else {
+    contentMode.value = 'text'
+    text.value = example.text
+  }
   size.value = example.size
   margin.value = example.margin
   ecLevel.value = example.ecLevel
@@ -306,6 +450,8 @@ function fillExample(index: number): void {
 bindInput((value) => {
   text.value = value
   operation.value = 'generate'
+  contentMode.value = 'text'
+  loadedScenario.value = false
   activeView.value = ''
   resetRun()
 })
@@ -340,23 +486,111 @@ bindInput((value) => {
 
           <template v-if="operation === 'generate'">
             <label class="field">
-              <span class="field__label">{{ t('tools.qr-code.fields.text') }}</span>
-              <ElInput
-                v-model="text"
-                type="textarea"
-                class="field__textarea tb-mono"
-                :rows="4"
-                spellcheck="false"
-                placeholder="https://example.com"
-                :aria-label="t('tools.qr-code.fields.text')"
-              />
+              <span class="field__label">{{ t('tools.qr-code.fields.contentType') }}</span>
+              <ElSelect
+                v-model="contentMode"
+                class="field__select"
+                :aria-label="t('tools.qr-code.fields.contentType')"
+                @change="onContentModeChange"
+              >
+                <ElOption
+                  v-for="mode in CONTENT_MODES"
+                  :key="mode"
+                  :label="t(`tools.qr-code.options.contentType.${mode}`)"
+                  :value="mode"
+                />
+              </ElSelect>
             </label>
 
-            <p class="field__hint">
-              {{ t('tools.qr-code.hints.text') }}
-              <span class="field__counter">{{ textBytes }} / {{ MAX_TEXT_BYTES }} B</span>
-            </p>
-            <ValidationHint :validation="textValidation" />
+            <ValidationHint
+              v-if="loadedScenario"
+              :validation="{ level: 'success', message: t('tools.qr-code.hints.loadedScenario') }"
+            />
+
+            <template v-if="contentMode === 'text'">
+              <label class="field">
+                <span class="field__label">{{ t('tools.qr-code.fields.text') }}</span>
+                <ElInput
+                  v-model="text"
+                  type="textarea"
+                  class="field__textarea tb-mono"
+                  :rows="4"
+                  spellcheck="false"
+                  placeholder="https://example.com"
+                  :aria-label="t('tools.qr-code.fields.text')"
+                />
+              </label>
+
+              <p class="field__hint">
+                {{ t('tools.qr-code.hints.text') }}
+                <span class="field__counter">{{ textBytes }} / {{ MAX_TEXT_BYTES }} B</span>
+              </p>
+              <ValidationHint :validation="textValidation" />
+            </template>
+
+            <template v-else>
+              <label
+                v-for="spec in scenarioSpecs"
+                :key="spec.key"
+                class="field"
+              >
+                <span class="field__label">{{ t(`tools.qr-code.fields.${spec.key}`) }}</span>
+                <ElInput
+                  v-if="spec.type === 'text'"
+                  v-model="scenarioFields[spec.key]"
+                  class="field__input"
+                  autocomplete="off"
+                  :aria-label="t(`tools.qr-code.fields.${spec.key}`)"
+                />
+                <ElInput
+                  v-else-if="spec.type === 'textarea'"
+                  v-model="scenarioFields[spec.key]"
+                  type="textarea"
+                  class="field__textarea"
+                  :rows="3"
+                  spellcheck="false"
+                  :aria-label="t(`tools.qr-code.fields.${spec.key}`)"
+                />
+                <SensitiveInput
+                  v-else-if="spec.type === 'password'"
+                  :model-value="scenarioFields[spec.key] ?? ''"
+                  :aria-label="t(`tools.qr-code.fields.${spec.key}`)"
+                  @update:model-value="onScenarioField(spec.key, $event)"
+                />
+                <ElSelect
+                  v-else-if="spec.type === 'enum'"
+                  v-model="scenarioFields[spec.key]"
+                  class="field__select"
+                  :aria-label="t(`tools.qr-code.fields.${spec.key}`)"
+                >
+                  <ElOption
+                    v-for="option in spec.options"
+                    :key="option"
+                    :label="t(`tools.qr-code.options.encryption.${option}`)"
+                    :value="option"
+                  />
+                </ElSelect>
+                <ElSwitch
+                  v-else
+                  :model-value="scenarioFields[spec.key]"
+                  active-value="true"
+                  inactive-value="false"
+                  :aria-label="t(`tools.qr-code.fields.${spec.key}`)"
+                  @update:model-value="onScenarioSwitch(spec.key, $event)"
+                />
+              </label>
+
+              <p class="field__hint">
+                {{ t('tools.qr-code.hints.scenario') }}
+              </p>
+              <p
+                v-if="contentMode === 'wifi'"
+                class="field__hint"
+              >
+                {{ t('tools.qr-code.hints.wifiPassword') }}
+              </p>
+              <ValidationHint :validation="scenarioValidation" />
+            </template>
           </template>
 
           <template v-else>
@@ -586,6 +820,33 @@ bindInput((value) => {
             class="product"
           ><code>{{ data.content }}</code></pre>
         </template>
+
+        <template #extra>
+          <div
+            v-if="operation === 'generate' && data?.payload && data?.scenario"
+            class="payload"
+          >
+            <p class="payload__label">
+              {{ t('tools.qr-code.results.payload') }}
+            </p>
+            <pre class="product"><code>{{ data.payload }}</code></pre>
+          </div>
+
+          <div
+            v-else-if="operation === 'decode' && data?.scenario"
+            class="scenario-load"
+          >
+            <ElButton
+              size="small"
+              @click="loadAsScenario"
+            >
+              {{ t('tools.qr-code.actions.loadAsScenario') }}
+            </ElButton>
+            <p class="field__hint">
+              {{ t('tools.qr-code.hints.loadAsScenario') }}
+            </p>
+          </div>
+        </template>
       </ResultPanel>
     </template>
 
@@ -715,6 +976,27 @@ bindInput((value) => {
   word-break: break-all;
   background: var(--tb-bg-sunken);
   border-radius: var(--tb-radius-control);
+}
+
+.payload {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-1);
+  margin-top: var(--tb-space-2);
+}
+
+.payload__label {
+  margin: 0;
+  font-size: var(--tb-font-xs);
+  color: var(--tb-text-tertiary);
+}
+
+.scenario-load {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--tb-space-1);
+  margin-top: var(--tb-space-2);
 }
 
 .prose {

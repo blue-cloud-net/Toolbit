@@ -181,16 +181,42 @@ UUID 生成。
 
 ## qr-code
 
-二维码生成与识别。
+二维码生成与识别。生成时可以直接给内容，也可以给一个**场景**（`scenario`），
+由服务端按场景拼装载荷并转义；识别时回报内容的类别（`contentKind`），
+能识别成场景时一并给出结构化的 `scenario`。
 
 ### 请求
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `operation` | string | 是 | `generate` \| `decode` |
-| `text` | string | `generate` 时是 | 二维码内容 |
+| `text` | string | `generate` 时是 | 二维码内容；与 `scenario` 二选一，两者都给时以 `scenario` 为准 |
+| `scenario` | object | 否 | 场景：`{ kind, fields }`，`kind` ∈ `url` `wifi` `vcard` `sms` `email` `geo` `text` |
 | `options` | object | 否 | `{ size, margin, ecLevel, fg, bg }` |
 | `imageBase64` | string | `decode` 时是 | 待识别的二维码图片（base64 的 PNG / JPEG） |
+
+### 场景字段
+
+| `kind` | 必填字段 | 可选字段 | 拼装出的载荷 |
+| --- | --- | --- | --- |
+| `url` | `url` | — | 链接原文 |
+| `wifi` | `ssid`、`encryption` | `password`、`hidden` | `WIFI:T:<encryption>;S:<ssid>[;P:<password>][;H:true];;` |
+| `vcard` | `name` | `phone`、`email`、`org`、`title`、`url` | `BEGIN:VCARD` … `END:VCARD`（vCard 3.0） |
+| `sms` | `phone`、`message` | — | `smsto:<phone>:<message>` |
+| `email` | `email` | `subject`、`body` | `mailto:<email>[?subject=…&body=…]` |
+| `geo` | `lat`、`lon` | `altitude` | `geo:<lat>,<lon>[,<altitude>]` |
+| `text` | `text` | — | 文本原文 |
+
+> `wifi.encryption` ∈ `WPA` `WEP` `nopass`；`nopass` 不允许同时给 `password`。
+> `wifi.hidden` ∈ `true` `false`；`geo.lat` ∈ `-90..90`，`geo.lon` ∈ `-180..180`，`geo.altitude` 为数值。
+> 场景里出现未知字段名返回 `INVALID_FIELD`，缺少必填字段返回 `MISSING_FIELD`。
+
+### 转义规则
+
+- **Wi-Fi**：`\` `;` `,` `:` `"` 五个分隔符一律加 `\` 前缀转义，SSID 与口令同样处理。
+- **vCard**：字段值转义 `\` `,` `;` 与换行；每行按 **75 字节**折行，续行以一个空格开头；行尾用 CRLF。
+- **邮件**：`subject` 与 `body` 按 RFC 3986 百分号编码（保留 `A-Z` `a-z` `0-9` `-` `_` `.` `~`）。
+- **短信 / 地理位置 / 链接 / 文本**：不做额外转义。
 
 ### 响应
 
@@ -200,7 +226,10 @@ UUID 生成。
 | `pngBase64` | string | 位图（`generate`） |
 | `dimension` | number | 模块边长，含静默区（`generate`） |
 | `moduleSize` | number | 模块的像素边长（`generate`） |
+| `payload` | string | 拼装好的载荷（`generate`，场景模式） |
+| `scenario` | object | 场景：生成时回显请求的场景，识别时是解析出的场景 |
 | `content` | string | 识别内容（`decode`） |
+| `contentKind` | string | 识别内容的类别（`decode`）：`url` `wifi` `vcard` `sms` `email` `geo` `text` `unknown` |
 | `format` | string | 图片格式（`decode`） |
 
 ### 错误
@@ -208,6 +237,8 @@ UUID 生成。
 `INVALID_FIELD`、`MISSING_FIELD`、`TOO_LARGE`。
 
 > `ecLevel` ∈ `L` `M` `Q` `H`（默认 `M`）。生成内容长度上限 4 KB。
+> 错误消息只回显字段名与枚举值，**不回显**场景字段内容（口令等敏感值）。
+> `contentKind` 为 `unknown` 表示内容为空或无法归入上述类别。
 
 ---
 

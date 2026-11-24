@@ -32,6 +32,144 @@
       }
     },
     {
+      "name": "纯文本载荷回显",
+      "request": {
+        "operation": "generate",
+        "text": "Toolbit"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "payload": "Toolbit" }
+      }
+    },
+    {
+      "name": "链接场景",
+      "request": {
+        "operation": "generate",
+        "scenario": {
+          "kind": "url",
+          "fields": { "url": "https://example.com/docs" }
+        }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "payload": "https://example.com/docs",
+          "scenario": { "kind": "url", "fields": { "url": "https://example.com/docs" } }
+        }
+      }
+    },
+    {
+      "name": "Wi-Fi 场景转义分隔符",
+      "request": {
+        "operation": "generate",
+        "scenario": {
+          "kind": "wifi",
+          "fields": {
+            "ssid": "Toolbit;WiFi",
+            "password": "p@ss,word",
+            "encryption": "WPA",
+            "hidden": "true"
+          }
+        }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "payload": "WIFI:T:WPA;S:Toolbit\\;WiFi;P:p@ss\\,word;H:true;;",
+          "scenario": {
+            "kind": "wifi",
+            "fields": { "ssid": "Toolbit;WiFi", "encryption": "WPA", "hidden": "true" }
+          }
+        }
+      }
+    },
+    {
+      "name": "名片场景",
+      "request": {
+        "operation": "generate",
+        "scenario": {
+          "kind": "vcard",
+          "fields": {
+            "name": "John Smith",
+            "phone": "+8613800000000",
+            "email": "john@example.com",
+            "org": "Acme, Inc.",
+            "title": "Dev"
+          }
+        }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "payload": "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Smith;John;;;\r\nFN:John Smith\r\nORG:Acme\\, Inc.\r\nTITLE:Dev\r\nTEL;TYPE=CELL:+8613800000000\r\nEMAIL:john@example.com\r\nEND:VCARD\r\n",
+          "scenario": { "kind": "vcard", "fields": { "name": "John Smith" } }
+        }
+      }
+    },
+    {
+      "name": "短信场景",
+      "request": {
+        "operation": "generate",
+        "scenario": {
+          "kind": "sms",
+          "fields": { "phone": "+8613800000000", "message": "你好" }
+        }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "payload": "smsto:+8613800000000:你好" }
+      }
+    },
+    {
+      "name": "邮件场景",
+      "request": {
+        "operation": "generate",
+        "scenario": {
+          "kind": "email",
+          "fields": {
+            "email": "john@example.com",
+            "subject": "hello world",
+            "body": "a&b"
+          }
+        }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "payload": "mailto:john@example.com?subject=hello%20world&body=a%26b"
+        }
+      }
+    },
+    {
+      "name": "地理位置场景",
+      "request": {
+        "operation": "generate",
+        "scenario": {
+          "kind": "geo",
+          "fields": { "lat": "39.9042", "lon": "116.4074" }
+        }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "payload": "geo:39.9042,116.4074" }
+      }
+    },
+    {
+      "name": "文本场景",
+      "request": {
+        "operation": "generate",
+        "scenario": {
+          "kind": "text",
+          "fields": { "text": "Toolbit" }
+        }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "payload": "Toolbit" }
+      }
+    },
+    {
       "name": "缺少内容",
       "request": { "operation": "generate" },
       "expect": {
@@ -73,6 +211,42 @@
         "operation": "generate",
         "text": "x",
         "options": { "ecLevel": "Z" }
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "未知场景类型",
+      "request": {
+        "operation": "generate",
+        "scenario": { "kind": "bluetooth", "fields": { "mac": "00:11:22:33:44:55" } }
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "场景缺少必填字段",
+      "request": {
+        "operation": "generate",
+        "scenario": { "kind": "geo", "fields": { "lat": "39.9042" } }
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "MISSING_FIELD"
+      }
+    },
+    {
+      "name": "场景含未知字段",
+      "request": {
+        "operation": "generate",
+        "scenario": {
+          "kind": "url",
+          "fields": { "url": "https://example.com", "extra": "x" }
+        }
       },
       "expect": {
         "code": 400,

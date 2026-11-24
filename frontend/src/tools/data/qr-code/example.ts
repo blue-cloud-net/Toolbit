@@ -4,6 +4,8 @@
  * 只用于演示，**不含**任何敏感材料。
  */
 
+import type { QRScenarioKind } from '@/tools/data/qr-code/scenario'
+
 /** 二维码操作。 */
 export type QROperation = 'generate' | 'decode'
 
@@ -28,6 +30,10 @@ export interface QRCodeExample {
   fg: string
   /** 背景色。 */
   bg: string
+  /** 场景类型；给出时按场景填表，而不是自由文本。 */
+  scenario?: QRScenarioKind
+  /** 场景字段。 */
+  scenarioFields?: Record<string, string>
 }
 
 /** 默认示例：生成一个链接二维码。 */
@@ -54,5 +60,24 @@ export const STYLED_EXAMPLE: QRCodeExample = {
   bg: '#ffffff',
 }
 
+/** Wi-Fi 场景示例：口令是演示用的假值。 */
+export const WIFI_EXAMPLE: QRCodeExample = {
+  label: '生成 Wi-Fi 场景二维码',
+  operation: 'generate',
+  text: '',
+  size: 6,
+  margin: 4,
+  ecLevel: 'M',
+  fg: '',
+  bg: '',
+  scenario: 'wifi',
+  scenarioFields: {
+    ssid: 'Toolbit-Demo',
+    password: 'demo-password',
+    encryption: 'WPA',
+    hidden: 'false',
+  },
+}
+
 /** 全部示例。 */
-export const EXAMPLES: readonly QRCodeExample[] = [DEFAULT_EXAMPLE, STYLED_EXAMPLE]
+export const EXAMPLES: readonly QRCodeExample[] = [DEFAULT_EXAMPLE, STYLED_EXAMPLE, WIFI_EXAMPLE]

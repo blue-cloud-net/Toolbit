@@ -1,28 +1,70 @@
 {
   "actions": {
     "generate": "Generate QR code",
-    "decode": "Read QR code"
+    "decode": "Read QR code",
+    "loadAsScenario": "Load as scenario"
   },
   "fields": {
     "operation": "Operation",
+    "contentType": "Content type",
     "text": "QR code content",
     "size": "Module size (pixels)",
     "margin": "Quiet zone (modules)",
     "ecLevel": "Error correction level",
     "fg": "Foreground color",
     "bg": "Background color",
-    "image": "QR code image"
+    "image": "QR code image",
+    "url": "URL",
+    "ssid": "Network name (SSID)",
+    "password": "Password",
+    "encryption": "Encryption",
+    "hidden": "Hidden network",
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email",
+    "org": "Organization",
+    "title": "Title",
+    "message": "Message",
+    "subject": "Subject",
+    "body": "Body",
+    "lat": "Latitude",
+    "lon": "Longitude",
+    "altitude": "Altitude (optional)"
   },
   "options": {
     "operation": {
       "generate": "Generate QR code",
       "decode": "Read QR code"
     },
+    "contentType": {
+      "text": "Plain text",
+      "url": "URL",
+      "wifi": "Wi-Fi network",
+      "vcard": "Contact card (vCard)",
+      "sms": "SMS",
+      "email": "Email",
+      "geo": "Location"
+    },
+    "encryption": {
+      "WPA": "WPA / WPA2 / WPA3",
+      "WEP": "WEP",
+      "nopass": "No password"
+    },
     "ecLevel": {
       "L": "L (about 7% recovery)",
       "M": "M (about 15% recovery)",
       "Q": "Q (about 25% recovery)",
       "H": "H (about 30% recovery)"
+    },
+    "contentKind": {
+      "url": "URL",
+      "wifi": "Wi-Fi network",
+      "vcard": "Contact card (vCard)",
+      "sms": "SMS",
+      "email": "Email",
+      "geo": "Location",
+      "text": "Plain text",
+      "unknown": "Unrecognized"
     }
   },
   "results": {
@@ -38,7 +80,10 @@
     "format": "Image format",
     "content": "Decoded content",
     "file": "Selected image",
-    "downloadPng": "Download PNG"
+    "downloadPng": "Download PNG",
+    "payload": "QR payload",
+    "contentKind": "Content type",
+    "scenario": "Parsed scenario"
   },
   "views": {
     "preview": "Preview",
@@ -53,6 +98,10 @@
     {
       "label": "Custom colors and error correction",
       "value": "Toolbit"
+    },
+    {
+      "label": "Generate a Wi-Fi scenario QR code",
+      "value": "WIFI:T:WPA;S:Toolbit-Demo;P:demo-password;;"
     }
   ],
   "hints": {
@@ -63,7 +112,12 @@
     "ecLevel": "A higher level tolerates more obstruction and dirt, but the code also gets denser.",
     "fg": "Foreground and background colors use the `#RRGGBB` form; leave them empty for the default black on white.",
     "image": "PNG and JPEG are supported, up to 4 MB per image.",
-    "output": "The result ships both a vector SVG and a raster PNG; the SVG source can be copied directly."
+    "output": "The result ships both a vector SVG and a raster PNG; the SVG source can be copied directly.",
+    "scenario": "The server assembles the payload from these fields: Wi-Fi separators are escaped, contact cards are folded at 75 bytes, and SMS, email and location use their own prefixes.",
+    "scenarioRequired": "Fill in the required field: {field}",
+    "loadAsScenario": "Loading only fills the form; no QR code is generated and nothing is uploaded.",
+    "loadedScenario": "The decoded result is loaded; edit it and generate a QR code.",
+    "wifiPassword": "The Wi-Fi password is written into the QR code in clear text and anyone who scans it can read it; do not use it for a real network."
   },
   "faq": [
     {
@@ -77,6 +131,14 @@
     {
       "q": "Is my image stored anywhere?",
       "a": "No. The image is turned into base64 in the browser and posted to the server, which neither writes it to disk nor logs it."
+    },
+    {
+      "q": "What is the difference between the content types?",
+      "a": "Plain text is encoded as is. URL, Wi-Fi, contact card, SMS, email and location are assembled by the server following their own standard, so scanning can join the network, add a contact or start a message right away."
+    },
+    {
+      "q": "Is the Wi-Fi password safe?",
+      "a": "The password is written into the QR code in clear text and anyone who scans it can read it. The tool never stores it, but keep the generated image safe yourself."
     }
   ]
 }
