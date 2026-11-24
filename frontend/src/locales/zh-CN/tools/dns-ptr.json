@@ -28,6 +28,18 @@
   "views": {
     "raw": "原始 JSON"
   },
+  "nextStep": {
+    "reasons": {
+      "dns-whois": "查这个域名或地址的注册信息（WHOIS）。",
+      "dns-lookup": "按域名再查一次正向记录，核对解析是否一致。"
+    },
+    "fields": {
+      "host": "域名",
+      "type": "记录类型",
+      "domain": "域名",
+      "ip": "IP 地址"
+    }
+  },
   "faq": [
     {
       "q": "反查不到主机名正常吗？",

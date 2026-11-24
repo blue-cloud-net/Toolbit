@@ -28,6 +28,14 @@
   "views": {
     "raw": "原始 JSON"
   },
+  "nextStep": {
+    "reasons": {
+      "dns-lookup": "回到 DNS 查询，看这个域名的各类记录。"
+    },
+    "fields": {
+      "host": "域名"
+    }
+  },
   "faq": [
     {
       "q": "DS 记录和 DNSKEY 有什么区别？",

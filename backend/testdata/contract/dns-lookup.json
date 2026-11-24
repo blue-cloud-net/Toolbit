@@ -23,6 +23,26 @@
       }
     },
     {
+      "name": "DNSSEC 记录类型可用（DNSKEY）",
+      "request": {
+        "host": "example.com",
+        "type": "DNSKEY",
+        "servers": [
+          {
+            "proto": "udp",
+            "addr": "127.0.0.1:53"
+          }
+        ]
+      },
+      "expect": {
+        "code": 200,
+        "dataContains": {
+          "host": "example.com",
+          "type": "DNSKEY"
+        }
+      }
+    },
+    {
       "name": "记录类型不支持",
       "request": {
         "host": "example.com",

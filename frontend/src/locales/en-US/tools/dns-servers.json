@@ -1,6 +1,6 @@
 {
   "actions": {
-    "lookup": "Test"
+    "select": "Select"
   },
   "fields": {
     "query": "Search",
@@ -63,9 +63,19 @@
   ],
   "hints": {
     "query": "Accepts a provider name (AliDNS, Cloudflare) or an address (1.1.1.1); the text search combines with the region, protocol and address-family filters.",
-    "output": "All endpoints are listed by default; typing or picking a filter narrows the list instantly. Every address can be copied on its own, and the \"Test\" column jumps to DNS Lookup with that endpoint prefilled.",
+    "output": "All endpoints are listed by default; typing or picking a filter narrows the list instantly. Every address can be copied on its own.",
     "view": "Cards is the default: one card per provider, endpoints grouped by address family, and UDP / TCP of the same address share a single row. Switch to the table view for one endpoint per row, which is easier to compare column by column and to copy as a whole row.",
-    "note": "Data comes from a built-in snapshot — nothing is sent over the network. Addresses are the general public endpoints of each provider; always confirm against the provider's own documentation."
+    "note": "Data comes from a built-in snapshot — nothing is sent over the network. Addresses are the general public endpoints of each provider; always confirm against the provider's own documentation.",
+    "handoff": "Click a row — or click \"Select\" in card mode — to pick a server, then use the \"next step\" card below to carry it over to DNS Lookup. A confirmation dialog appears first, and only a confirmed handoff navigates."
+  },
+  "nextStep": {
+    "reasons": {
+      "dns-lookup": "Run one DNS query against this server."
+    },
+    "fields": {
+      "proto": "Protocol",
+      "addr": "Server address"
+    }
   },
   "faq": [
     {
@@ -81,8 +91,8 @@
       "a": "DoT and DoH endpoints are usually given as hostnames (such as dns.alidns.com) that the system resolves before connecting. \"IPv4\" and \"IPv6\" are address literals given directly."
     },
     {
-      "q": "What happens when I click \"Test\"?",
-      "a": "It opens DNS Lookup with that endpoint's protocol and address prefilled in the custom server list, so a real query is one click away."
+      "q": "What happens after I select a server?",
+      "a": "The selected server is listed in the \"next step\" card. Clicking \"carry over\" opens a confirmation dialog first; after confirming, the page navigates to DNS Lookup and prefills that endpoint's protocol and address in the custom server list. The handoff lives in memory only and is never written to browser storage."
     }
   ]
 }

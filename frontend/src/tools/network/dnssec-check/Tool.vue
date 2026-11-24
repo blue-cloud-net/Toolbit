@@ -10,6 +10,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
+import NextStepCard, { type NextStepField } from '@/components/tool/NextStepCard.vue'
 import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
@@ -17,6 +18,14 @@ import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
+import { toolName } from '@/tools/meta'
+import {
+  handoffCandidates,
+  handoffFieldLabelKey,
+  handoffReasonKey,
+  type HandoffCandidate,
+  type HandoffContext,
+} from '@/tools/network/handoffMatrix'
 
 import { DEFAULT_EXAMPLE } from './example'
 
@@ -40,7 +49,7 @@ interface FaqItem {
   a: string
 }
 
-const { t, tm } = useI18n()
+const { t, tm, locale } = useI18n()
 
 const domain = ref(DEFAULT_EXAMPLE.domain)
 
@@ -133,6 +142,23 @@ const chainRows = computed<DataTableRow[]>(() =>
 /** 是否可以运行。 */
 const canRun = computed(() => domain.value.trim() !== '')
 
+/** 交接素材：被检查的域名。 */
+const handoffContext = computed<HandoffContext>(() => ({
+  host: data.value?.domain ?? '',
+}))
+
+/** 推荐的下一步工具。 */
+const handoffList = computed(() => handoffCandidates('dnssec-check', handoffContext.value))
+
+/** 交接字段预览（供确认对话框展示）。 */
+function handoffFields(candidate: HandoffCandidate): NextStepField[] {
+  return Object.entries(candidate.fields).map(([key, value]) => ({
+    key,
+    label: t(handoffFieldLabelKey('dnssec-check', key)),
+    value,
+  }))
+}
+
 /** 运行检查。 */
 function run(): void {
   void execute({ domain: domain.value.trim() })
@@ -214,6 +240,23 @@ function reset(): void {
             mime="application/json;charset=utf-8"
           />
         </template>
+
+        <template #extra>
+          <div
+            v-if="handoffList.length > 0"
+            class="next-steps"
+          >
+            <NextStepCard
+              v-for="candidate in handoffList"
+              :key="candidate.target"
+              class="next-steps__card"
+              :target="candidate.target"
+              :title="toolName(candidate.target, locale)"
+              :reason="t(handoffReasonKey('dnssec-check', candidate.target))"
+              :fields="handoffFields(candidate)"
+            />
+          </div>
+        </template>
       </ResultPanel>
     </template>
 
@@ -244,6 +287,17 @@ function reset(): void {
 <style scoped>
 .table {
   margin-top: var(--tb-space-3);
+}
+
+.next-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-2);
+  margin-top: var(--tb-space-3);
+}
+
+.next-steps__card {
+  display: block;
 }
 
 .prose {

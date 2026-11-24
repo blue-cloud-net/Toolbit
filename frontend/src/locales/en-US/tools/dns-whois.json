@@ -40,6 +40,16 @@
   "views": {
     "raw": "Raw JSON"
   },
+  "nextStep": {
+    "reasons": {
+      "dns-lookup": "Go back to DNS lookup to inspect the records of this domain.",
+      "dnssec-check": "Check whether the DNSSEC chain of trust of this domain holds."
+    },
+    "fields": {
+      "host": "Domain",
+      "domain": "Domain"
+    }
+  },
   "faq": [
     {
       "q": "Why can the lookup come back empty?",

@@ -28,9 +28,13 @@ export const HANDOFF_TTL_MS = 60_000
  * 目标 slug → 允许交接的字段白名单。
  *
  * 白名单是**逐字段**的：即使调用方多传了字段，也会被裁掉。
+ *
+ * `dns-lookup` 除了域名与记录类型，还接受 `proto` / `addr` ——
+ * 「DNS 服务器大全」要把选中的服务器带过去实测，
+ * 这两个字段对应「DNS 查询」页的**自定义服务器**。
  */
 export const HANDOFF_FIELD_WHITELIST: Record<string, readonly string[]> = {
-  'dns-lookup': ['host', 'type'],
+  'dns-lookup': ['host', 'type', 'proto', 'addr'],
   'dns-ptr': ['ip', 'domain'],
   'dns-whois': ['domain', 'ip'],
   'dnssec-check': ['domain'],

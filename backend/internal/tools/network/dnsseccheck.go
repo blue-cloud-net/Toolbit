@@ -92,6 +92,9 @@ func (r *DNSSECCheckRequest) Validate() error {
 }
 
 // checkDNSSEC 检查 DNSSEC 部署情况。
+//
+// DS / DNSKEY / RRSIG 的查询与解析复用 `dnssec.go`：
+// 与「DNS 查询」共用同一套传输与解析口径，两处结论不会打架。
 func checkDNSSEC(ctx context.Context, g *netguard.Guard, domain string, timeout time.Duration) (*DNSSECInfo, error) {
 	servers, err := systemDNSServers()
 	if err != nil {
@@ -99,23 +102,22 @@ func checkDNSSEC(ctx context.Context, g *netguard.Guard, domain string, timeout 
 	}
 	server := servers[0]
 
-	dsAnswer := queryOneServer(ctx, g, server, domain, dns.TypeDS, "DS", timeout)
-	if dsAnswer.Error != nil {
+	dsRecords, dsErr := queryDNSSECRecords(ctx, g, server, domain, dns.TypeDS, timeout)
+	if dsErr != nil {
 		return nil, toolerr.New(toolerr.CodeDNSError)
 	}
-	keyAnswer := queryOneServer(ctx, g, server, domain, dns.TypeDNSKEY, "DNSKEY", timeout)
+	// DNSKEY / RRSIG 查询失败按「不存在」处理：
+	// 结论上「查不到签名」与「没有签名」一样（都没有签名证据）。
+	keyRecords, keyErr := queryDNSSECRecords(ctx, g, server, domain, dns.TypeDNSKEY, timeout)
 	// RRSIG 才是「签名存在」的证据：
 	// 只有 DNSKEY 只能说明**部署了**密钥，不能说明有签名。
-	sigAnswer := queryOneServer(ctx, g, server, domain, dns.TypeRRSIG, "RRSIG", timeout)
+	sigRecords, sigErr := queryDNSSECRecords(ctx, g, server, domain, dns.TypeRRSIG, timeout)
 
 	info := &DNSSECInfo{
-		DSPresent:     len(dsAnswer.Answers) > 0,
-		DNSKEYPresent: keyAnswer.Error == nil && len(keyAnswer.Answers) > 0,
-		SigPresent:    false,
+		DSPresent:     len(dsRecords.DS) > 0,
+		DNSKEYPresent: keyErr == nil && len(keyRecords.DNSKEY) > 0,
+		SigPresent:    sigErr == nil && len(sigRecords.RRSIG) > 0,
 		ChainOfTrust:  []string{},
-	}
-	if sigAnswer.Error == nil && len(sigAnswer.Answers) > 0 {
-		info.SigPresent = true
 	}
 	// 「已启用 DNSSEC」同样以**签名**为准：
 	// 只有 DS 或只有 DNSKEY 都不构成可验证的部署。
@@ -129,12 +131,13 @@ func checkDNSSEC(ctx context.Context, g *netguard.Guard, domain string, timeout 
 			break
 		}
 		current := strings.Join(labels, ".")
-		answer := queryOneServer(ctx, g, server, current, dns.TypeDS, "DS", timeout)
-		if answer.Error != nil {
+		records, queryErr := queryDNSSECRecords(ctx, g, server, current, dns.TypeDS, timeout)
+		switch {
+		case queryErr != nil:
 			info.ChainOfTrust = append(info.ChainOfTrust, current+": 查询失败")
-		} else if len(answer.Answers) > 0 {
+		case len(records.DS) > 0:
 			info.ChainOfTrust = append(info.ChainOfTrust, current+": 存在 DS")
-		} else {
+		default:
 			info.ChainOfTrust = append(info.ChainOfTrust, current+": 无 DS")
 		}
 		labels = labels[1:]

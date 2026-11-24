@@ -28,6 +28,14 @@
   "views": {
     "raw": "Raw JSON"
   },
+  "nextStep": {
+    "reasons": {
+      "dns-lookup": "Go back to DNS lookup to inspect the records of this domain."
+    },
+    "fields": {
+      "host": "Domain"
+    }
+  },
   "faq": [
     {
       "q": "How do DS records and DNSKEY differ?",

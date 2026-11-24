@@ -40,6 +40,16 @@
   "views": {
     "raw": "原始 JSON"
   },
+  "nextStep": {
+    "reasons": {
+      "dns-lookup": "回到 DNS 查询，看这个域名的各类记录。",
+      "dnssec-check": "检查这个域名的 DNSSEC 信任链是否成立。"
+    },
+    "fields": {
+      "host": "域名",
+      "domain": "域名"
+    }
+  },
   "faq": [
     {
       "q": "查不到注册信息是什么原因？",

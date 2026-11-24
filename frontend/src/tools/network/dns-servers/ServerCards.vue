@@ -29,6 +29,18 @@ const props = defineProps<{
   familyLabels: Record<string, string>
   /** 地区标签。 */
   regionLabels: Record<string, string>
+  /** 当前选中的端点地址；用于高亮。 */
+  selectedAddr?: string
+}>()
+
+/**
+ * 选中的端点。
+ *
+ * 卡片模式**不再**自己拼 URL 跳转：E12 起统一走交接模块
+ * （内存暂存 + 确认对话框），由父组件发起交接。
+ */
+const emit = defineEmits<{
+  select: [endpoint: DNSCardEndpoint]
 }>()
 
 const { t } = useI18n()
@@ -106,15 +118,6 @@ function familyLabel(family: string): string {
 function regionLabel(region: string): string {
   return props.regionLabels[region] ?? region
 }
-
-/** 「实测」跳转：带上协议与地址，跳到 DNS 查询页。 */
-function lookupLink(endpoint: DNSCardEndpoint) {
-  return {
-    name: 'tool',
-    params: { slug: 'dns-lookup' },
-    query: { proto: endpoint.primaryProto, addr: endpoint.addr },
-  }
-}
 </script>
 
 <template>
@@ -161,12 +164,14 @@ function lookupLink(endpoint: DNSCardEndpoint) {
               :text="endpoint.addr"
               size="small"
             />
-            <RouterLink
+            <button
+              type="button"
               class="server-card__link"
-              :to="lookupLink(endpoint)"
+              :class="{ 'server-card__link--selected': endpoint.addr === selectedAddr }"
+              @click="emit('select', endpoint)"
             >
-              {{ t('tools.dns-servers.actions.lookup') }}
-            </RouterLink>
+              {{ t('tools.dns-servers.actions.select') }}
+            </button>
           </div>
         </li>
       </ul>
@@ -323,13 +328,22 @@ function lookupLink(endpoint: DNSCardEndpoint) {
 }
 
 .server-card__link {
+  padding: 0;
   font-size: var(--tb-font-xs);
   color: var(--tb-primary);
   text-decoration: none;
   white-space: nowrap;
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 
 .server-card__link:hover {
+  text-decoration: underline;
+}
+
+.server-card__link--selected {
+  font-weight: 600;
   text-decoration: underline;
 }
 </style>

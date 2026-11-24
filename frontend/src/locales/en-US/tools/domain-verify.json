@@ -58,5 +58,17 @@
       "q": "Can I verify an internal domain?",
       "a": "DNS methods can; `http-file` needs egress, so private addresses are blocked."
     }
-  ]
+  ],
+  "nextStep": {
+    "reasons": {
+      "dns-lookup": "Look up the DNS records of this domain to confirm how it resolves.",
+      "dns-whois": "Look up the registration data (WHOIS) of this domain."
+    },
+    "fields": {
+      "host": "Domain",
+      "type": "Record type",
+      "domain": "Domain",
+      "ip": "IP address"
+    }
+  }
 }

@@ -338,7 +338,7 @@ DNS 记录查询（需出网）。
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `host` | string | 是 | 域名 |
-| `type` | string | 是 | `A` `AAAA` `CNAME` `MX` `TXT` `NS` `SOA` `SRV` `CAA` `PTR` `ANY` |
+| `type` | string | 是 | `A` `AAAA` `CNAME` `MX` `TXT` `NS` `SOA` `SRV` `CAA` `PTR` `DS` `DNSKEY` `RRSIG` `ANY` |
 | `servers` | array | 否 | 自定义服务器 `[{ proto, addr }]`；`proto` ∈ `udp` \| `tcp` \| `dot` \| `doh`，最多 8 台 |
 | `timeoutMs` | int | 否 | 单服务器超时，默认 `5000` |
 
@@ -349,8 +349,20 @@ DNS 记录查询（需出网）。
 | `host` / `type` | string | 回显请求 |
 | `perServer` | array | `[{ server, proto, latencyMs, answers[], error }]` |
 
-`answers[]` 为 `{ name, type, ttl, value }`；`error` 成功时为 `null`，
-形如 `{ code, message }`。
+`answers[]` 为 `{ name, type, ttl, value }`；DNSSEC 记录另带 `details`（见下）；
+`error` 成功时为 `null`，形如 `{ code, message }`。
+
+DNSSEC 记录（`DS` / `DNSKEY` / `RRSIG`）的 `answers[]` 另带 `details` 对象，
+键值都是字符串，按记录类型给出该记录的关键字段：
+
+| 记录类型 | `details` 的键 |
+| --- | --- |
+| `DS` | `keyTag` `algorithm` `digestType` `digest` |
+| `DNSKEY` | `flags` `protocol` `algorithm` `publicKey` |
+| `RRSIG` | `typeCovered` `algorithm` `labels` `origTtl` `expiration` `inception` `keyTag` `signer` |
+
+其它记录类型不带 `details`。`DNSKEY` 记录本身不含密钥标签，
+需要时看同一条链上的 `DS` 或 `RRSIG` 的 `keyTag`。
 
 ### 错误
 
@@ -370,6 +382,8 @@ DNS 记录查询（需出网）。
 > **一致**、**存在差异**、**不适用**（成功服务器不足两台，没有可比对象）。
 > DoH 需要完整的 `https://` 地址；DoT 固定 `853` 端口。
 > `ANY` 查询可能被上游服务器拒绝，部分服务商已不再支持。
+> DNSSEC 三类记录需要**权威服务器**才会返回；递归解析器通常只给 `RRSIG` 与 `DNSKEY`，
+> `DS` 要在父区查询。
 
 ---
 
@@ -419,6 +433,9 @@ DNS 服务器目录（**纯查表，不出网**）。
 > 目录是**内置快照**，运行期不联网，也不做实时可达性检测 ——
 > 想验证某台服务器能否解析，请用 [dns-lookup](#dns-lookup) 实测。
 > 目录里的每个端点都**可直接**作为 `dns-lookup` 的 `servers[]` 条目使用。
+> 前端「实测」**不再拼 URL 查询参数**：选中端点后由「下一步」卡片把协议与地址暂存到
+> **内存**（不进 URL、不写浏览器存储），确认对话框确认后才跳转到 [dns-lookup](#dns-lookup)
+> 并预填该端点。
 
 ---
 
@@ -488,9 +505,10 @@ DNS 服务器目录（**纯查表，不出网**）。
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `supported` | bool | 该域名是否可以启用 DNSSEC |
-| `dnssecEnabled` | bool | 当前是否已启用（存在 DS 或 DNSKEY） |
+| `supported` | bool | 该域名是否已具备可验证的 DNSSEC 部署（与 `dnssecEnabled` 同口径） |
+| `dnssecEnabled` | bool | 当前是否已启用（存在 RRSIG 签名） |
 | `dsPresent` | bool | 是否存在 DS 记录 |
+| `dnskeyPresent` | bool | 是否存在 DNSKEY 记录 |
 | `sigPresent` | bool | 响应中是否带 RRSIG |
 | `chainOfTrust` | array | 逐级 DS 的结果，形如 `example.com: DS 存在` |
 
@@ -499,7 +517,8 @@ DNS 服务器目录（**纯查表，不出网**）。
 `MISSING_FIELD`、`INVALID_DOMAIN`、`DNS_ERROR`、`UPSTREAM_ERROR`、`UPSTREAM_TIMEOUT`、
 `SSRF_BLOCKED`、`NETWORK_DISABLED`。
 
-> 逐级向上查 DS（最多 3 级），并结合 DNSKEY 判断是否已启用。
+> 逐级向上查 DS（最多 3 级），并结合 RRSIG 签名判断是否已启用：
+> 只有 DS 或只有 DNSKEY 都**不**构成可验证的部署。
 
 ---
 
