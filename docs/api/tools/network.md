@@ -136,6 +136,7 @@ WebSocket：`GET /api/v1/tools/ssl-check/stream`。协议细节见 [../README.md
 | `clients` | array | 否 | 要模拟的客户端画像 id，缺省跑全部 |
 | `probes` | array | 否 | 要探测的凭据画像 id，缺省跑全部 |
 | `budgetMs` | int | 否 | 总预算，默认 `60000`，上限 `180000` |
+| `trustedRoots` | string | 否 | 显式提供的信任根（PEM 文本），上限 `64 KiB`；非空时**替代**系统信任库参与验签 |
 
 `checks` 合法取值：`protocols` `ciphers` `features` `clients` `cert` `revocation` `caa` `hsts`。
 
@@ -168,7 +169,7 @@ resolve → connect → handshake → certificate → protocols → ciphers
 | `endpoint` | object | `{ host, port, sni, addr, elapsedMs }` |
 | `negotiated` | object | `{ version, versionWire, cipher, cipherId, keyExchangeGroup, peerSignatureAlgorithm, alpn }` |
 | `certificate` | object | 叶证书摘要，见下 |
-| `chain` | object | 证书链，**与 `cert-chain-parse` 的响应同构**（`count` / `chain[]` / `ordered` / `missingRoot` / `selfSigned`） |
+| `chain` | object | 证书链，**与 `cert-chain-parse` 的响应同构**（`count` / `chain[]` / `ordered` / `missingRoot` / `selfSigned`）；`cert-chain-parse` 独有的 `linkBasis` / `signaturesVerified` / `linkVerified` 不在扫描结果里 |
 | `protocols` | array | `[{ version, versionWire, supported, negotiatedCipher?, reason? }]` |
 | `ciphers` | array | `[{ version, name, id, family, bits, kex, verdict }]` |
 | `features` | array | `[{ id, label, status, detail? }]` |
@@ -177,6 +178,8 @@ resolve → connect → handshake → certificate → protocols → ciphers
 | `revocation` | object | `{ ocsp[], crl[], stapled? }`，主动查询项为 `{ url, status, thisUpdate?, nextUpdate?, error? }`；`stapled` 见下 |
 | `hsts` | object | `{ present, maxAge, includeSubDomains, preload, error? }` |
 | `grade` | object | `{ letter, score, categories, caps[], issues[] }` |
+| `trust` | object | `{ source, rootCount }`：本次验签用的信任来源与信任根数量，见下 |
+| `checks` | array | 各检查项结论 `[{ id, status, reason? }]`，见下 |
 | `chains` | array | 抓到的全部证书链，结构同 `cert-chain-fetch` 的 `chains[]` |
 | `probes` | array | 各凭据画像的探测结论 `[{ id, supported, reason?, protocol?, cipher?, version? }]` |
 
@@ -204,6 +207,26 @@ resolve → connect → handshake → certificate → protocols → ciphers
 | `sctCount` / `mustStaple` | 透明度与装订声明 |
 | `chainValid` / `verified` / `implicitTrust` | 链验证结论 |
 | `chainErrors[]` | 链验证错误码 |
+
+#### 信任来源与「未检测」
+
+`trust.source` ∈ `system`（系统信任库）| `user`（客户端显式提供）| `implicit`（**两者都没有**）。
+`trust.rootCount` 是参与验签的信任根数量。
+
+`implicit` 表示**验签没有执行**（没有可用信任库），因此：
+
+- 它**不是**「不可信」：评级既不因此封顶 `T`，也不把证书象限归零；
+- `grade.issues[]` 里会记一条 `{ id: "certNoTrustStore", impact: "unknown" }`；
+- 只有**真实验签失败**（`chainValid` 为假且不是隐式信任）才会封顶 `T`
+  并触发 `UNTRUSTED_CHAIN` 警告。
+
+`checks[].status` ∈ `ran` | `skipped` | `unsupported`：
+
+- `skipped`：按参数未启用；
+- `unsupported`：启用了，但在当前目标上做不到，`reason` 是稳定码
+  （如 `noRevocationUrl`）。
+
+「没跑」由 `checks[]` 表达，**不**再混进 `grade.issues[]`。
 
 #### 稳定标识
 

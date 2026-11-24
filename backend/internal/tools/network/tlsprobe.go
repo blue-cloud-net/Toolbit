@@ -73,6 +73,11 @@ type TLSProbeOptions struct {
 	// 它是**选证书**的关键：TLS 1.3 由客户端的 `signature_algorithms`
 	// 扩展决定服务端出示哪张证书。
 	Signatures []string
+	// TrustedRoots 是调用方显式提供的信任根（PEM 文本）。
+	//
+	// 非空时**替代**系统信任库参与验签；为空时用系统信任库，
+	// 系统信任库也没有时退化为「链内自洽」判定（ImplicitTrust）。
+	TrustedRoots []byte
 }
 
 // TLSProgress 是一次进度通知。
@@ -135,6 +140,10 @@ type TLSProbeResult struct {
 	Verified bool `json:"verified"`
 	// ImplicitTrust 报告是否退化为「链内自洽」判定。
 	ImplicitTrust bool `json:"implicitTrust"`
+	// TrustSource 是信任来源：system / user / implicit。
+	TrustSource string `json:"trustSource"`
+	// RootCount 是参与验签的信任根数量。
+	RootCount int `json:"rootCount"`
 }
 
 // ValidateTLSProbe 校验探测参数。
@@ -306,7 +315,8 @@ func TLSProbe(
 
 	report(PhaseChain, 3)
 	result.ChainValid, result.Verified, result.ImplicitTrust, result.ChainErrors =
-		verifyPeerChain(peers, host)
+		verifyPeerChain(peers, host, opts.TrustedRoots)
+	result.TrustSource, result.RootCount = trustSummary(opts.TrustedRoots)
 	report(PhaseChain, TLSTotalPhases)
 	return result, nil
 }
@@ -348,7 +358,11 @@ func chainCertOf(der []byte) TLSChainCert {
 //
 // 优先用本地信任库真实验签；信任库不可用时退化为链内自洽判定，
 // 并置 ImplicitTrust（上游未暴露默认信任库，见 I-17）。
-func verifyPeerChain(peers [][]byte, host string) (bool, bool, bool, []string) {
+//
+// userRoots 非空时**替代**系统信任库参与验签。
+//
+// 返回值依次是：链是否自洽、是否用信任库验过、是否退化为隐式信任、错误码列表。
+func verifyPeerChain(peers [][]byte, host string, userRoots []byte) (bool, bool, bool, []string) {
 	if len(peers) == 0 {
 		return false, false, false, []string{"no certificate presented"}
 	}
@@ -368,7 +382,7 @@ func verifyPeerChain(peers [][]byte, host string) (bool, bool, bool, []string) {
 	}
 	defer closeCertificates(intermediates)
 
-	roots, closeRoots := systemRoots()
+	roots, closeRoots := trustRoots(userRoots)
 	defer closeRoots()
 
 	implicit := len(roots) == 0

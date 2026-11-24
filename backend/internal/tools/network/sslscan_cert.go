@@ -713,7 +713,9 @@ func (s *scanner) checkHSTS(host string, port int) HSTSResult {
 // scanWarnings 依据扫描结果给出警告。
 func scanWarnings(result *ScanResult) []toolerr.Warning {
 	warnings := make([]toolerr.Warning, 0, 4)
-	if !result.Certificate.ChainValid || !result.Certificate.Verified {
+	// 只有**真实验签失败**才算「不可信」；没有信任库时验签没做，
+	// 那是「未检测」，由 issues 的 certNoTrustStore 表达。
+	if !result.Certificate.ImplicitTrust && !result.Certificate.ChainValid {
 		warnings = append(warnings, toolerr.NewWarning(toolerr.WarnUntrustedChain, nil))
 	}
 	if result.Certificate.SelfSigned {

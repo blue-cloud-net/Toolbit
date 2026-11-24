@@ -129,6 +129,10 @@ type ScanOptions struct {
 	Probes []string
 	// BudgetMs 是总预算；0 表示默认值。
 	BudgetMs int
+	// TrustedRoots 是调用方显式提供的信任根（PEM 文本）。
+	//
+	// 非空时**替代**系统信任库参与验签；为空时用系统信任库。
+	TrustedRoots []byte
 }
 
 // ScanEvent 是一次扫描进度通知。
@@ -422,6 +426,12 @@ type ScanResult struct {
 	Hsts HSTSResult `json:"hsts"`
 	// Grade 是综合评级。
 	Grade GradeResult `json:"grade"`
+	// Trust 说明本次验签用了哪套信任根。
+	Trust TrustInfo `json:"trust"`
+	// Checks 是各检查项的结论：ran / skipped / unsupported。
+	//
+	// 「没检测」要能被明确读出来，因此它不再混进 issues 里。
+	Checks []CheckStatus `json:"checks"`
 	// Chains 是抓到的全部证书链。
 	//
 	// 单证书站点恒为 1 条；多算法部署（nginx 的 RSA + ECDSA + SM2 并存）
@@ -430,6 +440,9 @@ type ScanResult struct {
 	// Probes 是各凭据画像的探测结论。
 	Probes []ProbeOutcome `json:"probes"`
 }
+
+// maxTrustedRootsBytes 是显式信任根（PEM）的字节上限。
+const maxTrustedRootsBytes = 64 * 1024
 
 // ValidateScanOptions 校验扫描参数。
 func ValidateScanOptions(opts *ScanOptions) error {
@@ -467,6 +480,9 @@ func ValidateScanOptions(opts *ScanOptions) error {
 	}
 	if opts.BudgetMs < 0 || opts.BudgetMs > maxScanBudgetMs {
 		return tools.InvalidField("budgetMs", []string{"0..180000"}, opts.BudgetMs)
+	}
+	if len(opts.TrustedRoots) > maxTrustedRootsBytes {
+		return tools.InvalidField("trustedRoots", []string{"≤64 KiB"}, len(opts.TrustedRoots))
 	}
 	return nil
 }
@@ -629,7 +645,8 @@ func ScanTLS(
 	s.report(ScanPhaseResolve, "")
 	main, err := TLSProbe(ctx, g, TLSProbeOptions{
 		Host: host, Port: port, SNI: sni, Depth: opts.Depth,
-		TimeoutMs: budget,
+		TimeoutMs:    budget,
+		TrustedRoots: opts.TrustedRoots,
 	}, func(p TLSProgress) {
 		// 底层探测自带的 4 阶段进度已经包含在建连与握手内，这里不再重复上报。
 	})
@@ -697,6 +714,8 @@ func ScanTLS(
 	result.Revocation.Stapled = s.stapled
 
 	result.Grade = gradeScan(result, checks)
+	result.Trust = TrustInfo{Source: main.TrustSource, RootCount: main.RootCount}
+	result.Checks = checkStatuses(checks, unsupportedChecks(result))
 	s.report(ScanPhaseGrade, "")
 
 	result.Endpoint.ElapsedMs = time.Since(started).Milliseconds()

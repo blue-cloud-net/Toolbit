@@ -54,9 +54,15 @@ func gradeOfScore(score int) string {
 }
 
 // certificateScore 计算证书象限得分。
+//
+// 「不可信」只在**真实验签失败**时成立：没有可用信任库时验签根本没做，
+// 那是「未检测」，不能当成「不可信」把分数归零（见 E05）。
 func certificateScore(cert ScanCertificate, issues *[]GradeIssue) int {
 	score := 100
-	if !cert.ChainValid || !cert.Verified {
+	if cert.ImplicitTrust {
+		// 没有信任库：验签未执行。记一条影响未知的问题，不封顶也不归零。
+		*issues = append(*issues, GradeIssue{Id: "certNoTrustStore", Impact: "unknown"})
+	} else if !cert.ChainValid {
 		*issues = append(*issues, GradeIssue{Id: "certUntrusted", Impact: "critical"})
 		return 0
 	}
@@ -191,9 +197,12 @@ func cipherStrengthScore(negotiated ScanNegotiated, ciphers []CipherResult, issu
 }
 
 // gradeCaps 计算档位上限。
+//
+// 「untrusted」上限只在**真实验签失败**时加：没有信任库时验签没做，
+// 不能据此封顶 T（见 E05）。
 func gradeCaps(result *ScanResult, issues *[]GradeIssue) []string {
 	caps := make([]string, 0, 4)
-	if !result.Certificate.ChainValid || !result.Certificate.Verified {
+	if !result.Certificate.ImplicitTrust && !result.Certificate.ChainValid {
 		caps = append(caps, "untrusted")
 		*issues = append(*issues, GradeIssue{Id: "capUntrusted", Impact: "critical"})
 	}
@@ -268,8 +277,8 @@ func capGrade(capability string) string {
 
 // gradeScan 计算综合评级。
 //
-// checks 里未启用的检查项不参与计分，但要作为 `unavailable` 记入 issues，
-// 否则用户会把「没测」误读成「没问题」。
+// checks 里未启用的检查项不参与计分：它们的结论由响应的 `checks` 数组
+// 单独给出（ran / skipped / unsupported），不再混进 issues 里冒充问题。
 func gradeScan(result *ScanResult, checks map[string]bool) GradeResult {
 	issues := make([]GradeIssue, 0, 8)
 
@@ -278,12 +287,6 @@ func gradeScan(result *ScanResult, checks map[string]bool) GradeResult {
 		Protocols:      protocolsScore(result.Protocols, &issues),
 		KeyExchange:    keyExchangeScore(result.Negotiated, result.Hsts, &issues),
 		CipherStrength: cipherStrengthScore(result.Negotiated, result.Ciphers, &issues),
-	}
-
-	for _, id := range AllChecks() {
-		if !checks[id] {
-			issues = append(issues, GradeIssue{Id: "skipped:" + id, Impact: "unknown"})
-		}
 	}
 
 	score := (categories.Certificate + categories.Protocols +
