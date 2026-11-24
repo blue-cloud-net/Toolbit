@@ -22,6 +22,12 @@ import { buildSummary } from '@/components/tool/summary'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/formatting/format-convert/example'
+import {
+  compareLosses,
+  lossDetailKey,
+  lossKindKey,
+  type FormatLoss,
+} from '@/tools/formatting/format-convert/formatLoss'
 
 /** 后端 format-convert 工具的响应。 */
 interface FormatConvertResult {
@@ -30,6 +36,7 @@ interface FormatConvertResult {
   to: string
   lossy?: boolean
   lossyReason?: string
+  losses?: FormatLoss[]
 }
 
 /** 常见问题条目。 */
@@ -68,6 +75,23 @@ bindInput((text) => {
 
 const resultText = computed(() => data.value?.output ?? '')
 
+/** 丢失条目：按路径排序，未知码保留原样。 */
+const losses = computed<FormatLoss[]>(() =>
+  [...(data.value?.losses ?? [])].sort(compareLosses),
+)
+
+/** 丢失种类的本地化文案；未知码显示码本身。 */
+function lossKindText(kind: string): string {
+  const key = lossKindKey(kind)
+  return key ? t(key) : kind
+}
+
+/** 丢失说明的本地化文案；未知码显示码本身。 */
+function lossDetailText(detail: string): string {
+  const key = lossDetailKey(detail)
+  return key ? t(key) : detail
+}
+
 /** 摘要卡片：4 项关键字段。 */
 const stats = computed(() =>
   buildSummary(
@@ -76,16 +100,17 @@ const stats = computed(() =>
       { key: 'from', label: t('tools.format-convert.results.from') },
       { key: 'to', label: t('tools.format-convert.results.to') },
       { key: 'lossy', label: t('tools.format-convert.results.lossy'), format: (v) => (v ? t('tools.format-convert.results.lossyYes') : t('tools.format-convert.results.lossyNo')), booleanLevel: { true: 'warning', false: 'muted' } },
-      { key: 'lossyReason', label: t('tools.format-convert.results.lossyReason'), format: (v) => String(v || t('tools.format-convert.results.lossyHint')), wide: true },
+      { key: 'lossyReason', label: t('tools.format-convert.results.lossyReason'), format: (v) => (v ? lossKindText(String(v)) : t('tools.format-convert.results.lossyHint')), wide: true },
     ],
     { yes: t('common.states.yes'), no: t('common.states.no') },
   ),
 )
 
-/** 结果页签：摘要 / 产物。 */
+/** 结果页签：摘要 / 产物 / 丢失清单。 */
 const views = computed<ResultView[]>(() => [
   { id: 'summary' },
   { id: 'output' },
+  { id: 'losses', label: t('tools.format-convert.views.losses') },
 ])
 
 /** 当前页签；默认停在「摘要」。 */
@@ -264,6 +289,32 @@ function fillExample(index: number): void {
             :label="t('tools.format-convert.views.output')"
             :content="String(data.output ?? '')"
           />
+
+          <div
+            v-else-if="viewId === 'losses'"
+            class="losses"
+          >
+            <p
+              v-if="losses.length === 0"
+              class="losses__empty"
+            >
+              {{ t('tools.format-convert.results.lossEmpty') }}
+            </p>
+            <ul
+              v-else
+              class="losses__list"
+            >
+              <li
+                v-for="(loss, index) in losses"
+                :key="`${loss.path}-${index}`"
+                class="losses__item"
+              >
+                <span class="losses__path">{{ loss.path }}</span>
+                <span class="losses__kind">{{ lossKindText(loss.kind) }}</span>
+                <span class="losses__detail">{{ lossDetailText(loss.detail) }}</span>
+              </li>
+            </ul>
+          </div>
         </template>
       </ResultPanel>
     </template>
@@ -300,6 +351,42 @@ function fillExample(index: number): void {
 .prose {
   margin: 0;
   font-size: var(--tb-font-sm);
+  color: var(--tb-text-secondary);
+}
+
+.losses__empty {
+  margin: 0;
+  font-size: var(--tb-font-sm);
+  color: var(--tb-text-secondary);
+}
+
+.losses__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-2);
+}
+
+.losses__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-space-2);
+  align-items: baseline;
+  font-size: var(--tb-font-sm);
+}
+
+.losses__path {
+  font-family: var(--tb-font-mono);
+  color: var(--tb-text);
+}
+
+.losses__kind {
+  color: var(--tb-warning);
+}
+
+.losses__detail {
   color: var(--tb-text-secondary);
 }
 

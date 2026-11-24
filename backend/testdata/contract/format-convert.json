@@ -52,6 +52,84 @@
       }
     },
     {
+      "name": "XML 属性丢失逐条列出位置与种类",
+      "request": {
+        "input": { "data": "<root id=\"1\"><name>toolbit</name></root>" },
+        "from": "xml",
+        "to": "json"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "lossy": true,
+          "lossyReason": "xmlAttributes",
+          "losses": [
+            { "path": "root", "kind": "xmlAttributes", "detail": "attributesDropped" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "混合内容丢失单独成条",
+      "request": {
+        "input": { "data": "<p>text<b>bold</b></p>" },
+        "from": "xml",
+        "to": "json"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "lossy": true,
+          "losses": [
+            { "path": "p", "kind": "mixedContent", "detail": "textMergedWithChildren" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "JSON 含空值转 TOML 时丢弃空值",
+      "request": {
+        "input": { "data": "{\"a\":1,\"b\":null}" },
+        "from": "json",
+        "to": "toml"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "lossy": true,
+          "lossyReason": "nullDropped",
+          "losses": [
+            { "path": "b", "kind": "nullDropped", "detail": "nullRenderedAsEmpty" }
+          ]
+        },
+        "warnings": ["LOSSY_FORMAT"]
+      }
+    },
+    {
+      "name": "XML 缺少根元素",
+      "request": {
+        "input": { "data": "<!-- 只有注释 -->" },
+        "from": "xml",
+        "to": "json"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "空对象无法渲染为 XML",
+      "request": {
+        "input": { "data": "{}" },
+        "from": "json",
+        "to": "xml"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
       "name": "JSON 语法错误",
       "request": {
         "input": { "data": "{not json" },

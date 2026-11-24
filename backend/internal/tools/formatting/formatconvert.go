@@ -58,8 +58,10 @@ type FormatConvertResult struct {
 	To string `json:"to"`
 	// Lossy 为真表示转换过程中有信息丢失。
 	Lossy bool `json:"lossy,omitempty"`
-	// LossyReason 说明丢失的原因。
+	// LossyReason 说明丢失的原因（枚举码，取首个丢失的种类）。
 	LossyReason string `json:"lossyReason,omitempty"`
+	// Losses 逐条列出丢失的信息：位置、种类与说明。
+	Losses []FormatLoss `json:"losses,omitempty"`
 }
 
 // FormatConvert 在 JSON / YAML / TOML / XML 之间转换结构。
@@ -87,26 +89,36 @@ func FormatConvertWithWarnings(req *FormatConvertRequest) (FormatConvertResult, 
 		return FormatConvertResult{}, nil, err
 	}
 
-	value, lossy, reason, err := parseStructured(req.From, text)
+	value, parseLosses, err := parseStructured(req.From, text)
 	if err != nil {
 		return FormatConvertResult{}, nil, err
 	}
 
-	out, err := renderStructured(req.To, value, indentWidth(req.Indent), req.pretty())
+	out, renderLosses, err := renderStructured(req.To, value, indentWidth(req.Indent), req.pretty())
 	if err != nil {
 		return FormatConvertResult{}, nil, err
+	}
+
+	losses := make([]FormatLoss, 0, len(parseLosses)+len(renderLosses))
+	losses = append(losses, parseLosses...)
+	losses = append(losses, renderLosses...)
+
+	lossyReason := ""
+	if len(losses) > 0 {
+		lossyReason = losses[0].Kind
 	}
 
 	result := FormatConvertResult{
 		Output:      out,
 		From:        req.From,
 		To:          req.To,
-		Lossy:       lossy,
-		LossyReason: reason,
+		Lossy:       len(losses) > 0,
+		LossyReason: lossyReason,
+		Losses:      losses,
 	}
 
 	var warnings []toolerr.Warning
-	if lossy {
+	if result.Lossy {
 		warnings = append(warnings, toolerr.NewWarning(toolerr.WarnLossyFormat, nil))
 	}
 	return result, warnings, nil
@@ -177,7 +189,9 @@ type dataValue struct {
 }
 
 // parseStructured 把文本解析为中间表示。
-func parseStructured(format, text string) (*dataValue, bool, string, error) {
+//
+// 返回的丢失列表记录**解析阶段**丢掉的信息（如 XML 的属性）。
+func parseStructured(format, text string) (*dataValue, []FormatLoss, error) {
 	switch format {
 	case DataFormatJSON:
 		return parseStructuredJSON(text)
@@ -188,27 +202,27 @@ func parseStructured(format, text string) (*dataValue, bool, string, error) {
 	case DataFormatXML:
 		return parseStructuredXML(text)
 	default:
-		return nil, false, "", tools.InvalidField("from", DataFormats(), format)
+		return nil, nil, tools.InvalidField("from", DataFormats(), format)
 	}
 }
 
 // parseStructuredJSON 解析 JSON。
 //
 // 只接受**单个** JSON 值：尾随内容必须报错。
-func parseStructuredJSON(text string) (*dataValue, bool, string, error) {
+func parseStructuredJSON(text string) (*dataValue, []FormatLoss, error) {
 	var raw any
 	if err := tools.ParseSingleJSON(text, &raw); err != nil {
 		if tools.IsTrailingJSON(err) {
-			return nil, false, "", SyntaxErr(toolerr.CodeInvalidJSON, SyntaxError{
+			return nil, nil, SyntaxErr(toolerr.CodeInvalidJSON, SyntaxError{
 				Message: "trailing content after JSON value",
 			})
 		}
 		se := jsonSyntaxError(text, err)
-		return nil, false, "", SyntaxErr(toolerr.CodeInvalidJSON, se)
+		return nil, nil, SyntaxErr(toolerr.CodeInvalidJSON, se)
 	}
 
 	value := fromJSONValue(raw)
-	return value, false, "", nil
+	return value, nil, nil
 }
 
 // fromJSONValue 把标准库的值转成中间表示。
@@ -253,28 +267,28 @@ func sortedKeys(v map[string]any) []string {
 }
 
 // parseStructuredYAML 解析 YAML。
-func parseStructuredYAML(text string) (*dataValue, bool, string, error) {
+func parseStructuredYAML(text string) (*dataValue, []FormatLoss, error) {
 	var node yaml.Node
 	if err := yaml.Unmarshal([]byte(text), &node); err != nil {
 		se := yamlSyntaxError(err)
-		return nil, false, "", SyntaxErr(toolerr.CodeInvalidYAML, se)
+		return nil, nil, SyntaxErr(toolerr.CodeInvalidYAML, se)
 	}
 
 	if node.Kind == 0 {
-		return &dataValue{kind: dataNull}, false, "", nil
+		return &dataValue{kind: dataNull}, nil, nil
 	}
 	if node.Kind == yaml.DocumentNode {
 		if len(node.Content) == 0 {
-			return &dataValue{kind: dataNull}, false, "", nil
+			return &dataValue{kind: dataNull}, nil, nil
 		}
 		node = *node.Content[0]
 	}
 
 	value, err := fromYAMLNode(newYAMLBudget(), &node)
 	if err != nil {
-		return nil, false, "", err
+		return nil, nil, err
 	}
-	return value, false, "", nil
+	return value, nil, nil
 }
 
 // YAML 转换的规模上限。
@@ -405,15 +419,15 @@ func fromYAMLNode(budget *yamlBudget, node *yaml.Node) (*dataValue, error) {
 }
 
 // parseStructuredTOML 解析 TOML。
-func parseStructuredTOML(text string) (*dataValue, bool, string, error) {
+func parseStructuredTOML(text string) (*dataValue, []FormatLoss, error) {
 	var raw map[string]any
 	if err := toml.Unmarshal([]byte(text), &raw); err != nil {
 		se := tomlSyntaxError(err)
-		return nil, false, "", SyntaxErr(toolerr.CodeInvalidTOML, se)
+		return nil, nil, SyntaxErr(toolerr.CodeInvalidTOML, se)
 	}
 
 	value := fromTOMLValue(raw)
-	return value, false, "", nil
+	return value, nil, nil
 }
 
 // fromTOMLValue 把 TOML 的值转成中间表示。
@@ -457,41 +471,45 @@ func fromTOMLValueAny(raw any) *dataValue {
 // 重复的同名子元素被收进数组。
 //
 // 属性与混合内容在中间表示里无处安放：这类输入会被标记为**有损**，
-// 而不是默默丢掉还声称无损。
-func parseStructuredXML(text string) (*dataValue, bool, string, error) {
+// 并逐条记录丢失的位置与种类，而不是默默丢掉还声称无损。
+//
+// 空根（没有根元素）不是合法 XML 文档：改走 INVALID_FIELD，
+// 而不是把空文档当成一个 null 值往下传。
+func parseStructuredXML(text string) (*dataValue, []FormatLoss, error) {
 	tokens, synErr := tokenizeXML(text)
 	if synErr != nil {
-		return nil, false, "", SyntaxErr(toolerr.CodeInvalidXML, *synErr)
+		return nil, nil, SyntaxErr(toolerr.CodeInvalidXML, *synErr)
 	}
 
-	root, children, lossy := xmlTree(tokens)
+	root, children, losses := xmlTree(tokens)
 	if root == "" {
-		return &dataValue{kind: dataNull}, false, "", nil
+		return nil, nil, tools.InvalidField("input", "XML document with a root element", "empty document")
 	}
 
 	value := &dataValue{kind: dataObject}
 	for _, child := range children {
 		value.members = append(value.members, dataMember{Key: child.name, Value: child.value})
 	}
-	if lossy {
-		return value, true, "XML attributes and mixed content are not preserved", nil
-	}
-	return value, false, "", nil
+	return value, losses, nil
 }
 
 // renderStructured 把中间表示渲染为目标格式。
-func renderStructured(format string, value *dataValue, indent int, pretty bool) (string, error) {
+//
+// 返回的丢失列表记录**渲染阶段**丢掉的信息（如 TOML 里的空值）。
+func renderStructured(format string, value *dataValue, indent int, pretty bool) (string, []FormatLoss, error) {
 	switch format {
 	case DataFormatJSON:
-		return renderStructuredJSON(value, indent, pretty)
+		out, err := renderStructuredJSON(value, indent, pretty)
+		return out, nil, err
 	case DataFormatYAML:
-		return renderStructuredYAML(value, indent)
+		out, err := renderStructuredYAML(value, indent)
+		return out, nil, err
 	case DataFormatTOML:
 		return renderStructuredTOML(value)
 	case DataFormatXML:
 		return renderStructuredXML(value, indent, pretty)
 	default:
-		return "", tools.InvalidField("to", DataFormats(), format)
+		return "", nil, tools.InvalidField("to", DataFormats(), format)
 	}
 }
 
@@ -731,41 +749,66 @@ func toYAMLNode(value *dataValue) *yaml.Node {
 // renderStructuredTOML 渲染成 TOML。
 //
 // TOML 的**顶层必须是表**，因此顶层数组无法表达。
-func renderStructuredTOML(value *dataValue) (string, error) {
+//
+// TOML 没有空值：中间表示里的 null 会被**丢弃**（键整个消失），
+// 这属于有损转换，逐条记录在丢失列表里。
+func renderStructuredTOML(value *dataValue) (string, []FormatLoss, error) {
 	if value.kind != dataObject {
-		return "", tools.InvalidField("to", []string{DataFormatTOML}, DataFormatTOML)
+		return "", nil, tools.InvalidField("to", []string{DataFormatTOML}, DataFormatTOML)
 	}
 
-	raw := toTOMLValue(value)
+	var losses []FormatLoss
+	raw := toTOMLValue(value, "", &losses)
 
 	var buf bytes.Buffer
 	enc := toml.NewEncoder(&buf)
 	enc.SetIndentTables(true)
 	if err := enc.Encode(raw); err != nil {
-		return "", err
+		return "", nil, err
 	}
 
-	return strings.TrimRight(buf.String(), "\n"), nil
+	return strings.TrimRight(buf.String(), "\n"), losses, nil
 }
 
 // toTOMLValue 把中间表示转成 go-toml 可编码的值。
-func toTOMLValue(value *dataValue) map[string]any {
+//
+// 空值成员被丢弃（TOML 无空值），丢弃位置记入 losses。
+func toTOMLValue(value *dataValue, path string, losses *[]FormatLoss) map[string]any {
 	out := make(map[string]any, len(value.members))
 	for _, m := range value.members {
-		out[m.Key] = toTOMLValueAny(m.Value)
+		if m.Value != nil && m.Value.kind == dataNull {
+			*losses = append(*losses, FormatLoss{
+				Path:   formatLossPath(path, m.Key),
+				Kind:   FormatLossNullDropped,
+				Detail: FormatLossDetailNullEmpty,
+			})
+			continue
+		}
+		out[m.Key] = toTOMLValueAny(m.Value, formatLossPath(path, m.Key), losses)
 	}
 	return out
 }
 
 // toTOMLValueAny 把中间表示的节点转成 go-toml 可编码的值。
-func toTOMLValueAny(value *dataValue) any {
+//
+// 数组里的空值同样丢弃：go-toml 拒绝编码 nil 接口，
+// 保留会让整个转换直接失败。
+func toTOMLValueAny(value *dataValue, path string, losses *[]FormatLoss) any {
 	switch value.kind {
 	case dataObject:
-		return toTOMLValue(value)
+		return toTOMLValue(value, path, losses)
 	case dataArray:
 		out := make([]any, 0, len(value.items))
-		for _, item := range value.items {
-			out = append(out, toTOMLValueAny(item))
+		for i, item := range value.items {
+			if item != nil && item.kind == dataNull {
+				*losses = append(*losses, FormatLoss{
+					Path:   formatLossItemPath(path, i),
+					Kind:   FormatLossNullDropped,
+					Detail: FormatLossDetailNullEmpty,
+				})
+				continue
+			}
+			out = append(out, toTOMLValueAny(item, formatLossItemPath(path, i), losses))
 		}
 		return out
 	case dataString:
@@ -787,22 +830,29 @@ func toTOMLValueAny(value *dataValue) any {
 }
 
 // renderStructuredXML 渲染成 XML。
-func renderStructuredXML(value *dataValue, indent int, pretty bool) (string, error) {
+//
+// 中间表示里的空值渲染成**空元素**（`<a></a>`）：
+// 空值与空串在 XML 里无法区分，属于有损转换，逐条记录。
+func renderStructuredXML(value *dataValue, indent int, pretty bool) (string, []FormatLoss, error) {
 	if value.kind != dataObject {
-		return "", tools.InvalidField("to", []string{DataFormatXML}, DataFormatXML)
+		return "", nil, tools.InvalidField("to", []string{DataFormatXML}, DataFormatXML)
 	}
 	if len(value.members) == 0 {
-		return "", fmt.Errorf("xml requires a root element")
+		// XML 文档必须有根元素：空对象渲染不出合法文档。
+		return "", nil, tools.InvalidField("input", "non-empty document", "empty document")
 	}
 	// JSON 键可以直接是「1」「a b」「<」等，它们**不是**合法的 XML Name：
 	// 直接拼标签会产出语法非法的 XML。渲染前先校验。
 	if err := validateXMLNames(value, "root"); err != nil {
-		return "", err
+		return "", nil, err
 	}
+
+	var losses []FormatLoss
+	collectFormatNullLosses(value, "", &losses)
 
 	var buf bytes.Buffer
 	writeXMLMembers(&buf, value, "root", indent, pretty, 0)
-	return strings.TrimRight(buf.String(), "\n"), nil
+	return strings.TrimRight(buf.String(), "\n"), losses, nil
 }
 
 // writeXMLMembers 把成员写成 XML 元素。
@@ -857,9 +907,11 @@ func escapeConvertXMLText(s string) string {
 //
 // XML Name 的规则：首字符是字母、下划线或冒号；
 // 其余字符是字母、数字、连字符、点、下划线或冒号。
+//
+// 非法名**不回显**：键名是用户输入，放进错误参数等于把输入抄回给用户。
 func validateXMLNames(value *dataValue, name string) error {
 	if !isXMLName(name) {
-		return tools.InvalidField("input", "XML-compatible element name", name)
+		return tools.InvalidField("input", "XML-compatible element name", "invalid element name")
 	}
 	switch value.kind {
 	case dataObject:

@@ -318,15 +318,25 @@ JSON / YAML / TOML / XML 之间的结构转换。
 | `from` | string | 实际使用的源格式 |
 | `to` | string | 实际使用的目标格式 |
 | `lossy` | bool | 是否有信息丢失 |
-| `lossyReason` | string | 丢失原因 |
+| `lossyReason` | string | 丢失原因**枚举码**：首个丢失条目的 `kind`；无损时为空串 |
+| `losses` | array | 丢失条目 `{ path, kind, detail }`；`path` 为点号路径（数组下标写作 `name[0]`），`kind` 与 `detail` 为稳定码 |
+
+`kind` 取值：`xmlAttributes`（XML 属性丢失）、`mixedContent`（混合内容丢失）、`nullDropped`（空值丢失）；
+`detail` 取值：`attributesDropped`、`textMergedWithChildren`、`nullRenderedAsEmpty`。
+两者都是**稳定码**，文案由前端按语言组装。
 
 ### 错误
 
-`INVALID_JSON` / `INVALID_YAML` / `INVALID_TOML` / `INVALID_XML`、`UNSUPPORTED_FORMAT`。
+`INVALID_JSON` / `INVALID_YAML` / `INVALID_TOML` / `INVALID_XML`、`UNSUPPORTED_FORMAT`、
+`INVALID_FIELD`（XML 缺少根元素、或内容无法渲染为带根元素的 XML）。
+
+> XML 缺少根元素与空对象渲染为 XML 都按 `INVALID_FIELD` 处理，
+> `params.field` 为 `input`，**不回显**用户输入。
 
 ### 警告
 
 `LOSSY_FORMAT` —— 结构无法完全映射（例如 XML 元素名无法表达为 JSON key，或 TOML 顶层非表结构）。
+警告与 `losses` 清单同源：只要 `lossy` 为 `true` 就会下发该警告。
 
 ---
 
