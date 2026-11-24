@@ -22,12 +22,23 @@ import { useRoute, useRouter } from 'vue-router'
 
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
 import FilterChips from '@/components/tool/FilterChips.vue'
+import NextStepCard, { type NextStepField } from '@/components/tool/NextStepCard.vue'
 import ResultPanel from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
+import { useHandoff } from '@/composables/useHandoff'
 import { useToolRun } from '@/composables/useToolRun'
+import { toolName } from '@/tools/meta'
+import { DNS_RECORD_TYPES, dnssecDetailFields, dnssecRecordI18n } from '@/tools/network/dnsRecords'
+import {
+  handoffCandidates,
+  handoffFieldLabelKey,
+  handoffReasonKey,
+  type HandoffCandidate,
+  type HandoffContext,
+} from '@/tools/network/handoffMatrix'
 import {
   DEFAULT_PRESET_IDS,
   DNS_PRESET_GROUPS,
@@ -37,7 +48,7 @@ import {
   type DNSServerPreset,
 } from '@/tools/network/dns-lookup/presets'
 
-import { compareAnswers, serverLabel, type DNSServerResult } from './compare'
+import { compareAnswers, serverLabel, type DNSAnswer, type DNSServerResult } from './compare'
 import { DEFAULT_EXAMPLE } from './example'
 
 /** 后端 dns-lookup 工具的响应。 */
@@ -62,22 +73,25 @@ interface FaqItem {
   a: string
 }
 
-const RECORD_TYPES = [
-  'A',
-  'AAAA',
-  'CNAME',
-  'MX',
-  'TXT',
-  'NS',
-  'SOA',
-  'SRV',
-  'CAA',
-  'PTR',
-  'ANY',
-]
+/**
+ * 一条 DNSSEC 记录的说明块。
+ *
+ * 说明块 = 记录类型的可读解释 + 该条记录的关键字段。
+ */
+interface DnssecSection {
+  /** 记录类型。 */
+  type: string
+  /** 标题词条键。 */
+  titleKey: string
+  /** 说明词条键。 */
+  summaryKey: string
+  /** 关键字段。 */
+  fields: { key: string; labelKey: string; value: string }[]
+}
+
 const PROTOS = ['udp', 'tcp', 'dot', 'doh']
 
-const { t, tm } = useI18n()
+const { t, tm, locale } = useI18n()
 
 /** 当前路由；用于读取「DNS 服务器大全」带来的预填参数。 */
 const route = useRoute()
@@ -405,6 +419,60 @@ function answerRows(server: DNSServerResult): DataTableRow[] {
   }))
 }
 
+/**
+ * 把答案列表拆成 DNSSEC 说明块。
+ *
+ * 只有 DNSSEC 记录（DS / DNSKEY / RRSIG）有说明与关键字段；
+ * 同类型的多条记录只取第一条（说明是类型级的，字段是记录级的）。
+ */
+function dnssecSections(answers: DNSAnswer[]): DnssecSection[] {
+  const out: DnssecSection[] = []
+  const seen = new Set<string>()
+  for (const answer of answers) {
+    const details = answer.details
+    if (!details || Object.keys(details).length === 0) {
+      continue
+    }
+    const i18n = dnssecRecordI18n(answer.type)
+    if (!i18n || seen.has(answer.type)) {
+      continue
+    }
+    seen.add(answer.type)
+    const fields = dnssecDetailFields(answer.type)
+      .map((field) => ({
+        key: field,
+        labelKey: i18n.fields[field] ?? field,
+        value: details[field] ?? '',
+      }))
+      .filter((field) => field.value !== '')
+    out.push({
+      type: answer.type,
+      titleKey: i18n.title,
+      summaryKey: i18n.summary,
+      fields,
+    })
+  }
+  return out
+}
+
+/** 全部服务器的答案（用于汇总页签的 DNSSEC 说明）。 */
+const allAnswers = computed<DNSAnswer[]>(() =>
+  (data.value?.perServer ?? []).flatMap((server) => server.answers),
+)
+
+/** 汇总页签的 DNSSEC 说明块。 */
+const summaryDnssec = computed(() => dnssecSections(allAnswers.value))
+
+/** 当前服务器页签的 DNSSEC 说明块。 */
+const activeServerDnssec = computed(() => dnssecSections(activeServer.value?.answers ?? []))
+
+/** 当前页签要展示的 DNSSEC 说明块。 */
+const visibleDnssec = computed(() =>
+  activeView.value.startsWith(SERVER_VIEW_PREFIX)
+    ? activeServerDnssec.value
+    : summaryDnssec.value,
+)
+
 /** 某台服务器的统计卡片。 */
 function serverStats(server: DNSServerResult): StatGridItem[] {
   const items: StatGridItem[] = [
@@ -533,8 +601,70 @@ function applyPrefill(): boolean {
   return true
 }
 
+/**
+ * 交接素材：当前查询的域名、记录类型与解析结果。
+ *
+ * 只取**白名单允许**的字段；缺什么就不交接什么。
+ */
+const handoffContext = computed<HandoffContext>(() => {
+  const answers = allAnswers.value
+  const queryType = (data.value?.type ?? '').toUpperCase()
+  const address = answers.find(
+    (answer) => answer.type === 'A' || answer.type === 'AAAA',
+  )?.value
+  const matched = answers.find((answer) => answer.type === queryType)
+  return {
+    host: data.value?.host ?? '',
+    type: data.value?.type ?? '',
+    address: address ?? '',
+    value: matched?.value ?? address ?? answers[0]?.value ?? '',
+    port: '443',
+  }
+})
+
+/** 可交接的目标工具（白名单内且有可交接字段的）。 */
+const handoffList = computed(() => handoffCandidates('dns-lookup', handoffContext.value))
+
+/** 交接字段预览（供确认对话框展示）。 */
+function handoffFields(candidate: HandoffCandidate): NextStepField[] {
+  return Object.entries(candidate.fields).map(([key, value]) => ({
+    key,
+    label: t(handoffFieldLabelKey('dns-lookup', key)),
+    value,
+  }))
+}
+
+/**
+ * 应用交接来的字段。
+ *
+ * 只做**预填**：是否运行由用户决定（`useHandoff` 不自动运行）。
+ * 未带 `type` 时保留用户当前选择的记录类型。
+ */
+function applyHandoff(fields: Record<string, string>): void {
+  const nextHost = (fields.host ?? '').trim()
+  if (nextHost !== '') {
+    host.value = nextHost
+  }
+  const nextType = (fields.type ?? '').trim().toUpperCase()
+  if (nextType !== '' && DNS_RECORD_TYPES.includes(nextType)) {
+    type.value = nextType
+  }
+  const nextProto = (fields.proto ?? '').trim().toLowerCase()
+  const nextAddr = (fields.addr ?? '').trim()
+  if (nextProto !== '' && nextAddr !== '' && PROTOS.includes(nextProto)) {
+    // 「DNS 服务器大全」交接过来的就是一台指定服务器：
+    // 单独用它（预选服务器会让上限变成 8 台，见 hints.servers）。
+    selectedPresets.value = []
+    customServers.value = [{ id: 1, proto: nextProto, addr: nextAddr }]
+    customProto.value = nextProto
+  }
+}
+
 // 首次进入即应用预填，保证首帧就是预填后的状态。
 const prefilled = applyPrefill()
+
+// 交接只在内存里生效：消费一次即清空，且**不自动运行**。
+useHandoff({ slug: 'dns-lookup', applyTo: applyHandoff })
 
 onMounted(() => {
   if (!prefilled) {
@@ -573,7 +703,7 @@ onMounted(() => {
               :aria-label="t('tools.dns-lookup.fields.type')"
             >
               <ElOption
-                v-for="name in RECORD_TYPES"
+                v-for="name in DNS_RECORD_TYPES"
                 :key="name"
                 :label="String(name)"
                 :value="name"
@@ -732,6 +862,56 @@ onMounted(() => {
               :empty="t('tools.dns-lookup.results.noRecord')"
             />
           </div>
+
+          <div
+            v-if="visibleDnssec.length > 0"
+            class="dnssec"
+          >
+            <article
+              v-for="section in visibleDnssec"
+              :key="section.type"
+              class="dnssec__item"
+            >
+              <h4 class="dnssec__title">
+                {{ t(section.titleKey) }}
+              </h4>
+              <p class="dnssec__summary">
+                {{ t(section.summaryKey) }}
+              </p>
+              <dl
+                v-if="section.fields.length > 0"
+                class="dnssec__fields"
+              >
+                <div
+                  v-for="field in section.fields"
+                  :key="field.key"
+                  class="dnssec__field"
+                >
+                  <dt>{{ t(field.labelKey) }}</dt>
+                  <dd class="tb-mono">
+                    {{ field.value }}
+                  </dd>
+                </div>
+              </dl>
+            </article>
+          </div>
+        </template>
+
+        <template #extra>
+          <div
+            v-if="handoffList.length > 0"
+            class="next-steps"
+          >
+            <NextStepCard
+              v-for="candidate in handoffList"
+              :key="candidate.target"
+              class="next-steps__card"
+              :target="candidate.target"
+              :title="toolName(candidate.target, locale)"
+              :reason="t(handoffReasonKey('dns-lookup', candidate.target))"
+              :fields="handoffFields(candidate)"
+            />
+          </div>
         </template>
       </ResultPanel>
     </template>
@@ -850,5 +1030,67 @@ onMounted(() => {
 .faq__a {
   margin: 0 0 var(--tb-space-2);
   color: var(--tb-text-secondary);
+}
+
+.dnssec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-2);
+  margin-top: var(--tb-space-3);
+}
+
+.dnssec__item {
+  padding: var(--tb-space-3);
+  background: var(--tb-bg-elevated);
+  border: 1px solid var(--tb-border);
+  border-radius: var(--tb-radius-panel);
+}
+
+.dnssec__title {
+  margin: 0;
+  font-size: var(--tb-font-sm);
+  font-weight: 600;
+  color: var(--tb-text-primary);
+}
+
+.dnssec__summary {
+  margin: var(--tb-space-1) 0 0;
+  font-size: var(--tb-font-xs);
+  color: var(--tb-text-secondary);
+}
+
+.dnssec__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-space-1) var(--tb-space-3);
+  margin: var(--tb-space-2) 0 0;
+}
+
+.dnssec__field {
+  display: flex;
+  align-items: baseline;
+  gap: var(--tb-space-1);
+  font-size: var(--tb-font-xs);
+}
+
+.dnssec__field dt {
+  color: var(--tb-text-tertiary);
+}
+
+.dnssec__field dd {
+  margin: 0;
+  color: var(--tb-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.next-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-2);
+  margin-top: var(--tb-space-3);
+}
+
+.next-steps__card {
+  display: block;
 }
 </style>

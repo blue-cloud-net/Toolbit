@@ -16,6 +16,30 @@
     "base64": "Base64",
     "base64url": "Base64（URL 安全）"
   },
+  "json": {
+    "copyPath": "复制路径",
+    "copyValue": "复制该值"
+  },
+  "diff": {
+    "modeLabel": "差异视图模式",
+    "unified": "统一",
+    "split": "并排",
+    "prevDiff": "上一处差异",
+    "nextDiff": "下一处差异",
+    "diffCount": "第 {current} / {total} 处差异",
+    "identical": "两侧内容一致",
+    "hunks": "差异块",
+    "emptySide": "（空）"
+  },
+  "nextStep": {
+    "title": "下一步",
+    "reasonLabel": "推荐原因：",
+    "goto": "带参数前往",
+    "confirmTitle": "确认交接参数",
+    "confirmHint": "以下参数将带到目标工具，只在本页内存中暂存。",
+    "cancel": "取消",
+    "confirm": "确认并前往"
+  },
   "result": {
     "idle": "尚未运行",
     "idleHint": "填写参数后点击「运行」。",
@@ -192,7 +216,34 @@
       "keyid_mismatch": "密钥标识符不匹配",
       "missing_intermediate": "缺少中间 CA",
       "unlinked": "无法接入证书链",
-      "missing_root": "链尾不是自签名证书：输入里缺少根证书。"
+      "missing_root": "链尾不是自签名证书：输入里缺少根证书。",
+      "basis": {
+        "name_signature": "名字与签名都通过",
+        "name": "仅名字对得上",
+        "signature": "仅签名验得过",
+        "none": "未建立连接"
+      },
+      "verify": {
+        "name_mismatch": "签发者与上一级主体不一致",
+        "signature_invalid": "签名无法用上一级公钥验证",
+        "none": "—"
+      },
+      "state": {
+        "verified": "已验证",
+        "failed": "未通过",
+        "notChecked": "未检测"
+      }
+    },
+    "hostname": {
+      "match": "匹配",
+      "mismatch": "不匹配",
+      "notChecked": "未检测",
+      "unknown": "未知",
+      "error": {
+        "hostnameMismatch": "主机名与证书不符",
+        "invalidCertificate": "证书无法用于主机名校验",
+        "hostnameUnknown": "主机名结论未知"
+      }
     },
     "actions": {
       "detail": "详情",
@@ -294,5 +345,154 @@
     "copy": "复制",
     "download": "下载",
     "clear": "清空"
+  },
+  "regex": {
+    "dialects": {
+      "RE2": "RE2（Go 正则）",
+      "unknown": "未知方言"
+    },
+    "position": "第 {line} 行第 {column} 列",
+    "offset": "字节偏移 {offset}",
+    "offsetUnknown": "位置未知",
+    "messageCodes": {
+      "emptyPattern": "表达式为空，请先填写正则表达式。",
+      "expressionTooLarge": "表达式长度超过 64 KiB 上限。",
+      "internalError": "正则引擎内部错误。",
+      "invalidCharClass": "字符类写法有误（例如缺少右方括号）。",
+      "invalidCharRange": "字符范围非法或颠倒（例如 [z-a]）。",
+      "invalidEscape": "存在非法的转义序列。",
+      "invalidNamedCapture": "命名捕获组语法非法。",
+      "invalidPerlOp": "使用了 RE2 不支持的 Perl 语法（前后向断言、回溯引用、原子分组等）。",
+      "invalidRepeatOp": "重复运算符重复出现或位置不对。",
+      "invalidRepeatSize": "重复次数非法（例如 {2,1} 或超过上限的次数）。",
+      "invalidUTF8": "表达式包含非法的 UTF-8 字节。",
+      "missingBracket": "缺少右方括号 ]。",
+      "missingParen": "缺少右括号 )。",
+      "missingRepeatArgument": "重复运算符缺少作用对象。",
+      "nestingDepthExceeded": "嵌套层数过深。",
+      "trailingBackslash": "表达式以孤立的反斜杠结尾。",
+      "unexpectedParen": "出现多余的右括号 )。",
+      "syntaxError": "表达式存在语法错误。",
+      "unknown": "表达式存在语法错误（错误类型未识别）。"
+    },
+    "dialectNotes": {
+      "lookahead": "RE2 不支持前置断言 (?=…) 与 (?!…)，需要断言时请改写表达式。",
+      "lookbehind": "RE2 不支持后置断言 (?<=…) 与 (?<!…)。",
+      "backreference": "RE2 不支持回溯引用（如 \\1、\\k<name>），请改用捕获组重新取值。",
+      "atomicGroup": "RE2 不支持原子分组 (?>…)。",
+      "possessiveQuantifier": "RE2 不支持占有量词（如 a++、a*+）。",
+      "recursion": "RE2 不支持递归 (?R) 一类结构。",
+      "conditional": "RE2 不支持条件分支 (?(cond)…)。",
+      "inlineComment": "RE2 不支持 (?#…) 形式的行内注释。",
+      "endAnchor": "RE2 不支持 \\Z 锚点；无 m 标志时可用 $ 匹配文本末尾。",
+      "unsupportedEscape": "RE2 不支持该转义序列。",
+      "extendedFlag": "扩展模式（x）由本工具在编译前剥离空白与注释，不会生成 (?x) 前缀。",
+      "asciiClass": "\\d、\\w、\\s 在 RE2 中只匹配 ASCII；目标语言可能按 Unicode 匹配。",
+      "posixClass": "RE2 支持 POSIX 字符类（如 [[:alpha:]]），部分目标语言不支持。",
+      "namedGroup": "命名分组写法因语言而异：RE2 与 Python 用 (?P<name>…)，JavaScript 与 .NET 用 (?<name>…)。",
+      "inlineFlags": "内联标志（如 (?i)）只对其后的表达式生效，各语言写法可能不同。",
+      "ungreedy": "RE2 用 (?U) 反转贪婪模式，其他语言多写成量词后缀 ?。",
+      "absoluteAnchor": "RE2 用 \\A 与 \\z 表示文本首尾锚点，其他语言写法不同。",
+      "unicodeProperty": "RE2 支持 \\p{...} 形式的 Unicode 属性（如 \\p{Han}）；目标语言可能不支持或名称不同。",
+      "quoteEscape": "\\Q…\\E 之间的内容按字面量处理，部分目标语言不支持该语法。",
+      "dollarEnd": "无 m 标志时 $ 只匹配文本末尾；部分目标语言还会匹配结尾换行之前的位置。",
+      "unknown": "存在未识别的方言差异。"
+    },
+    "literalNotes": {
+      "goRawString": "使用反引号原始字符串，反斜杠无需二次转义。",
+      "goQuotedString": {
+        "backtick": "表达式含反引号，无法使用反引号原始字符串，已回退为双引号字符串。",
+        "control": "表达式含换行等控制字符，无法使用反引号原始字符串，已回退为双引号字符串。",
+        "unknown": "表达式不适合反引号原始字符串，已回退为双引号字符串。"
+      },
+      "flagsInline": "标志已内联为表达式前缀 {flags}。",
+      "flagsSeparate": "标志作为单独参数传入，不内联到表达式里。",
+      "plainString": "使用双引号字符串，反斜杠按该语言的规则转义。",
+      "unknown": "存在未识别的字面量形式。"
+    },
+    "suggestions": {
+      "unbalancedParen": "圆括号不配对，请补全或删除多余的括号。",
+      "unbalancedBracket": "方括号不配对，请补全或删除多余的方括号。",
+      "unbalancedBrace": "花括号不配对，请检查重复次数的写法。",
+      "doubleQuantifier": "连续出现两个量词，前一个缺少作用对象。",
+      "unusedCapture": "存在空捕获组 ()，如只需分组可改为非捕获组 (?:…)。",
+      "greedyRepeat": "连续使用 .* 可能带来不必要的回溯。",
+      "longPattern": "表达式较长，建议拆分或改用更简单的写法。",
+      "unknown": "存在未识别的建议。"
+    },
+    "parts": {
+      "prefix": "固定前缀",
+      "anyChar": "任意字符",
+      "digits": "数字",
+      "letters": "字母",
+      "word": "单词字符",
+      "space": "空白字符",
+      "upper": "大写字母",
+      "lower": "小写字母",
+      "chinese": "中文字符",
+      "hyphen": "连字符",
+      "dot": "点号",
+      "at": "邮箱符号",
+      "slash": "斜杠",
+      "suffix": "固定后缀",
+      "unknown": "未识别片段"
+    },
+    "priorities": {
+      "high": "高",
+      "medium": "中",
+      "low": "低",
+      "unknown": "未知"
+    },
+    "expectations": {
+      "match": "应当匹配",
+      "no-match": "不应匹配",
+      "unknown": "未知期望"
+    },
+    "languages": {
+      "go": "Go",
+      "javascript": "JavaScript",
+      "python": "Python",
+      "java": "Java",
+      "dotnet": ".NET",
+      "unknown": "未知语言"
+    }
+  },
+  "platforms": {
+    "title": "目标平台需要的文件",
+    "hint": "各平台要的证书文件不一样，下表按平台列出。",
+    "selectLabel": "目标平台",
+    "files": "需要的文件",
+    "required": "必需",
+    "optional": "可选",
+    "chainOrderLabel": "证书链顺序",
+    "platforms": {
+      "nginx": "nginx",
+      "apache": "Apache HTTP Server",
+      "tomcat": "Apache Tomcat",
+      "iis": "Microsoft IIS",
+      "java": "Java（JSSE）"
+    },
+    "roles": {
+      "leaf": "服务器证书（叶子）",
+      "intermediates": "中间证书链",
+      "root": "根证书",
+      "bundle": "证书与中间链合并的文件",
+      "privateKey": "私钥",
+      "container": "含私钥与证书的容器文件"
+    },
+    "chainOrder": {
+      "nginx": "fullchain.pem 依次为服务器证书、中间证书、根证书。",
+      "apache": "SSLCertificateFile 放服务器证书，SSLCertificateChainFile 放中间证书（根证书通常不放）。",
+      "tomcat": "容器内应含服务器证书、中间证书与私钥；根证书可不导入。",
+      "iis": "容器内应含服务器证书、中间证书与私钥。",
+      "java": "容器内应含服务器证书、中间证书与私钥；根证书可不导入。"
+    },
+    "notes": {
+      "nginx": "私钥权限通常设为 600，证书与私钥分开存放。",
+      "apache": "两个文件需分别配置到 SSLCertificateFile 与 SSLCertificateChainFile。",
+      "tomcat": "导入时需要容器口令与私钥口令。",
+      "iis": "导入 .pfx 时需要指定口令。",
+      "java": "keytool 导入时别名与存储口令由使用方决定。"
+    }
   }
 }

@@ -15,7 +15,10 @@
     "bits": "位数",
     "curve": "曲线",
     "encrypted": "已加密",
-    "format": "格式"
+    "format": "格式",
+    "roundTripOk": "往返校验",
+    "roundTripFormat": "往返格式",
+    "fingerprint": "SHA-256 指纹"
   },
   "views": {
     "pem": "PEM 产物"

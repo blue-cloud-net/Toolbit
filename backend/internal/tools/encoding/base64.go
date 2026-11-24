@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/base64"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
@@ -70,6 +71,15 @@ type Base64Result struct {
 	Output string `json:"output"`
 	// Encoding 是输出编码。
 	Encoding string `json:"encoding"`
+	// Binary 为真表示结果不是合法 UTF-8 文本。
+	//
+	// 此时 Output 里的非法字节已被替换为 U+FFFD（仅供展示），
+	// 原始字节要靠 BinaryBase64 取回。
+	Binary bool `json:"binary"`
+	// BinaryBase64 是原始字节的 Base64；仅 binary 为真时出现。
+	BinaryBase64 string `json:"binaryBase64,omitempty"`
+	// Support 是逐项支持说明。
+	Support SupportReport `json:"support"`
 }
 
 // Validate 做字段级校验。
@@ -141,6 +151,30 @@ func (r *Base64Request) targetVariant() string {
 	return r.TargetVariant
 }
 
+// variant 返回输入变体；缺省为 standard。
+func (r *Base64Request) variant() string {
+	if r.Variant == "" {
+		return Base64VariantStandard
+	}
+	return r.Variant
+}
+
+// outputEncoding 返回输出编码；缺省为 utf8。
+func (r *Base64Request) outputEncoding() string {
+	if r.OutputEncoding == "" {
+		return EncodingUTF8
+	}
+	return r.OutputEncoding
+}
+
+// padding 返回是否保留填充；缺省为 true。
+func (r *Base64Request) padding() bool {
+	if r.Padding == nil {
+		return true
+	}
+	return *r.Padding
+}
+
 // Base64 执行 Base64 编解码。
 func Base64(_ context.Context, req *Base64Request) (tools.Result, error) {
 	if err := req.Validate(); err != nil {
@@ -155,19 +189,27 @@ func Base64(_ context.Context, req *Base64Request) (tools.Result, error) {
 	switch req.Operation {
 	case Base64Encode:
 		out, enc := encodeBase64(raw, req.Variant, req.Padding)
-		return tools.Result{Data: Base64Result{Output: out, Encoding: enc}}, nil
+		return tools.Result{Data: Base64Result{
+			Output:  out,
+			Encoding: enc,
+			Support:  base64Support(req),
+		}}, nil
 	case Base64Decode:
-		out, enc, err := decodeBase64(raw, req.Variant, req.OutputEncoding)
+		decoded, err := decodeBase64(raw, req.Variant, req.outputEncoding())
 		if err != nil {
 			return tools.Result{}, err
 		}
-		return tools.Result{Data: Base64Result{Output: out, Encoding: enc}}, nil
+		return tools.Result{Data: decoded.result(req)}, nil
 	case Base64Convert:
 		out, enc, err := convertBase64(raw, req.Variant, req.targetVariant(), req.Padding)
 		if err != nil {
 			return tools.Result{}, err
 		}
-		return tools.Result{Data: Base64Result{Output: out, Encoding: enc}}, nil
+		return tools.Result{Data: Base64Result{
+			Output:  out,
+			Encoding: enc,
+			Support:  base64Support(req),
+		}}, nil
 	default:
 		return tools.Result{}, tools.InvalidField("operation",
 			[]string{Base64Encode, Base64Decode, Base64Convert}, req.Operation)
@@ -202,11 +244,43 @@ func encodeBase64(raw []byte, variant string, padding *bool) (string, string) {
 	return enc.EncodeToString(raw), name
 }
 
+// decodedBase64 是一次 Base64 解码的结果。
+type decodedBase64 struct {
+	// output 是按输出编码呈现的文本。
+	output string
+	// encoding 是输出编码。
+	encoding string
+	// bytes 是解码出的原始字节。
+	bytes []byte
+}
+
+// result 把解码结果整理成响应数据。
+//
+// 输出编码是 utf8 且原始字节**不是合法 UTF-8** 时，
+// 结果不是文本：文本视图里的非法字节会被替换成 U+FFFD，
+// 原始字节改由 binaryBase64 承载，下载时按原始字节落盘。
+func (d decodedBase64) result(req *Base64Request) Base64Result {
+	out := Base64Result{
+		Output:  d.output,
+		Encoding: d.encoding,
+		Support:  base64Support(req),
+	}
+
+	if d.encoding != EncodingUTF8 || utf8.Valid(d.bytes) {
+		return out
+	}
+
+	out.Binary = true
+	out.BinaryBase64 = base64.StdEncoding.EncodeToString(d.bytes)
+	out.Output = strings.ToValidUTF8(d.output, "\uFFFD")
+	return out
+}
+
 // decodeBase64 把 Base64 文本解码为指定编码的输出。
 //
 // 解码时**忽略**换行、空白与填充：'=' 一律去掉后用无填充编码解析，
 // 因此有填充与无填充的输入都能正确解码。
-func decodeBase64(raw []byte, variant string, outputEncoding string) (string, string, error) {
+func decodeBase64(raw []byte, variant string, outputEncoding string) (decodedBase64, error) {
 	text := stripWhitespace(string(raw))
 	text = strings.TrimRight(text, "=")
 
@@ -217,20 +291,28 @@ func decodeBase64(raw []byte, variant string, outputEncoding string) (string, st
 
 	decoded, err := enc.DecodeString(text)
 	if err != nil {
-		return "", "", toolerr.Newf(toolerr.CodeInvalidBase64, map[string]any{
+		return decodedBase64{}, toolerr.Newf(toolerr.CodeInvalidBase64, map[string]any{
 			"reason": "invalid base64 input",
 		})
 	}
 
 	switch outputEncoding {
 	case EncodingHex:
-		return hexEncode(decoded), EncodingHex, nil
+		return decodedBase64{output: hexEncode(decoded), encoding: EncodingHex, bytes: decoded}, nil
 	case "base64":
-		return base64.StdEncoding.EncodeToString(decoded), "base64", nil
+		return decodedBase64{
+			output:   base64.StdEncoding.EncodeToString(decoded),
+			encoding: "base64",
+			bytes:    decoded,
+		}, nil
 	case "base64url":
-		return base64.URLEncoding.EncodeToString(decoded), "base64url", nil
+		return decodedBase64{
+			output:   base64.URLEncoding.EncodeToString(decoded),
+			encoding: "base64url",
+			bytes:    decoded,
+		}, nil
 	default:
-		return string(decoded), EncodingUTF8, nil
+		return decodedBase64{output: string(decoded), encoding: EncodingUTF8, bytes: decoded}, nil
 	}
 }
 

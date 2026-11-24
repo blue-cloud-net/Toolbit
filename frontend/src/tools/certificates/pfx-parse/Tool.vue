@@ -10,20 +10,36 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import MaterialInput from '@/components/tool/MaterialInput.vue'
+import DownloadButton from '@/components/tool/DownloadButton.vue'
+import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
+import ToolHints from '@/components/tool/ToolHints.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
 import { TEST_P12_BASE64 } from '@/tools/certificates/fixtures-v060'
 
+/** 证书摘要条目。 */
+interface CertBrief {
+  subjectText: string
+  issuerText: string
+  serial: string
+}
+
 /** 后端 pfx-parse 工具的响应。 */
 interface PFXParseResult {
   hasPrivateKey: boolean
-  certificate: { subjectText: string; issuerText: string; serial: string } | null
+  certificate: CertBrief | null
+  /** 主证书的 PEM 文本。 */
+  certPem: string
   privateKeyPem: string
   caCount: number
+  /** 容器内的 CA 证书摘要。 */
+  caCertificates: CertBrief[]
+  /** 容器内每张 CA 证书的 PEM 文本。 */
+  caPems: string[]
 }
 
 interface FaqItem {
@@ -70,9 +86,15 @@ const resultText = computed(() => {
 
 const faq = computed<FaqItem[]>(() => tm('tools.pfx-parse.faq') as FaqItem[])
 
-/** 结果页签：摘要 / 私钥。 */
+/** 结果页签：摘要 / 证书 / CA 证书 / 私钥。 */
 const views = computed<ResultView[]>(() => {
   const list: ResultView[] = [{ id: 'summary', label: t('tools.pfx-parse.views.summary') }]
+  if ((data.value?.certPem ?? '') !== '') {
+    list.push({ id: 'cert', label: t('tools.pfx-parse.views.cert') })
+  }
+  if ((data.value?.caPems?.length ?? 0) > 0) {
+    list.push({ id: 'ca', label: t('tools.pfx-parse.views.ca') })
+  }
   if ((data.value?.privateKeyPem ?? '') !== '') {
     list.push({ id: 'key', label: t('tools.pfx-parse.views.key') })
   }
@@ -182,6 +204,41 @@ function fillExample(): void {
             v-if="viewId === 'summary'"
             :items="stats"
           />
+
+          <ProductText
+            v-else-if="viewId === 'cert' && data"
+            :label="t('tools.pfx-parse.results.cert')"
+            :content="data.certPem"
+            filename="cert.pem"
+            mime="application/x-pem-file"
+          />
+
+          <ul
+            v-else-if="viewId === 'ca' && data"
+            class="ca-list"
+          >
+            <li
+              v-for="(pem, index) in data.caPems"
+              :key="index"
+              class="ca-list__item"
+            >
+              <div class="ca-list__text">
+                <p class="ca-list__subject">
+                  {{ data.caCertificates?.[index]?.subjectText ?? `CA ${index + 1}` }}
+                </p>
+                <p class="ca-list__issuer">
+                  {{ data.caCertificates?.[index]?.issuerText ?? '' }}
+                </p>
+              </div>
+              <DownloadButton
+                :filename="`ca-${index}.pem`"
+                :content="pem"
+                mime="application/x-pem-file"
+                :label="t('tools.pfx-parse.results.downloadCa')"
+              />
+            </li>
+          </ul>
+
           <pre
             v-else-if="data"
             class="product"
@@ -194,6 +251,13 @@ function fillExample(): void {
       <p class="prose">
         {{ t('tools.pfx-parse.description') }}
       </p>
+      <ToolHints
+        :keys="[
+          'tools.pfx-parse.hints.sensitive',
+          'tools.pfx-parse.hints.passphrase',
+          'tools.pfx-parse.hints.base64',
+        ]"
+      />
     </template>
 
     <template #faq>
@@ -227,5 +291,44 @@ function fillExample(): void {
   word-break: break-all;
   background: var(--tb-bg-sunken);
   border-radius: var(--tb-radius-control);
+}
+
+/* CA 证书列表：每张证书一行摘要 + 一个下载按钮。 */
+.ca-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ca-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--tb-space-2);
+  background: var(--tb-bg-sunken);
+  border-radius: var(--tb-radius-control);
+}
+
+.ca-list__text {
+  min-width: 0;
+}
+
+.ca-list__subject {
+  margin: 0;
+  font-size: var(--tb-font-sm);
+  color: var(--tb-text);
+  word-break: break-all;
+}
+
+.ca-list__issuer {
+  margin: 0;
+  font-size: var(--tb-font-xs);
+  color: var(--tb-text-tertiary);
+  word-break: break-all;
 }
 </style>

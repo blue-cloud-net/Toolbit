@@ -13,7 +13,14 @@
     "addedCount": "Certificates added",
     "addedFroms": "Sources of the additions",
     "reachedRoot": "Reached a root",
-    "note": "Verdict"
+    "note": "Verdict",
+    "chainPem": "Completed certificate chain",
+    "notes": {
+      "reachedRoot": "Reached a self-signed or trusted root",
+      "alreadyComplete": "The chain was already complete",
+      "missingIntermediate": "Intermediate certificates are still missing",
+      "unknown": "Unknown verdict"
+    }
   },
   "examples": [
     {

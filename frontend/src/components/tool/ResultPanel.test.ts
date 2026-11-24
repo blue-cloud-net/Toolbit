@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { h, ref, nextTick } from 'vue'
 
 import { automaticRunKey } from '@/composables/runOrigin'
+import DownloadButton from '@/components/tool/DownloadButton.vue'
 import ResultPanel from '@/components/tool/ResultPanel.vue'
 import { i18n } from '@/i18n'
 
@@ -170,6 +171,39 @@ describe('ResultPanel', () => {
 
     expect(wrapper.find('.el-tabs').exists()).toBe(false)
     expect(wrapper.find('pre').text()).toBe('SGVsbG8=')
+  })
+
+  it('给出 downloadBase64 时按二进制落盘，文本为空也保留下载按钮', () => {
+    const wrapper = mount(ResultPanel, {
+      ...mountOptions,
+      props: {
+        state: 'success',
+        text: '',
+        downloadFilename: 'decoded.bin',
+        downloadMime: 'application/octet-stream',
+        downloadBase64: 'AP8=',
+      },
+    })
+
+    const button = wrapper.findComponent(DownloadButton)
+    expect(button.exists()).toBe(true)
+    expect(button.props('filename')).toBe('decoded.bin')
+    expect(button.props('base64')).toBe('AP8=')
+    expect(button.props('mime')).toBe('application/octet-stream')
+  })
+
+  it('文本与二进制都为空时不渲染下载按钮', () => {
+    const wrapper = mount(ResultPanel, {
+      ...mountOptions,
+      props: {
+        state: 'success',
+        text: '',
+        downloadFilename: 'decoded.bin',
+        downloadBase64: '',
+      },
+    })
+
+    expect(wrapper.findComponent(DownloadButton).exists()).toBe(false)
   })
 })
 

@@ -13,7 +13,14 @@
     "addedCount": "补充数量",
     "addedFroms": "补充来源",
     "reachedRoot": "已到达根",
-    "note": "结论"
+    "note": "结论",
+    "chainPem": "补全后的证书链",
+    "notes": {
+      "reachedRoot": "已到达自签名根或受信任根",
+      "alreadyComplete": "证书链本来就完整",
+      "missingIntermediate": "仍然缺少中间证书",
+      "unknown": "未知结论"
+    }
   },
   "examples": [
     {

@@ -32,6 +32,42 @@
     "summary": "Summary",
     "all": "All servers"
   },
+  "records": {
+    "DS": {
+      "title": "DS record (delegation signer)",
+      "summary": "A DS record lives in the parent zone and proves that the child's DNSKEY was signed by the parent — the step that extends the DNSSEC chain of trust downwards.",
+      "fields": {
+        "keyTag": "Key tag",
+        "algorithm": "Signing algorithm number",
+        "digestType": "Digest type",
+        "digest": "Digest"
+      }
+    },
+    "DNSKEY": {
+      "title": "DNSKEY record (DNS public key)",
+      "summary": "A DNSKEY record publishes the zone's DNS public key together with its flags: the zone signing key (ZSK) signs ordinary records, while the key signing key (KSK) signs the other DNSKEY records.",
+      "fields": {
+        "flags": "Flags",
+        "protocol": "Protocol number",
+        "algorithm": "Public key algorithm",
+        "publicKey": "Public key (Base64)"
+      }
+    },
+    "RRSIG": {
+      "title": "RRSIG record (resource record signature)",
+      "summary": "An RRSIG record carries the signature of one resource record together with the covered type, the signer, the validity window and the signature itself; a valid signature shows the record came from the authoritative server holding the matching DNSKEY.",
+      "fields": {
+        "typeCovered": "Covered record type",
+        "algorithm": "Signing algorithm",
+        "labels": "Labels in the signer name",
+        "origTtl": "Original TTL",
+        "expiration": "Signature expiration",
+        "inception": "Signature inception",
+        "keyTag": "Signing key tag",
+        "signer": "Signer"
+      }
+    }
+  },
   "results": {
     "output": "Answers",
     "perServer": "Per-server results",
@@ -73,6 +109,26 @@
     "presets": "Presets come in five groups: primary, backup, TCP transport, encrypted DoT and encrypted DoH. Click a chip to toggle a server. Cloudflare, Google and AliDNS are selected by default so the first run already compares three resolvers.",
     "limit": "At most {max} servers per query; {count} selected.",
     "doh": "DoH requires a full `https://` URL."
+  },
+  "nextStep": {
+    "reasons": {
+      "dns-ptr": "Look up the reverse mapping (PTR) of this address to confirm the host name behind the IP.",
+      "dns-whois": "Look up the registration data (WHOIS) of this domain.",
+      "dnssec-check": "Check whether the DNSSEC chain of trust of this domain holds.",
+      "domain-verify": "Verify that this record matches the expected value.",
+      "ssl-check": "Run one TLS certificate check for this host name."
+    },
+    "fields": {
+      "host": "Domain",
+      "type": "Record type",
+      "proto": "Protocol",
+      "addr": "Server address",
+      "domain": "Domain",
+      "ip": "IP address",
+      "port": "Port",
+      "expected": "Expected value",
+      "pem": "Certificate (PEM)"
+    }
   },
   "faq": [
     {

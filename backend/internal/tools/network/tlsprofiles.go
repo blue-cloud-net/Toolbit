@@ -365,7 +365,7 @@ func FetchedChainsOfProbe(id string, probe *TLSProbeResult, host string) []Fetch
 		leafKey:     leafKeyOf(probe.Certificates),
 	}}
 	if len(probe.EncCertificates) > 0 {
-		encValid, encVerified, _, encErrors := verifyPeerChain(probe.EncChainDER, host)
+		encValid, encVerified, _, encErrors := verifyPeerChain(probe.EncChainDER, host, nil)
 		chains = append(chains, FetchedChain{
 			Id:          id,
 			Protocol:    probe.Protocol,

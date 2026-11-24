@@ -12,6 +12,7 @@ import KeyInput from '@/components/tool/KeyInput.vue'
 import ResultPanel from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
+import ToolHints from '@/components/tool/ToolHints.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
@@ -179,6 +180,7 @@ function fillExample(): void {
       <p class="prose">
         {{ t('tools.key-match.description') }}
       </p>
+      <ToolHints :keys="['tools.key-match.hints.compare']" />
     </template>
 
     <template #faq>

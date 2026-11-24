@@ -2,29 +2,44 @@
   "actions": {
     "format": "Format",
     "minify": "Minify",
-    "validate": "Validate"
+    "validate": "Validate",
+    "extract": "Extract text"
   },
   "fields": {
     "input": "HTML fragment",
     "action": "Action",
     "indent": "Indent width",
-    "removeComments": "Remove comments"
+    "removeComments": "Remove comments",
+    "includeLinks": "Append link targets",
+    "blockSeparator": "Block separator",
+    "preservePre": "Keep pre whitespace"
   },
   "options": {
     "action": {
       "format": "Format (re-indent)",
       "minify": "Minify (strip whitespace)",
-      "validate": "Validate (syntax only)"
+      "validate": "Validate (syntax only)",
+      "extract": "Extract text (visible text only)"
+    },
+    "blockSeparator": {
+      "blankLine": "Blank line between blocks",
+      "newline": "Single newline between blocks",
+      "space": "Single space between blocks"
     }
   },
   "results": {
     "output": "Result",
     "outputHint": "The result can be copied directly.",
+    "text": "Extracted text",
     "validity": "Validity",
     "valid": "Valid",
     "invalid": "Invalid",
     "position": "Error position",
-    "reason": "Error reason"
+    "reason": "Error reason",
+    "skippedScriptBlocks": "Skipped script blocks",
+    "skippedStyleBlocks": "Skipped style blocks",
+    "skippedComments": "Skipped comments",
+    "skippedSummary": "Skipped {script} script block(s), {style} style block(s) and {comment} comment(s)."
   },
   "examples": [
     {
@@ -36,12 +51,12 @@
       "value": "<div>\n  <p>hello</p>\n</div>"
     },
     {
-      "label": "Void element sample",
-      "value": "<img src=\"a.png\" alt=\"a\">"
-    },
-    {
       "label": "Remove comments",
       "value": "<div><!-- 说明 --><p>hello</p><!--[if IE]><p>ie</p><![endif]--></div>"
+    },
+    {
+      "label": "Extract text",
+      "value": "<article>\n  <!-- 侧栏 -->\n  <h1>标题</h1>\n  <p>正文 <a href=\"https://example.com\">示例</a></p>\n  <script>console.log(1)</script>\n  <style>p{color:red}</style>\n</article>"
     }
   ],
   "hints": {
@@ -49,6 +64,10 @@
     "action": "Validate only reports whether a structure can be parsed; it does not rewrite the content.",
     "indent": "The indent width is measured in spaces; 2, 4 and 8 are available.",
     "removeComments": "Ordinary comments are dropped; conditional comments (`<!--[if …]>`) are kept because they carry markup.",
+    "extract": "Extract text keeps the visible text only: `<script>`, `<style>` and comments are skipped and counted, and HTML entities are decoded by the parser.",
+    "includeLinks": "When enabled, the target is appended to the link text as `text [target]`, for example `示例 [https://example.com]`.",
+    "blockSeparator": "How block level elements are separated: a blank line, a single newline or a single space.",
+    "preservePre": "When enabled, the newlines and whitespace inside `<pre>` are kept as they are; otherwise the content is collapsed into one line.",
     "output": "Format indents by depth and keeps attributes; minify strips the whitespace between tags."
   },
   "faq": [
@@ -63,9 +82,14 @@
     {
       "q": "Will `<br>` get a closing tag?",
       "a": "No. Void elements such as `br`, `img` and `input` are emitted as they are, without an end tag."
+    },
+    {
+      "q": "Does extract text run scripts?",
+      "a": "No. The content of `<script>` and `<style>` is skipped as a whole, never executed and never emitted; the result only reports how many blocks were skipped."
     }
   ],
   "views": {
-    "output": "Formatted output"
+    "output": "Formatted output",
+    "text": "Extracted text"
   }
 }

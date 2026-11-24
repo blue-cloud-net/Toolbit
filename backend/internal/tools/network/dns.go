@@ -51,8 +51,16 @@ func DNSProtos() []string {
 }
 
 // DNSRecordTypes 返回受支持的记录类型（顺序稳定）。
+//
+// DS / DNSKEY / RRSIG 是 DNSSEC 的三类记录：
+// 渲染层一直支持，只是此前没有放行查询；
+// 现在放开后可以单独查某一类 DNSSEC 记录。
 func DNSRecordTypes() []string {
-	return []string{"A", "AAAA", "CNAME", "MX", "TXT", "NS", "SOA", "SRV", "CAA", "PTR", "ANY"}
+	return []string{
+		"A", "AAAA", "CNAME", "MX", "TXT", "NS", "SOA", "SRV", "CAA", "PTR",
+		dnssecTypeDS, dnssecTypeDNSKEY, dnssecTypeRRSIG,
+		"ANY",
+	}
 }
 
 // dnsRecordTypes 是记录类型到查询类型的映射。
@@ -68,6 +76,10 @@ var dnsRecordTypes = map[string]uint16{
 	"CAA":   dns.TypeCAA,
 	"PTR":   dns.TypePTR,
 	"ANY":   dns.TypeANY,
+	// DNSSEC 记录。
+	dnssecTypeDS:     dns.TypeDS,
+	dnssecTypeDNSKEY: dns.TypeDNSKEY,
+	dnssecTypeRRSIG:  dns.TypeRRSIG,
 }
 
 // DNSServerInput 是一台自定义 DNS 服务器。
@@ -88,6 +100,10 @@ type DNSAnswer struct {
 	TTL uint32 `json:"ttl"`
 	// Value 是记录值的文本形式。
 	Value string `json:"value"`
+	// Details 是该记录类型的特有字段（DS / DNSKEY / RRSIG）。
+	//
+	// 常规记录（A / MX / TXT …）没有额外字段，此处为空并**不参与序列化**。
+	Details map[string]string `json:"details,omitempty"`
 }
 
 // DNSServerError 是单台服务器的查询错误。
@@ -251,16 +267,7 @@ func queryOneServer(
 		Answers: []DNSAnswer{},
 	}
 
-	msg := buildDNSQuery(host, qtype)
-
-	queryCtx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-
-	resp, err := exchangeDNS(queryCtx, g, srv, msg)
-	if err == nil && resp != nil && resp.Truncated && srv.Proto == DNSProtoUDP {
-		// 应答被截断：回退 TCP 重取一次完整结果。
-		resp = retryOverTCP(queryCtx, g, srv, msg, resp)
-	}
+	resp, err := queryDNSServer(ctx, g, srv, host, qtype, timeout)
 	result.LatencyMs = time.Since(start).Milliseconds()
 	if err != nil {
 		mapped := mapNetError(err)
@@ -279,8 +286,42 @@ func queryOneServer(
 		}
 		return result
 	}
-	result.Answers = renderAnswers(resp.Answer, typ)
+	answers, renderErr := renderAnswers(resp.Answer, typ)
+	if renderErr != nil {
+		// 记录本身解析不了（上游给了坏数据）：
+		// 归到这台服务器头上，而不是让整次查询失败。
+		code := toolerr.From(renderErr)
+		result.Error = &DNSServerError{Code: string(code.Code), Message: code.Error()}
+		return result
+	}
+	result.Answers = answers
 	return result
+}
+
+// queryDNSServer 查询一台服务器并返回应答报文。
+//
+// 只负责传输层：应答的 rcode 由调用方判定 ——
+// 不同工具对「域名不存在」（NXDOMAIN）的结论不同，
+// DNS 查询把它记成单台服务器的错误，
+// DNSSEC 检查则把它当成「查不到该记录」。
+func queryDNSServer(
+	ctx context.Context, g *netguard.Guard, srv DNSServerInput,
+	host string, qtype uint16, timeout time.Duration,
+) (*dns.Msg, error) {
+	msg := buildDNSQuery(host, qtype)
+
+	queryCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	resp, err := exchangeDNS(queryCtx, g, srv, msg)
+	if err == nil && resp != nil && resp.Truncated && srv.Proto == DNSProtoUDP {
+		// 应答被截断：回退 TCP 重取一次完整结果。
+		resp = retryOverTCP(queryCtx, g, srv, msg, resp)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return resp, nil
 }
 
 // buildDNSQuery 构造查询报文。
@@ -443,7 +484,10 @@ func systemDNSServers() ([]DNSServerInput, error) {
 }
 
 // renderAnswers 把资源记录渲染为对外结构。
-func renderAnswers(rrs []dns.RR, fallbackType string) []DNSAnswer {
+//
+// DNSSEC 记录（DS / DNSKEY / RRSIG）会附带该类型特有的关键字段；
+// 记录结构不合法时返回错误（错误码见 dnssecRecordDetails）。
+func renderAnswers(rrs []dns.RR, fallbackType string) ([]DNSAnswer, error) {
 	out := make([]DNSAnswer, 0, len(rrs))
 	for _, rr := range rrs {
 		typ, value := renderRR(rr)
@@ -453,15 +497,20 @@ func renderAnswers(rrs []dns.RR, fallbackType string) []DNSAnswer {
 		if fallbackType != "ANY" && typ != fallbackType {
 			continue
 		}
+		details, err := dnssecRecordDetails(rr)
+		if err != nil {
+			return nil, err
+		}
 		header := rr.Header()
 		out = append(out, DNSAnswer{
-			Name:  strings.TrimSuffix(header.Name, "."),
-			Type:  typ,
-			TTL:   header.Ttl,
-			Value: value,
+			Name:    strings.TrimSuffix(header.Name, "."),
+			Type:    typ,
+			TTL:     header.Ttl,
+			Value:   value,
+			Details: details,
 		})
 	}
-	return out
+	return out, nil
 }
 
 // renderRR 渲染单条记录。

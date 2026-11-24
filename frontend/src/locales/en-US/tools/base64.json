@@ -27,16 +27,54 @@
     },
     "outputEncoding": {
       "utf8": "UTF-8 text",
-      "hex": "Hexadecimal"
+      "hex": "Hexadecimal",
+      "base64": "Base64",
+      "base64url": "Base64 (URL-safe)"
     }
   },
   "results": {
     "output": "Output",
     "outputHint": "The result can be copied directly.",
-    "encoding": "Encoded"
+    "encoding": "Encoded",
+    "binary": "Binary output",
+    "binaryHint": "The result contains bytes that UTF-8 cannot represent, so the text shown here is only a placeholder; the download keeps the original bytes as a binary file."
   },
   "views": {
     "output": "Output"
+  },
+  "support": {
+    "title": "Support by option",
+    "items": {
+      "operation": "Operation",
+      "inputEncoding": "Input encoding",
+      "variant": "Variant",
+      "outputEncoding": "Output encoding",
+      "targetVariant": "Target variant",
+      "padding": "Padding",
+      "from": "Source charset",
+      "to": "Target charset",
+      "bom": "Byte order mark"
+    },
+    "status": {
+      "supported": "Supported",
+      "conditional": "Conditionally supported",
+      "unsupported": "Not supported"
+    },
+    "reasons": {
+      "AUTO_DETECT_LIMITED": "Auto detection only recognizes a limited set of charsets",
+      "LOSSY_POSSIBLE": "The target charset may not represent every character of the source charset",
+      "BOM_NOT_APPLICABLE": "The target charset has no byte order mark",
+      "AUTO_ONLY_CONVERT": "Auto-detecting the variant is only available for variant conversion",
+      "CONVERT_INPUT_UTF8_ONLY": "Variant conversion only accepts UTF-8 text as input",
+      "OUTPUT_ENCODING_DECODE_ONLY": "The output encoding is only available when decoding",
+      "TARGET_VARIANT_CONVERT_ONLY": "The target variant is only available for variant conversion"
+    },
+    "kinds": {
+      "charset": "Charset combination",
+      "option": "Option combination"
+    },
+    "note": "“{label}” is {value}: {status} ({reason})",
+    "noteNoReason": "“{label}” is {value}: {status}"
   },
   "examples": [
     {
@@ -56,7 +94,7 @@
     "input": "When encoding, the input is read using the selected encoding; when decoding, whitespace and padding are ignored.",
     "padding": "Turn it off to omit the 「=」 padding, which is common for URLs and file names.",
     "convert": "Variant conversion rewrites a Base64 string in the other alphabet; 「Auto-detect」 infers the source variant from the characters used.",
-    "output": "The decoded output can be rendered as UTF-8 text or hexadecimal.",
+    "output": "The decoded output can be rendered as UTF-8 text, hexadecimal, Base64 or URL-safe Base64.",
     "reverse": "Feeds the current result back in and flips the direction, so standard ⇄ URL-safe takes a single click."
   },
   "faq": [

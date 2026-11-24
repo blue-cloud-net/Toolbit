@@ -37,7 +37,28 @@
     "cert": "证书与链",
     "revocation": "吊销检查",
     "caa": "CAA 记录",
-    "hsts": "HSTS"
+    "hsts": "HSTS",
+    "state": {
+      "ran": "已检测",
+      "skipped": "已跳过",
+      "unsupported": "不支持",
+      "unknown": "未知"
+    },
+    "reasons": {
+      "noRevocationUrl": "证书没有吊销地址，无法检查吊销状态",
+      "unknown": "原因未知"
+    }
+  },
+  "trust": {
+    "source": "信任来源",
+    "rootCount": "信任根数量",
+    "sources": {
+      "system": "系统信任库",
+      "user": "用户提供的信任根",
+      "implicit": "无可用信任库",
+      "unknown": "未知"
+    },
+    "implicitNote": "没有可用的信任库，本次未做验签判定；这不代表证书不可信。"
   },
   "clients": {
     "chrome": "Chrome",
@@ -157,7 +178,10 @@
       "handshakeFailure": "握手被拒绝",
       "network": "网络失败",
       "timeout": "超时"
-    }
+    },
+    "check": "检查项",
+    "checkStatus": "结论",
+    "checkReason": "说明"
   },
   "grade": {
     "impacts": {
@@ -207,6 +231,14 @@
     "mode": "快速模式只做协议矩阵与证书分析，通常 3–5 秒。",
     "checks": "取消勾选可以缩短耗时；未执行的项会在评级里标注为「未检测」。",
     "clients": "留空表示跑全部 12 档客户端画像。"
+  },
+  "nextStep": {
+    "reasons": {
+      "cert-chain-parse": "把证书链交给证书链解析，逐张看字段。"
+    },
+    "fields": {
+      "pem": "证书内容（PEM）"
+    }
   },
   "faq": [
     {

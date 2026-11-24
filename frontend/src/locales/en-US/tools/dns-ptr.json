@@ -28,6 +28,18 @@
   "views": {
     "raw": "Raw JSON"
   },
+  "nextStep": {
+    "reasons": {
+      "dns-whois": "Look up the registration data (WHOIS) of this domain or address.",
+      "dns-lookup": "Query the forward records of this domain again to check consistency."
+    },
+    "fields": {
+      "host": "Domain",
+      "type": "Record type",
+      "domain": "Domain",
+      "ip": "IP address"
+    }
+  },
   "faq": [
     {
       "q": "Is an empty reverse lookup normal?",

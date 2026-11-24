@@ -42,6 +42,77 @@
       }
     },
     {
+      "name": "目标字符集非 UTF-8 时给出原始字节",
+      "request": {
+        "input": { "data": "中文", "encoding": "utf8" },
+        "from": "utf-8",
+        "to": "gbk",
+        "outputEncoding": "utf8"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "binary": true, "binaryBase64": "1tDOxA==", "encoding": "utf8" }
+      }
+    },
+    {
+      "name": "逐项支持说明",
+      "request": {
+        "input": { "data": "中文", "encoding": "utf8" },
+        "from": "utf-8",
+        "to": "gbk",
+        "outputEncoding": "utf8"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "support": {
+            "status": "conditional",
+            "items": [
+              { "item": "from", "value": "utf-8", "status": "supported" },
+              {
+                "item": "to",
+                "value": "gbk",
+                "status": "conditional",
+                "reason": "LOSSY_POSSIBLE"
+              },
+              { "item": "bom", "value": "false", "status": "supported" },
+              { "item": "outputEncoding", "value": "utf8", "status": "supported" }
+            ],
+            "combinations": [
+              {
+                "kind": "charset",
+                "from": "utf-8",
+                "to": "gbk",
+                "status": "conditional",
+                "reason": "LOSSY_POSSIBLE"
+              },
+              {
+                "kind": "charset",
+                "from": "utf-8",
+                "to": "big5",
+                "status": "conditional",
+                "reason": "LOSSY_POSSIBLE"
+              },
+              {
+                "kind": "charset",
+                "from": "utf-8",
+                "to": "shift_jis",
+                "status": "conditional",
+                "reason": "LOSSY_POSSIBLE"
+              },
+              {
+                "kind": "charset",
+                "from": "utf-8",
+                "to": "latin-1",
+                "status": "conditional",
+                "reason": "LOSSY_POSSIBLE"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "非法字节被替换并告警",
       "request": {
         "input": { "data": "gQ==", "encoding": "base64" },

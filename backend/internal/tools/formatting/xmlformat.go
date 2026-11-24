@@ -6,18 +6,22 @@ import (
 	"errors"
 	"io"
 	"strings"
+
+	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
 
 // XMLFormatRequest 是 xml-format 工具的请求。
 type XMLFormatRequest struct {
 	// Input 是待处理的 XML 文本。
 	Input TextInput `json:"input"`
-	// Action 是 format、minify 或 validate。
+	// Action 是 format、minify、validate 或 extract。
 	Action string `json:"action"`
 	// Indent 是缩进宽度；默认 2。
 	Indent int `json:"indent"`
 	// KeepComments 是否保留注释。
 	KeepComments bool `json:"keepComments"`
+	// IncludeAttributes 是否把属性写进提取出的文本；缺省 false。
+	IncludeAttributes bool `json:"includeAttributes"`
 }
 
 // XMLFormatResult 是 xml-format 工具的响应。
@@ -28,6 +32,12 @@ type XMLFormatResult struct {
 	Valid bool `json:"valid"`
 	// Error 是语法错误的位置与原因；合法时为 nil。
 	Error *SyntaxError `json:"error,omitempty"`
+	// Text 是提取出的纯文本；extract 时有效。
+	Text string `json:"text,omitempty"`
+	// SkippedProcessingInstructions 是丢弃的处理指令（含 XML 声明）数量。
+	SkippedProcessingInstructions int `json:"skippedProcessingInstructions,omitempty"`
+	// SkippedComments 是丢弃的注释数量。
+	SkippedComments int `json:"skippedComments,omitempty"`
 }
 
 // XMLFormat 美化、压缩或校验 XML。
@@ -54,6 +64,10 @@ func XMLFormat(req *XMLFormatRequest) (XMLFormatResult, error) {
 		return XMLFormatResult{Valid: true}, nil
 	}
 
+	if action(req.Action) == actionExtractXML {
+		return extractXMLFormat(text, tokens, req.IncludeAttributes), nil
+	}
+
 	var out string
 	switch action(req.Action) {
 	case ActionMinify:
@@ -67,7 +81,7 @@ func XMLFormat(req *XMLFormatRequest) (XMLFormatResult, error) {
 
 // Validate 做字段级校验。
 func (r *XMLFormatRequest) Validate() error {
-	if err := validateAction(r.Action); err != nil {
+	if err := validateXMLAction(r.Action); err != nil {
 		return err
 	}
 	if err := validateIndent(r.Indent); err != nil {
@@ -84,6 +98,8 @@ type xmlToken struct {
 	text string
 	// attrs 是属性列表（有序）。
 	attrs []xmlAttr
+	// procInst 标记这是处理指令（`<?…?>`）而不是 DOCTYPE 声明。
+	procInst bool
 }
 
 // xmlAttr 是一个属性。
@@ -163,8 +179,9 @@ func tokenizeXML(text string) ([]xmlToken, *SyntaxError) {
 			})
 		case xml.ProcInst:
 			tokens = append(tokens, xmlToken{
-				kind: xmlTokenDirective,
-				text: t.Target + " " + string(t.Inst),
+				kind:     xmlTokenDirective,
+				text:     t.Target + " " + string(t.Inst),
+				procInst: true,
 			})
 		case xml.Directive:
 			tokens = append(tokens, xmlToken{
@@ -361,4 +378,213 @@ func xmlSyntaxError(err error) SyntaxError {
 		se.Line = syntaxErr.Line
 	}
 	return se
+}
+
+// actionExtractXML 是 xml-format 的「提取文本」动作。
+//
+// 它与 `format` / `minify` / `validate` 并列：产出的是**纯文本**，
+// 不含任何标记。
+const actionExtractXML = "extract"
+
+// xmlFormatActions 返回 xml-format 支持的操作名（顺序稳定）。
+func xmlFormatActions() []string {
+	return []string{ActionFormat, ActionMinify, ActionValidate, actionExtractXML}
+}
+
+// validateXMLAction 校验 xml-format 的操作名。
+//
+// 与通用校验的区别只在 `extract`。
+func validateXMLAction(raw string) error {
+	switch raw {
+	case "", ActionFormat, ActionMinify, ActionValidate, actionExtractXML:
+		return nil
+	default:
+		return tools.InvalidField("action", xmlFormatActions(), raw)
+	}
+}
+
+// errXMLDoctype 表示文档里带了 DOCTYPE 声明。
+//
+// DOCTYPE 是 XXE 的入口：提取动作**拒绝**这类文档，
+// 而不是把声明悄悄丢掉——丢掉会让调用方误以为文档里没有它。
+var errXMLDoctype = errors.New("DOCTYPE is not supported")
+
+// xmlExtractFrame 是提取过程中的一个元素帧。
+type xmlExtractFrame struct {
+	// name 是元素名。
+	name string
+	// attrs 是属性列表（有序）。
+	attrs []xmlAttr
+	// parts 是元素内容的有序片段（自身文本与子元素交错）。
+	parts []xmlExtractPart
+}
+
+// xmlExtractPart 是元素内容的一段。
+type xmlExtractPart struct {
+	// text 是自身文本片段。
+	text string
+	// lines 是子元素贡献的行。
+	lines []string
+	// child 标记该片段来自子元素。
+	child bool
+}
+
+// appendText 追加自身文本片段。
+//
+// 相邻的文本片段合并成一段：它们之间只有实体引用或换行，
+// 语义上仍是一段文本。
+func (f *xmlExtractFrame) appendText(text string) {
+	if n := len(f.parts); n > 0 && !f.parts[n-1].child {
+		f.parts[n-1].text += text
+		return
+	}
+	f.parts = append(f.parts, xmlExtractPart{text: text})
+}
+
+// lines 返回元素贡献的行。
+//
+// 规则（稳定格式）：
+//   - 自身文本按文档顺序逐段成行，与子元素的行交错；
+//   - 属性后缀附在**第一段**非空自身文本之后；
+//   - 元素没有自身文本但带属性时，属性单独成行并排在子元素之前。
+func (f *xmlExtractFrame) lines(includeAttributes bool) []string {
+	var out []string
+
+	suffix := ""
+	if includeAttributes && len(f.attrs) > 0 {
+		suffix = " " + renderXMLExtractAttrs(f.attrs)
+	}
+
+	attached := false
+	for _, part := range f.parts {
+		if part.child {
+			out = append(out, part.lines...)
+			continue
+		}
+		text := collapseXMLWhitespace(part.text)
+		if text == "" {
+			continue
+		}
+		if suffix != "" && !attached {
+			text += suffix
+			attached = true
+		}
+		out = append(out, text)
+	}
+
+	if suffix != "" && !attached {
+		out = append([]string{strings.TrimSpace(suffix)}, out...)
+	}
+
+	return out
+}
+
+// extractXMLFormat 从 XML 里提取纯文本。
+//
+// 语义（稳定格式）：
+//   - 文本按文档顺序逐行输出，行之间用换行分隔；
+//   - CDATA 段**保留**为文本内容；
+//   - 处理指令（含 XML 声明）与注释**丢弃**并计数；
+//   - DOCTYPE 声明**拒绝**：返回 valid=false 与原因。
+func extractXMLFormat(source string, tokens []xmlToken, includeAttributes bool) XMLFormatResult {
+	text, pis, comments, err := extractXMLText(tokens, includeAttributes)
+	if err != nil {
+		se := SyntaxError{Message: err.Error(), Line: xmlDoctypeLine(source)}
+		return XMLFormatResult{Output: "", Valid: false, Error: &se}
+	}
+
+	return XMLFormatResult{
+		Valid:                       true,
+		Text:                        text,
+		SkippedProcessingInstructions: pis,
+		SkippedComments:             comments,
+	}
+}
+
+// extractXMLText 从 token 流里提取纯文本。
+//
+// 返回提取出的文本、丢弃的处理指令数、丢弃的注释数；
+// 遇到 DOCTYPE 声明时返回 errXMLDoctype。
+func extractXMLText(tokens []xmlToken, includeAttributes bool) (string, int, int, error) {
+	var stack []*xmlExtractFrame
+	var roots []xmlExtractPart
+
+	pis := 0
+	comments := 0
+
+	for _, tok := range tokens {
+		switch tok.kind {
+		case xmlTokenStart:
+			stack = append(stack, &xmlExtractFrame{name: tok.text, attrs: tok.attrs})
+
+		case xmlTokenEnd:
+			if len(stack) == 0 {
+				continue
+			}
+			frame := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			part := xmlExtractPart{child: true, lines: frame.lines(includeAttributes)}
+			if len(stack) == 0 {
+				roots = append(roots, part)
+			} else {
+				parent := stack[len(stack)-1]
+				parent.parts = append(parent.parts, part)
+			}
+
+		case xmlTokenText:
+			if len(stack) == 0 {
+				continue
+			}
+			stack[len(stack)-1].appendText(tok.text)
+
+		case xmlTokenComment:
+			comments++
+
+		case xmlTokenDirective:
+			if !tok.procInst {
+				return "", pis, comments, errXMLDoctype
+			}
+			pis++
+		}
+	}
+
+	var lines []string
+	for _, root := range roots {
+		lines = append(lines, root.lines...)
+	}
+
+	return strings.Join(lines, "\n"), pis, comments, nil
+}
+
+// renderXMLExtractAttrs 渲染提取文本里的属性后缀。
+//
+// 格式：`{name="value", other="value"}`。
+func renderXMLExtractAttrs(attrs []xmlAttr) string {
+	var b strings.Builder
+	b.WriteString("{")
+	for i, a := range attrs {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		b.WriteString(a.Name)
+		b.WriteString(`="`)
+		b.WriteString(escapeXMLAttr(a.Value))
+		b.WriteString(`"`)
+	}
+	b.WriteString("}")
+	return b.String()
+}
+
+// collapseXMLWhitespace 把连续空白折叠成单个空格并去掉首尾空白。
+func collapseXMLWhitespace(s string) string {
+	return strings.Join(strings.Fields(s), " ")
+}
+
+// xmlDoctypeLine 返回 DOCTYPE 声明所在的行号（从 1 开始）；找不到时返回 0。
+func xmlDoctypeLine(text string) int {
+	index := strings.Index(text, "<!DOCTYPE")
+	if index < 0 {
+		return 0
+	}
+	return strings.Count(text[:index], "\n") + 1
 }

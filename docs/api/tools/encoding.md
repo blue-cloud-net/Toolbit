@@ -1,6 +1,6 @@
 # 编码 API
 
-> 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-11-02
+> 状态：Stable ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-24
 
 覆盖 **9** 个编码类工具。端点均为 `POST /api/v1/tools/{slug}`，全部为 `light` 档位。
 
@@ -30,7 +30,7 @@ Base64 编解码，以及标准变体与 URL 安全变体之间的互转。
 | `input` | object | 是 | `{ data, encoding }`；`encoding` ∈ `utf8` \| `hex`（`convert` 时仅 `utf8`） |
 | `variant` | string | 否 | `standard`（默认）\| `url`；`convert` 时可取 `auto` |
 | `padding` | bool | 否 | 是否保留 `=` 填充（默认 `true`） |
-| `outputEncoding` | string | 否 | 默认 `utf8`（解码时） |
+| `outputEncoding` | string | 否 | 输出编码，默认 `utf8`；取值 `utf8` \| `hex` \| `base64` \| `base64url`，仅 `decode` 生效 |
 | `targetVariant` | string | 否 | `convert` 的输出变体：`standard` \| `url`（默认 `url`） |
 
 ### 响应
@@ -39,6 +39,9 @@ Base64 编解码，以及标准变体与 URL 安全变体之间的互转。
 | --- | --- | --- |
 | `output` | string | 结果 |
 | `encoding` | string | 输出编码（`base64` \| `base64url` \| `utf8` \| `hex`） |
+| `binary` | bool | 结果不是合法 UTF-8 文本时为 `true`（解码出非 UTF-8 字节） |
+| `binaryBase64` | string | 原始字节的 Base64；仅 `binary` 为真时出现 |
+| `support` | object | 逐项支持说明（见下） |
 
 ### 错误
 
@@ -48,6 +51,20 @@ Base64 编解码，以及标准变体与 URL 安全变体之间的互转。
 >
 > `convert` 在字节层面完成：先按 `variant` 解出字节，再按 `targetVariant` 重新编码。
 > `variant: auto` 按输入用到的字符判断来源变体；两组字母表混用（既含 `+`/`/` 又含 `-`/`_`）返回 `INVALID_BASE64`。
+>
+> `support` 回答「哪些选项与组合当前可用、为什么」：
+>
+> - `status`：`supported` \| `conditional` \| `unsupported`；
+> - `items[]`：`{ item, value, status, reason }` —— 单个选项的可用性；
+> - `combinations[]`：`{ kind, from, to, status, reason }` —— 「源 → 目标」组合的可用性，
+>   `kind` 为 `charset`（字符集组合）或 `option`（选项组合）；
+> - `reason` 是稳定原因码（如 `OUTPUT_ENCODING_DECODE_ONLY`、`TARGET_VARIANT_CONVERT_ONLY`），
+>   **不**回显用户输入；受支持时为空。
+>
+> 下载文件名与 MIME 由输出编码决定：`utf8` → `decoded.txt`、`hex` → `decoded.hex`、
+> `base64` / `base64url` → `decoded.b64`（MIME `text/plain;charset=utf-8`）；
+> `binary` 为真时按原始字节下载为 `decoded.bin`（MIME `application/octet-stream`），
+> 此时 `output` 只是占位文本，原始字节取自 `binaryBase64`。
 
 ---
 
@@ -114,17 +131,85 @@ JWT 解码、编码与校验。
 | --- | --- | --- |
 | `header` | object | 头部 |
 | `payload` | object | 载荷 |
-| `signature` | string | 签名（base64url） |
+| `signature` | string | 签名（base64url，无填充） |
 | `token` | string | `encode` 时返回完整 token |
-| `valid` | bool | `verify` 时返回 |
-| `status` | object | 载荷含 `exp` / `nbf` 时返回 `{ expired, notYetValid }` |
+| `verification` | object | 验签结论，见下方字段表 |
+| `time` | object | 载荷的时间声明与状态，见下方字段表 |
+| `headerAlg` | object | 头部 `alg` 的识别结果，见下方字段表 |
+| `valid` | bool | **兼容字段**：只在真的做了验签尝试时出现（`verification.attempted` 为真） |
+| `status` | object | **兼容字段**：只在载荷含 `exp` / `nbf` 时出现，值为 `{ expired, notYetValid }` |
+
+**`verification` 字段**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `attempted` | bool | 是否真的做了验签尝试 |
+| `outcome` | string | 验签结论：`valid` \| `invalid` \| `notAttempted` \| `algorithmUnsupported` \| `keyUnavailable` |
+| `reason` | string | 原因稳定码，见下方取值清单 |
+| `algorithm` | string | 签名头里的算法串（归一化后的大写形式）；头部没有 `alg` 时为空串 |
+| `keyKind` | string | 密钥类型：`hmac` \| `rsa` \| `ec` \| `sm2`；没有用到密钥时为空串 |
+
+**`time` 字段**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `status` | string | 时间状态：`none` \| `expired` \| `notYetValid` |
+| `iat` | int | 签发时间（Unix 秒）；载荷没有则为 `0` |
+| `exp` | int | 过期时间（Unix 秒）；载荷没有则为 `0` |
+| `nbf` | int | 生效时间（Unix 秒）；载荷没有则为 `0` |
+| `now` | int | 服务端当前时间（Unix 秒） |
+
+**`headerAlg` 字段**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `known` | bool | 算法是否在受支持集合内；未知算法与 `alg: none` 都是 `false` |
+| `value` | string | 归一化后的算法串；头部没有 `alg` 时为空串 |
+
+**`verification.outcome` 取值清单**
+
+| 取值 | 含义 | 展示语义 |
+| --- | --- | --- |
+| `valid` | 验签通过 | 成功 |
+| `invalid` | 做了验签但没通过 | 失败 |
+| `notAttempted` | 本次操作没有做验签尝试（`decode` / `encode`） | 未检测（中性） |
+| `algorithmUnsupported` | 算法不可用（`alg` 缺失、`alg: none` 或算法不在受支持集合内），没法验签 | 未检测（中性） |
+| `keyUnavailable` | 密钥不可用（缺密钥、密钥无法解析、密钥类型与算法不匹配），没法验签 | 未检测（中性） |
+
+> `notAttempted` / `algorithmUnsupported` / `keyUnavailable` 是**结论**而不是错误：响应仍是 `200`。
+> 前端用**中性**徽标展示它们，既不标成功也不标失败；`headerAlg.known` 为 `false` 时同样用中性样式。
+
+**`verification.reason` 取值清单**
+
+| 取值 | 含义 |
+| --- | --- |
+| `notAttempted` | 本次操作不做验签尝试 |
+| `signatureValid` | 验签通过 |
+| `signatureMismatch` | 验签不通过（签名与密钥不匹配） |
+| `signatureMalformed` | 签名结构非法 |
+| `algorithmMissing` | 头部没有声明 `alg` |
+| `algorithmNone` | `alg` 为 `none`（未签名令牌） |
+| `algorithmUnsupported` | 算法不在受支持集合内 |
+| `keyMissing` | 没有提供验签所需的密钥 |
+| `keyInvalid` | 密钥不可用（无法解析或不是公钥） |
+| `keyTypeMismatch` | 密钥类型与算法不匹配 |
+
+**`time.status` 取值清单**
+
+| 取值 | 含义 |
+| --- | --- |
+| `none` | 载荷里没有任何时间声明 |
+| `expired` | 令牌已过期（`exp` 早于服务端当前时间） |
+| `notYetValid` | 令牌尚未生效（`nbf` 晚于服务端当前时间） |
+
+> 同时过期与未生效时以 `expired` 为准：过期的令牌永远不可用。
 
 ### 错误
 
 `INVALID_JWT`、`INVALID_FIELD`、`MISSING_FIELD`、`UNSUPPORTED_ALGORITHM`。
 
-> 非对称验签**只做验签**，不复用 `signature` 之外的路径；缺公钥返回 `MISSING_FIELD`。
-> 解码 `exp` / `nbf` 时返回**提示性** `expired` 标记，**不**作为错误。
+> 缺密钥、缺公钥、算法不支持、密钥类型不匹配都是**结论**（写在 `verification` 里）而不是请求错误：响应仍是 `200`。
+> 解码 `exp` / `nbf` 时返回**提示性**的时间状态，**不**作为错误。
 
 ---
 
@@ -168,7 +253,7 @@ JWT 解码、编码与校验。
 | `from` | string | 是 | 源字符集；`auto` 表示自动探测 |
 | `to` | string | 是 | 目标字符集（不支持 `auto`） |
 | `bom` | bool | 否 | 是否写入 BOM（默认否） |
-| `outputEncoding` | string | 否 | 输出传输编码，默认 `base64` |
+| `outputEncoding` | string | 否 | 输出传输编码，默认 `base64`；取值 `utf8` \| `hex` \| `base64` \| `base64url` |
 
 ### 响应
 
@@ -177,12 +262,26 @@ JWT 解码、编码与校验。
 | `output` | string | 转换结果（按 `outputEncoding` 编码的文本） |
 | `encoding` | string | 实际输出编码 |
 | `detected` | string | `from: auto` 时的探测结果 |
+| `binary` | bool | 结果不是合法 UTF-8 文本时为 `true`（目标字符集非 UTF-8 时出现） |
+| `binaryBase64` | string | 原始字节的 Base64；仅 `binary` 为真时出现 |
+| `support` | object | 逐项支持说明（见下） |
 
 ### 错误
 
 `INVALID_ENCODING`、`INVALID_FIELD`。
 
 > 非法字节序列**必须**替换为 U+FFFD 并在 `meta.warnings` 中提示，**不**直接失败。
+>
+> `support` 的结构与 base64 一致：`status` 为 `supported` \| `conditional` \| `unsupported`；
+> `items[]` 为 `{ item, value, status, reason }`（`item` 取 `from` / `to` / `bom` / `outputEncoding`）；
+> `combinations[]` 为 `{ kind, from, to, status, reason }`，`kind` 为 `charset`（字符集组合）
+> 或 `option`（选项组合）；`reason` 是稳定原因码（如 `AUTO_DETECT_LIMITED`、`LOSSY_POSSIBLE`、
+> `BOM_NOT_APPLICABLE`），**不**回显用户输入。
+>
+> 下载文件名与 MIME 由输出编码决定：`utf8` → `decoded.txt`、`hex` → `decoded.hex`、
+> `base64` / `base64url` → `decoded.b64`（MIME `text/plain;charset=utf-8`）；
+> `binary` 为真时按原始字节下载为 `decoded.bin`（MIME `application/octet-stream`），
+> 此时 `output` 只是占位文本，原始字节取自 `binaryBase64`。
 
 ---
 

@@ -1,6 +1,6 @@
 # 格式化 API
 
-> 状态：Stable ｜ 适用版本：v0.12.0 ｜ 最后更新：2026-11-23
+> 状态：Stable ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-24
 
 覆盖 **11** 个格式化类工具。端点均为 `POST /api/v1/tools/{slug}`；
 除 `xml-schema-validate` 为 `standard` 档位外，其余均为 `light` 档位。
@@ -32,8 +32,11 @@
 | `indent` | int | 否 | 缩进宽度，默认 2 |
 
 - `action: validate` **不**改写内容，只返回是否合法；
-- 语法错误返回 `INVALID_JSON` / `INVALID_XML` / `INVALID_YAML` / `INVALID_TOML`，`params` 含 `line` 与 `column`；
-- 服务端**必须**在解析失败时**原样保留**用户输入（前端在错误提示中展示）。
+- 语法错误是**结论**而不是请求失败：格式化类工具返回 HTTP `200` 与 `valid: false`，
+  位置与原因放在响应的 `error` 字段里；
+- 例外是 `format-convert`：跨格式转换失败时返回
+  `INVALID_JSON` / `INVALID_YAML` / `INVALID_TOML` / `INVALID_XML`，`params` 含 `line` 与 `column`；
+- 错误响应的 `message` 与 `params` **不含**用户输入内容（字段名与枚举值可以出现）。
 
 > `js-format` 额外接受 `obfuscate` 动作，详见该工具的章节；
 > `xml-schema-validate` **不**共用这套字段（它是双输入的校验工具）。
@@ -47,8 +50,9 @@
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `input` | object | 是 | `{ data }` |
-| `action` | string | 否 | `format` \| `minify` \| `validate` |
-| `indent` | int | 否 | 缩进宽度（默认 2）；`minify` 时忽略 |
+| `action` | string | 否 | `format`（默认）\| `minify` \| `validate` \| `query` |
+| `path` | string | 否 | JSONPath 受限子集（见下）；`action: query` 时必填 |
+| `indent` | int | 否 | 缩进宽度（默认 2，取值 `0`–`10`）；`minify` 与 `query` 时忽略 |
 | `sortKeys` | bool | 否 | 是否按键排序 |
 | `escapeUnicode` | bool | 否 | 是否转义非 ASCII 字符 |
 | `dialect` | string | 否 | `json`（默认）\| `jsonc` |
@@ -57,13 +61,46 @@
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `output` | string | 格式化结果 |
-| `valid` | bool | 是否合法 |
-| `error` | object | `{ line, column, message }` |
+| `output` | string | `format` / `minify` 的结果；`validate` 与 `query` 时为空串 |
+| `valid` | bool | 内容是否合法 |
+| `found` | bool | `query` 是否命中节点；未命中不算错误 |
+| `nodeType` | string | 命中节点的类型：`object` \| `array` \| `string` \| `number` \| `boolean` \| `null`；单命中时出现 |
+| `value` | string | 命中节点的**压缩** JSON 文本；单命中时出现 |
+| `matches` | array | 通配命中的全部节点，元素为 `{ path, value }`；路径含 `[*]` 时出现 |
+| `error` | object | `{ line, column, offset, message }`；合法时缺省 |
 
 ### 错误
 
-`INVALID_JSON`、`INVALID_FIELD`。
+`MISSING_FIELD`（`action: query` 未填 `path`）、`INVALID_FIELD`（`action` / `dialect` 不在枚举内、`indent` 越界，或 `path` 使用了不支持的语法）。
+
+> 语法错误**不是**错误响应：状态码仍为 `200`，`valid` 为 `false`，位置与原因放在 `error` 里。
+> `error.message` 只给稳定的原因短语（`duplicate object key`、`trailing content`、`invalid JSONC` 等），
+> **不包含**用户输入。
+>
+> 三个位置字段的口径不同，前端按需选用：`line` 与 `column` 从 1 起算、`column` 以**字符（rune）**计，
+> 可直接用于编辑器光标定位；`offset` 是从 1 起算的**字节**偏移，供程序精确切分原文。
+> 以下三类此前无位置的错误现在都会给出位置：**重复键**（指向重复键本身）、
+> **尾随内容**（指向第一个多余字符）、**JSONC 去注释失败**（指向未闭合的注释起点）。
+
+### JSONPath 受限子集
+
+`action: query` 只接受**定位**够用的语法：
+
+| 形式 | 含义 |
+| --- | --- |
+| `$` | 根节点 |
+| `.name` | 对象成员；`name` 不能含空白、引号或方括号，含这些字符时改用 `['name']` |
+| `['name']` | 对象成员；单双引号皆可，支持 `\'`、`\"` 与 `\\` 转义，因此可含任意字符 |
+| `[n]` | 数组下标；从 0 起算，不接受负数与前导空白 |
+| `[*]` | 通配；数组按下标展开，对象按成员展开 |
+
+- 过滤器（`[?(...)]`）、脚本表达式（`[(...)]`）、递归下降（`..`）与成员通配（`.*`）**一律拒绝**，
+  返回 `INVALID_FIELD`（`field: path`，`actual` 只放简短原因标记，如 `recursive descent`、`filter or script`，
+  **不回显**填写的路径）；
+- **未命中不算错误**：返回 `found: false` 且 `valid: true`，前端据此显示「未命中」而不是错误；
+- 通配命中时返回 `matches`，每条带**规范化路径**（如 `$.items[0].id`），可直接粘回查询框再次查询；
+- 键名不是合法标识符（含空格、中文标点等）时，规范化路径改用 `['...']` 形式，并对 `\` 与 `'` 转义；
+- `query` 与 `dialect: jsonc` 可以组合：JSONC 先被抹成等长 JSON，再按路径取值。
 
 > `dialect: jsonc` 支持 `//` 行注释、`/* */` 块注释与尾逗号。
 > 注释与尾逗号在解析前被抹成**等长空白**，因此**键序、重复键检测与错误位置**
@@ -147,9 +184,12 @@
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `input` | object | 是 | `{ data }` |
-| `action` | string | 否 | `format` \| `minify` \| `validate` |
+| `action` | string | 否 | `format` \| `minify` \| `validate` \| `extract` |
 | `indent` | int | 否 | 缩进宽度 |
 | `removeComments` | bool | 否 | 是否移除注释（默认 `false`，即保留注释） |
+| `includeLinks` | bool | 否 | 提取时是否把链接地址附在链接文字后（默认 `false`）；仅 `extract` 生效 |
+| `blockSeparator` | string | 否 | 块级元素之间的分隔：`blankLine`（默认，空一行）\| `newline` \| `space`；仅 `extract` 生效 |
+| `preservePre` | bool | 否 | 提取时是否保留 `<pre>` 内的原始换行与空白（默认 `false`）；仅 `extract` 生效 |
 
 ### 响应
 
@@ -158,15 +198,31 @@
 | `output` | string | 结果 |
 | `valid` | bool | 是否合法 |
 | `error` | object | `{ line, column, message }` |
+| `text` | string | 提取出的纯文本；仅 `extract` 动作填充，其余动作为空串 |
+| `skippedScriptBlocks` | int | 提取时跳过的 `<script>` 块数 |
+| `skippedStyleBlocks` | int | 提取时跳过的 `<style>` 块数 |
+| `skippedComments` | int | 提取时跳过的注释数 |
 
 ### 错误
 
-`INVALID_FIELD`、`INVALID_XML`。
+`INVALID_FIELD`（`action` 非法、`blockSeparator` 取值非法）、`INVALID_XML`。
 
 > 美化与压缩保留脚本、混合文本及 `pre` / `textarea` 子树中的有效空白；仅纯块级结构之间可以调整排版空白。
 > `removeComments` 为 `true` 时移除**普通注释**，条件注释（`<!--[if …]>`）**始终保留** ——
 > 它里面装的是标记，删掉会改变旧版浏览器的渲染结果。
 > 输出**必须**经过 HTML 转义上下文处理，**禁止**直接回显未净化内容到可执行上下文。
+
+#### 提取文本
+
+`extract` 从解析树里提取可见文本：
+
+- `script` / `style` 子树**整体跳过**（不执行、不进入结果），只计数；
+- 注释跳过并计数；HTML 实体由解析器解码；
+- 块级元素之间按 `blockSeparator` 分隔；
+- `includeLinks` 为 `true` 时，链接地址以 ` [地址]` 追加在链接文字之后；
+- `preservePre` 为 `false` 时，`<pre>` 内的换行被压成一行。
+
+> `extract` 的输出是**纯文本**，不含标签；它不是净化结果，也不执行任何脚本。
 
 ---
 
@@ -177,9 +233,10 @@
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `input` | object | 是 | `{ data }` |
-| `action` | string | 否 | `format` \| `minify` \| `validate` |
+| `action` | string | 否 | `format` \| `minify` \| `validate` \| `extract` |
 | `indent` | int | 否 | 缩进宽度 |
 | `keepComments` | bool | 否 | 是否保留注释（默认 `true`） |
+| `includeAttributes` | bool | 否 | 提取时是否把属性写进文本（默认 `false`）；仅 `extract` 生效 |
 
 ### 响应
 
@@ -188,14 +245,29 @@
 | `output` | string | 结果 |
 | `valid` | bool | 是否合法 |
 | `error` | object | `{ line, column, message }` |
+| `text` | string | 提取出的纯文本；仅 `extract` 动作填充，其余动作为空串 |
+| `skippedProcessingInstructions` | int | 提取时丢弃的处理指令数（含 XML 声明） |
+| `skippedComments` | int | 提取时丢弃的注释数 |
 
 ### 错误
 
-`INVALID_XML`、`INVALID_FIELD`。
+`INVALID_XML`、`INVALID_FIELD`（`action` 非法）。
 
 ### 警告
 
 `COMMENTS_LOST` —— 规范化过程中注释被丢弃。
+
+#### 提取文本
+
+`extract` 从 XML 里提取纯文本：
+
+- 文本按**文档顺序**逐行输出，行之间用换行分隔；
+- CDATA 段**保留**为文本内容；
+- 处理指令（含 XML 声明 `<?xml …?>`）与注释**丢弃**并计数；
+- `includeAttributes` 为 `true` 时，属性以 ` {name="value", other="value"}` 的形式追加在所属元素之后；
+- **带 `DOCTYPE` 声明的文档一律拒绝**：`valid` 为 `false`，`error.message` 为 `DOCTYPE is not supported`，
+  `error.line` 指向 `<!DOCTYPE` 所在行。DOCTYPE 是 XXE 的入口，提取动作不处理这类文档。
+  `format` / `minify` / `validate` 三个动作**不**因此拒绝。
 
 ---
 
@@ -281,15 +353,25 @@ JSON / YAML / TOML / XML 之间的结构转换。
 | `from` | string | 实际使用的源格式 |
 | `to` | string | 实际使用的目标格式 |
 | `lossy` | bool | 是否有信息丢失 |
-| `lossyReason` | string | 丢失原因 |
+| `lossyReason` | string | 丢失原因**枚举码**：首个丢失条目的 `kind`；无损时为空串 |
+| `losses` | array | 丢失条目 `{ path, kind, detail }`；`path` 为点号路径（数组下标写作 `name[0]`），`kind` 与 `detail` 为稳定码 |
+
+`kind` 取值：`xmlAttributes`（XML 属性丢失）、`mixedContent`（混合内容丢失）、`nullDropped`（空值丢失）；
+`detail` 取值：`attributesDropped`、`textMergedWithChildren`、`nullRenderedAsEmpty`。
+两者都是**稳定码**，文案由前端按语言组装。
 
 ### 错误
 
-`INVALID_JSON` / `INVALID_YAML` / `INVALID_TOML` / `INVALID_XML`、`UNSUPPORTED_FORMAT`。
+`INVALID_JSON` / `INVALID_YAML` / `INVALID_TOML` / `INVALID_XML`、`UNSUPPORTED_FORMAT`、
+`INVALID_FIELD`（XML 缺少根元素、或内容无法渲染为带根元素的 XML）。
+
+> XML 缺少根元素与空对象渲染为 XML 都按 `INVALID_FIELD` 处理，
+> `params.field` 为 `input`，**不回显**用户输入。
 
 ### 警告
 
 `LOSSY_FORMAT` —— 结构无法完全映射（例如 XML 元素名无法表达为 JSON key，或 TOML 顶层非表结构）。
+警告与 `losses` 清单同源：只要 `lossy` 为 `true` 就会下发该警告。
 
 ---
 

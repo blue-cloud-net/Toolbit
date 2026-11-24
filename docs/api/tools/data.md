@@ -1,6 +1,6 @@
 # 数据 API
 
-> 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-11-18
+> 状态：Stable ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-24
 
 覆盖 **14** 个数据类工具。端点均为 `POST /api/v1/tools/{slug}`。
 
@@ -181,16 +181,42 @@ UUID 生成。
 
 ## qr-code
 
-二维码生成与识别。
+二维码生成与识别。生成时可以直接给内容，也可以给一个**场景**（`scenario`），
+由服务端按场景拼装载荷并转义；识别时回报内容的类别（`contentKind`），
+能识别成场景时一并给出结构化的 `scenario`。
 
 ### 请求
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `operation` | string | 是 | `generate` \| `decode` |
-| `text` | string | `generate` 时是 | 二维码内容 |
+| `text` | string | `generate` 时是 | 二维码内容；与 `scenario` 二选一，两者都给时以 `scenario` 为准 |
+| `scenario` | object | 否 | 场景：`{ kind, fields }`，`kind` ∈ `url` `wifi` `vcard` `sms` `email` `geo` `text` |
 | `options` | object | 否 | `{ size, margin, ecLevel, fg, bg }` |
 | `imageBase64` | string | `decode` 时是 | 待识别的二维码图片（base64 的 PNG / JPEG） |
+
+### 场景字段
+
+| `kind` | 必填字段 | 可选字段 | 拼装出的载荷 |
+| --- | --- | --- | --- |
+| `url` | `url` | — | 链接原文 |
+| `wifi` | `ssid`、`encryption` | `password`、`hidden` | `WIFI:T:<encryption>;S:<ssid>[;P:<password>][;H:true];;` |
+| `vcard` | `name` | `phone`、`email`、`org`、`title`、`url` | `BEGIN:VCARD` … `END:VCARD`（vCard 3.0） |
+| `sms` | `phone`、`message` | — | `smsto:<phone>:<message>` |
+| `email` | `email` | `subject`、`body` | `mailto:<email>[?subject=…&body=…]` |
+| `geo` | `lat`、`lon` | `altitude` | `geo:<lat>,<lon>[,<altitude>]` |
+| `text` | `text` | — | 文本原文 |
+
+> `wifi.encryption` ∈ `WPA` `WEP` `nopass`；`nopass` 不允许同时给 `password`。
+> `wifi.hidden` ∈ `true` `false`；`geo.lat` ∈ `-90..90`，`geo.lon` ∈ `-180..180`，`geo.altitude` 为数值。
+> 场景里出现未知字段名返回 `INVALID_FIELD`，缺少必填字段返回 `MISSING_FIELD`。
+
+### 转义规则
+
+- **Wi-Fi**：`\` `;` `,` `:` `"` 五个分隔符一律加 `\` 前缀转义，SSID 与口令同样处理。
+- **vCard**：字段值转义 `\` `,` `;` 与换行；每行按 **75 字节**折行，续行以一个空格开头；行尾用 CRLF。
+- **邮件**：`subject` 与 `body` 按 RFC 3986 百分号编码（保留 `A-Z` `a-z` `0-9` `-` `_` `.` `~`）。
+- **短信 / 地理位置 / 链接 / 文本**：不做额外转义。
 
 ### 响应
 
@@ -200,7 +226,10 @@ UUID 生成。
 | `pngBase64` | string | 位图（`generate`） |
 | `dimension` | number | 模块边长，含静默区（`generate`） |
 | `moduleSize` | number | 模块的像素边长（`generate`） |
+| `payload` | string | 拼装好的载荷（`generate`，场景模式） |
+| `scenario` | object | 场景：生成时回显请求的场景，识别时是解析出的场景 |
 | `content` | string | 识别内容（`decode`） |
+| `contentKind` | string | 识别内容的类别（`decode`）：`url` `wifi` `vcard` `sms` `email` `geo` `text` `unknown` |
 | `format` | string | 图片格式（`decode`） |
 
 ### 错误
@@ -208,6 +237,8 @@ UUID 生成。
 `INVALID_FIELD`、`MISSING_FIELD`、`TOO_LARGE`。
 
 > `ecLevel` ∈ `L` `M` `Q` `H`（默认 `M`）。生成内容长度上限 4 KB。
+> 错误消息只回显字段名与枚举值，**不回显**场景字段内容（口令等敏感值）。
+> `contentKind` 为 `unknown` 表示内容为空或无法归入上述类别。
 
 ---
 
@@ -254,9 +285,23 @@ CSV 与 JSON 互转（CSV Converter）。
 | --- | --- | --- | --- |
 | `operation` | string | 否 | `csvToJson` / `jsonToCsv`，默认 `csvToJson` |
 | `input` | string | 是 | 源数据文本 |
-| `delimiter` | string | 否 | CSV 分隔符，单字符，默认 `,` |
-| `hasHeader` | bool | 否 | 首行是否为表头，默认 `false` |
-| `pretty` | bool | 否 | 输出是否缩进，默认 `false` |
+| `delimiterPreset` | string | 否 | 分隔符预设：`comma`（默认）/ `tab` / `semicolon` / `pipe` / `custom` |
+| `delimiter` | string | 否 | 自定义分隔符（单字符），仅 `delimiterPreset = custom` 时生效 |
+| `hasHeader` | bool | 否 | 首行是否为表头，**缺省 `false`** |
+| `pretty` | bool | 否 | 输出是否缩进，缺省 `false` |
+| `transpose` | bool | 否 | 转置（行列互换），缺省 `false` |
+| `trimSpace` | bool | 否 | 去除每个单元格两端空白，缺省 `false` |
+| `strictQuotes` | bool | 否 | 关闭宽松引号解析，引号不合法时报错，缺省 `false` |
+| `columns` | object | 否 | 列处理，见下表 |
+
+`columns` 子字段：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `select` | array | 只保留这些列；为空表示不筛选 |
+| `drop` | array | 丢弃这些列；**与 `select` 同时出现时以 `drop` 为准** |
+| `rename` | object | 旧列名 → 新列名映射；新名与其它列重名时报 `INVALID_FIELD` |
+| `order` | array | 指定列顺序；未列出的列保持原顺序并排在后面 |
 
 ### 响应
 
@@ -267,12 +312,44 @@ CSV 与 JSON 互转（CSV Converter）。
 | `rowCount` | int | 数据行数 |
 | `columnCount` | int | 列数 |
 | `columns` | array | 列名列表 |
+| `preview` | object | 结果预览，见下表 |
+
+`preview` 子字段：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `columns` | array | 预览的列名列表 |
+| `rows` | array | 预览数据行，**最多 20 行**；单元格一律为字符串 |
 
 ### 错误
 
 `MISSING_FIELD`、`INVALID_FIELD`。
 
-> CSV 解析允许宽松引号（`LazyQuotes`）；无表头时列名按 `column1`、`column2` 生成。
+| 场景 | 错误码 | `params` |
+| --- | --- | --- |
+| `delimiterPreset` 不在枚举内 | `INVALID_FIELD` | `field = delimiterPreset` |
+| 自定义分隔符为空或多字符 | `INVALID_FIELD` | `field = delimiter` |
+| 严格引号模式下引号不合法 | `INVALID_FIELD` | `field = input` |
+| `rename` 后列名重复 | `INVALID_FIELD` | `field = columns` |
+
+> 错误信息**不回显输入内容**：字段名与枚举值可回显，CSV 解析器的原始报错文本一律不透出。
+
+### 警告
+
+| 警告码 | 触发条件 | 参数 |
+| --- | --- | --- |
+| `CSV_RAGGED_ROWS` | 行的列数与表头不一致（少则补空串、多则截断） | `rows`：受影响行数 |
+| `CSV_BOM_STRIPPED` | 输入开头是 UTF-8 BOM，已剥离 | — |
+
+### 语义
+
+- **列处理顺序**：`select`（筛选）→ `drop`（丢弃，**优先于 `select`**）→ `rename`（重命名）→ `order`（排序）。
+  `order` 里列过的列按该顺序排列，其余列保持原顺序并排在后面。
+- **转置**（`transpose`）：把表头行与数据行当成一个矩阵整体转置，原来的列变成行；CSV→JSON 与 JSON→CSV 双向支持，转置两次回到原样。列处理**先于**转置执行。
+- **补位与截断**：行的列数少于表头时补空串，多于表头时截断，并下发 `CSV_RAGGED_ROWS`。
+- **重名表头**：用户自己写的表头可能重复（如 `a,a`）；同名列以**最后一列**为准，JSON 里只出现一个键。
+- **宽松引号**：默认允许宽松引号解析（`LazyQuotes`）；`strictQuotes = true` 时引号不合法返回 `INVALID_FIELD`。
+- **无表头**：列名按 `column1`、`column2` 生成；JSON→CSV 时列名取所有对象的键并集并排序，保证输出稳定。
 
 ---
 

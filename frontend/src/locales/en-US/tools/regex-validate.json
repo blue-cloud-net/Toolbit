@@ -24,22 +24,25 @@
     "suggestions": "Suggestions",
     "suggestionCode": "Code",
     "suggestionPriority": "Priority",
-    "suggestionMessage": "Message",
-    "reason": "Error reason"
+    "messageCode": "Error type",
+    "errorOffset": "Byte offset",
+    "suggestion": "Suggestion",
+    "noSuggestions": "No suggestions"
   },
   "examples": [
     {
       "label": "Validate a phone pattern",
-      "value": "{\"pattern\":\"^1[3-9]\\\\d{9}$\"}"
+      "value": "^1[3-9]\\\\d{9}$"
     },
     {
       "label": "Validate a broken pattern",
-      "value": "{\"pattern\":\"([a-z\"}"
+      "value": "([a-z"
     }
   ],
   "hints": {
     "pattern": "This tool only validates and never matches, so it accepts no subject text and cannot time out.",
-    "output": "A valid pattern reports the capture group count and suggestions; an invalid one reports the exact position."
+    "output": "A valid pattern reports the capture group count and suggestions; an invalid one reports the exact position.",
+    "dialect": "The server always uses RE2 (Go regular expressions); extended mode (x) strips whitespace and # comments before compiling and never emits a (?x) prefix."
   },
   "faq": [
     {
@@ -49,6 +52,10 @@
     {
       "q": "How does this differ from the regex tester?",
       "a": "The regex tester actually matches text and lists every hit; this tool only judges whether the expression itself is valid."
+    },
+    {
+      "q": "How is extended mode (x) handled?",
+      "a": "The server strips whitespace and # comments itself before compiling, so writing (?x) in the pattern is neither needed nor supported."
     }
   ]
 }

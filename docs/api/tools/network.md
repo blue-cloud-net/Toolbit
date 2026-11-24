@@ -1,6 +1,6 @@
 # 网络 API
 
-> 状态：Stable ｜ 适用版本：v0.11.0 ｜ 最后更新：2026-11-18
+> 状态：Stable ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-24
 
 覆盖 **13** 个网络类工具。其中 5 个由服务端出网，`websocket-test` 为**纯前端**工具（无后端端点），
 `mime-lookup`、`http-status`、`dns-servers` 与 `common-ports` 为**纯查表**工具（不出网）。
@@ -136,6 +136,7 @@ WebSocket：`GET /api/v1/tools/ssl-check/stream`。协议细节见 [../README.md
 | `clients` | array | 否 | 要模拟的客户端画像 id，缺省跑全部 |
 | `probes` | array | 否 | 要探测的凭据画像 id，缺省跑全部 |
 | `budgetMs` | int | 否 | 总预算，默认 `60000`，上限 `180000` |
+| `trustedRoots` | string | 否 | 显式提供的信任根（PEM 文本），上限 `64 KiB`；非空时**替代**系统信任库参与验签 |
 
 `checks` 合法取值：`protocols` `ciphers` `features` `clients` `cert` `revocation` `caa` `hsts`。
 
@@ -168,7 +169,7 @@ resolve → connect → handshake → certificate → protocols → ciphers
 | `endpoint` | object | `{ host, port, sni, addr, elapsedMs }` |
 | `negotiated` | object | `{ version, versionWire, cipher, cipherId, keyExchangeGroup, peerSignatureAlgorithm, alpn }` |
 | `certificate` | object | 叶证书摘要，见下 |
-| `chain` | object | 证书链，**与 `cert-chain-parse` 的响应同构**（`count` / `chain[]` / `ordered` / `missingRoot` / `selfSigned`） |
+| `chain` | object | 证书链，**与 `cert-chain-parse` 的响应同构**（`count` / `chain[]` / `ordered` / `missingRoot` / `selfSigned`）；`cert-chain-parse` 独有的 `linkBasis` / `signaturesVerified` / `linkVerified` 不在扫描结果里 |
 | `protocols` | array | `[{ version, versionWire, supported, negotiatedCipher?, reason? }]` |
 | `ciphers` | array | `[{ version, name, id, family, bits, kex, verdict }]` |
 | `features` | array | `[{ id, label, status, detail? }]` |
@@ -177,6 +178,8 @@ resolve → connect → handshake → certificate → protocols → ciphers
 | `revocation` | object | `{ ocsp[], crl[], stapled? }`，主动查询项为 `{ url, status, thisUpdate?, nextUpdate?, error? }`；`stapled` 见下 |
 | `hsts` | object | `{ present, maxAge, includeSubDomains, preload, error? }` |
 | `grade` | object | `{ letter, score, categories, caps[], issues[] }` |
+| `trust` | object | `{ source, rootCount }`：本次验签用的信任来源与信任根数量，见下 |
+| `checks` | array | 各检查项结论 `[{ id, status, reason? }]`，见下 |
 | `chains` | array | 抓到的全部证书链，结构同 `cert-chain-fetch` 的 `chains[]` |
 | `probes` | array | 各凭据画像的探测结论 `[{ id, supported, reason?, protocol?, cipher?, version? }]` |
 
@@ -204,6 +207,26 @@ resolve → connect → handshake → certificate → protocols → ciphers
 | `sctCount` / `mustStaple` | 透明度与装订声明 |
 | `chainValid` / `verified` / `implicitTrust` | 链验证结论 |
 | `chainErrors[]` | 链验证错误码 |
+
+#### 信任来源与「未检测」
+
+`trust.source` ∈ `system`（系统信任库）| `user`（客户端显式提供）| `implicit`（**两者都没有**）。
+`trust.rootCount` 是参与验签的信任根数量。
+
+`implicit` 表示**验签没有执行**（没有可用信任库），因此：
+
+- 它**不是**「不可信」：评级既不因此封顶 `T`，也不把证书象限归零；
+- `grade.issues[]` 里会记一条 `{ id: "certNoTrustStore", impact: "unknown" }`；
+- 只有**真实验签失败**（`chainValid` 为假且不是隐式信任）才会封顶 `T`
+  并触发 `UNTRUSTED_CHAIN` 警告。
+
+`checks[].status` ∈ `ran` | `skipped` | `unsupported`：
+
+- `skipped`：按参数未启用；
+- `unsupported`：启用了，但在当前目标上做不到，`reason` 是稳定码
+  （如 `noRevocationUrl`）。
+
+「没跑」由 `checks[]` 表达，**不**再混进 `grade.issues[]`。
 
 #### 稳定标识
 
@@ -338,7 +361,7 @@ DNS 记录查询（需出网）。
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `host` | string | 是 | 域名 |
-| `type` | string | 是 | `A` `AAAA` `CNAME` `MX` `TXT` `NS` `SOA` `SRV` `CAA` `PTR` `ANY` |
+| `type` | string | 是 | `A` `AAAA` `CNAME` `MX` `TXT` `NS` `SOA` `SRV` `CAA` `PTR` `DS` `DNSKEY` `RRSIG` `ANY` |
 | `servers` | array | 否 | 自定义服务器 `[{ proto, addr }]`；`proto` ∈ `udp` \| `tcp` \| `dot` \| `doh`，最多 8 台 |
 | `timeoutMs` | int | 否 | 单服务器超时，默认 `5000` |
 
@@ -349,8 +372,20 @@ DNS 记录查询（需出网）。
 | `host` / `type` | string | 回显请求 |
 | `perServer` | array | `[{ server, proto, latencyMs, answers[], error }]` |
 
-`answers[]` 为 `{ name, type, ttl, value }`；`error` 成功时为 `null`，
-形如 `{ code, message }`。
+`answers[]` 为 `{ name, type, ttl, value }`；DNSSEC 记录另带 `details`（见下）；
+`error` 成功时为 `null`，形如 `{ code, message }`。
+
+DNSSEC 记录（`DS` / `DNSKEY` / `RRSIG`）的 `answers[]` 另带 `details` 对象，
+键值都是字符串，按记录类型给出该记录的关键字段：
+
+| 记录类型 | `details` 的键 |
+| --- | --- |
+| `DS` | `keyTag` `algorithm` `digestType` `digest` |
+| `DNSKEY` | `flags` `protocol` `algorithm` `publicKey` |
+| `RRSIG` | `typeCovered` `algorithm` `labels` `origTtl` `expiration` `inception` `keyTag` `signer` |
+
+其它记录类型不带 `details`。`DNSKEY` 记录本身不含密钥标签，
+需要时看同一条链上的 `DS` 或 `RRSIG` 的 `keyTag`。
 
 ### 错误
 
@@ -370,6 +405,8 @@ DNS 记录查询（需出网）。
 > **一致**、**存在差异**、**不适用**（成功服务器不足两台，没有可比对象）。
 > DoH 需要完整的 `https://` 地址；DoT 固定 `853` 端口。
 > `ANY` 查询可能被上游服务器拒绝，部分服务商已不再支持。
+> DNSSEC 三类记录需要**权威服务器**才会返回；递归解析器通常只给 `RRSIG` 与 `DNSKEY`，
+> `DS` 要在父区查询。
 
 ---
 
@@ -419,6 +456,9 @@ DNS 服务器目录（**纯查表，不出网**）。
 > 目录是**内置快照**，运行期不联网，也不做实时可达性检测 ——
 > 想验证某台服务器能否解析，请用 [dns-lookup](#dns-lookup) 实测。
 > 目录里的每个端点都**可直接**作为 `dns-lookup` 的 `servers[]` 条目使用。
+> 前端「实测」**不再拼 URL 查询参数**：选中端点后由「下一步」卡片把协议与地址暂存到
+> **内存**（不进 URL、不写浏览器存储），确认对话框确认后才跳转到 [dns-lookup](#dns-lookup)
+> 并预填该端点。
 
 ---
 
@@ -488,9 +528,10 @@ DNS 服务器目录（**纯查表，不出网**）。
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `supported` | bool | 该域名是否可以启用 DNSSEC |
-| `dnssecEnabled` | bool | 当前是否已启用（存在 DS 或 DNSKEY） |
+| `supported` | bool | 该域名是否已具备可验证的 DNSSEC 部署（与 `dnssecEnabled` 同口径） |
+| `dnssecEnabled` | bool | 当前是否已启用（存在 RRSIG 签名） |
 | `dsPresent` | bool | 是否存在 DS 记录 |
+| `dnskeyPresent` | bool | 是否存在 DNSKEY 记录 |
 | `sigPresent` | bool | 响应中是否带 RRSIG |
 | `chainOfTrust` | array | 逐级 DS 的结果，形如 `example.com: DS 存在` |
 
@@ -499,7 +540,8 @@ DNS 服务器目录（**纯查表，不出网**）。
 `MISSING_FIELD`、`INVALID_DOMAIN`、`DNS_ERROR`、`UPSTREAM_ERROR`、`UPSTREAM_TIMEOUT`、
 `SSRF_BLOCKED`、`NETWORK_DISABLED`。
 
-> 逐级向上查 DS（最多 3 级），并结合 DNSKEY 判断是否已启用。
+> 逐级向上查 DS（最多 3 级），并结合 RRSIG 签名判断是否已启用：
+> 只有 DS 或只有 DNSKEY 都**不**构成可验证的部署。
 
 ---
 

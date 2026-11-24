@@ -11,10 +11,12 @@ import { useI18n } from 'vue-i18n'
 
 import MaterialInput from '@/components/tool/MaterialInput.vue'
 import KeyInput from '@/components/tool/KeyInput.vue'
+import PlatformMaterialsCard from '@/components/tool/PlatformMaterialsCard.vue'
 import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
+import ToolHints from '@/components/tool/ToolHints.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
@@ -47,6 +49,8 @@ const caCerts = ref('')
 const caCertsFormat = ref('auto')
 const passphrase = ref('')
 const friendlyName = ref('')
+/** 「按目标平台需要哪些文件」卡片选中的平台。 */
+const platform = ref('nginx')
 
 const {
   state,
@@ -220,6 +224,14 @@ function fillExample(): void {
       <p class="prose">
         {{ t('tools.pfx-pack.description') }}
       </p>
+      <ToolHints
+        :keys="[
+          'tools.pfx-pack.hints.mismatch',
+          'tools.pfx-pack.hints.passphrase',
+          'tools.pfx-pack.hints.binary',
+        ]"
+      />
+      <PlatformMaterialsCard v-model="platform" />
     </template>
 
     <template #faq>

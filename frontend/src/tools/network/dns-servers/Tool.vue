@@ -18,16 +18,24 @@ import { useI18n } from 'vue-i18n'
 
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
 import FilterChips, { type FilterChipOption } from '@/components/tool/FilterChips.vue'
+import NextStepCard, { type NextStepField } from '@/components/tool/NextStepCard.vue'
 import ResultPanel from '@/components/tool/ResultPanel.vue'
 import SearchField from '@/components/tool/SearchField.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useLiveFilter } from '@/composables/useLiveFilter'
+import { toolName } from '@/tools/meta'
+import {
+  handoffCandidates,
+  handoffFieldLabelKey,
+  handoffReasonKey,
+  type HandoffCandidate,
+} from '@/tools/network/handoffMatrix'
 
 import { EXAMPLES } from './example'
 import ServerCards from './ServerCards.vue'
-import type { DNSServerEntry, DNSServersResult } from './types'
+import type { DNSCardEndpoint, DNSServerEntry, DNSServersResult } from './types'
 
 /** 显示模式：卡片（按服务商分组）或列表（逐行成表）。 */
 type ViewMode = 'card' | 'list'
@@ -50,7 +58,7 @@ const PROTOS = ['udp', 'tcp', 'dot', 'doh']
 /** 地址族枚举（与后端 `DNSServerFamilies` 对应）。 */
 const FAMILIES = ['ipv4', 'ipv6', 'domain']
 
-const { t, tm } = useI18n()
+const { t, tm, locale } = useI18n()
 
 const query = ref('')
 /** 地区：单选，空串表示全部。 */
@@ -269,26 +277,78 @@ function protoLevel(proto: string): 'success' | 'warning' | 'info' | 'muted' {
   }
 }
 
-/** 表格行；每行带「实测」跳转。 */
+/** 选中的端点（协议 + 地址）。 */
+const selected = ref<{ proto: string; addr: string } | null>(null)
+
+/**
+ * 表格行。
+ *
+ * 行尾不再挂「实测」链接：跳转改由**交接模块**完成
+ * （选中一行 → 「下一步」卡片 → 确认对话框），URL 传参路径已移除。
+ */
 const rows = computed<DataTableRow[]>(() =>
-  visible.value.map((entry) => ({
-    key: `${entry.provider}-${entry.proto}-${entry.addr}`,
-    badges: { proto: protoLevel(entry.proto) },
-    to: {
-      name: 'tool',
-      params: { slug: 'dns-lookup' },
-      query: { proto: entry.proto, addr: entry.addr },
-    },
-    cells: {
-      provider: entry.provider,
-      providerEn: entry.providerEn,
-      proto: PROTO_LABELS.value[entry.proto] ?? entry.proto,
-      addr: entry.addr,
-      family: FAMILY_LABELS.value[entry.family] ?? entry.family,
-      note: entry.note,
-    },
-  })),
+  visible.value.map((entry) => {
+    const key = `${entry.provider}-${entry.proto}-${entry.addr}`
+    const isSelected = selected.value?.addr === entry.addr && selected.value?.proto === entry.proto
+    return {
+      key,
+      badges: { proto: protoLevel(entry.proto) },
+      cellLevels: isSelected ? { addr: 'success' } : undefined,
+      cells: {
+        provider: entry.provider,
+        providerEn: entry.providerEn,
+        proto: PROTO_LABELS.value[entry.proto] ?? entry.proto,
+        addr: entry.addr,
+        family: FAMILY_LABELS.value[entry.family] ?? entry.family,
+        note: entry.note,
+      },
+    }
+  }),
 )
+
+/** 行键 → 条目（点行时取回协议与地址）。 */
+const entryByKey = computed(() => {
+  const map = new Map<string, DNSServerEntry>()
+  for (const entry of visible.value) {
+    map.set(`${entry.provider}-${entry.proto}-${entry.addr}`, entry)
+  }
+  return map
+})
+
+/** 选中一个端点。 */
+function selectEndpoint(proto: string, addr: string): void {
+  selected.value = { proto, addr }
+}
+
+/** 列表模式：点行即选中。 */
+function onRowClick(row: DataTableRow): void {
+  const entry = entryByKey.value.get(row.key ?? '')
+  if (entry) {
+    selectEndpoint(entry.proto, entry.addr)
+  }
+}
+
+/** 卡片模式：点「选用」即选中。 */
+function onSelectEndpoint(endpoint: DNSCardEndpoint): void {
+  selectEndpoint(endpoint.primaryProto, endpoint.addr)
+}
+
+/** 可交接的目标（把选中的 DNS 服务器带给 DNS 查询）。 */
+const handoffList = computed(() =>
+  handoffCandidates('dns-servers', {
+    proto: selected.value?.proto ?? '',
+    addr: selected.value?.addr ?? '',
+  }),
+)
+
+/** 交接字段预览（供确认对话框展示）。 */
+function handoffFields(candidate: HandoffCandidate): NextStepField[] {
+  return Object.entries(candidate.fields).map(([key, value]) => ({
+    key,
+    label: t(handoffFieldLabelKey('dns-servers', key)),
+    value,
+  }))
+}
 
 /** 结果文本：可见端点逐行给出（制表符分隔）。 */
 const resultText = computed(() =>
@@ -396,6 +456,8 @@ const faq = computed<FaqItem[]>(() => tm('tools.dns-servers.faq') as FaqItem[])
             :proto-labels="PROTO_LABELS"
             :family-labels="FAMILY_LABELS"
             :region-labels="REGION_LABELS"
+            :selected-addr="selected?.addr"
+            @select="onSelectEndpoint"
           />
 
           <DataTable
@@ -404,8 +466,9 @@ const faq = computed<FaqItem[]>(() => tm('tools.dns-servers.faq') as FaqItem[])
             :columns="columns"
             :rows="rows"
             :copy-column="'addr'"
-            :action-label="t('tools.dns-servers.actions.lookup')"
             :empty="t('tools.dns-servers.results.empty')"
+            clickable
+            @row-click="onRowClick"
           />
 
           <p
@@ -414,6 +477,20 @@ const faq = computed<FaqItem[]>(() => tm('tools.dns-servers.faq') as FaqItem[])
           >
             {{ t('tools.dns-servers.results.empty') }}
           </p>
+
+          <p class="handoff__hint">
+            {{ t('tools.dns-servers.hints.handoff') }}
+          </p>
+
+          <NextStepCard
+            v-for="candidate in handoffList"
+            :key="candidate.target"
+            class="handoff__card"
+            :target="candidate.target"
+            :title="toolName(candidate.target, locale)"
+            :reason="t(handoffReasonKey('dns-servers', candidate.target))"
+            :fields="handoffFields(candidate)"
+          />
         </template>
       </ResultPanel>
     </template>
@@ -473,6 +550,17 @@ const faq = computed<FaqItem[]>(() => tm('tools.dns-servers.faq') as FaqItem[])
   font-size: var(--tb-font-sm);
   color: var(--tb-text-tertiary);
   text-align: center;
+}
+
+.handoff__hint {
+  margin: var(--tb-space-3) 0 0;
+  font-size: var(--tb-font-xs);
+  color: var(--tb-text-tertiary);
+}
+
+.handoff__card {
+  display: block;
+  margin-top: var(--tb-space-2);
 }
 
 .prose {

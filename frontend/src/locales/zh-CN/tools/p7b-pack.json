@@ -9,12 +9,15 @@
   "results": {
     "output": "证书袋（PEM）",
     "certCount": "证书张数",
-    "length": "容器字节数"
+    "length": "容器字节数",
+    "downloadHint": "下载得到的是真实的 PKCS#7 DER 二进制文件（MIME application/x-pkcs7-certificates），可直接交给服务器导入。",
+    "downloadP7b": "下载 bundle.p7b"
   },
   "views": {
     "summary": "摘要",
     "pem": "PEM 产物",
-    "der": "DER（Base64）"
+    "der": "DER（Base64）",
+    "derBase64": "DER（Base64 文本）"
   },
   "examples": [
     {

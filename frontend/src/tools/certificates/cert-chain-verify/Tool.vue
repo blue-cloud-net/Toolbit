@@ -12,12 +12,19 @@ import { useI18n } from 'vue-i18n'
 
 import MaterialInput from '@/components/tool/MaterialInput.vue'
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
+import PlatformMaterialsCard from '@/components/tool/PlatformMaterialsCard.vue'
+import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
+import {
+  hostnameErrorKey,
+  hostnameStatusKey,
+  hostnameStatusLevel,
+} from '@/tools/certificates/chainLinks'
 import { DEFAULT_EXAMPLE } from '@/tools/certificates/cert-chain-verify/example'
 
 /** 后端 cert-chain-verify 工具的响应。 */
@@ -27,6 +34,8 @@ interface ChainVerifyResult {
   details: { subject: string; issuer: string; valid: boolean; reason: string }[]
   hostnameMatch: boolean
   hostnameError: string
+  hostnameStatus: string
+  chainPem: string
   implicitTrust: boolean
 }
 
@@ -44,6 +53,8 @@ const trustedRoots = ref('')
 const trustedRootsFormat = ref('auto')
 const atTime = ref('')
 const host = ref('')
+/** 「按目标平台需要哪些文件」卡片选中的平台。 */
+const platform = ref('nginx')
 
 const {
   state,
@@ -72,7 +83,7 @@ const resultText = computed(() => {
   const head = [
     `${t('tools.cert-chain-verify.results.valid')}: ${result.valid}`,
     `${t('tools.cert-chain-verify.results.implicitTrust')}: ${result.implicitTrust}`,
-    `${t('tools.cert-chain-verify.results.hostnameMatch')}: ${result.hostnameMatch}`,
+    `${t('tools.cert-chain-verify.results.hostnameStatus')}: ${result.hostnameStatus}`,
   ]
   if (result.hostnameError) {
     head.push(`${t('tools.cert-chain-verify.results.hostnameError')}: ${result.hostnameError}`)
@@ -112,9 +123,9 @@ const stats = computed<StatGridItem[]>(() => {
       level: result.valid ? ('success' as const) : ('danger' as const),
     },
     {
-      label: t('tools.cert-chain-verify.results.hostnameMatch'),
-      value: result.hostnameMatch ? t('common.states.yes') : t('common.states.no'),
-      level: result.hostnameMatch ? ('success' as const) : ('danger' as const),
+      label: t('tools.cert-chain-verify.results.hostnameStatus'),
+      value: t(`tools.common.cert.hostname.${hostnameStatusKey(result.hostnameStatus)}`),
+      level: hostnameStatusLevel(result.hostnameStatus),
     },
     {
       label: t('tools.cert-chain-verify.results.implicitTrust'),
@@ -130,7 +141,7 @@ const stats = computed<StatGridItem[]>(() => {
   if (result.hostnameError) {
     items.push({
       label: t('tools.cert-chain-verify.results.hostnameError'),
-      value: result.hostnameError,
+      value: t(`tools.common.cert.hostname.error.${hostnameErrorKey(result.hostnameError)}`),
       level: 'danger',
     })
   }
@@ -187,7 +198,7 @@ const verdict = computed(() => {
   if (!result.valid) {
     return { level: 'danger' as const, label: t('tools.common.verdict.fail') }
   }
-  if (!result.hostnameMatch) {
+  if (result.hostnameStatus === 'mismatch') {
     return { level: 'warning' as const, label: t('tools.common.verdict.warn') }
   }
   return { level: 'success' as const, label: t('tools.common.verdict.pass') }
@@ -321,6 +332,30 @@ function fillExample(): void {
             :rows="detailRows"
             :copy-column="'subject'"
           />
+
+          <section
+            v-if="data.chainPem"
+            class="output"
+          >
+            <ProductText
+              :label="t('tools.cert-chain-verify.results.chainPem')"
+              :content="data.chainPem"
+              filename="fullchain.pem"
+              mime="application/x-pem-file"
+            />
+
+            <div class="output__steps">
+              <p class="output__steps-title">
+                {{ t('tools.cert-chain-verify.results.opensslSteps') }}
+              </p>
+              <ol class="output__steps-list">
+                <li>{{ t('tools.cert-chain-verify.results.opensslStepSave') }}</li>
+                <li>{{ t('tools.cert-chain-verify.results.opensslStepRun') }}</li>
+                <li>{{ t('tools.cert-chain-verify.results.opensslStepRead') }}</li>
+              </ol>
+              <pre class="output__steps-cmd"><code>openssl verify -CAfile root.pem -untrusted chain.pem leaf.pem</code></pre>
+            </div>
+          </section>
         </template>
       </ResultPanel>
     </template>
@@ -335,6 +370,7 @@ function fillExample(): void {
       >
         {{ t('tools.cert-chain-verify.hints.implicitTrust') }}
       </p>
+      <PlatformMaterialsCard v-model="platform" />
     </template>
 
     <template #faq>
@@ -358,5 +394,42 @@ function fillExample(): void {
 <style scoped>
 .table {
   margin-top: var(--tb-space-3);
+}
+
+.output {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-3);
+  margin-top: var(--tb-space-3);
+}
+
+.output__steps {
+  padding: var(--tb-space-3);
+  border: 1px solid var(--tb-border);
+  border-radius: var(--tb-radius-control);
+}
+
+.output__steps-title {
+  margin: 0 0 var(--tb-space-2);
+  font-size: var(--tb-font-sm);
+  font-weight: 600;
+  color: var(--tb-text);
+}
+
+.output__steps-list {
+  margin: 0 0 var(--tb-space-2);
+  padding-left: var(--tb-space-4);
+  font-size: var(--tb-font-sm);
+  color: var(--tb-text-secondary);
+}
+
+.output__steps-cmd {
+  margin: 0;
+  padding: var(--tb-space-2) var(--tb-space-3);
+  overflow: auto;
+  font-family: var(--tb-font-mono);
+  font-size: var(--tb-font-sm);
+  background: var(--tb-bg-sunken);
+  border-radius: var(--tb-radius-control);
 }
 </style>

@@ -14,7 +14,35 @@
       "expect": {
         "code": 0,
         "dataContains": {
-          "valid": true
+          "valid": true,
+          "dialect": "RE2",
+          "pattern": "\\d\\-\\d",
+          "explanation": [
+            {
+              "part": "digits",
+              "fragment": "\\d",
+              "code": "partMeaning",
+              "params": {
+                "part": "digits"
+              }
+            },
+            {
+              "part": "hyphen",
+              "fragment": "\\-",
+              "code": "partMeaning",
+              "params": {
+                "part": "hyphen"
+              }
+            },
+            {
+              "part": "digits",
+              "fragment": "\\d",
+              "code": "partMeaning",
+              "params": {
+                "part": "digits"
+              }
+            }
+          ]
         }
       }
     },
@@ -33,7 +61,53 @@
       "expect": {
         "code": 0,
         "dataContains": {
-          "valid": true
+          "valid": true,
+          "dialect": "RE2",
+          "pattern": "^[A-Za-z]{2,8}$"
+        }
+      }
+    },
+    {
+      "name": "前后缀参与释义",
+      "request": {
+        "parts": [
+          "digits"
+        ],
+        "prefix": "id-",
+        "suffix": "-x"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "valid": true,
+          "dialect": "RE2",
+          "pattern": "id-\\d-x",
+          "explanation": [
+            {
+              "part": "prefix",
+              "fragment": "id-",
+              "code": "partMeaning",
+              "params": {
+                "part": "prefix"
+              }
+            },
+            {
+              "part": "digits",
+              "fragment": "\\d",
+              "code": "partMeaning",
+              "params": {
+                "part": "digits"
+              }
+            },
+            {
+              "part": "suffix",
+              "fragment": "-x",
+              "code": "partMeaning",
+              "params": {
+                "part": "suffix"
+              }
+            }
+          ]
         }
       }
     },
@@ -63,6 +137,23 @@
       "expect": {
         "code": 400,
         "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "空表达式回退到稳定码",
+      "request": {},
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "valid": false,
+          "dialect": "RE2",
+          "explanation": [],
+          "error": {
+            "messageCode": "emptyPattern",
+            "offset": -1,
+            "position": null
+          }
+        }
       }
     }
   ]

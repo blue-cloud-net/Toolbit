@@ -1,13 +1,19 @@
 {
   "actions": {
-    "test": "Test"
+    "test": "Test",
+    "addCase": "Add case",
+    "removeCase": "Remove case"
   },
   "fields": {
     "pattern": "Regular expression",
     "input": "Text to match",
     "flags": "Flags",
     "maxMatches": "Maximum matches",
-    "groupNames": "Capture group names"
+    "groupNames": "Capture group names",
+    "testCases": "Positive and negative cases",
+    "caseName": "Case name",
+    "caseInput": "Case input",
+    "caseExpect": "Expected result"
   },
   "options": {
     "flags": {
@@ -27,7 +33,32 @@
     "truncated": "The result was truncated at the limit; more matches may exist.",
     "position": "Position",
     "offset": "Byte offset",
-    "groupIndex": "Group {index}"
+    "groupIndex": "Group {index}",
+    "dialect": "Dialect",
+    "dialectNotes": "Dialect differences",
+    "noDialectNotes": "No dialect differences found",
+    "literals": "Literals per target language",
+    "literalLanguage": "Target language",
+    "literalText": "Literal",
+    "literalNote": "Note",
+    "validity": "Pattern status",
+    "valid": "Pattern is usable",
+    "invalid": "Pattern is not usable",
+    "errorCode": "Error type",
+    "errorPosition": "Error position",
+    "cases": "Case results",
+    "caseName": "Case name",
+    "caseInput": "Case input",
+    "caseExpect": "Expected",
+    "caseActual": "Actual",
+    "caseResult": "Outcome",
+    "casePassed": "Passed",
+    "caseFailed": "Failed",
+    "passed": "Passed cases",
+    "failed": "Failed cases",
+    "noCases": "No test cases configured",
+    "hit": "Matched",
+    "miss": "No match"
   },
   "examples": [
     {
@@ -44,20 +75,24 @@
     }
   ],
   "hints": {
-    "input": "The server uses RE2 syntax and matches in linear time; backreferences and lookaround are not supported.",
+    "input": "The server always uses RE2 (Go regular expressions) with linear time matching; backreferences and lookaround are not supported.",
     "flags": "Several flags can be combined.",
     "maxMatches": "0 means the server default (1000).",
     "groupNames": "Comma separated, in the order of the 1st, 2nd … capture group.",
-    "output": "The result lists the line and column, the matched text and the capture groups of every match."
+    "output": "The result lists the line and column, the matched text and the capture groups of every match.",
+    "testCases": "Each case has its own input and expectation; leave the input empty to reuse the text above. Up to 50 cases.",
+    "cases": "The pass count requires the actual result to match the expectation.",
+    "literals": "Literals are escaped by the server according to each language string syntax, so they can be pasted into code directly.",
+    "dialect": "The server always uses RE2 (Go regular expressions): linear time matching without backreferences or lookaround."
   },
   "faq": [
     {
-      "q": "Why is my lookahead rejected?",
-      "a": "The server uses RE2 syntax and rejects (?=, (?!, (?<= and (?<! at compile time. Use an environment with PCRE support if you need them."
+      "q": "Why is lookahead no longer a hard error?",
+      "a": "RE2 does not support lookahead (?=…). The call still completes, but the pattern is reported as unusable and the reason is listed under dialect differences together with a warning."
     },
     {
       "q": "Why do the position and offset look unusual?",
-      "a": "The offset is the starting byte position of the match in the source text, and the column is counted in bytes as well, so it lines up byte for byte with server-side logs."
+      "a": "The offset is the byte position where the match starts; line and column are counted in characters (one CJK character is one column), which lines up with what you see on screen."
     },
     {
       "q": "What does it mean when the result is truncated?",
@@ -78,5 +113,11 @@
     "quantifierOptional": "Quantifier: 0 or 1 (read-only)",
     "quantifierZeroPlus": "Quantifier: 0 or more (read-only)",
     "quantifierHint": "A quantifier must follow its target and cannot stand alone; this entry is reference only."
+  },
+  "views": {
+    "summary": "Summary",
+    "matches": "Matches",
+    "cases": "Case results",
+    "literals": "Target language literals"
   }
 }

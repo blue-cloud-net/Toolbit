@@ -12,13 +12,23 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
+import NextStepCard, { type NextStepField } from '@/components/tool/NextStepCard.vue'
 import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
+import { useHandoff } from '@/composables/useHandoff'
 import { useToolRun } from '@/composables/useToolRun'
+import { toolName } from '@/tools/meta'
+import {
+  handoffCandidates,
+  handoffFieldLabelKey,
+  handoffReasonKey,
+  type HandoffCandidate,
+  type HandoffContext,
+} from '@/tools/network/handoffMatrix'
 
 import { DEFAULT_EXAMPLE } from './example'
 
@@ -46,7 +56,7 @@ interface FaqItem {
   a: string
 }
 
-const { t, tm } = useI18n()
+const { t, tm, locale } = useI18n()
 
 const type = ref<'dns-txt' | 'dns-cname' | 'http-file'>(DEFAULT_EXAMPLE.type)
 const domain = ref(DEFAULT_EXAMPLE.domain)
@@ -201,6 +211,59 @@ function reset(): void {
   filePath.value = DEFAULT_EXAMPLE.filePath
   resetRun()
 }
+
+/**
+ * 交接素材：被验证的域名与验证方式。
+ *
+ * 站点文件方式没有对应的 DNS 记录类型，因此不交接记录类型。
+ */
+const handoffContext = computed<HandoffContext>(() => {
+  const result = data.value
+  const recordType = result?.type === 'dns-cname' ? 'CNAME' : result?.type === 'dns-txt' ? 'TXT' : ''
+  return {
+    host: result?.domain ?? domain.value,
+    type: recordType,
+    value: result?.expected ?? expected.value,
+  }
+})
+
+/** 可交接的目标工具（白名单内且有可交接字段的）。 */
+const handoffList = computed(() => handoffCandidates('domain-verify', handoffContext.value))
+
+/** 交接字段预览（供确认对话框展示）。 */
+function handoffFields(candidate: HandoffCandidate): NextStepField[] {
+  return Object.entries(candidate.fields).map(([key, value]) => ({
+    key,
+    label: t(handoffFieldLabelKey('domain-verify', key)),
+    value,
+  }))
+}
+
+/**
+ * 应用交接来的字段。
+ *
+ * 只做**预填**：是否运行由用户决定（`useHandoff` 不自动运行）。
+ * 未带 `type` 时保留用户当前选择的验证方式。
+ */
+function applyHandoff(fields: Record<string, string>): void {
+  const nextDomain = (fields.domain ?? '').trim()
+  if (nextDomain !== '') {
+    domain.value = nextDomain
+  }
+  const nextExpected = (fields.expected ?? '').trim()
+  if (nextExpected !== '') {
+    expected.value = nextExpected
+  }
+  const nextType = (fields.type ?? '').trim().toUpperCase()
+  if (nextType === 'TXT') {
+    type.value = 'dns-txt'
+  } else if (nextType === 'CNAME') {
+    type.value = 'dns-cname'
+  }
+}
+
+// 交接只在内存里生效：消费一次即清空，且**不自动运行**。
+useHandoff({ slug: 'domain-verify', applyTo: applyHandoff })
 </script>
 
 <template>
@@ -321,6 +384,23 @@ function reset(): void {
             :content="data.bodyPreview"
           />
         </template>
+
+        <template #extra>
+          <div
+            v-if="handoffList.length > 0"
+            class="next-steps"
+          >
+            <NextStepCard
+              v-for="candidate in handoffList"
+              :key="candidate.target"
+              class="next-steps__card"
+              :target="candidate.target"
+              :title="toolName(candidate.target, locale)"
+              :reason="t(handoffReasonKey('domain-verify', candidate.target))"
+              :fields="handoffFields(candidate)"
+            />
+          </div>
+        </template>
       </ResultPanel>
     </template>
 
@@ -365,5 +445,16 @@ function reset(): void {
   word-break: break-all;
   background: var(--tb-bg-sunken);
   border-radius: var(--tb-radius-control);
+}
+
+.next-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-2);
+  margin-top: var(--tb-space-3);
+}
+
+.next-steps__card {
+  display: block;
 }
 </style>

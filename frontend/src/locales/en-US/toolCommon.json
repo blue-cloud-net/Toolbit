@@ -16,6 +16,30 @@
     "base64": "Base64",
     "base64url": "Base64 (URL-safe)"
   },
+  "json": {
+    "copyPath": "Copy path",
+    "copyValue": "Copy value"
+  },
+  "diff": {
+    "modeLabel": "Diff view mode",
+    "unified": "Unified",
+    "split": "Split",
+    "prevDiff": "Previous difference",
+    "nextDiff": "Next difference",
+    "diffCount": "Difference {current} of {total}",
+    "identical": "Both sides are identical",
+    "hunks": "Hunks",
+    "emptySide": "(empty)"
+  },
+  "nextStep": {
+    "title": "Next step",
+    "reasonLabel": "Why:",
+    "goto": "Continue with these values",
+    "confirmTitle": "Confirm handed-over values",
+    "confirmHint": "The values below are handed over to the target tool; they are kept in memory on this page only.",
+    "cancel": "Cancel",
+    "confirm": "Confirm and continue"
+  },
   "result": {
     "idle": "Not run yet",
     "idleHint": "Fill in the options and click Run.",
@@ -192,7 +216,34 @@
       "keyid_mismatch": "Key identifiers do not match",
       "missing_intermediate": "Missing intermediate CA",
       "unlinked": "Cannot be linked into the chain",
-      "missing_root": "The last certificate is not self-signed: the root certificate is missing."
+      "missing_root": "The last certificate is not self-signed: the root certificate is missing.",
+      "basis": {
+        "name_signature": "Name and signature both verified",
+        "name": "Name matches only",
+        "signature": "Signature verifies only",
+        "none": "No link established"
+      },
+      "verify": {
+        "name_mismatch": "The issuer does not match the subject of the certificate above",
+        "signature_invalid": "The signature cannot be verified with the public key of the certificate above",
+        "none": "—"
+      },
+      "state": {
+        "verified": "Verified",
+        "failed": "Failed",
+        "notChecked": "Not checked"
+      }
+    },
+    "hostname": {
+      "match": "Match",
+      "mismatch": "Mismatch",
+      "notChecked": "Not checked",
+      "unknown": "Unknown",
+      "error": {
+        "hostnameMismatch": "The hostname does not match the certificate",
+        "invalidCertificate": "The certificate cannot be used for hostname verification",
+        "hostnameUnknown": "Unknown hostname result"
+      }
     },
     "actions": {
       "detail": "Details",
@@ -294,5 +345,154 @@
     "copy": "Copy",
     "download": "Download",
     "clear": "Clear"
+  },
+  "regex": {
+    "dialects": {
+      "RE2": "RE2 (Go regular expressions)",
+      "unknown": "Unknown dialect"
+    },
+    "position": "Line {line}, column {column}",
+    "offset": "Byte offset {offset}",
+    "offsetUnknown": "Position unknown",
+    "messageCodes": {
+      "emptyPattern": "The pattern is empty; enter a regular expression first.",
+      "expressionTooLarge": "The pattern exceeds the 64 KiB limit.",
+      "internalError": "Internal error of the regular expression engine.",
+      "invalidCharClass": "The character class is malformed (for example a missing closing bracket).",
+      "invalidCharRange": "The character range is invalid or reversed (for example [z-a]).",
+      "invalidEscape": "The pattern contains an invalid escape sequence.",
+      "invalidNamedCapture": "Named capture group syntax is invalid.",
+      "invalidPerlOp": "The pattern uses Perl syntax that RE2 does not support (lookaround, backreferences, atomic groups, and so on).",
+      "invalidRepeatOp": "A repetition operator is duplicated or misplaced.",
+      "invalidRepeatSize": "The repeat count is invalid (for example {2,1} or a count above the limit).",
+      "invalidUTF8": "The pattern contains invalid UTF-8 bytes.",
+      "missingBracket": "A closing bracket ] is missing.",
+      "missingParen": "A closing parenthesis ) is missing.",
+      "missingRepeatArgument": "A repetition operator has nothing to repeat.",
+      "nestingDepthExceeded": "The nesting depth is too large.",
+      "trailingBackslash": "The pattern ends with a lone backslash.",
+      "unexpectedParen": "There is an unmatched closing parenthesis ).",
+      "syntaxError": "The pattern has a syntax error.",
+      "unknown": "The pattern has a syntax error of an unrecognised kind."
+    },
+    "dialectNotes": {
+      "lookahead": "RE2 does not support lookahead assertions (?=…) and (?!…); rewrite the pattern if you need them.",
+      "lookbehind": "RE2 does not support lookbehind assertions (?<=…) and (?<!…).",
+      "backreference": "RE2 does not support backreferences such as \\1 or \\k<name>; read the capture group again instead.",
+      "atomicGroup": "RE2 does not support atomic groups (?>…).",
+      "possessiveQuantifier": "RE2 does not support possessive quantifiers such as a++ or a*+.",
+      "recursion": "RE2 does not support recursion such as (?R).",
+      "conditional": "RE2 does not support conditional branches such as (?(cond)…).",
+      "inlineComment": "RE2 does not support inline comments of the form (?#…).",
+      "endAnchor": "RE2 does not support the \\Z anchor; without the m flag, $ matches the end of the text.",
+      "unsupportedEscape": "RE2 does not support this escape sequence.",
+      "extendedFlag": "Extended mode (x) is pre-processed here by stripping whitespace and comments before compiling, so no (?x) prefix is emitted.",
+      "asciiClass": "In RE2, \\d, \\w and \\s match ASCII only; the target language may match Unicode instead.",
+      "posixClass": "RE2 supports POSIX character classes such as [[:alpha:]], but some target languages do not.",
+      "namedGroup": "Named group syntax differs by language: RE2 and Python use (?P<name>…), JavaScript and .NET use (?<name>…).",
+      "inlineFlags": "Inline flags such as (?i) apply only to the rest of the pattern, and the syntax differs between languages.",
+      "ungreedy": "RE2 uses (?U) to invert greediness, while other languages usually append a ? suffix to the quantifier.",
+      "absoluteAnchor": "RE2 uses \\A and \\z for absolute text anchors; other languages spell them differently.",
+      "unicodeProperty": "RE2 supports Unicode properties such as \\p{Han} in \\p{...} form; the target language may not support them or may use different names.",
+      "quoteEscape": "Text between \\Q and \\E is treated literally; some target languages do not support that syntax.",
+      "dollarEnd": "Without the m flag, $ matches only the end of the text; some target languages also match just before a trailing newline.",
+      "unknown": "An unrecognised dialect difference is present."
+    },
+    "literalNotes": {
+      "goRawString": "Uses a backtick raw string, so backslashes need no second escaping.",
+      "goQuotedString": {
+        "backtick": "The pattern contains a backtick, so a raw backtick string is impossible; a double-quoted string is used instead.",
+        "control": "The pattern contains control characters such as newlines, so a raw backtick string is impossible; a double-quoted string is used instead.",
+        "unknown": "The pattern is not suitable for a raw backtick string; a double-quoted string is used instead."
+      },
+      "flagsInline": "Flags are inlined as the pattern prefix {flags}.",
+      "flagsSeparate": "Flags are passed as a separate argument and are not inlined into the pattern.",
+      "plainString": "Uses a double-quoted string with backslashes escaped according to that language's rules.",
+      "unknown": "An unrecognised literal form is present."
+    },
+    "suggestions": {
+      "unbalancedParen": "Parentheses do not balance; add the missing one or remove the extra one.",
+      "unbalancedBracket": "Brackets do not balance; add the missing one or remove the extra one.",
+      "unbalancedBrace": "Braces do not balance; check how the repeat count is written.",
+      "doubleQuantifier": "Two quantifiers follow each other, so the first one has nothing to repeat.",
+      "unusedCapture": "An empty capture group () exists; use a non-capturing group (?:…) if you only need grouping.",
+      "greedyRepeat": "Repeated use of .* may cause unnecessary backtracking.",
+      "longPattern": "The pattern is long; consider splitting it or using a simpler form.",
+      "unknown": "An unrecognised suggestion is present."
+    },
+    "parts": {
+      "prefix": "Fixed prefix",
+      "anyChar": "Any character",
+      "digits": "Digits",
+      "letters": "Letters",
+      "word": "Word character",
+      "space": "Whitespace",
+      "upper": "Uppercase letters",
+      "lower": "Lowercase letters",
+      "chinese": "Chinese characters",
+      "hyphen": "Hyphen",
+      "dot": "Dot",
+      "at": "At sign",
+      "slash": "Slash",
+      "suffix": "Fixed suffix",
+      "unknown": "Unknown part"
+    },
+    "priorities": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "unknown": "Unknown"
+    },
+    "expectations": {
+      "match": "Should match",
+      "no-match": "Should not match",
+      "unknown": "Unknown expectation"
+    },
+    "languages": {
+      "go": "Go",
+      "javascript": "JavaScript",
+      "python": "Python",
+      "java": "Java",
+      "dotnet": ".NET",
+      "unknown": "Unknown language"
+    }
+  },
+  "platforms": {
+    "title": "Files required by the target platform",
+    "hint": "Each platform expects different certificate files; the table lists them per platform.",
+    "selectLabel": "Target platform",
+    "files": "Required files",
+    "required": "Required",
+    "optional": "Optional",
+    "chainOrderLabel": "Certificate chain order",
+    "platforms": {
+      "nginx": "nginx",
+      "apache": "Apache HTTP Server",
+      "tomcat": "Apache Tomcat",
+      "iis": "Microsoft IIS",
+      "java": "Java (JSSE)"
+    },
+    "roles": {
+      "leaf": "Server certificate (leaf)",
+      "intermediates": "Intermediate chain",
+      "root": "Root certificate",
+      "bundle": "Certificate plus intermediate chain in one file",
+      "privateKey": "Private key",
+      "container": "Container file holding the key and certificates"
+    },
+    "chainOrder": {
+      "nginx": "fullchain.pem holds the server certificate, then intermediates, then the root.",
+      "apache": "SSLCertificateFile holds the server certificate; SSLCertificateChainFile holds the intermediates (the root is usually omitted).",
+      "tomcat": "The container should hold the server certificate, the intermediates and the private key; the root may be omitted.",
+      "iis": "The container should hold the server certificate, the intermediates and the private key.",
+      "java": "The container should hold the server certificate, the intermediates and the private key; the root may be omitted."
+    },
+    "notes": {
+      "nginx": "Keep the private key at mode 600 and store it separately from the certificate.",
+      "apache": "Point the two directives at SSLCertificateFile and SSLCertificateChainFile respectively.",
+      "tomcat": "Importing needs the container passphrase and the key passphrase.",
+      "iis": "Importing the .pfx file requires its passphrase.",
+      "java": "keytool needs an alias and a store passphrase chosen by the operator."
+    }
   }
 }

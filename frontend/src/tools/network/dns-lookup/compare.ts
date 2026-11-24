@@ -18,6 +18,12 @@ export interface DNSAnswer {
   type: string
   ttl: number
   value: string
+  /**
+   * 记录类型特有的关键字段。
+   *
+   * 只有 DNSSEC 记录（DS / DNSKEY / RRSIG）有；常规记录不带此字段。
+   */
+  details?: Record<string, string>
 }
 
 /** 单台服务器的结果。 */

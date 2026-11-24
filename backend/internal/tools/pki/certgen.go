@@ -420,7 +420,7 @@ func resolveNotAfter(req *CertGenRequest, notBefore time.Time) (time.Time, error
 		at, err := time.Parse(time.RFC3339, req.NotAfter)
 		if err != nil {
 			return time.Time{}, toolerr.Newf(toolerr.CodeInvalidTime, map[string]any{
-				"field":    "notAfter",
+				"value":    "notAfter",
 				"expected": "RFC3339",
 			})
 		}

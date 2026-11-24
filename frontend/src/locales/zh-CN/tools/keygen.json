@@ -54,7 +54,10 @@
     "curve": "曲线",
     "bits": "位数",
     "privateFormat": "私钥格式",
-    "publicFormat": "公钥格式"
+    "publicFormat": "公钥格式",
+    "downloadHint": "私钥与公钥分别下载为两个文件；私钥文件不要放进版本库或聊天工具。",
+    "downloadPrivate": "下载 private.pem",
+    "downloadPublic": "下载 public.pem"
   },
   "examples": [
     {
@@ -89,6 +92,7 @@
   "views": {
     "summary": "摘要",
     "private": "私钥",
-    "public": "公钥"
+    "public": "公钥",
+    "downloads": "下载"
   }
 }

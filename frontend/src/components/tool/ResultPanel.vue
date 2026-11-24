@@ -108,6 +108,13 @@ const props = withDefaults(
     downloadFilename?: string
     /** 下载内容的 MIME 类型。 */
     downloadMime?: string
+    /**
+     * 下载内容的 Base64（原始字节）。
+     *
+     * 给出时下载按钮按**二进制**落盘（解码后还原字节），
+     * 适用于结果不是合法 UTF-8 文本的工具（如编码转换、二进制解码）。
+     */
+    downloadBase64?: string
     /** 结构化视图；给出时在结果区渲染可切换的页签。 */
     views?: ResultView[]
   }>(),
@@ -122,6 +129,7 @@ const props = withDefaults(
     useAsInput: null,
     downloadFilename: undefined,
     downloadMime: 'text/plain;charset=utf-8',
+    downloadBase64: '',
     views: () => [],
   },
 )
@@ -229,9 +237,10 @@ watch(
           class="result__duration"
         >{{ durationText }}</span>
         <DownloadButton
-          v-if="downloadFilename && state === 'success' && text !== ''"
+          v-if="downloadFilename && state === 'success' && (text !== '' || downloadBase64 !== '')"
           :filename="downloadFilename"
           :content="text"
+          :base64="downloadBase64"
           :mime="downloadMime"
         />
         <ElButton

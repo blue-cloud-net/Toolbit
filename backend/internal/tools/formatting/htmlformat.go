@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"strings"
 
+	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 )
@@ -12,7 +13,7 @@ import (
 type HTMLFormatRequest struct {
 	// Input 是待处理的 HTML 文本。
 	Input TextInput `json:"input"`
-	// Action 是 format、minify 或 validate。
+	// Action 是 format、minify、validate 或 extract。
 	Action string `json:"action"`
 	// Indent 是缩进宽度；默认 2。
 	Indent int `json:"indent"`
@@ -21,6 +22,19 @@ type HTMLFormatRequest struct {
 	// 条件注释（`<!--[if IE]>…<![endif]-->`）**始终保留**：
 	// 它里面装的是标记，删掉会改变旧版浏览器的渲染结果。
 	RemoveComments bool `json:"removeComments"`
+	// IncludeLinks 是否把 `<a href>` 的地址附到链接文字后；缺省为 false。
+	//
+	// 只在 `extract` 时生效：地址以 ` [地址]` 的形式追加在链接文字之后。
+	IncludeLinks bool `json:"includeLinks"`
+	// BlockSeparator 是块级元素之间的分隔方式；缺省为 blankLine。
+	//
+	// 只在 `extract` 时生效。取值：blankLine（空一行）/ newline（单个换行）/
+	// space（单个空格）。非法值返回 INVALID_FIELD。
+	BlockSeparator string `json:"blockSeparator"`
+	// PreservePre 是否保留 `<pre>` 内的原始换行与空白；缺省为 false。
+	//
+	// 只在 `extract` 时生效：缺省时 `<pre>` 的内容被压成一行。
+	PreservePre bool `json:"preservePre"`
 }
 
 // HTMLFormatResult 是 html-format 工具的响应。
@@ -31,9 +45,17 @@ type HTMLFormatResult struct {
 	Valid bool `json:"valid"`
 	// Error 是语法错误的位置与原因；合法时为 nil。
 	Error *SyntaxError `json:"error,omitempty"`
+	// Text 是提取出的纯文本；extract 时填充，其余动作为空串。
+	Text string `json:"text,omitempty"`
+	// SkippedScriptBlocks 是 extract 时跳过的 `<script>` 块数。
+	SkippedScriptBlocks int `json:"skippedScriptBlocks,omitempty"`
+	// SkippedStyleBlocks 是 extract 时跳过的 `<style>` 块数。
+	SkippedStyleBlocks int `json:"skippedStyleBlocks,omitempty"`
+	// SkippedComments 是 extract 时跳过的注释数。
+	SkippedComments int `json:"skippedComments,omitempty"`
 }
 
-// HTMLFormat 美化、压缩或校验 HTML。
+// HTMLFormat 美化、压缩、校验或提取 HTML。
 //
 // 用 `x/net/html` 解析：它是容错解析器，会自动补全未闭合的标签，
 // 因此**几乎不会**报语法错误——`validate` 的结论是「能否解析出结构」。
@@ -43,6 +65,10 @@ type HTMLFormatResult struct {
 //
 // `RemoveComments` 打开时移除普通注释；条件注释**保留**，
 // 因为它里面装的是标记，删掉会改变旧版浏览器的渲染结果。
+//
+// `extract` 从解析树里提取可见文本：`script` / `style` 子树整体跳过
+// （**不执行**、不进入结果），注释跳过，实体由解析器解码，
+// 块级元素之间按 `BlockSeparator` 分隔。
 //
 // 输出**不是**净化结果：格式化后的 HTML **不要**直接嵌入网页，
 // 需要净化请另行处理。
@@ -71,6 +97,22 @@ func HTMLFormat(req *HTMLFormatRequest) (HTMLFormatResult, error) {
 	// 而「内联元素之间的空白」必须靠兄弟关系判断。
 	linkSiblings(nodes)
 
+	if action(req.Action) == actionExtractHTML {
+		content, scripts, styles, comments := extractHTMLText(
+			nodes,
+			htmlSeparatorText(req.BlockSeparator),
+			req.IncludeLinks,
+			req.PreservePre,
+		)
+		return HTMLFormatResult{
+			Valid:              true,
+			Text:               content,
+			SkippedScriptBlocks: scripts,
+			SkippedStyleBlocks:  styles,
+			SkippedComments:     comments,
+		}, nil
+	}
+
 	var out string
 	writer := &htmlWriter{removeComments: req.RemoveComments}
 	switch action(req.Action) {
@@ -85,10 +127,13 @@ func HTMLFormat(req *HTMLFormatRequest) (HTMLFormatResult, error) {
 
 // Validate 做字段级校验。
 func (r *HTMLFormatRequest) Validate() error {
-	if err := validateAction(r.Action); err != nil {
+	if err := validateHTMLAction(r.Action); err != nil {
 		return err
 	}
 	if err := validateIndent(r.Indent); err != nil {
+		return err
+	}
+	if err := validateHTMLBlockSeparator(r.BlockSeparator); err != nil {
 		return err
 	}
 	return r.Input.Validate("input")
@@ -531,4 +576,319 @@ func htmlInPreservedSubtree(node *html.Node) bool {
 		}
 	}
 	return false
+}
+
+// actionExtractHTML 是 html-format 的「提取文本」动作。
+//
+// 它与 `format` / `minify` / `validate` 并列：产出的是**纯文本**，
+// 不含任何标记。
+const actionExtractHTML = "extract"
+
+// extract 动作支持的块分隔方式。
+const (
+	// htmlSeparatorBlankLine 块之间空一行。
+	htmlSeparatorBlankLine = "blankLine"
+	// htmlSeparatorNewline 块之间单个换行。
+	htmlSeparatorNewline = "newline"
+	// htmlSeparatorSpace 块之间单个空格。
+	htmlSeparatorSpace = "space"
+)
+
+// htmlFormatActions 返回 html-format 支持的操作名（顺序稳定）。
+func htmlFormatActions() []string {
+	return []string{ActionFormat, ActionMinify, ActionValidate, actionExtractHTML}
+}
+
+// validateHTMLAction 校验 html-format 的操作名。
+//
+// 与通用校验的区别只在 `extract`：只有 HTML 需要「把正文取出来」的能力。
+func validateHTMLAction(raw string) error {
+	switch raw {
+	case "", ActionFormat, ActionMinify, ActionValidate, actionExtractHTML:
+		return nil
+	default:
+		return tools.InvalidField("action", htmlFormatActions(), raw)
+	}
+}
+
+// htmlBlockSeparators 返回受支持的块分隔方式（顺序稳定）。
+func htmlBlockSeparators() []string {
+	return []string{htmlSeparatorBlankLine, htmlSeparatorNewline, htmlSeparatorSpace}
+}
+
+// validateHTMLBlockSeparator 校验块分隔方式。
+//
+// 缺省（空串）按 blankLine 处理；其它取值一律拒绝，
+// 不给「拼出来的分隔符」留下歧义。
+func validateHTMLBlockSeparator(raw string) error {
+	switch raw {
+	case "", htmlSeparatorBlankLine, htmlSeparatorNewline, htmlSeparatorSpace:
+		return nil
+	default:
+		return tools.InvalidField("blockSeparator", htmlBlockSeparators(), raw)
+	}
+}
+
+// htmlSeparatorText 把块分隔方式映射成实际写入的分隔文本。
+func htmlSeparatorText(name string) string {
+	switch name {
+	case htmlSeparatorNewline:
+		return "\n"
+	case htmlSeparatorSpace:
+		return " "
+	default:
+		return "\n\n"
+	}
+}
+
+// htmlBlockElements 是块级元素：它们的内容与相邻内容之间要插入分隔符。
+//
+// 内联元素（`htmlInlineElements`）之间**不**插入分隔符——
+// 那样会把一句话拆开。
+var htmlBlockElements = map[atom.Atom]bool{
+	atom.Address: true, atom.Article: true, atom.Aside: true,
+	atom.Blockquote: true, atom.Body: true, atom.Caption: true,
+	atom.Center: true, atom.Colgroup: true, atom.Dd: true,
+	atom.Details: true, atom.Dialog: true, atom.Dir: true,
+	atom.Div: true, atom.Dl: true, atom.Dt: true, atom.Fieldset: true,
+	atom.Figcaption: true, atom.Figure: true, atom.Footer: true,
+	atom.Form: true, atom.H1: true, atom.H2: true, atom.H3: true,
+	atom.H4: true, atom.H5: true, atom.H6: true, atom.Header: true,
+	atom.Hgroup: true, atom.Hr: true, atom.Html: true, atom.Legend: true,
+	atom.Li: true, atom.Main: true, atom.Menu: true, atom.Nav: true,
+	atom.Ol: true, atom.P: true, atom.Pre: true, atom.Section: true,
+	atom.Summary: true, atom.Table: true, atom.Tbody: true,
+	atom.Td: true, atom.Tfoot: true, atom.Th: true, atom.Thead: true,
+	atom.Tr: true, atom.Ul: true,
+}
+
+// htmlTextMode 是提取过程中的文本写入模式。
+type htmlTextMode int
+
+const (
+	// htmlModeNormal 普通文本：折叠空白，首尾按内联规则裁剪。
+	htmlModeNormal htmlTextMode = iota
+	// htmlModePreRaw `<pre>` 原样保留空白与换行。
+	htmlModePreRaw
+)
+
+// htmlTextExtractor 是 HTML 文本提取器。
+//
+// 它按**文档顺序**走一遍解析树，把可见文本拼成纯文本：
+//
+//   - `script` / `style` 子树整体跳过（**不执行**、不进入结果），只计数；
+//   - 注释跳过，只计数；
+//   - 实体由解析器解码（`&amp;` → `&`）；
+//   - 块级元素之间插入分隔符（由调用方给定）；
+//   - `includeLinks` 打开时把 `<a href>` 的地址以 ` [地址]` 附在文字后。
+type htmlTextExtractor struct {
+	// separator 是块级元素之间的分隔文本。
+	separator string
+	// includeLinks 是否把链接地址附到文字后。
+	includeLinks bool
+	// preservePre 是否保留 `<pre>` 内的原始空白。
+	preservePre bool
+	// mode 是当前的文本写入模式。
+	mode htmlTextMode
+
+	// buf 是已写出的正文。
+	buf strings.Builder
+	// pending 表示下一个写入前要先补一个分隔符。
+	pending bool
+
+	// scriptBlocks 是跳过的 `<script>` 块数。
+	scriptBlocks int
+	// styleBlocks 是跳过的 `<style>` 块数。
+	styleBlocks int
+	// comments 是跳过的注释数。
+	comments int
+}
+
+// extractHTMLText 从解析后的节点里提取纯文本。
+//
+// 返回正文、被跳过的 script 块数、style 块数与注释数。
+func extractHTMLText(nodes []*html.Node, separator string, includeLinks, preservePre bool) (string, int, int, int) {
+	e := &htmlTextExtractor{
+		separator:    separator,
+		includeLinks: includeLinks,
+		preservePre:  preservePre,
+	}
+	for _, node := range nodes {
+		e.walk(node)
+	}
+	return strings.TrimSpace(e.buf.String()), e.scriptBlocks, e.styleBlocks, e.comments
+}
+
+// walk 递归走节点。
+func (e *htmlTextExtractor) walk(node *html.Node) {
+	switch node.Type {
+	case html.TextNode:
+		e.writeTextNode(node)
+
+	case html.CommentNode:
+		// 注释不进正文，只计数。
+		e.comments++
+
+	case html.DoctypeNode:
+		// DOCTYPE 不进正文。
+
+	case html.ElementNode:
+		e.walkElement(node)
+
+	case html.DocumentNode:
+		for _, child := range childNodes(node) {
+			e.walk(child)
+		}
+	}
+}
+
+// walkElement 处理元素节点。
+func (e *htmlTextExtractor) walkElement(node *html.Node) {
+	switch node.DataAtom {
+	case atom.Script:
+		// script 子树整体跳过：不执行、不进正文，只计数。
+		e.scriptBlocks++
+		return
+	case atom.Style:
+		e.styleBlocks++
+		return
+	case atom.Pre:
+		e.writePre(node)
+		return
+	}
+
+	block := htmlBlockElements[node.DataAtom]
+	if block {
+		e.breakBlock()
+	}
+
+	for _, child := range childNodes(node) {
+		e.walk(child)
+	}
+
+	if e.includeLinks && node.DataAtom == atom.A {
+		if href := htmlAttrValue(node, "href"); href != "" {
+			e.write(" [" + href + "]")
+		}
+	}
+
+	if block {
+		e.breakBlock()
+	}
+}
+
+// writePre 处理 `<pre>`。
+//
+// `preservePre` 打开时原样保留内部的换行与空白；
+// 缺省时把整段内容压成一行。
+func (e *htmlTextExtractor) writePre(node *html.Node) {
+	e.breakBlock()
+
+	if e.preservePre {
+		previous := e.mode
+		e.mode = htmlModePreRaw
+		for _, child := range childNodes(node) {
+			e.walk(child)
+		}
+		e.mode = previous
+		e.breakBlock()
+		return
+	}
+
+	// 压成一行：先收集整棵子树的文本，再折叠空白。
+	var raw strings.Builder
+	e.collectHTMLText(node, &raw)
+	e.write(collapseHTMLWhitespace(raw.String()))
+	e.breakBlock()
+}
+
+// collectHTMLText 收集子树里的文本。
+//
+// `script` / `style` 子树跳过（不进入文本），但仍然计数。
+func (e *htmlTextExtractor) collectHTMLText(node *html.Node, buf *strings.Builder) {
+	for _, child := range childNodes(node) {
+		switch child.Type {
+		case html.TextNode:
+			buf.WriteString(child.Data)
+		case html.CommentNode:
+			e.comments++
+		case html.ElementNode:
+			switch child.DataAtom {
+			case atom.Script:
+				e.scriptBlocks++
+				continue
+			case atom.Style:
+				e.styleBlocks++
+				continue
+			}
+			e.collectHTMLText(child, buf)
+		}
+	}
+}
+
+// writeTextNode 写入文本节点。
+func (e *htmlTextExtractor) writeTextNode(node *html.Node) {
+	data := node.Data
+	if data == "" {
+		return
+	}
+
+	if e.mode == htmlModePreRaw {
+		// 原样保留：换行与空白都是内容。
+		e.write(data)
+		return
+	}
+
+	if strings.TrimSpace(data) == "" {
+		// 纯空白：只有内联元素之间的空白才有意义。
+		if hasInlineSibling(node) {
+			e.write(" ")
+		}
+		return
+	}
+
+	// 首尾空白：相邻内联元素一侧的空白必须保留。
+	lead, core, trail := splitEdgeWhitespace(data)
+	core = collapseHTMLWhitespace(core)
+	if !prevIsInline(node) {
+		lead = ""
+	}
+	if !nextIsInline(node) {
+		trail = ""
+	}
+	e.write(lead + core + trail)
+}
+
+// write 追加正文；必要时先补一个块分隔符。
+func (e *htmlTextExtractor) write(s string) {
+	if s == "" {
+		return
+	}
+	if e.pending && e.buf.Len() > 0 {
+		e.buf.WriteString(e.separator)
+	}
+	e.pending = false
+	e.buf.WriteString(s)
+}
+
+// breakBlock 标记块级边界：下一个写入前先补分隔符。
+func (e *htmlTextExtractor) breakBlock() {
+	if e.buf.Len() > 0 {
+		e.pending = true
+	}
+}
+
+// collapseHTMLWhitespace 把连续的空白折叠成单个空格，并去掉首尾空白。
+func collapseHTMLWhitespace(s string) string {
+	return strings.Join(strings.Fields(s), " ")
+}
+
+// htmlAttrValue 读取元素的属性值；不存在时返回空串。
+func htmlAttrValue(node *html.Node, key string) string {
+	for _, attr := range node.Attr {
+		if attr.Key == key {
+			return attr.Val
+		}
+	}
+	return ""
 }

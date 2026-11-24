@@ -216,20 +216,25 @@ type streamInput struct {
 	Probes []string `json:"probes"`
 	// BudgetMs 是总预算。
 	BudgetMs int `json:"budgetMs"`
+	// TrustedRoots 是调用方显式提供的信任根（PEM 文本）。
+	//
+	// 非空时**替代**系统信任库参与验签；为空时用系统信任库。
+	TrustedRoots string `json:"trustedRoots"`
 }
 
 // toOptions 转成扫描参数。
 func (in *streamInput) toOptions() network.ScanOptions {
 	return network.ScanOptions{
-		Host:     in.Host,
-		Port:     in.Port,
-		SNI:      in.Sni,
-		Depth:    in.Depth,
-		Mode:     in.Mode,
-		Checks:   in.Checks,
-		Clients:  in.Clients,
-		Probes:   in.Probes,
-		BudgetMs: in.BudgetMs,
+		Host:         in.Host,
+		Port:         in.Port,
+		SNI:          in.Sni,
+		Depth:        in.Depth,
+		Mode:         in.Mode,
+		Checks:       in.Checks,
+		Clients:      in.Clients,
+		Probes:       in.Probes,
+		BudgetMs:     in.BudgetMs,
+		TrustedRoots: []byte(in.TrustedRoots),
 	}
 }
 

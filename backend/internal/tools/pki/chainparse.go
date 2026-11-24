@@ -27,6 +27,16 @@ type ChainParseResult struct {
 	MissingRoot bool `json:"missingRoot"`
 	// SelfSigned 报告链尾证书是否自签名。
 	SelfSigned bool `json:"selfSigned"`
+	// LinkBasis 是链连接的判定依据（name+signature / name / signature / none）。
+	//
+	// 只有一张证书（没有任何连接）时为空字符串。
+	LinkBasis string `json:"linkBasis"`
+	// SignaturesVerified 是验签通过的连接数。
+	SignaturesVerified int `json:"signaturesVerified"`
+	// LinkVerified 报告链上所有相邻连接是否都成立。
+	//
+	// 没有可判定的连接时为假：**没验过不等于验过了**。
+	LinkVerified bool `json:"linkVerified"`
 }
 
 // ChainCertOutput 是链上一张证书的输出形态。
@@ -85,26 +95,54 @@ func ChainParse(_ context.Context, req *ChainParseRequest) (tools.Result, error)
 		return tools.Result{}, err
 	}
 
+	// 主链上的相邻证书逐对验签：名字哈希 + 签名。
+	//
+	// 验签失败是业务结果（进 linkVerified / 每条的 link），不是错误。
+	chain, err := mainChain(info)
+	if err != nil {
+		return tools.Result{}, err
+	}
+	links, err := verifyChainLinks(chain.Certs)
+	if err != nil {
+		return tools.Result{}, err
+	}
+
 	result := &ChainParseResult{
-		Count:       info.Count,
-		Chain:       chainOutput(info.Chain),
-		Ordered:     info.Ordered,
-		MissingRoot: info.MissingRoot,
-		SelfSigned:  info.SelfSigned,
+		Count:              info.Count,
+		Chain:              chainOutput(info.Chain, links),
+		Ordered:            info.Ordered,
+		MissingRoot:        info.MissingRoot,
+		SelfSigned:         info.SelfSigned,
+		LinkBasis:          chainLinkBasis(links),
+		SignaturesVerified: signaturesVerifiedCount(links),
+		LinkVerified:       linksVerified(links),
 	}
 
 	return tools.Result{Data: result}, nil
 }
 
 // chainOutput 把链转成输出形态。
-func chainOutput(chain []pkisvc.ChainCertificate) []ChainCertOutput {
+//
+// links 是主链上相邻证书的连接结论（长度 = 主链长度 - 1）：
+// 第 i 张证书的连接结论取 links[i-1]（它与上一级的关系）。
+// 链首没有上一级，多余证书不参与连接，两者都留空结论。
+func chainOutput(chain []pkisvc.ChainCertificate, links []linkVerdict) []ChainCertOutput {
 	out := make([]ChainCertOutput, 0, len(chain))
-	for _, item := range chain {
+	for i, item := range chain {
+		link := chainLinkOutput(item.Link)
+		if i > 0 && i-1 < len(links) {
+			verdict := links[i-1]
+			link.Basis = verdict.Basis
+			link.NameLinked = verdict.NameLinked
+			link.SignatureVerified = verdict.SignatureVerified
+			link.Verified = verdict.Ok
+			link.VerifyReason = verdict.Reason
+		}
 		out = append(out, ChainCertOutput{
 			Pem:          item.PEM,
 			Info:         certInfoOutput(item.Info),
 			Role:         item.Role,
-			Link:         chainLinkOutput(item.Link),
+			Link:         link,
 			Validity:     validityOutput(item.Validity),
 			Fingerprints: fingerprintsOutput(item.Fingerprints),
 			PublicKey:    publicKeyDetailOutput(item.PublicKey),

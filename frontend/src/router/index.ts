@@ -5,9 +5,11 @@
  *
  * 每个路由声明 `meta.title`，由 `afterEach` 钩子写入 `document.title`。
  */
+import { getActivePinia } from 'pinia'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
 import { i18n } from '@/i18n'
+import { useHandoffStore } from '@/tools/handoff'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -84,6 +86,29 @@ export function setDocumentTitle(title?: string): void {
   const appName = i18n.global.t('common.appName')
   document.title = title ? `${title} · ${appName}` : appName
 }
+
+/**
+ * 离开工具页时清除跨工具交接暂存。
+ *
+ * 交接暂存只服务于「一次跳转」：从来源工具页跳到目标工具页时保留，
+ * 跳去别处一律作废，避免把字段带到无关页面。
+ */
+router.beforeEach((to, from) => {
+  if (getActivePinia() === undefined) {
+    return true
+  }
+  const handoff = useHandoffStore()
+  const pending = handoff.peek()
+  if (!pending) {
+    return true
+  }
+  if (from.name === 'tool' && to.path === pending.targetPath) {
+    // 跳往交接目标：保留暂存，由目标工具在 setup 期消费。
+    return true
+  }
+  handoff.clear()
+  return true
+})
 
 /** 路由切换后更新标题。 */
 router.afterEach((to) => {

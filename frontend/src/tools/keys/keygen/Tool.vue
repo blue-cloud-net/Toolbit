@@ -14,6 +14,7 @@ import 'element-plus/es/components/select/style/css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import DownloadButton from '@/components/tool/DownloadButton.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
@@ -104,11 +105,12 @@ const resultText = computed(() => {
 
 const faq = computed<FaqItem[]>(() => tm('tools.keygen.faq') as FaqItem[])
 
-/** 结果页签：摘要 / 私钥 / 公钥。 */
+/** 结果页签：摘要 / 私钥 / 公钥 / 下载。 */
 const views = computed<ResultView[]>(() => [
   { id: 'summary', label: t('tools.keygen.views.summary') },
   { id: 'private', label: t('tools.keygen.views.private') },
   { id: 'public', label: t('tools.keygen.views.public') },
+  { id: 'downloads', label: t('tools.keygen.views.downloads') },
 ])
 
 /** 当前页签。 */
@@ -388,6 +390,28 @@ function fillExample(): void {
             v-if="viewId === 'summary'"
             :items="stats"
           />
+          <div
+            v-else-if="viewId === 'downloads' && data"
+            class="downloads"
+          >
+            <p class="downloads__hint">
+              {{ t('tools.keygen.results.downloadHint') }}
+            </p>
+            <div class="downloads__row">
+              <DownloadButton
+                filename="private.pem"
+                :content="data.privateKey.pem"
+                mime="application/x-pem-file"
+                :label="t('tools.keygen.results.downloadPrivate')"
+              />
+              <DownloadButton
+                filename="public.pem"
+                :content="data.publicKey.pem"
+                mime="application/x-pem-file"
+                :label="t('tools.keygen.results.downloadPublic')"
+              />
+            </div>
+          </div>
           <pre
             v-else-if="productText(viewId) !== ''"
             class="product"
@@ -433,5 +457,24 @@ function fillExample(): void {
   word-break: break-all;
   background: var(--tb-bg-sunken);
   border-radius: var(--tb-radius-control);
+}
+
+/* 下载区：两个产物并排，窄屏自动换行。 */
+.downloads {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-2);
+}
+
+.downloads__hint {
+  margin: 0;
+  font-size: var(--tb-font-xs);
+  color: var(--tb-text-tertiary);
+}
+
+.downloads__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-space-2);
 }
 </style>

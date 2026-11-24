@@ -355,10 +355,31 @@ func TestGradeScanCaps(t *testing.T) {
 		t.Errorf("caps = %v", grade.Caps)
 	}
 
-	result.Certificate.Verified = false
+	// 真实验签失败（链不成立）才封顶 T。
+	result.Certificate.ChainValid = false
 	grade = gradeScan(result, map[string]bool{CheckCert: true, CheckProtocols: true})
 	if grade.Letter != "T" {
 		t.Errorf("不可信证书应为 T，实际 %s", grade.Letter)
+	}
+
+	// 没有信任库时验签**没做**：那是「未检测」，不能封顶 T 也不归零。
+	result.Certificate.ChainValid = true
+	result.Certificate.ImplicitTrust = true
+	grade = gradeScan(result, map[string]bool{CheckCert: true, CheckProtocols: true})
+	if grade.Letter == "T" {
+		t.Errorf("无信任库不应封顶 T，实际 %s", grade.Letter)
+	}
+	found := false
+	for _, issue := range grade.Issues {
+		if issue.Id == "certNoTrustStore" {
+			found = true
+			if issue.Impact != "unknown" {
+				t.Errorf("certNoTrustStore 影响应为 unknown，实际 %s", issue.Impact)
+			}
+		}
+	}
+	if !found {
+		t.Errorf("无信任库应记 certNoTrustStore，实际 issues = %v", grade.Issues)
 	}
 }
 

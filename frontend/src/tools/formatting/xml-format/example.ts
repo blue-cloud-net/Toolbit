@@ -8,12 +8,14 @@ export interface XmlFormatExample {
   label: string
   /** 输入内容。 */
   input: string
-  /** 操作：format / minify / validate。 */
-  action: 'format' | 'minify' | 'validate'
+  /** 操作：format / minify / validate / extract。 */
+  action: 'format' | 'minify' | 'validate' | 'extract'
   /** 缩进宽度。 */
   indent: number
   /** 是否保留注释。 */
   keepComments: boolean
+  /** 提取时是否把元素属性附在文本后面。 */
+  includeAttributes?: boolean
 }
 
 /** 默认示例：美化一段 XML。 */
@@ -34,8 +36,19 @@ export const MINIFY_EXAMPLE: XmlFormatExample = {
   keepComments: false,
 }
 
+/** 提取文本示例：丢弃处理指令与注释，只留文本内容。 */
+export const EXTRACT_EXAMPLE: XmlFormatExample = {
+  label: '提取文本',
+  input: '<?xml version="1.0" encoding="UTF-8"?>\n<!-- 说明 -->\n<root>\n  <item id="1">first</item>\n  <item id="2"><![CDATA[second <raw>]]></item>\n</root>',
+  action: 'extract',
+  indent: 2,
+  keepComments: false,
+  includeAttributes: false,
+}
+
 /** 全部示例。 */
 export const EXAMPLES: readonly XmlFormatExample[] = [
   DEFAULT_EXAMPLE,
   MINIFY_EXAMPLE,
+  EXTRACT_EXAMPLE,
 ]

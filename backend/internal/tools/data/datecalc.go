@@ -222,7 +222,7 @@ func parseDate(raw string) (time.Time, error) {
 	text := strings.TrimSpace(raw)
 	if text == "" {
 		return time.Time{}, toolerr.Newf(toolerr.CodeInvalidTime, map[string]any{
-			"field": "date",
+			"value": "date",
 		})
 	}
 
@@ -240,7 +240,7 @@ func parseDate(raw string) (time.Time, error) {
 	}
 
 	return time.Time{}, toolerr.Newf(toolerr.CodeInvalidTime, map[string]any{
-		"field": "date",
+		"value": "date",
 	})
 }
 
@@ -255,7 +255,7 @@ func parseHolidays(raw []string) (map[string]bool, error) {
 		t, err := time.Parse("2006-01-02", text)
 		if err != nil {
 			return nil, toolerr.Newf(toolerr.CodeInvalidTime, map[string]any{
-				"field": "holidays",
+				"value": "holidays",
 			})
 		}
 		out[t.Format("2006-01-02")] = true

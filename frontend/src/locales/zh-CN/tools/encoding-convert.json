@@ -27,10 +27,46 @@
     "output": "结果",
     "outputHint": "结果可直接复制。",
     "encoding": "输出编码",
-    "detected": "探测到的源字符集"
+    "detected": "探测到的源字符集",
+    "binary": "输出为二进制",
+    "binaryHint": "结果里有 UTF-8 表示不了的字节，页面上的文本只是占位；下载按原始字节保存为二进制文件。"
   },
   "views": {
     "output": "输出"
+  },
+  "support": {
+    "title": "逐项支持说明",
+    "items": {
+      "operation": "操作",
+      "inputEncoding": "输入编码",
+      "variant": "变体",
+      "outputEncoding": "输出编码",
+      "targetVariant": "目标变体",
+      "padding": "填充",
+      "from": "源字符集",
+      "to": "目标字符集",
+      "bom": "字节序标记"
+    },
+    "status": {
+      "supported": "支持",
+      "conditional": "有条件支持",
+      "unsupported": "不支持"
+    },
+    "reasons": {
+      "AUTO_DETECT_LIMITED": "自动探测只能识别有限的字符集",
+      "LOSSY_POSSIBLE": "目标字符集可能无法表示源字符集的全部字符",
+      "BOM_NOT_APPLICABLE": "目标字符集没有字节序标记",
+      "AUTO_ONLY_CONVERT": "自动识别变体只在「变体互转」时可用",
+      "CONVERT_INPUT_UTF8_ONLY": "「变体互转」的输入只能是 UTF-8 文本",
+      "OUTPUT_ENCODING_DECODE_ONLY": "输出编码只在「解码」时可用",
+      "TARGET_VARIANT_CONVERT_ONLY": "目标变体只在「变体互转」时可用"
+    },
+    "kinds": {
+      "charset": "字符集组合",
+      "option": "选项组合"
+    },
+    "note": "「{label}」取值 {value}：{status}（{reason}）",
+    "noteNoReason": "「{label}」取值 {value}：{status}"
   },
   "examples": [
     {
@@ -49,7 +85,7 @@
   "hints": {
     "input": "输入编码决定内容如何被读成字节；源字符集决定这些字节原本的含义，两者不要混淆。",
     "bom": "字节序标记（BOM）只对 UTF-8 与 UTF-16 有意义，勾选后会在输出开头写入。",
-    "output": "输出默认是 Base64，方便直接粘贴到需要字节串的地方。"
+    "output": "输出默认是 Base64，方便直接粘贴到需要字节串的地方；也可选 UTF-8 文本、十六进制或 Base64 URL 安全。"
   },
   "faq": [
     {

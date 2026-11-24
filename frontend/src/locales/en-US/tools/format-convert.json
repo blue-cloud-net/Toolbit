@@ -27,10 +27,22 @@
     "to": "Target format",
     "lossyYes": "Information lost",
     "lossyNo": "No information lost",
-    "lossyReason": "Loss detail"
+    "lossyReason": "Loss detail",
+    "lossEmpty": "Nothing was lost in this conversion.",
+    "lossKinds": {
+      "xmlAttributes": "XML attributes cannot be kept",
+      "mixedContent": "Mixed content cannot be kept",
+      "nullDropped": "Null values cannot be kept"
+    },
+    "lossDetails": {
+      "attributesDropped": "attributes were dropped",
+      "textMergedWithChildren": "text was merged with child elements",
+      "nullRenderedAsEmpty": "null was rendered as empty content"
+    }
   },
   "views": {
-    "output": "Output"
+    "output": "Output",
+    "losses": "Losses"
   },
   "examples": [
     {
@@ -49,7 +61,8 @@
   "hints": {
     "input": "Pick the source format that matches the content; a wrong choice produces a parse error.",
     "pretty": "Disabling the option produces compact output, which suits request bodies.",
-    "output": "Any pair of the four formats converts to any other; the conversion goes through a common representation, so key order is preserved."
+    "output": "Any pair of the four formats converts to any other; the conversion goes through a common representation, so key order is preserved.",
+    "losses": "The loss list names the location and kind of everything the target format cannot express."
   },
   "faq": [
     {

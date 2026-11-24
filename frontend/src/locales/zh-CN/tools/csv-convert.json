@@ -5,21 +5,38 @@
   "fields": {
     "operation": "转换方向",
     "input": "输入内容",
-    "delimiter": "分隔符",
+    "delimiterPreset": "分隔符预设",
+    "customDelimiter": "自定义分隔符",
     "hasHeader": "首行为表头",
-    "pretty": "缩进输出"
+    "pretty": "缩进输出",
+    "transpose": "转置（行列互换）",
+    "trimSpace": "去除单元格两端空白",
+    "strictQuotes": "严格校验引号",
+    "columnSelect": "保留的列",
+    "columnOrder": "列顺序",
+    "columnRename": "列重命名",
+    "columnDrop": "丢弃的列"
   },
   "options": {
     "operation": {
       "csvToJson": "CSV 转 JSON",
       "jsonToCsv": "JSON 转 CSV"
+    },
+    "delimiterPreset": {
+      "comma": "逗号（,）",
+      "tab": "制表符（Tab）",
+      "semicolon": "分号（;）",
+      "pipe": "竖线（|）",
+      "custom": "自定义"
     }
   },
   "results": {
     "output": "转换结果",
     "rowCount": "数据行数",
     "columnCount": "列数",
-    "columns": "列名"
+    "columns": "列名",
+    "preview": "结果预览（最多 20 行）",
+    "previewEmpty": "没有可预览的数据行"
   },
   "examples": [
     {
@@ -33,16 +50,26 @@
   ],
   "hints": {
     "input": "CSV 转 JSON 时，未提供表头会按 column1、column2 这样的序号命名列。",
-    "output": "JSON 转 CSV 时，列名取所有对象的键并集并排序，保证输出稳定。"
+    "output": "JSON 转 CSV 时，列名取所有对象的键并集并排序，保证输出稳定。",
+    "delimiterPreset": "制表符既不可见也不好粘贴，选「制表符」预设最稳妥；只有选「自定义」时自定义分隔符才生效。",
+    "columns": "列处理按「选择 → 丢弃 → 重命名 → 排序」执行，丢弃优先于选择；重命名写成「旧名=新名」，一行一条。"
   },
   "faq": [
     {
       "q": "支持 TSV 吗？",
-      "a": "支持，把分隔符设为制表符即可。"
+      "a": "支持，把分隔符预设选成「制表符」即可。"
     },
     {
       "q": "为什么 JSON 转 CSV 的列名是排序过的？",
       "a": "对象是无序的，排序后同一份数据每次都生成同样的表头，便于比对与版本管理。"
+    },
+    {
+      "q": "转置是什么效果？",
+      "a": "把表头行和数据行一起当成矩阵转置：原来的列变成行。转置两次回到原样。"
+    },
+    {
+      "q": "行数列数不一致会怎样？",
+      "a": "少的列补空串、多的列截断，并在结果区给出警告（CSV_RAGGED_ROWS）。"
     }
   ],
   "views": {

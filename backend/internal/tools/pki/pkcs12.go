@@ -116,10 +116,14 @@ type PFXParseResult struct {
 	HasPrivateKey bool `json:"hasPrivateKey"`
 	// Certificate 是主证书的元信息；容器不含证书时为 null。
 	Certificate *CertInfoOutput `json:"certificate"`
+	// CertPem 是主证书的 PEM；容器不含证书时为空。
+	CertPem string `json:"certPem"`
 	// PrivateKeyPem 是容器内私钥的 PKCS#8 PEM。
 	PrivateKeyPem string `json:"privateKeyPem"`
 	// CaCertificates 是随包 CA 链的元信息。
 	CaCertificates []CertInfoOutput `json:"caCertificates"`
+	// CaPems 是随包 CA 链的 PEM，顺序与 CaCertificates 一致。
+	CaPems []string `json:"caPems"`
 	// CaCount 是 CA 证书数量。
 	CaCount int `json:"caCount"`
 }
@@ -153,6 +157,8 @@ func PFXParse(_ context.Context, req *PFXParseRequest) (tools.Result, error) {
 	result := &PFXParseResult{
 		HasPrivateKey: bundle.PrivateKey != nil,
 		CaCount:       len(bundle.CACerts),
+		CaCertificates: []CertInfoOutput{},
+		CaPems:        []string{},
 	}
 	if bundle.PrivateKey != nil {
 		pemBytes, err := bundle.PrivateKey.MarshalPKCS8PEM()
@@ -168,6 +174,12 @@ func PFXParse(_ context.Context, req *PFXParseRequest) (tools.Result, error) {
 		}
 		out := certInfoOutput(info)
 		result.Certificate = &out
+
+		pemBytes, err := bundle.Certificate.MarshalPEM()
+		if err != nil {
+			return tools.Result{}, err
+		}
+		result.CertPem = string(pemBytes)
 	}
 	for _, cert := range bundle.CACerts {
 		info, err := pkisvc.Describe(cert, time.Time{}, nil)
@@ -175,6 +187,12 @@ func PFXParse(_ context.Context, req *PFXParseRequest) (tools.Result, error) {
 			return tools.Result{}, err
 		}
 		result.CaCertificates = append(result.CaCertificates, certInfoOutput(info))
+
+		pemBytes, err := cert.MarshalPEM()
+		if err != nil {
+			return tools.Result{}, err
+		}
+		result.CaPems = append(result.CaPems, string(pemBytes))
 	}
 
 	return tools.Result{Data: result}, nil

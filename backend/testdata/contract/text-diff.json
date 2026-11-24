@@ -1,115 +1,137 @@
 {
   "slug": "text-diff",
-  "description": "文本 / JSON 对比的契约测试数据。",
+  "description": "文本差异对比的契约测试数据。",
   "cases": [
     {
-      "name": "相同文本",
+      "name": "标出变更行",
       "request": {
         "mode": "text",
-        "left": {
-          "data": "a\nb\nc\n"
-        },
-        "right": {
-          "data": "a\nb\nc\n"
-        }
-      },
-      "expect": {
-        "code": 0,
-        "dataContains": {
-          "mode": "text",
-          "identical": true
-        }
-      }
-    },
-    {
-      "name": "存在差异",
-      "request": {
-        "mode": "text",
-        "left": {
-          "data": "a\nb\nc\n"
-        },
-        "right": {
-          "data": "a\nx\nc\n"
-        }
+        "left": { "data": "a\nb\nc\n" },
+        "right": { "data": "a\nX\nc\n" },
+        "contextLines": 0
       },
       "expect": {
         "code": 0,
         "dataContains": {
           "identical": false,
-          "stat": {
-            "added": 1,
-            "removed": 1
-          }
+          "omittedLines": 2,
+          "stat": { "added": 1, "removed": 1, "unchanged": 2, "hunks": 1 }
         }
       }
     },
     {
-      "name": "JSON 结构化对比",
+      "name": "忽略行尾空白后视为一致",
       "request": {
-        "mode": "json",
-        "left": {
-          "data": "{\"a\":1,\"b\":{\"c\":2}}"
-        },
-        "right": {
-          "data": "{\"a\":1,\"b\":{\"c\":3}}"
-        }
+        "mode": "text",
+        "left": { "data": "a  \nb\n" },
+        "right": { "data": "a\nb\n" },
+        "ignoreWhitespace": true
       },
       "expect": {
         "code": 0,
         "dataContains": {
-          "mode": "json"
+          "identical": true,
+          "appliedIgnore": ["ignoreWhitespace"]
         }
       }
     },
     {
-      "name": "左侧为空（全新增）",
+      "name": "行首空白仍然算差异",
       "request": {
         "mode": "text",
-        "left": {
-          "data": ""
-        },
-        "right": {
-          "data": "a\n"
-        }
+        "left": { "data": "  a\n" },
+        "right": { "data": "a\n" },
+        "ignoreWhitespace": true
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "identical": false }
+      }
+    },
+    {
+      "name": "忽略大小写",
+      "request": {
+        "mode": "text",
+        "left": { "data": "Hello\n" },
+        "right": { "data": "hello\n" },
+        "ignoreCase": true
       },
       "expect": {
         "code": 0,
         "dataContains": {
-          "mode": "text",
-          "identical": false,
-          "stat": {
-            "added": 1,
-            "removed": 0
-          }
+          "identical": true,
+          "appliedIgnore": ["ignoreCase"]
         }
       }
     },
     {
-      "name": "两侧都为空",
+      "name": "忽略空行且行号不错位",
       "request": {
         "mode": "text",
-        "left": {
-          "data": ""
-        },
-        "right": {
-          "data": ""
-        }
+        "left": { "data": "a\n\nb\n" },
+        "right": { "data": "a\nb\n" },
+        "ignoreBlankLines": true
       },
       "expect": {
-        "code": 400,
-        "errorCode": "MISSING_FIELD"
+        "code": 0,
+        "dataContains": {
+          "identical": true,
+          "appliedIgnore": ["ignoreBlankLines"],
+          "stat": { "unchanged": 2 }
+        }
       }
     },
     {
-      "name": "不支持的模式",
+      "name": "忽略规则回执按稳定顺序",
       "request": {
-        "mode": "xml",
-        "left": {
-          "data": "a"
-        },
-        "right": {
-          "data": "b"
+        "mode": "text",
+        "left": { "data": "a\n" },
+        "right": { "data": "a\n" },
+        "ignoreWhitespace": true,
+        "ignoreCase": true,
+        "ignoreBlankLines": true
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "appliedIgnore": ["ignoreWhitespace", "ignoreCase", "ignoreBlankLines"]
         }
+      }
+    },
+    {
+      "name": "差异块带上下文行",
+      "request": {
+        "mode": "text",
+        "left": { "data": "a\nb\nc\nd\ne\n" },
+        "right": { "data": "a\nb\nX\nd\ne\n" },
+        "contextLines": 1
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "omittedLines": 2,
+          "hunks": [
+            {
+              "leftStart": 2,
+              "rightStart": 2,
+              "lines": [
+                { "op": "equal", "leftLineNum": 2, "rightLineNum": 2, "text": "b" },
+                { "op": "delete", "leftLineNum": 3, "rightLineNum": 0, "text": "c" },
+                { "op": "insert", "leftLineNum": 0, "rightLineNum": 3, "text": "X" },
+                { "op": "equal", "leftLineNum": 4, "rightLineNum": 4, "text": "d" }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "上下文行数越界",
+      "request": {
+        "mode": "text",
+        "left": { "data": "a\n" },
+        "right": { "data": "b\n" },
+        "contextLines": 101
       },
       "expect": {
         "code": 400,

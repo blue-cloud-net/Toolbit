@@ -33,6 +33,12 @@ const { copy: copyText } = useCopy()
 const copied = ref(false)
 const failed = ref(false)
 
+/** 复制完成后通知调用方（用于「复制路径」等需要区分来源的场景）。 */
+const emit = defineEmits<{
+  /** 已复制的内容。 */
+  copied: [text: string]
+}>()
+
 /** tooltip 文案：固定为「复制」，不随结果切换。 */
 const tipText = computed(() => props.label ?? t('common.actions.copy'))
 
@@ -57,6 +63,9 @@ async function onCopy(): Promise<void> {
   const ok = await copyText(props.text)
   copied.value = ok
   failed.value = !ok
+  if (ok) {
+    emit('copied', props.text)
+  }
 
   if (timer !== null) {
     clearTimeout(timer)

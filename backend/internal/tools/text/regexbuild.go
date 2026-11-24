@@ -43,6 +43,11 @@ const (
 	RegexPartSuffix = "suffix"
 )
 
+// RegexPartMeaningCode 是「片段含义」说明的稳定码。
+//
+// 释义文案由前端按 `params.part` 组装，后端只回码。
+const RegexPartMeaningCode = "partMeaning"
+
 // RegexPart 返回受支持的生成部件（顺序稳定）。
 func RegexPart() []string {
 	return []string{
@@ -81,9 +86,13 @@ type RegexBuildResult struct {
 	Pattern string `json:"pattern"`
 	// Valid 是否是合法表达式；生成结果按 RE2 方言校验。
 	Valid bool `json:"valid"`
+	// Dialect 是正则方言，固定为 RE2。
+	Dialect string `json:"dialect"`
+	// DialectNotes 是方言差异说明（稳定码 + 参数）。
+	DialectNotes []RegexDialectNote `json:"dialectNotes"`
 	// Explanation 是逐段释义。
 	Explanation []RegexPartExplain `json:"explanation"`
-	// Error 是校验错误；合法时为空。
+	// Error 是校验错误；合法时为 null。
 	Error *RegexError `json:"error"`
 	// CaptureGroups 是捕获组数量。
 	CaptureGroups int `json:"captureGroups"`
@@ -95,29 +104,26 @@ type RegexPartExplain struct {
 	Part string `json:"part"`
 	// Fragment 是对应的表达式片段。
 	Fragment string `json:"fragment"`
-	// Description 是片段含义。
-	Description string `json:"description"`
+	// Code 是含义说明的稳定码（固定为 partMeaning）。
+	Code string `json:"code"`
+	// Params 是说明参数（含 part）。
+	Params map[string]any `json:"params,omitempty"`
 }
 
-// 部件到片段与释义的映射。
-var regexPartTemplates = map[string]struct {
-	fragment string
-	desc     string
-}{
-	RegexPartAnyChar: {".", "任意字符（除换行外）"},
-	RegexPartDigits:  {`\d`, "数字"},
-	RegexPartLetters: {`[A-Za-z]`, "英文字母"},
-	RegexPartWord:    {`\w`, "单词字符（字母、数字、下划线）"},
-	RegexPartSpace:   {`\s`, "空白字符"},
-	RegexPartUpper:   {`[A-Z]`, "大写字母"},
-	RegexPartLower:   {`[a-z]`, "小写字母"},
-	RegexPartChinese: {`[\p{Han}]`, "中文字符"},
-	RegexPartHyphen:  {`\-`, "连字符"},
-	RegexPartDot:     {`\.`, "点号"},
-	RegexPartAt:      {`@`, "邮箱符号"},
-	RegexPartSlash:   {`\/`, "斜杠"},
-	RegexPartPrefix:  {"", "固定前缀"},
-	RegexPartSuffix:  {"", "固定后缀"},
+// 部件到片段的映射。
+var regexPartFragments = map[string]string{
+	RegexPartAnyChar: ".",
+	RegexPartDigits:  `\d`,
+	RegexPartLetters: `[A-Za-z]`,
+	RegexPartWord:    `\w`,
+	RegexPartSpace:   `\s`,
+	RegexPartUpper:   `[A-Z]`,
+	RegexPartLower:   `[a-z]`,
+	RegexPartChinese: `[\p{Han}]`,
+	RegexPartHyphen:  `\-`,
+	RegexPartDot:     `\.`,
+	RegexPartAt:      `@`,
+	RegexPartSlash:   `\/`,
 }
 
 // RegexBuild 由结构化选项拼装正则表达式。
@@ -133,12 +139,9 @@ func RegexBuild(_ context.Context, req *RegexBuildRequest) (tools.Result, error)
 	fragments := []string{}
 
 	if req.Prefix != "" {
-		fragments = append(fragments, regexp.QuoteMeta(req.Prefix))
-		explanation = append(explanation, RegexPartExplain{
-			Part:        RegexPartPrefix,
-			Fragment:    regexp.QuoteMeta(req.Prefix),
-			Description: "固定前缀",
-		})
+		fragment := regexp.QuoteMeta(req.Prefix)
+		fragments = append(fragments, fragment)
+		explanation = append(explanation, explainPart(RegexPartPrefix, fragment))
 	}
 
 	quantifier := ""
@@ -147,32 +150,24 @@ func RegexBuild(_ context.Context, req *RegexBuildRequest) (tools.Result, error)
 	}
 
 	for _, part := range req.Parts {
-		template, ok := regexPartTemplates[part]
+		fragment, ok := regexPartFragments[part]
 		if !ok {
 			continue
 		}
 		if part == RegexPartPrefix || part == RegexPartSuffix {
 			continue
 		}
-		fragment := template.fragment
 		if quantifier != "" {
 			fragment += quantifier
 		}
 		fragments = append(fragments, fragment)
-		explanation = append(explanation, RegexPartExplain{
-			Part:        part,
-			Fragment:    fragment,
-			Description: template.desc,
-		})
+		explanation = append(explanation, explainPart(part, fragment))
 	}
 
 	if req.Suffix != "" {
-		fragments = append(fragments, regexp.QuoteMeta(req.Suffix))
-		explanation = append(explanation, RegexPartExplain{
-			Part:        RegexPartSuffix,
-			Fragment:    regexp.QuoteMeta(req.Suffix),
-			Description: "固定后缀",
-		})
+		fragment := regexp.QuoteMeta(req.Suffix)
+		fragments = append(fragments, fragment)
+		explanation = append(explanation, explainPart(RegexPartSuffix, fragment))
 	}
 
 	pattern := strings.Join(fragments, "")
@@ -181,30 +176,37 @@ func RegexBuild(_ context.Context, req *RegexBuildRequest) (tools.Result, error)
 	}
 
 	result := RegexBuildResult{
-		Pattern:     pattern,
-		Valid:       true,
-		Explanation: explanation,
-		Error:       nil,
+		Pattern:      pattern,
+		Valid:        true,
+		Dialect:      RegexDialect,
+		DialectNotes: regexDialectNotes(pattern, nil),
+		Explanation:  explanation,
+		Error:        nil,
 	}
 	if pattern == "" {
 		result.Valid = false
-		result.Error = &RegexError{
-			Code:     "empty",
-			Message:  "未选择任何部件，生成的表达式为空",
-			Offset:   -1,
-			Position: "",
-		}
+		result.Error = emptyPatternError()
 		return tools.Result{Data: result}, nil
 	}
 
-	compiled, err := regexp.Compile(pattern)
-	if err != nil {
+	expr, reErr := compileRegex(pattern, nil)
+	if reErr != nil {
 		result.Valid = false
-		result.Error = buildRegexError(pattern, err)
+		result.Error = reErr
 		return tools.Result{Data: result}, nil
 	}
-	result.CaptureGroups = compiled.NumSubexp()
+	result.CaptureGroups = expr.NumSubexp()
 	return tools.Result{Data: result}, nil
+}
+
+// explainPart 构造一段带稳定码的释义。
+func explainPart(part, fragment string) RegexPartExplain {
+	return RegexPartExplain{
+		Part:     part,
+		Fragment: fragment,
+		Code:     RegexPartMeaningCode,
+		Params:   map[string]any{"part": part},
+	}
 }
 
 // buildQuantifier 把量词设置渲染成表达式后缀。

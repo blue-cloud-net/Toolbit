@@ -8,10 +8,12 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import MaterialInput from '@/components/tool/MaterialInput.vue'
+import DownloadButton from '@/components/tool/DownloadButton.vue'
 import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
+import ToolHints from '@/components/tool/ToolHints.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
@@ -147,13 +149,26 @@ function fillExample(): void {
             mime="application/x-pem-file"
           />
 
-          <ProductText
+          <div
             v-else-if="viewId === 'der' && data"
-            :label="t('tools.p7b-pack.views.der')"
-            :content="data.derBase64"
-            filename="bundle.p7b.der.b64"
-            mime="text/plain"
-          />
+            class="der"
+          >
+            <p class="der__hint">
+              {{ t('tools.p7b-pack.results.downloadHint') }}
+            </p>
+            <div class="der__row">
+              <DownloadButton
+                filename="bundle.p7b"
+                :base64="data.derBase64"
+                mime="application/x-pkcs7-certificates"
+                :label="t('tools.p7b-pack.results.downloadP7b')"
+              />
+            </div>
+            <ProductText
+              :label="t('tools.p7b-pack.views.derBase64')"
+              :content="data.derBase64"
+            />
+          </div>
         </template>
       </ResultPanel>
     </template>
@@ -162,6 +177,13 @@ function fillExample(): void {
       <p class="prose">
         {{ t('tools.p7b-pack.description') }}
       </p>
+      <ToolHints
+        :keys="[
+          'tools.p7b-pack.hints.certsOnly',
+          'tools.p7b-pack.hints.bundle',
+          'tools.p7b-pack.hints.count',
+        ]"
+      />
     </template>
 
     <template #faq>
@@ -181,3 +203,24 @@ function fillExample(): void {
     </template>
   </ToolPageLayout>
 </template>
+
+<style scoped>
+/* DER 产物区：二进制下载按钮 + Base64 文本。 */
+.der {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-2);
+}
+
+.der__hint {
+  margin: 0;
+  font-size: var(--tb-font-xs);
+  color: var(--tb-text-tertiary);
+}
+
+.der__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-space-2);
+}
+</style>

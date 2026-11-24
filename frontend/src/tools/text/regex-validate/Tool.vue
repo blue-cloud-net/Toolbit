@@ -3,48 +3,39 @@
  * 正则表达式校验工具页。
  *
  * 输入只存在于组件局部状态；离开页面即丢弃，**不写**任何浏览器存储。
+ *
+ * 服务端只回稳定码（`messageCode` / 建议 `code`）与**数值**行列位置，
+ * 文案由 `regexShared.ts` 映射到 i18n 词条。
  */
 import { ElCheckbox } from 'element-plus/es/components/checkbox/index'
 import 'element-plus/es/components/checkbox/style/css'
-import { ElInput } from 'element-plus/es/components/input/index'
-import 'element-plus/es/components/input/style/css'
 import { ElCheckboxGroup } from 'element-plus/es/components/checkbox/index'
 import 'element-plus/es/components/checkbox/style/css'
+import { ElInput } from 'element-plus/es/components/input/index'
+import 'element-plus/es/components/input/style/css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
 import ResultPanel from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
-import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
-import StatGrid from '@/components/tool/StatGrid.vue'
+import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
-import { buildSummary } from '@/components/tool/summary'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/text/regex-validate/example'
-
-/** 一条建议。 */
-interface RegexSuggestion {
-  /** 建议标识。 */
-  code: string
-  /** 建议说明。 */
-  message: string
-  /** 优先级。 */
-  priority: string
-}
-
-/** 语法错误。 */
-interface RegexError {
-  /** 错误码标识。 */
-  code: string
-  /** 错误说明。 */
-  message: string
-  /** 错误偏移。 */
-  offset: number
-  /** 错误位置。 */
-  position: string
-}
+import {
+  type RegexError,
+  type RegexPosition,
+  type RegexSuggestion,
+  dialectText,
+  messageCodeText,
+  offsetText,
+  positionText,
+  priorityText,
+  suggestionText,
+} from '@/tools/text/regexShared'
 
 /** 后端 regex-validate 工具的响应。 */
 interface RegexValidateResult {
@@ -79,8 +70,33 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<R
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：错误说明；合法时为空串。 */
-const resultText = computed(() => data.value?.error?.message ?? '')
+/** 错误类型的本地化文案。 */
+const errorCodeLine = computed(() => {
+  const text = messageCodeText(data.value?.error)
+  return text ? t(text.key, text.params) : ''
+})
+
+/** 错误位置的本地化文案。 */
+const errorPositionLine = computed(() => {
+  const err = data.value?.error
+  if (!err) {
+    return ''
+  }
+  const pos: RegexPosition | null = err.position
+  const text = positionText(pos)
+  if (text) {
+    return t(text.key, text.params)
+  }
+  return t(offsetText(err.offset).key)
+})
+
+/** 结果文本：错误类型与位置；合法时为空串。 */
+const resultText = computed(() => {
+  if (!data.value?.error) {
+    return ''
+  }
+  return [errorCodeLine.value, errorPositionLine.value].filter((line) => line !== '').join(' ')
+})
 
 /** 结论徽章：是否合法。 */
 const verdict = computed(() => {
@@ -92,39 +108,71 @@ const verdict = computed(() => {
     : { level: 'danger' as const, label: t('tools.regex-validate.results.invalid') }
 })
 
-/** 摘要卡片：3 项关键字段。 */
-const stats = computed(() =>
-  buildSummary(
-    data.value as unknown as Record<string, unknown> | null,
-    [
-      { key: 'dialect', label: t('tools.regex-validate.results.dialect') },
-      { key: 'captureGroups', label: t('tools.regex-validate.results.captureGroups') },
-      { key: 'error.position', label: t('tools.regex-validate.results.position') },
-      { key: 'error.message', label: t('tools.regex-validate.results.reason'), wide: true },
-    ],
-    { yes: t('common.states.yes'), no: t('common.states.no') },
-  ),
-)
+/** 摘要卡片。 */
+const summaryItems = computed<StatGridItem[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  const items: StatGridItem[] = [
+    {
+      label: t('tools.regex-validate.results.dialect'),
+      value: t(dialectText(result.dialect).key),
+      mono: true,
+    },
+    {
+      label: t('tools.regex-validate.results.valid'),
+      value: result.valid
+        ? t('tools.regex-validate.results.valid')
+        : t('tools.regex-validate.results.invalid'),
+      level: result.valid ? 'success' : 'danger',
+    },
+    {
+      label: t('tools.regex-validate.results.captureGroups'),
+      value: String(result.captureGroups),
+      mono: true,
+    },
+  ]
+  if (result.error) {
+    items.push({
+      label: t('tools.regex-validate.results.messageCode'),
+      value: errorCodeLine.value,
+      level: 'danger',
+      wide: true,
+    })
+    items.push({
+      label: t('tools.regex-validate.results.position'),
+      value: errorPositionLine.value,
+      mono: true,
+      wide: true,
+    })
+  }
+  return items
+})
 
 const faq = computed<FaqItem[]>(() => tm('tools.regex-validate.faq') as FaqItem[])
 
 /** 建议表格列定义。 */
 const suggestionColumns = computed<DataTableColumn[]>(() => [
+  { key: 'suggestion', label: t('tools.regex-validate.results.suggestion') },
   { key: 'code', label: t('tools.regex-validate.results.suggestionCode'), mono: true },
   { key: 'priority', label: t('tools.regex-validate.results.suggestionPriority') },
-  { key: 'message', label: t('tools.regex-validate.results.suggestionMessage') },
 ])
 
-/** 建议表格行。 */
+/** 建议表格行：文案按稳定码组装，后端不下发散文。 */
 const suggestionRows = computed<DataTableRow[]>(() =>
-  (data.value?.suggestions ?? []).map((suggestion) => ({
-    key: suggestion.code,
-    cells: {
-      code: suggestion.code,
-      priority: suggestion.priority,
-      message: suggestion.message,
-    },
-  })),
+  (data.value?.suggestions ?? []).map((suggestion, index) => {
+    const text = suggestionText(suggestion)
+    return {
+      key: `${index}-${suggestion.code}`,
+      cells: {
+        suggestion: t(text.key, text.params),
+        code: suggestion.code,
+        priority: t(priorityText(suggestion.priority).key),
+      },
+      cellLevels: { priority: suggestion.priority === 'high' ? 'danger' : 'muted' },
+    }
+  }),
 )
 
 /** 运行当前输入。 */
@@ -232,17 +280,29 @@ function fillExample(index: number): void {
         @retry="run"
       >
         <template #extra>
-          <StatGrid :items="stats" />
+          <StatGrid :items="summaryItems" />
 
+          <p
+            v-if="suggestionRows.length === 0"
+            class="hint-line"
+          >
+            {{ t('tools.regex-validate.results.noSuggestions') }}
+          </p>
           <DataTable
-            v-if="suggestionRows.length > 0"
+            v-else
             class="table"
             :columns="suggestionColumns"
             :rows="suggestionRows"
-            :copy-column="'message'"
+            :copy-column="'suggestion'"
           />
         </template>
       </ResultPanel>
+    </template>
+
+    <template #usage>
+      <p class="prose">
+        {{ t('tools.regex-validate.hints.dialect') }}
+      </p>
     </template>
 
     <template #faq>
@@ -262,3 +322,37 @@ function fillExample(index: number): void {
     </template>
   </ToolPageLayout>
 </template>
+
+<style scoped>
+.hint-line {
+  margin: var(--tb-space-2) 0 0;
+  font-size: var(--tb-font-xs);
+  color: var(--tb-text-secondary);
+}
+
+.table {
+  margin-top: var(--tb-space-3);
+}
+
+.prose {
+  margin: 0;
+  font-size: var(--tb-font-sm);
+  color: var(--tb-text-secondary);
+}
+
+.faq {
+  margin: 0;
+  font-size: var(--tb-font-sm);
+}
+
+.faq__q {
+  margin-top: var(--tb-space-2);
+  font-weight: 600;
+  color: var(--tb-text);
+}
+
+.faq__a {
+  margin: var(--tb-space-1) 0 0;
+  color: var(--tb-text-secondary);
+}
+</style>

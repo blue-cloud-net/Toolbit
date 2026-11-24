@@ -1,6 +1,6 @@
 # 系统 API
 
-> 状态：Stable ｜ 适用版本：v0.8.0 ｜ 最后更新：2026-11-18
+> 状态：Stable ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-24
 
 覆盖 **8** 个系统类工具。端点均为 `POST /api/v1/tools/{slug}`，全部为 `light` 档位。
 
@@ -59,16 +59,21 @@
 
 生成与解释 Crontab 表达式。
 
+支持两种输入方式：`mode` 缺省为 `fields`（逐字段填写），`mode` 为 `paste` 时直接粘贴整行表达式。
+
 ### 请求
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `preset` | string | 二选一 | 预设名：`every-minute` `every-5-minutes` `hourly` `daily` `weekly` `monthly` `yearly` |
-| `minute` | string | 二选一 | 分钟字段 |
-| `hour` | string | 二选一 | 小时字段 |
-| `dayOfMonth` | string | 二选一 | 日字段 |
-| `month` | string | 二选一 | 月字段 |
-| `dayOfWeek` | string | 二选一 | 星期字段 |
+| `mode` | string | 否 | `fields`（默认）\| `paste` |
+| `preset` | string | `fields` 模式二选一 | 预设名：`every-minute` `every-5-minutes` `hourly` `daily` `weekly` `monthly` `yearly` |
+| `minute` | string | `fields` 模式二选一 | 分钟字段 |
+| `hour` | string | `fields` 模式二选一 | 小时字段 |
+| `dayOfMonth` | string | `fields` 模式二选一 | 日字段 |
+| `month` | string | `fields` 模式二选一 | 月字段 |
+| `dayOfWeek` | string | `fields` 模式二选一 | 星期字段 |
+| `expression` | string | `paste` 模式必填 | 整行表达式或宏（≤ 1 KiB） |
+| `command` | string | 否 | 粘贴行末的命令（≤ 1 KiB）；服务端**只透传不执行** |
 | `timezone` | string | 否 | IANA 时区名；缺省 UTC |
 | `count` | int | 否 | 预览的触发次数；默认 5（≤ 10） |
 
@@ -76,8 +81,12 @@
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `expression` | string | 五段式表达式 |
-| `description` | string | 人类可读描述 |
+| `expression` | string | 表达式原文 |
+| `mode` | string | 实际生效的输入模式：`fields` \| `paste` |
+| `normalized` | string | 归一化后的表达式（去掉多余前导零等）；`@reboot` 为空串 |
+| `macro` | string | 命中的宏名（如 `@daily`）；非宏为空串 |
+| `fields` | array | 拆解出的字段 `[{ name, raw, normalized }]`；`name` ∈ `second` `minute` `hour` `dayOfMonth` `month` `dayOfWeek` |
+| `command` | string | 粘贴行里的命令（未提供时为空串） |
 | `occurrences` | array | 未来若干次触发时间 `[{ time }]`（RFC 3339） |
 | `timezone` | string | 使用的时区 |
 
@@ -85,7 +94,11 @@
 
 `INVALID_CRON`、`INVALID_FIELD`、`MISSING_FIELD`。
 
-> 表达式为**五段**（分 时 日 月 周），**不**支持秒级与 `@reboot` 等扩展语法（`@daily` 等预设**会**被转换展开）。周字段 `0` 与 `7` 均表示周日。
+> 表达式为**五段**（分 时 日 月 周）或**六段**（首段为秒）。
+> 粘贴模式**跳过**空行与 `#` 注释行，取首个有效行；`@daily` `@hourly` `@weekly`
+> `@monthly` `@yearly` 会被展开为对应表达式，`@reboot` 原样保留（无预览时刻）。
+> 周字段 `0` 与 `7` 均表示周日。
+> 错误只回**段名**（`INVALID_CRON` 的 `params.field`），**不回显**表达式原文。
 
 ---
 
@@ -295,7 +308,7 @@ Unix 权限计算与解释。
 | `direction` | string | 否 | `runToCompose`\| `composeToRun`；与输入形态不符时**按输入自动纠正** |
 | `input` | string | 是 | 源文本：`docker run` 命令或 Compose 配置（≤ 64 KiB） |
 | `serviceName` | string | 否 | `runToCompose` 方向的服务名；留空则由镜像名推导 |
-| `strict` | bool | 否 | 严格模式：遇到未支持项直接报错，默认 `false` |
+| `strict` | bool | 否 | 严格模式：遇到未支持项**直接报错**（`UNSUPPORTED_ITEM`），错误里带逐项清单；默认 `false` |
 
 > **方向自动纠正**：方向**优先**由输入形态决定 —— 贴 `docker run` 命令就按命令转，
 > 贴含 `services` 的 YAML 就按配置转。选错方向时不会报错，而是自动纠正并在
@@ -312,10 +325,35 @@ Unix 权限计算与解释。
 | `serviceName` | string | 服务名（`runToCompose` 方向） |
 | `services` | array | 服务列表 `[{ name, image, exec, runCommand }]` |
 | `unsupported` | array | 未转换的项：**只有**参数名或 Compose 键名，**不含**取值 |
+| `unsupportedDetails` | array | 逐项清单 `[{ item, kind, reason, suggestion }]`；`item` 是**项名**（参数名或 Compose 键名，**不是**完整命令行），`kind` 是 `flag`\|`key`，`reason` 与 `suggestion` 是**稳定码**（见下表） |
+
+`unsupportedDetails` 的稳定码：
+
+| 字段 | 码 | 含义 |
+| --- | --- | --- |
+| `kind` | `flag` | 命令行参数 |
+| `kind` | `key` | 镜像 / 配置项的键 |
+| `reason` | `no_compose_equivalent` | 该参数在 Compose 中没有等价项 |
+| `reason` | `unknown_flag` | 无法识别的参数 |
+| `reason` | `no_run_equivalent` | 该配置项在 `docker run` 中没有等价项 |
+| `reason` | `multiple_networks` | `docker run` 只接受一个网络，只使用了第一个 |
+| `suggestion` | `manual_compose` | 如需该能力，请在 Compose 中手动补齐 |
+| `suggestion` | `manual_run` | 如需该能力，请改用 `docker compose` 或手动补参数 |
+| `suggestion` | `check_flag` | 请核对参数拼写 |
+| `suggestion` | `split_services` | 请拆分为多个服务后重试 |
+
+> 稳定码由前端按语言组装文案；接口**不回显**任何取值。
 
 ### 错误
 
-`MISSING_FIELD`、`INVALID_FIELD`、`UNSUPPORTED_MODE`、`INVALID_YAML`、`TOO_LARGE`、`TOO_MANY_ITEMS`。
+`MISSING_FIELD`、`INVALID_FIELD`、`UNSUPPORTED_MODE`、`INVALID_YAML`、`TOO_LARGE`、`TOO_MANY_ITEMS`、`UNSUPPORTED_ITEM`。
+
+`UNSUPPORTED_ITEM` 只在**严格模式**下出现，表示输入里有未支持项，转换失败：
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `count` | int | 未支持项数量 |
+| `unsupportedDetails` | array | 逐项清单，结构同上（`item` / `kind` / `reason` / `suggestion`） |
 
 > 这是**纯文本**转换：不连接守护进程，也不拉取镜像。
 >
@@ -324,7 +362,9 @@ Unix 权限计算与解释。
 > `-m` `--cpus` `-t` `-i` `--init` `--read-only`，以及组合短参与 `--flag=value` 写法。
 > `--env-file`、`--mount`、`--rm`、`-d` 等无 Compose 等价项，`healthcheck`、
 > `depends_on`、`build`、`deploy`、`secrets`、`configs`、`profiles` 等 Compose 键
-> 同样无 `docker run` 等价项：宽松模式下**列出名字并忽略**，严格模式下报 `INVALID_FIELD`。
+> 同样无 `docker run` 等价项：宽松模式下**列出名字并忽略**（`unsupported` 与
+> `unsupportedDetails` 逐项给出项名、类别、原因与建议），严格模式下报
+> `UNSUPPORTED_ITEM`，错误参数里带同样的逐项清单（`params.count` 为项数）。
 >
 > `composeToRun` 只取每个服务的**第一个**网络（`docker run` 仅支持一个 `--network`）。
 > 生成的命令中所有取值均用单引号包裹，避免含 `$` `;` 的值被 shell 执行。

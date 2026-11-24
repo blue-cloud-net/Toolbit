@@ -19,10 +19,15 @@ import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
-import WarningList from '@/components/tool/WarningList.vue'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/system/docker-run-convert/example'
+import {
+  detailsFromErrorParams,
+  parseUnsupportedDetails,
+  unsupportedDetailRows,
+  type UnsupportedDetail,
+} from '@/tools/system/docker-run-convert/unsupportedDetails'
 
 /** 转换方向。 */
 type ConvertDirection = 'runToCompose' | 'composeToRun'
@@ -51,8 +56,10 @@ interface DockerRunConvertResult {
   serviceName: string
   /** 服务列表。 */
   services: ConvertedService[]
-  /** 未转换的项。 */
+  /** 未转换的项（只有名字）。 */
   unsupported: string[]
+  /** 未转换项的逐项说明。 */
+  unsupportedDetails?: UnsupportedDetail[]
 }
 
 /** 常见问题条目。 */
@@ -156,6 +163,40 @@ const rows = computed<DataTableRow[]>(() =>
       runCommand: service.runCommand,
     },
   })),
+)
+
+/**
+ * 未支持项清单。
+ *
+ * 宽松模式：清单在响应里（`unsupportedDetails`）；
+ * 严格模式：转换**失败**，清单随错误参数下发
+ * （`error.params.unsupportedDetails`），
+ * 因此错误态也能看到逐项清单，而不是只看到一个笼统错误。
+ */
+const unsupportedDetails = computed<UnsupportedDetail[]>(() => {
+  const fromData = parseUnsupportedDetails(data.value?.unsupportedDetails)
+  if (fromData.length > 0) {
+    return fromData
+  }
+  return detailsFromErrorParams(error.value?.params)
+})
+
+/** 翻译函数：注入给纯函数模块（便于单测）。 */
+function translate(key: string): string {
+  return t(key)
+}
+
+/** 表格列定义：项 / 类别 / 原因 / 建议。 */
+const unsupportedColumns = computed<DataTableColumn[]>(() => [
+  { key: 'item', label: t('tools.docker-run-convert.results.unsupported.item'), mono: true },
+  { key: 'kind', label: t('tools.docker-run-convert.results.unsupported.kind') },
+  { key: 'reason', label: t('tools.docker-run-convert.results.unsupported.reason') },
+  { key: 'suggestion', label: t('tools.docker-run-convert.results.unsupported.suggestion') },
+])
+
+/** 表格行：逐项清单。 */
+const unsupportedRows = computed<DataTableRow[]>(() =>
+  unsupportedDetailRows(unsupportedDetails.value, translate),
 )
 
 /** 运行当前输入。 */
@@ -340,13 +381,30 @@ function useResultAsInput(text: string): boolean {
             :copy-columns="['runCommand']"
             :empty="t('tools.docker-run-convert.results.empty')"
           />
-
-          <WarningList
-            :items="data?.unsupported"
-            :label="t('tools.docker-run-convert.results.unsupported')"
-          />
         </template>
       </ResultPanel>
+
+      <!--
+        不支持项清单放在结果面板**外**：
+        严格模式转换失败时结果是错误态，`ResultPanel` 不渲染 `extra` 插槽，
+        清单必须仍然可见。
+      -->
+      <section
+        v-if="unsupportedRows.length > 0"
+        class="unsupported"
+        :aria-label="t('tools.docker-run-convert.results.unsupported.title')"
+      >
+        <h3 class="unsupported__title">
+          {{ t('tools.docker-run-convert.results.unsupported.title') }}
+        </h3>
+        <DataTable
+          class="table"
+          :columns="unsupportedColumns"
+          :rows="unsupportedRows"
+          :copy-columns="['item']"
+          :empty="t('tools.docker-run-convert.results.unsupported.empty')"
+        />
+      </section>
     </template>
 
     <template #faq>
@@ -370,5 +428,17 @@ function useResultAsInput(text: string): boolean {
 <style scoped>
 .table {
   margin-top: var(--tb-space-3);
+}
+
+.unsupported {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-2);
+}
+
+.unsupported__title {
+  margin: 0;
+  font-size: var(--tb-font-base);
+  font-weight: 600;
 }
 </style>

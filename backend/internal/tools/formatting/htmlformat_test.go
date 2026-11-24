@@ -3,6 +3,8 @@ package formatting
 import (
 	"strings"
 	"testing"
+
+	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 )
 
 // TestHTMLFormatRemoveComments 覆盖「移除注释」选项：
@@ -115,4 +117,190 @@ func TestHTMLFormatRemoveCommentsKeepsDoctype(t *testing.T) {
 	if result.Output != "<p>x</p>" {
 		t.Errorf("压缩输出 = %q，期望 <p>x</p>", result.Output)
 	}
+}
+
+// TestHTMLFormatExtractSkipsScriptStyle 覆盖「提取文本」跳过脚本与样式：
+//
+// script / style 的内容**不进入**结果文本，只计数；
+// 它们的文本本来就不是给人读的。
+func TestHTMLFormatExtractSkipsScriptStyle(t *testing.T) {
+	const input = `<div><script>var secret = 1;</script><style>.a{color:red}</style><p>正文</p></div>`
+
+	result, err := HTMLFormat(&HTMLFormatRequest{
+		Input:  TextInput{Data: input},
+		Action: actionExtractHTML,
+	})
+	if err != nil {
+		t.Fatalf("提取失败：%v", err)
+	}
+	if !result.Valid {
+		t.Fatal("提取应当合法")
+	}
+	if strings.Contains(result.Text, "secret") || strings.Contains(result.Text, "color:red") {
+		t.Errorf("文本 %q 混入了脚本或样式内容", result.Text)
+	}
+	if !strings.Contains(result.Text, "正文") {
+		t.Errorf("文本 %q 丢了正文", result.Text)
+	}
+	if result.SkippedScriptBlocks != 1 {
+		t.Errorf("跳过脚本块 = %d，期望 1", result.SkippedScriptBlocks)
+	}
+	if result.SkippedStyleBlocks != 1 {
+		t.Errorf("跳过样式块 = %d，期望 1", result.SkippedStyleBlocks)
+	}
+	if result.SkippedComments != 0 {
+		t.Errorf("跳过注释 = %d，期望 0", result.SkippedComments)
+	}
+}
+
+// TestHTMLFormatExtractCountsComments 覆盖「提取文本」跳过并统计注释。
+func TestHTMLFormatExtractCountsComments(t *testing.T) {
+	const input = `<div><!-- 一 --><p>正文</p><!-- 二 --><!-- 三 --></div>`
+
+	result, err := HTMLFormat(&HTMLFormatRequest{
+		Input:  TextInput{Data: input},
+		Action: actionExtractHTML,
+	})
+	if err != nil {
+		t.Fatalf("提取失败：%v", err)
+	}
+	if result.SkippedComments != 3 {
+		t.Errorf("跳过注释 = %d，期望 3", result.SkippedComments)
+	}
+	if strings.Contains(result.Text, "注释") || strings.Contains(result.Text, "一") {
+		t.Errorf("文本 %q 混入了注释", result.Text)
+	}
+}
+
+// TestHTMLFormatExtractDecodesEntities 覆盖「提取文本」解码实体：
+//
+// 实体由解析器解码，输出的是字符本身而不是实体写法。
+func TestHTMLFormatExtractDecodesEntities(t *testing.T) {
+	result, err := HTMLFormat(&HTMLFormatRequest{
+		Input:  TextInput{Data: `<p>Tom &amp; Jerry &lt;3 &#65;</p>`},
+		Action: actionExtractHTML,
+	})
+	if err != nil {
+		t.Fatalf("提取失败：%v", err)
+	}
+	if !strings.Contains(result.Text, "Tom & Jerry") {
+		t.Errorf("文本 %q 未解码 &amp;", result.Text)
+	}
+	if strings.Contains(result.Text, "&amp;") {
+		t.Errorf("文本 %q 仍留着实体写法", result.Text)
+	}
+}
+
+// TestHTMLFormatExtractBlockSeparator 覆盖三种块分隔方式。
+//
+// 缺省是 blankLine：块之间空一行。
+func TestHTMLFormatExtractBlockSeparator(t *testing.T) {
+	const input = `<div><p>first</p><p>second</p></div>`
+
+	cases := []struct {
+		separator string
+		want      string
+	}{
+		{separator: "", want: "first\n\nsecond"},
+		{separator: htmlSeparatorBlankLine, want: "first\n\nsecond"},
+		{separator: htmlSeparatorNewline, want: "first\nsecond"},
+		{separator: htmlSeparatorSpace, want: "first second"},
+	}
+
+	for _, tc := range cases {
+		result, err := HTMLFormat(&HTMLFormatRequest{
+			Input:         TextInput{Data: input},
+			Action:        actionExtractHTML,
+			BlockSeparator: tc.separator,
+		})
+		if err != nil {
+			t.Fatalf("分隔方式 %q 提取失败：%v", tc.separator, err)
+		}
+		if result.Text != tc.want {
+			t.Errorf("分隔方式 %q 的文本 = %q，期望 %q", tc.separator, result.Text, tc.want)
+		}
+	}
+}
+
+// TestHTMLFormatExtractRejectsBlockSeparator 覆盖非法块分隔方式：
+// 只能回错误码，不给「拼出来的分隔符」留歧义。
+func TestHTMLFormatExtractRejectsBlockSeparator(t *testing.T) {
+	_, err := HTMLFormat(&HTMLFormatRequest{
+		Input:         TextInput{Data: `<p>x</p>`},
+		Action:        actionExtractHTML,
+		BlockSeparator: "tab",
+	})
+	assertCode(t, err, toolerr.CodeInvalidField)
+}
+
+// TestHTMLFormatExtractIncludeLinks 覆盖链接附加格式：
+//
+// 链接文本后附地址，格式固定为 `文本 [地址]`。
+func TestHTMLFormatExtractIncludeLinks(t *testing.T) {
+	const input = `<p>see <a href="https://example.com">example</a> now</p>`
+
+	without, err := HTMLFormat(&HTMLFormatRequest{
+		Input:  TextInput{Data: input},
+		Action: actionExtractHTML,
+	})
+	if err != nil {
+		t.Fatalf("提取失败：%v", err)
+	}
+	if strings.Contains(without.Text, "example.com") {
+		t.Errorf("缺省不应带地址，文本 %q", without.Text)
+	}
+
+	with, err := HTMLFormat(&HTMLFormatRequest{
+		Input:        TextInput{Data: input},
+		Action:       actionExtractHTML,
+		IncludeLinks: true,
+	})
+	if err != nil {
+		t.Fatalf("提取失败：%v", err)
+	}
+	if !strings.Contains(with.Text, "example [https://example.com]") {
+		t.Errorf("文本 %q 缺少链接地址", with.Text)
+	}
+}
+
+// TestHTMLFormatExtractPreservePre 覆盖 pre 的保留选项：
+//
+// 打开时原样保留换行与空白，关闭时压成一行。
+func TestHTMLFormatExtractPreservePre(t *testing.T) {
+	const input = "<div><pre>line1\n  line2</pre></div>"
+
+	collapsed, err := HTMLFormat(&HTMLFormatRequest{
+		Input:  TextInput{Data: input},
+		Action: actionExtractHTML,
+	})
+	if err != nil {
+		t.Fatalf("提取失败：%v", err)
+	}
+	if strings.Contains(collapsed.Text, "\n  ") {
+		t.Errorf("缺省应把 pre 压成一行，文本 %q", collapsed.Text)
+	}
+	if !strings.Contains(collapsed.Text, "line1 line2") {
+		t.Errorf("文本 %q 丢了 pre 内容", collapsed.Text)
+	}
+
+	preserved, err := HTMLFormat(&HTMLFormatRequest{
+		Input:       TextInput{Data: input},
+		Action:      actionExtractHTML,
+		PreservePre: true,
+	})
+	if err != nil {
+		t.Fatalf("提取失败：%v", err)
+	}
+	if !strings.Contains(preserved.Text, "line1\n  line2") {
+		t.Errorf("文本 %q 未保留 pre 的换行与空白", preserved.Text)
+	}
+}
+
+// TestHTMLFormatExtractRejectsUnknownAction 覆盖非法动作名。
+func TestHTMLFormatExtractRejectsUnknownAction(t *testing.T) {
+	_, err := HTMLFormat(&HTMLFormatRequest{
+		Input:  TextInput{Data: `<p>x</p>`},
+		Action: "extract ",
+	})
+	assertCode(t, err, toolerr.CodeInvalidField)
 }

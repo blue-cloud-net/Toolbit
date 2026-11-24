@@ -17,6 +17,13 @@ export type Base64SourceVariant = Base64Variant | 'auto'
 /** 输入传输编码。 */
 export type Base64InputEncoding = 'utf8' | 'hex'
 
+/**
+ * 输出编码（decode 时有效）。
+ *
+ * 后端早已支持 `base64` 与 `base64url`，此处补齐前端的类型与选项。
+ */
+export type Base64OutputEncoding = 'utf8' | 'hex' | 'base64' | 'base64url'
+
 /** 表单状态。 */
 export interface Base64FormState {
   /** 操作。 */
@@ -30,7 +37,7 @@ export interface Base64FormState {
   /** 是否保留填充。 */
   padding: boolean
   /** 输出编码（decode 时有效）。 */
-  outputEncoding: Base64InputEncoding
+  outputEncoding: Base64OutputEncoding
   /** 输出变体（convert 时有效）。 */
   targetVariant: Base64Variant
 }

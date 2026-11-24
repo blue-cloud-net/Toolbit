@@ -20,7 +20,7 @@
   "INVALID_XML": "XML 语法错误。",
   "INVALID_JWT": "JWT 结构非法。",
   "INVALID_CIDR": "CIDR 非法：{value}",
-  "INVALID_REGEX": "正则表达式编译失败：{pattern}",
+  "INVALID_REGEX": "正则表达式编译失败：RE2 方言可能需要改用等价的写法，或表达式本身存在语法错误。",
   "INVALID_CRON": "Crontab 表达式非法：{field}",
   "INVALID_CHMOD": "权限值非法：{value}",
   "INVALID_TIME": "时间无法解析：{value}",
@@ -31,6 +31,8 @@
   "UNSUPPORTED_PADDING": "不支持的填充方式：{padding}。",
   "UNSUPPORTED_FORMAT": "不支持的格式：{format}。",
   "UNSUPPORTED_VERSION": "不支持的版本：{version}。",
+  "UNSUPPORTED_ITEM": "存在 {count} 个当前不支持的条目。",
+  "UNSUPPORTED_PKCS12_LEGACY": "该 PKCS#12 使用了不受支持的旧版加密算法，无法在不加载 legacy provider 的前提下处理。",
   "KEY_SIZE_MISMATCH": "密钥长度不符合要求（期望 {expected} 字节，实际 {actual} 字节）。",
   "IV_SIZE_MISMATCH": "IV 长度不符合要求（期望 {expected} 字节，实际 {actual} 字节）。",
   "PASSPHRASE_REQUIRED": "该操作需要口令。",
@@ -78,10 +80,12 @@
   "PADDING_ORACLE_RISK": "PKCS#1 v1.5 填充易受填充预言攻击。",
   "LARGE_INPUT": "输入较大，响应可能很大。",
   "LOSSY_FORMAT": "格式转换有损，部分信息已丢失。",
-  "REGEX_DIALECT_DIFFERENCE": "正则方言与目标语言存在差异，结果可能不一致。",
+  "REGEX_DIALECT_DIFFERENCE": "正则方言（{dialect}）与目标语言存在 {count} 项差异，结果可能不一致。",
   "TIMEZONE_ASSUMED": "时间转换假定了某个时区。",
   "COMMENTS_LOST": "注释在转换过程中被丢弃。",
   "CRL_UNVERIFIED": "未提供签发者证书，CRL 签名未校验，吊销状态无法确认。",
   "DIRECTION_ADJUSTED": "转换方向与输入内容不符，已按输入自动调整。",
-  "CLI_UNAVAILABLE": "OpenSSL 文本视图不可用（未部署 Tongsuo 命令行工具），其余解析结果不受影响。"
+  "CLI_UNAVAILABLE": "OpenSSL 文本视图不可用（未部署 Tongsuo 命令行工具），其余解析结果不受影响。",
+  "CSV_RAGGED_ROWS": "有 {rows} 行的列数与表头不一致，已补空位或截断。",
+  "CSV_BOM_STRIPPED": "已剥离输入开头的 UTF-8 BOM。"
 }

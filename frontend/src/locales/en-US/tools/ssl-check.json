@@ -37,7 +37,28 @@
     "cert": "Certificate and chain",
     "revocation": "Revocation",
     "caa": "CAA records",
-    "hsts": "HSTS"
+    "hsts": "HSTS",
+    "state": {
+      "ran": "Checked",
+      "skipped": "Skipped",
+      "unsupported": "Unsupported",
+      "unknown": "Unknown"
+    },
+    "reasons": {
+      "noRevocationUrl": "The certificate has no revocation address, so revocation cannot be checked",
+      "unknown": "Unknown reason"
+    }
+  },
+  "trust": {
+    "source": "Trust source",
+    "rootCount": "Trust roots",
+    "sources": {
+      "system": "System trust store",
+      "user": "User-supplied trust roots",
+      "implicit": "No trust store available",
+      "unknown": "Unknown"
+    },
+    "implicitNote": "No trust store is available, so the signature was not verified; this does not mean the certificate is untrusted."
   },
   "clients": {
     "chrome": "Chrome",
@@ -157,7 +178,10 @@
       "handshakeFailure": "Handshake rejected",
       "network": "Network failure",
       "timeout": "Timed out"
-    }
+    },
+    "check": "Check",
+    "checkStatus": "Result",
+    "checkReason": "Details"
   },
   "grade": {
     "impacts": {
@@ -207,6 +231,14 @@
     "mode": "Quick mode only runs the protocol matrix and certificate analysis, usually 3-5 seconds.",
     "checks": "Uncheck items to shorten the scan; skipped checks are reported as not measured in the grade.",
     "clients": "Leave empty to simulate all 12 client profiles."
+  },
+  "nextStep": {
+    "reasons": {
+      "cert-chain-parse": "Hand the certificate chain to the chain parser and read every field."
+    },
+    "fields": {
+      "pem": "Certificate (PEM)"
+    }
   },
   "faq": [
     {

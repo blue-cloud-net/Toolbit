@@ -1,28 +1,70 @@
 {
   "actions": {
     "generate": "生成二维码",
-    "decode": "识别二维码"
+    "decode": "识别二维码",
+    "loadAsScenario": "载入为场景"
   },
   "fields": {
     "operation": "操作",
+    "contentType": "内容类型",
     "text": "二维码内容",
     "size": "模块边长（像素）",
     "margin": "静默区（模块数）",
     "ecLevel": "纠错级别",
     "fg": "前景色",
     "bg": "背景色",
-    "image": "二维码图片"
+    "image": "二维码图片",
+    "url": "链接",
+    "ssid": "网络名称（SSID）",
+    "password": "口令",
+    "encryption": "加密方式",
+    "hidden": "隐藏网络",
+    "name": "姓名",
+    "phone": "电话",
+    "email": "邮箱",
+    "org": "单位",
+    "title": "职务",
+    "message": "消息内容",
+    "subject": "主题",
+    "body": "正文",
+    "lat": "纬度",
+    "lon": "经度",
+    "altitude": "海拔（可选）"
   },
   "options": {
     "operation": {
       "generate": "生成二维码",
       "decode": "识别二维码"
     },
+    "contentType": {
+      "text": "纯文本",
+      "url": "链接",
+      "wifi": "Wi-Fi 网络",
+      "vcard": "名片（vCard）",
+      "sms": "短信",
+      "email": "邮件",
+      "geo": "地理位置"
+    },
+    "encryption": {
+      "WPA": "WPA / WPA2 / WPA3",
+      "WEP": "WEP",
+      "nopass": "无口令"
+    },
     "ecLevel": {
       "L": "L（约 7% 容错）",
       "M": "M（约 15% 容错）",
       "Q": "Q（约 25% 容错）",
       "H": "H（约 30% 容错）"
+    },
+    "contentKind": {
+      "url": "链接",
+      "wifi": "Wi-Fi 网络",
+      "vcard": "名片（vCard）",
+      "sms": "短信",
+      "email": "邮件",
+      "geo": "地理位置",
+      "text": "纯文本",
+      "unknown": "无法识别"
     }
   },
   "results": {
@@ -38,7 +80,10 @@
     "format": "图片格式",
     "content": "识别出的内容",
     "file": "已选图片",
-    "downloadPng": "下载 PNG"
+    "downloadPng": "下载 PNG",
+    "payload": "二维码载荷",
+    "contentKind": "内容类型",
+    "scenario": "解析出的场景"
   },
   "views": {
     "preview": "预览",
@@ -53,6 +98,10 @@
     {
       "label": "自定义颜色与纠错级别",
       "value": "Toolbit"
+    },
+    {
+      "label": "生成 Wi-Fi 场景二维码",
+      "value": "WIFI:T:WPA;S:Toolbit-Demo;P:demo-password;;"
     }
   ],
   "hints": {
@@ -63,7 +112,12 @@
     "ecLevel": "纠错级别越高，越能容忍遮挡与污损，但二维码也更密。",
     "fg": "前景色与背景色用 `#RRGGBB` 格式；留空使用默认黑白。",
     "image": "支持 PNG 与 JPEG，单张不超过 4 MB。",
-    "output": "结果同时给出矢量 SVG 与位图 PNG；SVG 源码可直接复制。"
+    "output": "结果同时给出矢量 SVG 与位图 PNG；SVG 源码可直接复制。",
+    "scenario": "场景字段由服务端按标准拼装载荷：Wi-Fi 会转义分隔符，名片按 75 字节折行，短信 / 邮件 / 地理位置使用各自的前缀。",
+    "scenarioRequired": "请填写必填项：{field}",
+    "loadAsScenario": "载入只填充表单，不会自动生成二维码，也不会上传任何内容。",
+    "loadedScenario": "已载入识别结果，可修改后生成二维码。",
+    "wifiPassword": "Wi-Fi 口令会明文写进二维码，扫到的人就能拿到；请勿用于真实网络。"
   },
   "faq": [
     {
@@ -77,6 +131,14 @@
     {
       "q": "识别会保存我的图片吗？",
       "a": "不会。图片只在浏览器内存中转成 base64 后发给服务端，服务端不会落盘，也不会写日志。"
+    },
+    {
+      "q": "内容类型选场景有什么区别？",
+      "a": "选「纯文本」时内容原样编码；选链接、Wi-Fi、名片、短信、邮件、地理位置时，服务端按各自标准拼装载荷并转义，扫码后可直接连网、加好友或发消息。"
+    },
+    {
+      "q": "Wi-Fi 口令安全吗？",
+      "a": "口令会明文写进二维码，任何扫到的人都能看到。工具不会保存它，但生成出来的图片请自行保管。"
     }
   ]
 }

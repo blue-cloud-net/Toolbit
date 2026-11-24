@@ -121,9 +121,9 @@ describe('工具词条', () => {
 
 describe('错误码词条', () => {
   it('覆盖全部错误码与警告码', () => {
-    // 与 backend/internal/toolerr 的注册表条目数量保持一致（68 + 17）。
-    expect(Object.keys(zhCNErrors)).toHaveLength(85)
-    expect(Object.keys(enUSErrors)).toHaveLength(85)
+    // 与 backend/internal/toolerr 的注册表条目数量保持一致（70 + 19）。
+    expect(Object.keys(zhCNErrors)).toHaveLength(89)
+    expect(Object.keys(enUSErrors)).toHaveLength(89)
   })
 })
 

@@ -15,7 +15,10 @@
     "bits": "Bits",
     "curve": "Curve",
     "encrypted": "Encrypted",
-    "format": "Format"
+    "format": "Format",
+    "roundTripOk": "Round-trip check",
+    "roundTripFormat": "Round-trip format",
+    "fingerprint": "SHA-256 fingerprint"
   },
   "views": {
     "pem": "PEM output"

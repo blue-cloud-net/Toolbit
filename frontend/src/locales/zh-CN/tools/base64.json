@@ -27,16 +27,54 @@
     },
     "outputEncoding": {
       "utf8": "UTF-8 文本",
-      "hex": "十六进制"
+      "hex": "十六进制",
+      "base64": "Base64",
+      "base64url": "Base64（URL 安全）"
     }
   },
   "results": {
     "output": "输出结果",
     "outputHint": "结果可直接复制。",
-    "encoding": "编码结果"
+    "encoding": "编码结果",
+    "binary": "输出为二进制",
+    "binaryHint": "结果里有 UTF-8 表示不了的字节，页面上的文本只是占位；下载按原始字节保存为二进制文件。"
   },
   "views": {
     "output": "产物"
+  },
+  "support": {
+    "title": "逐项支持说明",
+    "items": {
+      "operation": "操作",
+      "inputEncoding": "输入编码",
+      "variant": "变体",
+      "outputEncoding": "输出编码",
+      "targetVariant": "目标变体",
+      "padding": "填充",
+      "from": "源字符集",
+      "to": "目标字符集",
+      "bom": "字节序标记"
+    },
+    "status": {
+      "supported": "支持",
+      "conditional": "有条件支持",
+      "unsupported": "不支持"
+    },
+    "reasons": {
+      "AUTO_DETECT_LIMITED": "自动探测只能识别有限的字符集",
+      "LOSSY_POSSIBLE": "目标字符集可能无法表示源字符集的全部字符",
+      "BOM_NOT_APPLICABLE": "目标字符集没有字节序标记",
+      "AUTO_ONLY_CONVERT": "自动识别变体只在「变体互转」时可用",
+      "CONVERT_INPUT_UTF8_ONLY": "「变体互转」的输入只能是 UTF-8 文本",
+      "OUTPUT_ENCODING_DECODE_ONLY": "输出编码只在「解码」时可用",
+      "TARGET_VARIANT_CONVERT_ONLY": "目标变体只在「变体互转」时可用"
+    },
+    "kinds": {
+      "charset": "字符集组合",
+      "option": "选项组合"
+    },
+    "note": "「{label}」取值 {value}：{status}（{reason}）",
+    "noteNoReason": "「{label}」取值 {value}：{status}"
   },
   "examples": [
     {
@@ -56,7 +94,7 @@
     "input": "编码时按所选输入编码解释内容；解码时自动忽略空白与填充字符。",
     "padding": "关闭后不输出「=」填充，常用于 URL 与文件名场景。",
     "convert": "变体互转把一段 Base64 文本换成另一种字母表；「自动识别」按输入用到的字符判断来源变体。",
-    "output": "解码结果的输出编码可选 UTF-8 文本或十六进制。",
+    "output": "解码结果的输出编码可选 UTF-8 文本、十六进制、Base64 或 Base64 URL 安全。",
     "reverse": "把当前结果作为新输入再转一次：标准 → URL 安全 → 标准，一键来回。"
   },
   "faq": [

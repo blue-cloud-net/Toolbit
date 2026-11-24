@@ -27,10 +27,22 @@
     "to": "目标格式",
     "lossyYes": "有信息丢失",
     "lossyNo": "无信息丢失",
-    "lossyReason": "丢失说明"
+    "lossyReason": "丢失说明",
+    "lossEmpty": "本次转换没有信息丢失。",
+    "lossKinds": {
+      "xmlAttributes": "XML 属性无法保留",
+      "mixedContent": "混合内容无法保留",
+      "nullDropped": "空值无法保留"
+    },
+    "lossDetails": {
+      "attributesDropped": "属性被丢弃",
+      "textMergedWithChildren": "文本与子元素被合并",
+      "nullRenderedAsEmpty": "空值渲染为空内容"
+    }
   },
   "views": {
-    "output": "输出"
+    "output": "输出",
+    "losses": "丢失清单"
   },
   "examples": [
     {
@@ -49,7 +61,8 @@
   "hints": {
     "input": "请把「源格式」选成内容真实的格式；格式选错会直接报解析错误。",
     "pretty": "取消勾选后输出为紧凑形式，适合放进请求体。",
-    "output": "四种格式两两之间都能互转，转换经由统一的中间表示，键序得以保留。"
+    "output": "四种格式两两之间都能互转，转换经由统一的中间表示，键序得以保留。",
+    "losses": "丢失清单逐条给出位置与种类；目标格式无法表达的内容都会列在这里。"
   },
   "faq": [
     {

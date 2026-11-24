@@ -99,8 +99,12 @@ type QROptions struct {
 type QRCodeRequest struct {
 	// Operation 是操作：generate / decode。
 	Operation string `json:"operation"`
-	// Text 是二维码内容；generate 时必填。
+	// Text 是二维码内容；generate 时必填（未给出场景时）。
 	Text string `json:"text"`
+	// Scenario 是场景；generate 时可选。
+	//
+	// 给出场景时由服务端按场景拼装载荷（含转义），场景优先于 Text。
+	Scenario *QRScenario `json:"scenario"`
 	// Options 是渲染参数。
 	Options QROptions `json:"options"`
 	// ImageBase64 是待识别的图片（base64 编码的 PNG / JPEG）。
@@ -119,8 +123,15 @@ type QRCodeResult struct {
 	Dimension int `json:"dimension,omitempty"`
 	// ModuleSize 是模块的像素边长（generate）。
 	ModuleSize int `json:"moduleSize,omitempty"`
+	// Payload 是最终写入二维码的载荷（generate）。
+	Payload string `json:"payload,omitempty"`
+	// Scenario 是场景：generate 回显请求里的场景，decode 给出解析出的场景。
+	Scenario *QRScenario `json:"scenario,omitempty"`
 	// Content 是识别出的内容（decode）。
 	Content string `json:"content,omitempty"`
+	// ContentKind 是识别内容的类别（decode）：url / wifi / vcard / sms /
+	// email / geo / text / unknown。
+	ContentKind string `json:"contentKind,omitempty"`
 	// Format 是识别出的图片格式（decode）。
 	Format string `json:"format,omitempty"`
 }
@@ -180,6 +191,20 @@ func (r *QRCodeRequest) Validate() error {
 
 	switch r.Operation {
 	case QROpGenerate:
+		if r.Scenario != nil {
+			// 场景载荷由服务端拼装：这里先拼一次，校验拼装结果的长度。
+			payload, err := buildQRPayload(r.Scenario)
+			if err != nil {
+				return err
+			}
+			if len(payload) > maxQRTextBytes {
+				return toolerr.Newf(toolerr.CodeTooLarge, map[string]any{
+					"field":    "scenario",
+					"maxBytes": maxQRTextBytes,
+				})
+			}
+			break
+		}
 		if r.Text == "" {
 			return tools.MissingField("text")
 		}
@@ -199,7 +224,25 @@ func (r *QRCodeRequest) Validate() error {
 
 // generate 生成二维码。
 func (r *QRCodeRequest) generate() (QRCodeResult, error) {
-	code, err := qrcode.NewWith(r.Text, r.encodeOption())
+	content := r.Text
+	var scenario *QRScenario
+	if r.Scenario != nil {
+		// 场景优先：载荷由服务端按场景拼装并转义。
+		payload, err := buildQRPayload(r.Scenario)
+		if err != nil {
+			return QRCodeResult{}, err
+		}
+		if len(payload) > maxQRTextBytes {
+			return QRCodeResult{}, toolerr.Newf(toolerr.CodeTooLarge, map[string]any{
+				"field":    "scenario",
+				"maxBytes": maxQRTextBytes,
+			})
+		}
+		content = payload
+		scenario = cloneQRScenario(r.Scenario)
+	}
+
+	code, err := qrcode.NewWith(content, r.encodeOption())
 	if err != nil {
 		return QRCodeResult{}, toolerr.Newf(toolerr.CodeInvalidField, map[string]any{
 			"field":  "text",
@@ -249,6 +292,8 @@ func (r *QRCodeRequest) generate() (QRCodeResult, error) {
 		PNGBase64:  base64.StdEncoding.EncodeToString(pngBytes),
 		Dimension:  len(matrix) + 2*margin,
 		ModuleSize: size,
+		Payload:    content,
+		Scenario:   scenario,
 	}, nil
 }
 
@@ -318,9 +363,14 @@ func (r *QRCodeRequest) decode() (QRCodeResult, error) {
 		})
 	}
 
+	content := result.GetText()
+	contentKind, scenario := parseQRContent(content)
+
 	return QRCodeResult{
-		Content: result.GetText(),
-		Format:  format,
+		Content:     content,
+		ContentKind: contentKind,
+		Scenario:    scenario,
+		Format:      format,
 	}, nil
 }
 

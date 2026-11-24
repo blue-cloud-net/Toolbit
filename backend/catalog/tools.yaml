@@ -848,7 +848,7 @@ tools:
     rateClass: light
     maxBodyBytes: 4194304
     timeoutMs: 10000
-    sensitive: false
+    sensitive: true
     autoRun: false
     wide: true
 

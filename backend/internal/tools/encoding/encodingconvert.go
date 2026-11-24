@@ -2,6 +2,9 @@ package encoding
 
 import (
 	"context"
+	"encoding/base64"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/codecsvc"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
@@ -30,6 +33,15 @@ type EncodingConvertResult struct {
 	Encoding string `json:"encoding"`
 	// Detected 是 from 为 auto 时的探测结果。
 	Detected string `json:"detected,omitempty"`
+	// Binary 为真表示结果不是合法 UTF-8 文本。
+	//
+	// 目标字符集不是 UTF-8 时就会出现：此时 Output 里的非法字节
+	// 已被替换为 U+FFFD（仅供展示），原始字节要靠 BinaryBase64 取回。
+	Binary bool `json:"binary"`
+	// BinaryBase64 是原始字节的 Base64；仅 binary 为真时出现。
+	BinaryBase64 string `json:"binaryBase64,omitempty"`
+	// Support 是逐项支持说明。
+	Support SupportReport `json:"support"`
 }
 
 // EncodingConvert 在字符集之间转换。
@@ -60,6 +72,22 @@ func EncodingConvert(_ context.Context, req *EncodingConvertRequest) (tools.Resu
 		return tools.Result{}, err
 	}
 
+	data := EncodingConvertResult{
+		Output:   out,
+		Encoding: enc,
+		Detected: result.Detected,
+		Support:  encodingConvertSupport(req, result.Detected),
+	}
+
+	// 输出编码是 utf8 且结果**不是合法 UTF-8** 时，结果不是文本：
+	// 文本视图里的非法字节会被替换成 U+FFFD，
+	// 原始字节改由 binaryBase64 承载，下载时按原始字节落盘。
+	if enc == codecsvc.EncodingUTF8 && !utf8.ValidString(out) {
+		data.Binary = true
+		data.BinaryBase64 = base64.StdEncoding.EncodeToString(result.Output)
+		data.Output = strings.ToValidUTF8(out, "\uFFFD")
+	}
+
 	warnings := []toolerr.Warning{}
 	if result.Lossy {
 		warnings = append(warnings, toolerr.NewWarning(toolerr.WarnLossyFormat, map[string]any{
@@ -68,11 +96,7 @@ func EncodingConvert(_ context.Context, req *EncodingConvertRequest) (tools.Resu
 	}
 
 	return tools.Result{
-		Data: EncodingConvertResult{
-			Output:   out,
-			Encoding: enc,
-			Detected: result.Detected,
-		},
+		Data:     data,
 		Warnings: warnings,
 	}, nil
 }

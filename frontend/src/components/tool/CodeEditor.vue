@@ -105,7 +105,12 @@ const charCount = computed(() => Array.from(model.value).length)
 /** 字节数（UTF-8）。 */
 const byteCount = computed(() => new TextEncoder().encode(model.value).length)
 
-/** 根据光标偏移更新行列号。 */
+/**
+ * 根据光标偏移更新行列号。
+ *
+ * 列号按 **Unicode 码点** 计（与状态栏的字符数一致），
+ * 这样后端按字符计的位置能直接落到这里。
+ */
 function updateCursor(): void {
   const el = textarea.value
   if (!el) {
@@ -115,7 +120,7 @@ function updateCursor(): void {
   const before = model.value.slice(0, offset)
   const parts = before.split('\n')
   cursorLine.value = parts.length
-  cursorColumn.value = (parts[parts.length - 1] ?? '').length + 1
+  cursorColumn.value = Array.from(parts[parts.length - 1] ?? '').length + 1
 }
 
 /**
@@ -202,6 +207,77 @@ const emit = defineEmits<{
   /** Ctrl / ⌘ + Enter。 */
   run: []
 }>()
+
+/**
+ * 把「行 + 列」换算成字符偏移。
+ *
+ * 行、列均为 **1 基**，列按 Unicode 码点计；越界时收敛到有效范围。
+ */
+function offsetOfPosition(line: number, column: number): number {
+  const lines = model.value.split('\n')
+  const targetLine = Math.min(Math.max(Math.trunc(line) || 1, 1), lines.length)
+  let offset = 0
+  for (let i = 0; i < targetLine - 1; i += 1) {
+    offset += (lines[i] ?? '').length + 1
+  }
+  const chars = Array.from(lines[targetLine - 1] ?? '')
+  const targetColumn = Math.min(Math.max(Math.trunc(column) || 1, 1), chars.length + 1)
+  offset += chars.slice(0, targetColumn - 1).join('').length
+  return offset
+}
+
+/**
+ * 定位并选中一段文本。
+ *
+ * 供「按后端报错位置跳转」「按结果回填」使用：
+ * `length` 为要选中的码点数，0 表示只放光标。
+ */
+function focusPosition(line: number, column: number, length = 0): void {
+  const el = textarea.value
+  if (!el) {
+    return
+  }
+  const start = offsetOfPosition(line, column)
+  const chars = Array.from(model.value)
+  const end = Math.min(start + Math.max(Math.trunc(length) || 0, 0), chars.length)
+  el.focus()
+  el.selectionStart = start
+  el.selectionEnd = end
+  updateCursor()
+}
+
+/** 取当前选区（无选区时 start 与 end 相同）。 */
+function getSelection(): { text: string; start: number; end: number } {
+  const el = textarea.value
+  if (!el) {
+    return { text: '', start: 0, end: 0 }
+  }
+  const start = el.selectionStart ?? 0
+  const end = el.selectionEnd ?? start
+  return { text: model.value.slice(start, end), start, end }
+}
+
+/** 用给定文本替换当前选区；光标停在替换后的末尾。 */
+function replaceSelection(text: string): void {
+  const el = textarea.value
+  if (!el) {
+    return
+  }
+  const start = el.selectionStart ?? 0
+  const end = el.selectionEnd ?? start
+  model.value = model.value.slice(0, start) + text + model.value.slice(end)
+  void nextTick(() => {
+    const next = textarea.value
+    if (!next) {
+      return
+    }
+    next.selectionStart = start + text.length
+    next.selectionEnd = start + text.length
+    updateCursor()
+  })
+}
+
+defineExpose({ focusPosition, getSelection, replaceSelection })
 
 onMounted(() => {
   syncGutter()

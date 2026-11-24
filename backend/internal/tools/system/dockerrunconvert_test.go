@@ -271,7 +271,163 @@ func TestDockerRunConvertStrictRejects(t *testing.T) {
 		Input:  "docker run --rm nginx:alpine",
 		Strict: true,
 	})
-	assertCode(t, err, toolerr.CodeInvalidField)
+	// 正式错误码是 `UNSUPPORTED_ITEM`；登记前用已登记的 `INVALID_FIELD` 占位。
+	assertCode(t, err, dockerUnsupportedItemCode)
+}
+
+// TestDockerRunConvertUnsupportedDetails 断言逐项说明含类别、原因码与建议码。
+func TestDockerRunConvertUnsupportedDetails(t *testing.T) {
+	result, err := DockerRunConvert(t.Context(), &DockerRunConvertRequest{
+		Input: "docker run --env-file secrets.env --rm --not-a-flag nginx:alpine",
+	})
+	if err != nil {
+		t.Fatalf("转换失败：%v", err)
+	}
+	data := result.Data.(DockerRunConvertResult)
+	want := []DockerUnsupportedDetail{
+		{
+			Item:       "--env-file",
+			Kind:       DockerUnsupportedKindFlag,
+			Reason:     DockerReasonNoComposeEquivalent,
+			Suggestion: DockerSuggestionManualCompose,
+		},
+		{
+			Item:       "--rm",
+			Kind:       DockerUnsupportedKindFlag,
+			Reason:     DockerReasonNoComposeEquivalent,
+			Suggestion: DockerSuggestionManualCompose,
+		},
+		{
+			Item:       "--not-a-flag",
+			Kind:       DockerUnsupportedKindFlag,
+			Reason:     DockerReasonUnknownFlag,
+			Suggestion: DockerSuggestionCheckFlag,
+		},
+	}
+	if len(data.UnsupportedDetails) != len(want) {
+		t.Fatalf("逐项说明 = %+v，期望 %d 项", data.UnsupportedDetails, len(want))
+	}
+	for i, item := range want {
+		if data.UnsupportedDetails[i] != item {
+			t.Errorf("第 %d 项 = %+v，期望 %+v", i, data.UnsupportedDetails[i], item)
+		}
+	}
+}
+
+// TestDockerRunConvertShortUnsupportedDetails 断言短参数的类别与原因码。
+func TestDockerRunConvertShortUnsupportedDetails(t *testing.T) {
+	result, err := DockerRunConvert(t.Context(), &DockerRunConvertRequest{
+		Input: "docker run -d -z nginx:alpine",
+	})
+	if err != nil {
+		t.Fatalf("转换失败：%v", err)
+	}
+	data := result.Data.(DockerRunConvertResult)
+	want := []DockerUnsupportedDetail{
+		{
+			Item:       "-d",
+			Kind:       DockerUnsupportedKindFlag,
+			Reason:     DockerReasonNoComposeEquivalent,
+			Suggestion: DockerSuggestionManualCompose,
+		},
+		{
+			Item:       "-z",
+			Kind:       DockerUnsupportedKindFlag,
+			Reason:     DockerReasonUnknownFlag,
+			Suggestion: DockerSuggestionCheckFlag,
+		},
+	}
+	if len(data.UnsupportedDetails) != len(want) {
+		t.Fatalf("逐项说明 = %+v，期望 %d 项", data.UnsupportedDetails, len(want))
+	}
+	for i, item := range want {
+		if data.UnsupportedDetails[i] != item {
+			t.Errorf("第 %d 项 = %+v，期望 %+v", i, data.UnsupportedDetails[i], item)
+		}
+	}
+}
+
+// TestDockerRunConvertComposeUnsupportedDetails 断言 Compose 侧的类别与码。
+func TestDockerRunConvertComposeUnsupportedDetails(t *testing.T) {
+	input := `services:
+  web:
+    image: nginx:alpine
+    depends_on:
+      - db
+    networks:
+      - a
+      - b
+`
+	result, err := DockerRunConvert(t.Context(), &DockerRunConvertRequest{
+		Direction: DockerConvertComposeToRun,
+		Input:     input,
+	})
+	if err != nil {
+		t.Fatalf("转换失败：%v", err)
+	}
+	data := result.Data.(DockerRunConvertResult)
+	want := []DockerUnsupportedDetail{
+		{
+			Item:       "web.depends_on",
+			Kind:       DockerUnsupportedKindKey,
+			Reason:     DockerReasonNoRunEquivalent,
+			Suggestion: DockerSuggestionManualRun,
+		},
+		{
+			Item:       "web.networks",
+			Kind:       DockerUnsupportedKindKey,
+			Reason:     DockerReasonMultipleNetworks,
+			Suggestion: DockerSuggestionSplitServices,
+		},
+	}
+	if len(data.UnsupportedDetails) != len(want) {
+		t.Fatalf("逐项说明 = %+v，期望 %d 项", data.UnsupportedDetails, len(want))
+	}
+	for i, item := range want {
+		if data.UnsupportedDetails[i] != item {
+			t.Errorf("第 %d 项 = %+v，期望 %+v", i, data.UnsupportedDetails[i], item)
+		}
+	}
+}
+
+// TestDockerRunConvertStrictErrorCarriesDetails 断言严格模式失败时错误里带逐项清单。
+//
+// 清单必须随错误一起下发：否则界面只看到一个笼统错误，
+// 用户不知道到底哪些项没被转换。
+func TestDockerRunConvertStrictErrorCarriesDetails(t *testing.T) {
+	_, err := DockerRunConvert(t.Context(), &DockerRunConvertRequest{
+		Input:  "docker run --rm --env-file secrets.env nginx:alpine",
+		Strict: true,
+	})
+	toolErr, ok := err.(*toolerr.Error)
+	if !ok {
+		t.Fatalf("错误类型 = %T，期望 *toolerr.Error", err)
+	}
+	if toolErr.Code != dockerUnsupportedItemCode {
+		t.Errorf("错误码 = %s，期望 %s", toolErr.Code, dockerUnsupportedItemCode)
+	}
+	if count, ok := toolErr.Params["count"].(int); !ok || count != 2 {
+		t.Errorf("count = %v，期望 2", toolErr.Params["count"])
+	}
+	details, ok := toolErr.Params["unsupportedDetails"].([]DockerUnsupportedDetail)
+	if !ok {
+		t.Fatalf("unsupportedDetails 类型 = %T，期望 []DockerUnsupportedDetail", toolErr.Params["unsupportedDetails"])
+	}
+	if len(details) != 2 {
+		t.Fatalf("逐项清单 = %+v，期望 2 项", details)
+	}
+	if details[0].Item != "--rm" || details[1].Item != "--env-file" {
+		t.Errorf("逐项清单 = %+v", details)
+	}
+	// 清单不得回显取值。
+	if strings.Contains(toolErr.Error(), "secrets") {
+		t.Errorf("错误不得回显取值：%s", toolErr.Error())
+	}
+	for _, detail := range details {
+		if strings.Contains(detail.Item, "secrets") {
+			t.Errorf("逐项清单不得回显取值：%+v", detail)
+		}
+	}
 }
 
 // TestDockerRunConvertComposeUnsupportedKey 断言 Compose 未支持键被列出。

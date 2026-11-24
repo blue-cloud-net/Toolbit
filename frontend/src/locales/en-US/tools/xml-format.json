@@ -2,29 +2,37 @@
   "actions": {
     "format": "Format",
     "minify": "Minify",
-    "validate": "Validate"
+    "validate": "Validate",
+    "extract": "Extract text"
   },
   "fields": {
     "input": "XML text",
     "action": "Action",
     "indent": "Indent width",
-    "keepComments": "Keep comments"
+    "keepComments": "Keep comments",
+    "includeAttributes": "Append element attributes"
   },
   "options": {
     "action": {
       "format": "Format (re-indent)",
       "minify": "Minify (strip whitespace)",
-      "validate": "Validate (syntax only)"
+      "validate": "Validate (syntax only)",
+      "extract": "Extract text (text only)"
     }
   },
   "results": {
     "output": "Result",
     "outputHint": "The result can be copied directly.",
+    "text": "Extracted text",
     "validity": "Validity",
     "valid": "Valid",
     "invalid": "Invalid",
     "position": "Error position",
-    "reason": "Error reason"
+    "reason": "Error reason",
+    "doctypeNotSupported": "DOCTYPE declarations are not supported",
+    "skippedProcessingInstructions": "Skipped processing instructions",
+    "skippedComments": "Skipped comments",
+    "skippedSummary": "Skipped {pi} processing instruction(s) and {comment} comment(s)."
   },
   "examples": [
     {
@@ -36,8 +44,8 @@
       "value": "<root>\n  <name>toolbit</name>\n</root>"
     },
     {
-      "label": "Syntax error sample",
-      "value": "<root><a></root>"
+      "label": "Extract text",
+      "value": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- 说明 -->\n<root>\n  <item id=\"1\">first</item>\n  <item id=\"2\"><![CDATA[second <raw>]]></item>\n</root>"
     }
   ],
   "hints": {
@@ -45,6 +53,8 @@
     "action": "Validate only reports whether the syntax is legal; it does not rewrite the content.",
     "indent": "The indent width is measured in spaces; 2, 4 and 8 are available.",
     "keepComments": "Comments are dropped by default; enabling the option keeps them near their original position.",
+    "extract": "Extract text keeps the text content only: processing instructions (including the XML declaration) and comments are dropped and counted, while CDATA is kept as text.",
+    "includeAttributes": "When enabled, the attributes of an element are appended to its text as `name=\"value\"`, separated by commas.",
     "output": "Format indents by depth; minify strips the whitespace between tags."
   },
   "faq": [
@@ -59,9 +69,14 @@
     {
       "q": "Are DTDs and entities supported?",
       "a": "No. The tool only parses markup and text; it does not resolve DTD declarations or custom entities."
+    },
+    {
+      "q": "Does extract text keep a DOCTYPE?",
+      "a": "No. A DOCTYPE is the entry point for external entities (XXE), so the tool rejects any input that contains one and reports the error position."
     }
   ],
   "views": {
-    "output": "Formatted output"
+    "output": "Formatted output",
+    "text": "Extracted text"
   }
 }

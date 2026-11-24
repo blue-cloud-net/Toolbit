@@ -32,6 +32,42 @@
     "summary": "汇总",
     "all": "全部服务器"
   },
+  "records": {
+    "DS": {
+      "title": "DS 记录（委派签名者）",
+      "summary": "DS 记录放在父区里，用来证明子区的 DNSKEY 已由父区签名，是 DNSSEC 信任链从父区走向子区的一环。",
+      "fields": {
+        "keyTag": "密钥标签（Key Tag）",
+        "algorithm": "签名算法编号",
+        "digestType": "摘要类型",
+        "digest": "摘要值"
+      }
+    },
+    "DNSKEY": {
+      "title": "DNSKEY 记录（DNS 公钥）",
+      "summary": "DNSKEY 记录公布区域的 DNS 公钥与标志位：区域签名密钥（ZSK）负责签普通记录，密钥签名密钥（KSK）负责签其它 DNSKEY 记录。",
+      "fields": {
+        "flags": "标志位",
+        "protocol": "协议编号",
+        "algorithm": "公钥算法",
+        "publicKey": "公钥（Base64）"
+      }
+    },
+    "RRSIG": {
+      "title": "RRSIG 记录（资源记录签名）",
+      "summary": "RRSIG 记录为某条资源记录提供签名，覆盖记录类型、签名者、有效期与签名字符串；验签通过即说明该记录来自持有对应 DNSKEY 的权威服务器。",
+      "fields": {
+        "typeCovered": "覆盖的记录类型",
+        "algorithm": "签名算法",
+        "labels": "签名者名称标签数",
+        "origTtl": "原始 TTL",
+        "expiration": "签名过期时间",
+        "inception": "签名生效时间",
+        "keyTag": "签名密钥标签",
+        "signer": "签名者"
+      }
+    }
+  },
   "results": {
     "output": "解析结果",
     "perServer": "逐服务器结果",
@@ -73,6 +109,26 @@
     "presets": "预设分五组：主用、备用、TCP 通道、DoT 加密与 DoH 加密。点击标签切换服务器；默认选中 Cloudflare、Google 与 AliDNS 三家，可多选对比。",
     "limit": "一次最多查询 {max} 台服务器，当前已选 {count} 台。",
     "doh": "DoH 需要填写完整的 `https://` 地址。"
+  },
+  "nextStep": {
+    "reasons": {
+      "dns-ptr": "查这个地址的反向解析（PTR），确认 IP 背后的主机名。",
+      "dns-whois": "查这个域名的注册信息（WHOIS）。",
+      "dnssec-check": "检查这个域名的 DNSSEC 信任链是否成立。",
+      "domain-verify": "核对这条记录与期望值是否一致。",
+      "ssl-check": "对该主名的 TLS 证书做一次检查。"
+    },
+    "fields": {
+      "host": "域名",
+      "type": "记录类型",
+      "proto": "协议",
+      "addr": "服务器地址",
+      "domain": "域名",
+      "ip": "IP 地址",
+      "port": "端口",
+      "expected": "期望值",
+      "pem": "证书内容（PEM）"
+    }
   },
   "faq": [
     {

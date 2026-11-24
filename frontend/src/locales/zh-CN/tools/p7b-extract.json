@@ -12,7 +12,8 @@
     "subject": "主体",
     "issuer": "签发者",
     "serial": "序列号",
-    "empty": "容器中没有证书"
+    "empty": "容器中没有证书",
+    "downloadCert": "下载 PEM"
   },
   "examples": [
     {

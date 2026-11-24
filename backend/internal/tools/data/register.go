@@ -122,7 +122,13 @@ func Definitions() []tools.Definition {
 				return &CSVConvertRequest{}
 			},
 			Handle: func(ctx context.Context, req tools.Request) (tools.Result, error) {
-				return CSVConvert(ctx, req.(*CSVConvertRequest))
+				// 警告（行数不齐、已剥离 BOM）必须随响应下发，
+				// 否则前端拿不到「这次转换做过修补」的事实。
+				result, warnings, err := CSVConvertWithWarnings(ctx, req.(*CSVConvertRequest))
+				if err != nil {
+					return tools.Result{}, err
+				}
+				return tools.Result{Data: result, Warnings: warnings}, nil
 			},
 		},
 		{

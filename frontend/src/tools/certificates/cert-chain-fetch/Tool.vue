@@ -19,6 +19,7 @@ import { useI18n } from 'vue-i18n'
 
 import CertChainTable from '@/components/tool/CertChainTable.vue'
 import KeyValueTable, { type KeyValueRow } from '@/components/tool/KeyValueTable.vue'
+import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
@@ -170,6 +171,19 @@ function chainLabel(chain: FetchedChain): string {
 /** 按链索引取链。 */
 function chainAt(index: number): FetchedChain | undefined {
   return data.value?.chains[index]
+}
+
+/**
+ * 链 PEM 的下载文件名。
+ *
+ * 第一条链是主链，叫 `chain.pem`；其余链按链标识区分，避免互相覆盖。
+ */
+function chainFilename(index: number): string {
+  const chain = data.value?.chains[index]
+  if (!chain || index === 0) {
+    return 'chain.pem'
+  }
+  return `chain-${chain.id}.pem`
 }
 
 /** 摘要统计卡片。 */
@@ -397,10 +411,19 @@ function reset(): void {
               />
             </template>
           </SubTabs>
-          <pre
+          <div
             v-else-if="data"
-            class="product"
-          ><code>{{ allPem }}</code></pre>
+            class="chains"
+          >
+            <ProductText
+              v-for="(chain, index) in data.chains"
+              :key="`${chain.id}-${index}`"
+              :label="chainLabel(chain)"
+              :content="chain.chainPem"
+              :filename="chainFilename(index)"
+              mime="application/x-pem-file"
+            />
+          </div>
         </template>
       </ResultPanel>
     </template>
@@ -430,17 +453,9 @@ function reset(): void {
 </template>
 
 <style scoped>
-.product {
-  margin: 0;
-  padding: var(--tb-space-3);
-  overflow-x: auto;
-  font-family: var(--tb-font-mono);
-  font-size: var(--tb-font-sm);
-  line-height: 1.6;
-  color: var(--tb-text);
-  white-space: pre-wrap;
-  word-break: break-all;
-  background: var(--tb-bg-sunken);
-  border-radius: var(--tb-radius-control);
+.chains {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-3);
 }
 </style>

@@ -24,6 +24,8 @@ import { ApiError, streamURL } from '@/api/client'
 import CertChainTable from '@/components/tool/CertChainTable.vue'
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
 import KeyValueTable, { type KeyValueRow } from '@/components/tool/KeyValueTable.vue'
+import NextStepCard, { type NextStepField } from '@/components/tool/NextStepCard.vue'
+import PlatformMaterialsCard from '@/components/tool/PlatformMaterialsCard.vue'
 import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
@@ -34,6 +36,21 @@ import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { localizeError, type LocalizedError } from '@/i18n/errors'
 import type { ChainCertificate } from '@/types/certificate'
 import type { Meta } from '@/types/api'
+import { toolName } from '@/tools/meta'
+import {
+  handoffCandidates,
+  handoffFieldLabelKey,
+  handoffReasonKey,
+  type HandoffCandidate,
+  type HandoffContext,
+} from '@/tools/network/handoffMatrix'
+import {
+  checkReasonKey,
+  checkStateKey,
+  checkStateLevel,
+  trustSourceKey,
+  trustSourceLevel,
+} from './checkStatus'
 
 import { DEFAULT_EXAMPLE } from './example'
 
@@ -239,6 +256,26 @@ interface ScanResult {
   grade: GradeResult
   chains: FetchedChain[]
   probes: ProbeOutcome[]
+  trust: TrustInfo
+  checks: CheckStatus[]
+}
+
+/** 信任来源。 */
+interface TrustInfo {
+  /** `system`（系统信任库）\| `user`（用户提供的信任根）\| `implicit`（无可用信任库，未检测）。 */
+  source: string
+  /** 可用的信任根数量。 */
+  rootCount: number
+}
+
+/** 单个检查项的状态。 */
+interface CheckStatus {
+  /** 检查项标识。 */
+  id: string
+  /** `ran`（已检测）\| `skipped`（已跳过）\| `unsupported`（不支持）。 */
+  status: string
+  /** 未执行的原因（稳定码）。 */
+  reason?: string
 }
 
 /** 服务端帧。 */
@@ -283,7 +320,7 @@ const CLIENT_IDS = [
 /** 可选的凭据画像（与后端 `ProbeIDs` 保持一致）。 */
 const PROBE_IDS = ['tls-default', 'tls-rsa', 'tls-ecdsa', 'rfc8998', 'ntls'] as const
 
-const { t, tm } = useI18n()
+const { t, tm, locale } = useI18n()
 
 const host = ref(DEFAULT_EXAMPLE.host)
 const port = ref(DEFAULT_EXAMPLE.port)
@@ -292,6 +329,8 @@ const mode = ref<'quick' | 'full'>('full')
 const selectedChecks = ref<string[]>([...CHECK_IDS])
 const selectedClients = ref<string[]>([])
 const selectedProbes = ref<string[]>([])
+/** 「按目标平台需要哪些文件」卡片选中的平台。 */
+const platform = ref('nginx')
 
 /** 结果区状态。 */
 const controlState = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -463,6 +502,59 @@ const issueRows = computed<KeyValueRow[]>(() =>
   })),
 )
 
+/**
+ * 摘要：信任来源。
+ *
+ * `implicit` 表示**没有可用信任库**，验签**没做**（未检测），
+ * 因此用中性色并附一句说明，不能渲染成「不可信」。
+ */
+const trustRows = computed<KeyValueRow[]>(() => {
+  const trust = data.value?.trust
+  if (!trust) {
+    return []
+  }
+  const implicit = trust.source === 'implicit'
+  return [
+    {
+      label: t('tools.ssl-check.trust.source'),
+      value: t(`tools.ssl-check.trust.sources.${trustSourceKey(trust.source)}`),
+      level: trustSourceLevel(trust.source),
+      hint: implicit ? t('tools.ssl-check.trust.implicitNote') : undefined,
+    },
+    {
+      label: t('tools.ssl-check.trust.rootCount'),
+      value: String(trust.rootCount ?? 0),
+    },
+  ]
+})
+
+/** 摘要：检查项结论表列定义。 */
+const checkColumns = computed<DataTableColumn[]>(() => [
+  { key: 'id', label: t('tools.ssl-check.results.check') },
+  { key: 'status', label: t('tools.ssl-check.results.checkStatus') },
+  { key: 'reason', label: t('tools.ssl-check.results.checkReason') },
+])
+
+/**
+ * 摘要：检查项结论表。
+ *
+ * 「没跑」由状态列表达（`skipped` / `unsupported`），
+ * 不再混进评级问题列表。
+ */
+const checkRows = computed<DataTableRow[]>(() =>
+  (data.value?.checks ?? []).map((item, index) => ({
+    key: `${item.id}-${index}`,
+    level: checkStateLevel(item.status),
+    cells: {
+      id: t(`tools.ssl-check.checks.${item.id}`),
+      status: t(`tools.ssl-check.checks.state.${checkStateKey(item.status)}`),
+      reason: item.reason
+        ? t(`tools.ssl-check.checks.reasons.${checkReasonKey(item.reason)}`)
+        : '-',
+    },
+  })),
+)
+
 /** 证书：链错误。 */
 const chainErrorRows = computed<KeyValueRow[]>(() =>
   (data.value?.certificate.chainErrors ?? []).map((code) => ({
@@ -475,6 +567,23 @@ const chainErrorRows = computed<KeyValueRow[]>(() =>
 const chainPem = computed(() =>
   (data.value?.chain?.chain ?? []).map((cert) => cert.pem.trimEnd()).join('\n\n'),
 )
+
+/** 交接素材：证书链 PEM 全文。 */
+const handoffContext = computed<HandoffContext>(() => ({
+  pem: chainPem.value,
+}))
+
+/** 推荐的下一步工具。 */
+const handoffList = computed(() => handoffCandidates('ssl-check', handoffContext.value))
+
+/** 交接字段预览（供确认对话框展示）。 */
+function handoffFields(candidate: HandoffCandidate): NextStepField[] {
+  return Object.entries(candidate.fields).map(([key, value]) => ({
+    key,
+    label: t(handoffFieldLabelKey('ssl-check', key)),
+    value,
+  }))
+}
 
 /** 协议矩阵列。 */
 const protocolColumns = computed<DataTableColumn[]>(() => [
@@ -922,6 +1031,17 @@ function reset(): void {
               :items="gradeStats"
             />
             <KeyValueTable
+              v-if="trustRows.length > 0"
+              class="stack"
+              :rows="trustRows"
+            />
+            <DataTable
+              v-if="checkRows.length > 0"
+              class="table stack"
+              :columns="checkColumns"
+              :rows="checkRows"
+            />
+            <KeyValueTable
               v-if="issueRows.length > 0"
               :rows="issueRows"
             />
@@ -1006,6 +1126,23 @@ function reset(): void {
             mime="application/json"
           />
         </template>
+
+        <template #extra>
+          <div
+            v-if="handoffList.length > 0"
+            class="next-steps"
+          >
+            <NextStepCard
+              v-for="candidate in handoffList"
+              :key="candidate.target"
+              class="next-steps__card"
+              :target="candidate.target"
+              :title="toolName(candidate.target, locale)"
+              :reason="t(handoffReasonKey('ssl-check', candidate.target))"
+              :fields="handoffFields(candidate)"
+            />
+          </div>
+        </template>
       </ResultPanel>
     </template>
 
@@ -1013,6 +1150,7 @@ function reset(): void {
       <p class="prose">
         {{ t('tools.ssl-check.description') }}
       </p>
+      <PlatformMaterialsCard v-model="platform" />
     </template>
 
     <template #faq>
@@ -1038,6 +1176,17 @@ function reset(): void {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
+}
+
+.next-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-2);
+  margin-top: var(--tb-space-3);
+}
+
+.next-steps__card {
+  display: block;
 }
 
 .stack {

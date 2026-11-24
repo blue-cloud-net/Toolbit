@@ -34,7 +34,11 @@
     "validity": "合法性",
     "captureGroups": "捕获组数",
     "explainMeaning": "片段含义",
-    "explainFragment": "表达式片段"
+    "explainFragment": "表达式片段",
+    "dialect": "正则方言",
+    "dialectNotes": "方言差异",
+    "noDialectNotes": "未发现方言差异",
+    "errorCode": "错误类型"
   },
   "examples": [
     {
@@ -48,7 +52,8 @@
   ],
   "hints": {
     "parts": "勾选需要的组成部分，生成器会按固定顺序拼装并给出每段的含义说明。",
-    "output": "生成结果会按 RE2 方录校验；非法组合（例如空表达式）会直接标出。"
+    "output": "生成结果会按 RE2 方录校验；非法组合（例如空表达式）会直接标出。",
+    "dialect": "生成结果按 RE2（Go 正则）校验；方言差异会单独列在结果里并附带警告。"
   },
   "faq": [
     {
@@ -61,6 +66,7 @@
     }
   ],
   "views": {
+    "summary": "摘要",
     "pattern": "生成的表达式"
   }
 }

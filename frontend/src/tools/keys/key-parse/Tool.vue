@@ -17,6 +17,7 @@ import KeyValueTable, { type KeyValueRow } from '@/components/tool/KeyValueTable
 import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
+import ToolHints from '@/components/tool/ToolHints.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
@@ -303,6 +304,13 @@ function fillExample(): void {
           ? t('tools.key-parse.results.privateParams')
           : t('tools.key-parse.results.publicParams') }}
       </p>
+      <ToolHints
+        :keys="[
+          'tools.key-parse.hints.fingerprint',
+          'tools.key-parse.hints.params',
+          'tools.key-parse.hints.textView',
+        ]"
+      />
     </template>
 
     <template #faq>

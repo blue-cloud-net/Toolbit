@@ -137,7 +137,7 @@ func CreateCRL(issuer *Certificate, signer *PrivateKey, opts CRLGenOptions,
 	}
 	if !opts.NextUpdate.IsZero() && !opts.NextUpdate.After(thisUpdate) {
 		return nil, toolerr.Newf(toolerr.CodeInvalidTime, map[string]any{
-			"field":    "nextUpdate",
+			"value":    "nextUpdate",
 			"expected": "later than thisUpdate",
 		})
 	}

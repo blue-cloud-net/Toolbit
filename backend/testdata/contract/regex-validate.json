@@ -16,30 +16,70 @@
       }
     },
     {
-      "name": "非法表达式",
+      "name": "非法表达式给出数值位置与稳定码",
       "request": {
         "pattern": "([a-z"
       },
       "expect": {
         "code": 0,
         "dataContains": {
-          "valid": false
+          "valid": false,
+          "dialect": "RE2",
+          "error": {
+            "messageCode": "missingBracket",
+            "offset": 1,
+            "position": {
+              "line": 1,
+              "column": 2
+            }
+          },
+          "suggestions": [
+            {
+              "code": "unbalancedParen",
+              "priority": "high"
+            },
+            {
+              "code": "unbalancedBracket",
+              "priority": "high"
+            }
+          ]
         }
       }
     },
     {
-      "name": "带标志",
+      "name": "扩展模式剥离空白与注释",
       "request": {
-        "pattern": "abc",
+        "pattern": "a b  # comment",
         "flags": [
-          "i",
-          "m"
+          "x"
         ]
       },
       "expect": {
         "code": 0,
         "dataContains": {
-          "valid": true
+          "valid": true,
+          "dialect": "RE2"
+        }
+      }
+    },
+    {
+      "name": "RE2 不支持的构造",
+      "request": {
+        "pattern": "(?=b)"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "valid": false,
+          "dialect": "RE2",
+          "error": {
+            "messageCode": "invalidPerlOp",
+            "offset": 0,
+            "position": {
+              "line": 1,
+              "column": 1
+            }
+          }
         }
       }
     },
@@ -49,6 +89,19 @@
       "expect": {
         "code": 400,
         "errorCode": "MISSING_FIELD"
+      }
+    },
+    {
+      "name": "未知标志",
+      "request": {
+        "pattern": "abc",
+        "flags": [
+          "z"
+        ]
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
       }
     }
   ]

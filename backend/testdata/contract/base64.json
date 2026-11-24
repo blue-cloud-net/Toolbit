@@ -49,6 +49,79 @@
       }
     },
     {
+      "name": "Base64 输出",
+      "request": {
+        "operation": "decode",
+        "input": { "data": "SGVsbG8=", "encoding": "utf8" },
+        "outputEncoding": "base64"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "output": "SGVsbG8=", "encoding": "base64", "binary": false }
+      }
+    },
+    {
+      "name": "Base64URL 输出",
+      "request": {
+        "operation": "decode",
+        "input": { "data": "SGVsbG8=", "encoding": "utf8" },
+        "outputEncoding": "base64url"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "output": "SGVsbG8=", "encoding": "base64url", "binary": false }
+      }
+    },
+    {
+      "name": "解码出非 UTF-8 字节",
+      "request": {
+        "operation": "decode",
+        "input": { "data": "AP8=", "encoding": "utf8" },
+        "outputEncoding": "utf8"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "binary": true, "binaryBase64": "AP8=" }
+      }
+    },
+    {
+      "name": "逐项支持说明",
+      "request": {
+        "operation": "decode",
+        "input": { "data": "SGVsbG8=", "encoding": "utf8" }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "support": {
+            "status": "supported",
+            "items": [
+              { "item": "operation", "value": "decode", "status": "supported" },
+              { "item": "input.encoding", "value": "utf8", "status": "supported" },
+              { "item": "variant", "value": "standard", "status": "supported" },
+              { "item": "outputEncoding", "value": "utf8", "status": "supported" },
+              {
+                "item": "targetVariant",
+                "value": "url",
+                "status": "unsupported",
+                "reason": "TARGET_VARIANT_CONVERT_ONLY"
+              },
+              { "item": "padding", "value": "true", "status": "supported" }
+            ],
+            "combinations": [
+              {
+                "kind": "option",
+                "from": "decode",
+                "to": "variant:auto",
+                "status": "unsupported",
+                "reason": "AUTO_ONLY_CONVERT"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "非法 Base64 输入",
       "request": {
         "operation": "decode",

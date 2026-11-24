@@ -58,5 +58,17 @@
       "q": "能验证内网域名吗？",
       "a": "DNS 方式可以；`http-file` 因为要出网，私有地址会被拦截。"
     }
-  ]
+  ],
+  "nextStep": {
+    "reasons": {
+      "dns-lookup": "查这个域名的 DNS 记录，确认解析结果。",
+      "dns-whois": "查这个域名的注册信息（WHOIS）。"
+    },
+    "fields": {
+      "host": "域名",
+      "type": "记录类型",
+      "domain": "域名",
+      "ip": "IP 地址"
+    }
+  }
 }
