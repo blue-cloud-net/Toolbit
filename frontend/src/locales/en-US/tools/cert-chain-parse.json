@@ -20,7 +20,10 @@
     "notAfter": "Not after",
     "empty": "The chain has no certificate",
     "brokenLinks": "Broken links",
-    "chainPem": "Whole chain PEM"
+    "chainPem": "Whole chain PEM",
+    "linkBasis": "Link basis",
+    "signaturesVerified": "Verified signatures",
+    "linkVerified": "Links verified"
   },
   "examples": [
     {

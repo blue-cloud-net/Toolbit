@@ -180,6 +180,20 @@ export interface ChainLink {
   ok: boolean
   /** 断链原因；正常时为空。 */
   reason: string
+  /**
+   * 判定依据（`name+signature` / `name` / `signature` / `none`）。
+   *
+   * 链起点与没有上级证书时为空串。
+   */
+  basis?: string
+  /** 名字是否接得上（子证书的签发者与父证书的主体一致）。 */
+  nameLinked?: boolean
+  /** 签名是否验得过（用父证书公钥验子证书签名）。 */
+  signatureVerified?: boolean
+  /** 连接是否**验过**且成立。 */
+  verified?: boolean
+  /** 判定未通过的原因（`name_mismatch` / `signature_invalid`）；通过时为空。 */
+  verifyReason?: string
 }
 
 /** 链上的一张证书。 */
@@ -232,4 +246,10 @@ export interface CertChainParseResult {
   missingRoot: boolean
   /** 链尾证书是否自签名。 */
   selfSigned: boolean
+  /** 链上相邻证书的判定依据；没有可判定的连接时为空串。 */
+  linkBasis: string
+  /** 验签通过的连接数。 */
+  signaturesVerified: number
+  /** 全部连接是否都验过且成立。 */
+  linkVerified: boolean
 }

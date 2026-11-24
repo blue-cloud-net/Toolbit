@@ -216,7 +216,34 @@
       "keyid_mismatch": "密钥标识符不匹配",
       "missing_intermediate": "缺少中间 CA",
       "unlinked": "无法接入证书链",
-      "missing_root": "链尾不是自签名证书：输入里缺少根证书。"
+      "missing_root": "链尾不是自签名证书：输入里缺少根证书。",
+      "basis": {
+        "name_signature": "名字与签名都通过",
+        "name": "仅名字对得上",
+        "signature": "仅签名验得过",
+        "none": "未建立连接"
+      },
+      "verify": {
+        "name_mismatch": "签发者与上一级主体不一致",
+        "signature_invalid": "签名无法用上一级公钥验证",
+        "none": "—"
+      },
+      "state": {
+        "verified": "已验证",
+        "failed": "未通过",
+        "notChecked": "未检测"
+      }
+    },
+    "hostname": {
+      "match": "匹配",
+      "mismatch": "不匹配",
+      "notChecked": "未检测",
+      "unknown": "未知",
+      "error": {
+        "hostnameMismatch": "主机名与证书不符",
+        "invalidCertificate": "证书无法用于主机名校验",
+        "hostnameUnknown": "主机名结论未知"
+      }
     },
     "actions": {
       "detail": "详情",

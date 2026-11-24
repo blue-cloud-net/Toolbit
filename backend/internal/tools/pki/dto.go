@@ -205,10 +205,23 @@ type PolicyOutput struct {
 type ChainLinkOutput struct {
 	// Method 是连接方式（leaf / keyid / name / self）。
 	Method string `json:"method"`
-	// Ok 报告连接是否成立。
+	// Ok 报告连接是否成立（结构层面：找没找到上一级）。
 	Ok bool `json:"ok"`
 	// Reason 是断链原因；正常时为空。
 	Reason string `json:"reason"`
+	// Basis 是该连接实际成立的判定依据
+	// （name+signature / name / signature / none）。
+	//
+	// 空字符串表示这一对**没有**参与判定（链首或多余证书）。
+	Basis string `json:"basis"`
+	// NameLinked 报告子证书的签发者与父证书的主题是否一致。
+	NameLinked bool `json:"nameLinked"`
+	// SignatureVerified 报告子证书的签名能否被父证书的公钥验证。
+	SignatureVerified bool `json:"signatureVerified"`
+	// Verified 报告该连接是否完全成立（名字与签名都通过）。
+	Verified bool `json:"verified"`
+	// VerifyReason 是验签失败的稳定码；通过时为空。
+	VerifyReason string `json:"verifyReason"`
 }
 
 // certInfoOutput 把服务层的证书视图转成输出形态。

@@ -387,6 +387,9 @@ ASN.1 结构树可视化。
 | `ordered` | bool | 输入是否已按序排列 |
 | `missingRoot` | bool | 是否缺少根证书 |
 | `selfSigned` | bool | 根证书是否自签名 |
+| `linkBasis` | string | 链上相邻证书的连接判定依据：`name+signature`（名字与签名都通过）\| `name`（仅名字对得上）\| `signature`（仅签名验得过）\| `none`；单张证书（无相邻连接）时为空串 |
+| `signaturesVerified` | int | 用上一级公钥验签通过的连接数 |
+| `linkVerified` | bool | 主链上的连接是否**全部**通过验签；单张证书时为 `false` |
 
 `info` 的字段与 [cert-parse](#cert-parse) 的 `certificate` 相同。
 
@@ -395,10 +398,15 @@ ASN.1 结构树可视化。
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `role` | string | 链中角色：`leaf`（叶）\| `intermediate`（中间 CA）\| `root`（根）\| `unlinked`（无法接入主链） |
-| `link` | object | `{ method, ok, reason }`：与上一级的连接方式与断链诊断 |
+| `link` | object | `{ method, ok, reason, basis, nameLinked, signatureVerified, verified, verifyReason }`：与上一级的连接方式与断链诊断 |
 | `link.method` | string | `leaf`（链起点）\| `keyid`（AKID ↔ SKID 匹配）\| `name`（按名称匹配）\| `self`（自签名） |
 | `link.ok` | bool | 连接是否成立 |
 | `link.reason` | string | 断链原因：`keyid_mismatch`（密钥标识符不匹配）\| `missing_intermediate`（缺中间 CA）\| `unlinked`（多余证书）；正常时为空 |
+| `link.basis` | string | 连接判定依据：`name+signature`\| `name`\| `signature`\| `none`；链起点（无上一级）为空 |
+| `link.nameLinked` | bool | 子证书的签发者与上一级证书的主体是否同名 |
+| `link.signatureVerified` | bool | 子证书签名能否用上一级证书的公钥验证通过 |
+| `link.verified` | bool | 该连接是否名字与签名都通过 |
+| `link.verifyReason` | string | 验签未通过的原因：`name_mismatch`（名字对不上）\| `signature_invalid`（签名验不过）；通过时为空 |
 | `validity` | object | `{ status, daysRemaining }`，语义同 `cert-parse` 的 `validity` |
 | `fingerprints` | array | `[{ algorithm, value }]`，按请求的算法顺序；计算失败的算法不出现在列表里 |
 | `publicKey` | object | 公钥展开视图，字段同 `cert-parse` 的 `publicKey` |
@@ -443,9 +451,11 @@ ASN.1 结构树可视化。
 | `valid` | bool | 整链是否可信 |
 | `errors` | array | `[{ code, message, depth }]`；`code` 是 `X509_V_ERR_*` 名，`depth` 为出错深度（0 为待验证证书本身） |
 | `details` | array | `[{ subject, issuer, valid, reason }]` |
-| `hostnameMatch` | bool | 主机名是否匹配 |
-| `hostnameError` | string | 主机名不匹配原因 |
+| `hostnameMatch` | bool | 主机名是否匹配（保留字段，等价于 `hostnameStatus === "match"`） |
+| `hostnameStatus` | string | 主机名三态：`match`（匹配）\| `mismatch`（不匹配）\| `notChecked`（未做主机名校验，`host` 为空） |
+| `hostnameError` | string | 主机名不匹配的**稳定码**：`hostnameMismatch`（名字对不上）\| `invalidCertificate`（证书无法用于主机名校验）\| `hostnameUnknown`（其他）；未做校验时为空 |
 | `implicitTrust` | bool | 是否使用了「链内自签名根」作为隐含信任锚 |
+| `chainPem` | string | 主链（叶 → 根）拼好的整链 PEM，块间恰好一个换行 |
 
 ### 错误
 
@@ -478,6 +488,7 @@ ASN.1 结构树可视化。
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `chainPem` | array | 补全后的链（叶 → 根） |
+| `chainPemText` | string | 补全后的整链 PEM 文本（块间恰好一个换行），便于直接复制或下载 |
 | `addedCount` | int | 补充的证书数 |
 | `addedFroms` | array | 每张补充证书的来源（`intermediates` / `trustedRoots`） |
 | `reachedRoot` | bool | 是否到达自签名根或受信任根 |

@@ -216,7 +216,34 @@
       "keyid_mismatch": "Key identifiers do not match",
       "missing_intermediate": "Missing intermediate CA",
       "unlinked": "Cannot be linked into the chain",
-      "missing_root": "The last certificate is not self-signed: the root certificate is missing."
+      "missing_root": "The last certificate is not self-signed: the root certificate is missing.",
+      "basis": {
+        "name_signature": "Name and signature both verified",
+        "name": "Name matches only",
+        "signature": "Signature verifies only",
+        "none": "No link established"
+      },
+      "verify": {
+        "name_mismatch": "The issuer does not match the subject of the certificate above",
+        "signature_invalid": "The signature cannot be verified with the public key of the certificate above",
+        "none": "—"
+      },
+      "state": {
+        "verified": "Verified",
+        "failed": "Failed",
+        "notChecked": "Not checked"
+      }
+    },
+    "hostname": {
+      "match": "Match",
+      "mismatch": "Mismatch",
+      "notChecked": "Not checked",
+      "unknown": "Unknown",
+      "error": {
+        "hostnameMismatch": "The hostname does not match the certificate",
+        "invalidCertificate": "The certificate cannot be used for hostname verification",
+        "hostnameUnknown": "Unknown hostname result"
+      }
     },
     "actions": {
       "detail": "Details",

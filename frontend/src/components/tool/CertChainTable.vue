@@ -14,6 +14,10 @@ import { useI18n } from 'vue-i18n'
 
 import CopyButton from '@/components/tool/CopyButton.vue'
 import {
+  linkBasisKey,
+  linkVerifyReasonKey,
+} from '@/tools/certificates/chainLinks'
+import {
   chainRoleKey,
   formatDateTime,
   formatDays,
@@ -140,9 +144,18 @@ function sha256Of(cert: ChainCertificate): string {
                   :class="cert.link.ok ? 'chain__link--ok' : 'chain__link--broken'"
                 >{{ t(`tools.common.cert.link.${linkMethodKey(cert.link.method)}`) }}</span>
                 <span
+                  v-if="cert.link.basis"
+                  class="chain__basis"
+                  :class="cert.link.verified ? 'chain__basis--ok' : 'chain__basis--broken'"
+                >{{ t(`tools.common.cert.link.basis.${linkBasisKey(cert.link.basis)}`) }}</span>
+                <span
                   v-if="!cert.link.ok"
                   class="chain__reason"
                 >{{ t(`tools.common.cert.link.${linkReasonKey(cert.link.reason)}`) }}</span>
+                <span
+                  v-if="cert.link.verifyReason"
+                  class="chain__reason"
+                >{{ t(`tools.common.cert.link.verify.${linkVerifyReasonKey(cert.link.verifyReason)}`) }}</span>
               </dd>
             </div>
           </dl>
@@ -351,6 +364,19 @@ function sha256Of(cert: ChainCertificate): string {
 .chain__reason {
   margin-left: var(--tb-space-2);
   color: var(--tb-danger);
+}
+
+.chain__basis {
+  margin-left: var(--tb-space-2);
+  font-size: var(--tb-font-xs);
+}
+
+.chain__basis--ok {
+  color: var(--tb-success);
+}
+
+.chain__basis--broken {
+  color: var(--tb-warning);
 }
 
 .chain__actions {

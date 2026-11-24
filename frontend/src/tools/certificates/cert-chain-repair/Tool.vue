@@ -9,6 +9,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import MaterialInput from '@/components/tool/MaterialInput.vue'
+import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
@@ -16,10 +17,12 @@ import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
 import { DEFAULT_EXAMPLE } from '@/tools/certificates/cert-chain-repair/example'
+import { repairNoteKey } from '@/tools/certificates/repairNote'
 
 /** 后端 cert-chain-repair 工具的响应。 */
 interface ChainRepairResult {
   chainPem: string[]
+  chainPemText: string
   addedCount: number
   addedFroms: string[]
   reachedRoot: boolean
@@ -52,6 +55,11 @@ const {
 
 const running = computed(() => state.value === 'loading')
 
+/** 结论码（`reached_root` 等）对应的本地化文案键。 */
+const noteKey = computed(
+  () => `tools.cert-chain-repair.results.notes.${repairNoteKey(data.value?.note ?? '')}`,
+)
+
 /** 结果文本。 */
 const resultText = computed(() => {
   const result = data.value
@@ -62,7 +70,7 @@ const resultText = computed(() => {
     `${t('tools.cert-chain-repair.results.addedCount')}: ${result.addedCount}`,
     `${t('tools.cert-chain-repair.results.addedFroms')}: ${result.addedFroms.join(', ') || '-'}`,
     `${t('tools.cert-chain-repair.results.reachedRoot')}: ${result.reachedRoot}`,
-    `${t('tools.cert-chain-repair.results.note')}: ${result.note}`,
+    `${t('tools.cert-chain-repair.results.note')}: ${t(noteKey.value)}`,
   ].join('\n')
 })
 
@@ -76,6 +84,18 @@ const views = computed<ResultView[]>(() => [
 
 /** 当前页签。 */
 const activeView = ref('summary')
+
+/** 补全后的整链 PEM 文本：优先用后端拼好的那份。 */
+const chainText = computed(() => {
+  const result = data.value
+  if (!result) {
+    return ''
+  }
+  if (result.chainPemText) {
+    return result.chainPemText
+  }
+  return result.chainPem.join('\n')
+})
 
 /** 摘要统计卡片。 */
 const stats = computed<StatGridItem[]>(() => {
@@ -94,7 +114,7 @@ const stats = computed<StatGridItem[]>(() => {
       value: result.reachedRoot ? t('common.states.yes') : t('common.states.no'),
       level: result.reachedRoot ? ('success' as const) : ('warning' as const),
     },
-    { label: t('tools.cert-chain-repair.results.note'), value: result.note },
+    { label: t('tools.cert-chain-repair.results.note'), value: t(noteKey.value) },
   ]
 })
 
@@ -195,10 +215,13 @@ function fillExample(): void {
             v-if="viewId === 'summary'"
             :items="stats"
           />
-          <pre
+          <ProductText
             v-else-if="data"
-            class="product"
-          ><code>{{ data.chainPem.join('\n') }}</code></pre>
+            :label="t('tools.cert-chain-repair.results.chainPem')"
+            :content="chainText"
+            filename="chain.pem"
+            mime="application/x-pem-file"
+          />
         </template>
       </ResultPanel>
     </template>
@@ -226,19 +249,3 @@ function fillExample(): void {
     </template>
   </ToolPageLayout>
 </template>
-
-<style scoped>
-.product {
-  margin: 0;
-  padding: var(--tb-space-3);
-  overflow-x: auto;
-  font-family: var(--tb-font-mono);
-  font-size: var(--tb-font-sm);
-  line-height: 1.6;
-  color: var(--tb-text);
-  white-space: pre-wrap;
-  word-break: break-all;
-  background: var(--tb-bg-sunken);
-  border-radius: var(--tb-radius-control);
-}
-</style>

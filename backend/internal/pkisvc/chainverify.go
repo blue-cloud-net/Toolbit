@@ -4,6 +4,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/blue-cloud-net/tongsuo-go/asym"
 	"github.com/blue-cloud-net/tongsuo-go/x509"
 )
 
@@ -14,6 +15,26 @@ const (
 	// HostnameInvalidCertificate 表示证书已失效，无法做名字匹配。
 	HostnameInvalidCertificate = "invalid_certificate"
 )
+
+// 证书之间链接的结论。
+const (
+	// LinkReasonNameMismatch 表示子证书的签发者与父证书的主题对不上。
+	LinkReasonNameMismatch = "name_mismatch"
+	// LinkReasonSignatureInvalid 表示签名无法被父证书的公钥验证。
+	LinkReasonSignatureInvalid = "signature_invalid"
+)
+
+// LinkResult 是一对证书（子 → 父）之间的链接验证结论。
+//
+// **签名不通过是业务结果**，不是错误：调用方应返回 200 并把结论带出去。
+type LinkResult struct {
+	// NameLinked 报告子证书的签发者与父证书的主题是否一致。
+	NameLinked bool `json:"nameLinked"`
+	// SignatureVerified 报告子证书的签名能否被父证书的公钥验证。
+	SignatureVerified bool `json:"signatureVerified"`
+	// Reason 是失败原因（稳定码）；两项都通过时为空。
+	Reason string `json:"reason,omitempty"`
+}
 
 // VerifyErrorItem 是链验证的一条错误。
 type VerifyErrorItem struct {
@@ -158,6 +179,43 @@ func VerifyChain(
 		}
 	}
 
+	return result, nil
+}
+
+// VerifyLink 验证 child 是否由 parent 签发。
+//
+// 与 VerifyChain 的区别：这里**只**看一对相邻证书，不要求链尾有信任锚，
+// 因此可用于「手里只有一段链、不知道根是谁」的场景。
+//
+// 判定分两步：
+//
+//   - 名字链接：child 的签发者与 parent 的主题必须一致（按名字哈希比对）；
+//   - 签名链接：child 的签名必须能被 parent 的公钥验证。
+//
+// 两步都通过才说明「parent 确实签了 child」。
+func VerifyLink(child, parent *Certificate) (LinkResult, error) {
+	if child == nil || child.cert == nil || parent == nil || parent.cert == nil {
+		return LinkResult{}, toolerrInvalidCert("certificate already closed")
+	}
+
+	result := LinkResult{}
+	result.NameLinked = child.cert.IssuerHash() == parent.cert.SubjectHash()
+
+	pub, err := parent.cert.PublicKey()
+	if err != nil {
+		return LinkResult{}, toolerrInvalidCert("cannot read issuer public key")
+	}
+	defer func() { _ = asym.Close(pub) }()
+
+	if err := child.cert.Verify(pub); err != nil {
+		result.Reason = LinkReasonSignatureInvalid
+		return result, nil
+	}
+	result.SignatureVerified = true
+
+	if !result.NameLinked {
+		result.Reason = LinkReasonNameMismatch
+	}
 	return result, nil
 }
 

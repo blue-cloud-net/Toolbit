@@ -31,11 +31,25 @@ type ChainVerifyResult struct {
 	// Details 是逐张证书的结论。
 	Details []CertDetailOutput `json:"details"`
 	// HostnameMatch 报告主机名是否匹配。
+	//
+	// **保留字段**：未指定 host 时恒为 false（无从匹配）。
+	// 前端请改用 hostnameStatus 区分「不匹配」与「没检查」。
 	HostnameMatch bool `json:"hostnameMatch"`
+	// HostnameStatus 是主机名检查的三态结论。
+	//
+	// 取值：match（匹配）/ mismatch（不匹配）/ notChecked（未检查）。
+	HostnameStatus string `json:"hostnameStatus"`
 	// HostnameError 是主机名不匹配的原因。
+	//
+	// 它是**可本地化的稳定码**（hostnameMismatch / invalidCertificate /
+	// hostnameUnknown），不是自由文本；未检查或匹配成功时为空。
 	HostnameError string `json:"hostnameError"`
 	// ImplicitTrust 报告是否使用了「链内自签名根」作为隐含信任锚。
 	ImplicitTrust bool `json:"implicitTrust"`
+	// ChainPem 是主链（叶 → 根）的 PEM 文本。
+	//
+	// 前端据此提供 fullchain.pem 下载与 openssl 互通步骤。
+	ChainPem string `json:"chainPem"`
 }
 
 // VerifyErrorOutput 是链验证失败原因的输出形态。
@@ -121,21 +135,76 @@ func ChainVerify(_ context.Context, req *ChainVerifyRequest) (tools.Result, erro
 		})
 	}
 
+	chain, err := mainChain(ordered)
+	if err != nil {
+		return tools.Result{}, err
+	}
+
 	out, err := pkisvc.VerifyChain(leaf, intermediates, roots, at, req.Host)
 	if err != nil {
 		return tools.Result{}, err
 	}
 
 	result := &ChainVerifyResult{
-		Valid:         out.Valid,
-		Errors:        verifyErrorsOutput(out.Errors),
-		Details:       certDetailsOutput(out.Details),
-		HostnameMatch: out.HostnameMatch,
-		HostnameError: out.HostnameError,
-		ImplicitTrust: out.ImplicitTrust,
+		Valid:          out.Valid,
+		Errors:         verifyErrorsOutput(out.Errors),
+		Details:        certDetailsOutput(out.Details),
+		HostnameMatch:  out.HostnameMatch,
+		HostnameStatus: hostnameStatus(req.Host, out.HostnameMatch),
+		HostnameError:  hostnameErrorCode(out.HostnameError),
+		ImplicitTrust:  out.ImplicitTrust,
+		ChainPem:       chain.PEM,
 	}
 
 	return tools.Result{Data: result, Warnings: verifyWarnings(out)}, nil
+}
+
+// 主机名检查的三态结论。
+const (
+	// hostnameStatusMatch 表示主机名与证书匹配。
+	hostnameStatusMatch = "match"
+	// hostnameStatusMismatch 表示主机名与证书不匹配。
+	hostnameStatusMismatch = "mismatch"
+	// hostnameStatusNotChecked 表示没有指定主机名，没做检查。
+	hostnameStatusNotChecked = "notChecked"
+)
+
+// 主机名不匹配的稳定码（可本地化）。
+const (
+	// hostnameErrorMismatch 表示主机名与证书不匹配。
+	hostnameErrorMismatch = "hostnameMismatch"
+	// hostnameErrorInvalidCertificate 表示证书已失效，无法做名字匹配。
+	hostnameErrorInvalidCertificate = "invalidCertificate"
+	// hostnameErrorUnknown 表示出现了尚未登记的原因码。
+	hostnameErrorUnknown = "hostnameUnknown"
+)
+
+// hostnameStatus 判定主机名检查的三态结论。
+//
+// 没有指定主机名时**没检查**，不能报成「不匹配」。
+func hostnameStatus(host string, matched bool) string {
+	switch {
+	case host == "":
+		return hostnameStatusNotChecked
+	case matched:
+		return hostnameStatusMatch
+	default:
+		return hostnameStatusMismatch
+	}
+}
+
+// hostnameErrorCode 把服务层的主机名错误码映射成可本地化的稳定码。
+func hostnameErrorCode(code string) string {
+	switch code {
+	case "":
+		return ""
+	case pkisvc.HostnameMismatch:
+		return hostnameErrorMismatch
+	case pkisvc.HostnameInvalidCertificate:
+		return hostnameErrorInvalidCertificate
+	default:
+		return hostnameErrorUnknown
+	}
 }
 
 // loadCertificates 加载一组证书材料。

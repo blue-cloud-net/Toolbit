@@ -25,6 +25,11 @@ import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
+import {
+  linkBasisKey,
+  linkState,
+  linkStateLevel,
+} from '@/tools/certificates/chainLinks'
 import { joinChainPem, toList } from '@/tools/certificates/certDetail'
 import { DEFAULT_EXAMPLE } from '@/tools/certificates/cert-chain-parse/example'
 import type { CertChainParseResult, ChainCertificate } from '@/types/certificate'
@@ -102,7 +107,8 @@ const verdict = computed<Verdict | null>(() => {
     return null
   }
   const broken = result.chain.some((cert) => !cert.link.ok)
-  if (broken || result.missingRoot) {
+  const linkFailed = linkState(result.linkBasis, result.linkVerified) === 'failed'
+  if (broken || linkFailed || result.missingRoot) {
     return { level: 'warning', label: t('tools.common.verdict.warn') }
   }
   return { level: 'success', label: t('tools.common.verdict.pass') }
@@ -115,6 +121,7 @@ const stats = computed<StatGridItem[]>(() => {
     return []
   }
   const broken = result.chain.filter((cert) => !cert.link.ok).length
+  const state = linkState(result.linkBasis, result.linkVerified)
   const items: StatGridItem[] = [
     { label: t('tools.cert-chain-parse.results.count'), value: String(result.count) },
     {
@@ -136,6 +143,23 @@ const stats = computed<StatGridItem[]>(() => {
       value: String(broken),
       level: broken > 0 ? ('danger' as const) : ('success' as const),
     },
+    {
+      label: t('tools.cert-chain-parse.results.linkBasis'),
+      value: result.linkBasis
+        ? t(`tools.common.cert.link.basis.${linkBasisKey(result.linkBasis)}`)
+        : t('tools.common.cert.link.state.notChecked'),
+      level: linkStateLevel(state),
+    },
+    {
+      label: t('tools.cert-chain-parse.results.signaturesVerified'),
+      value: String(result.signaturesVerified ?? 0),
+      level: state === 'notChecked' ? ('muted' as const) : ('success' as const),
+    },
+    {
+      label: t('tools.cert-chain-parse.results.linkVerified'),
+      value: t(`tools.common.cert.link.state.${state}`),
+      level: linkStateLevel(state),
+    },
   ]
   return items
 })
@@ -156,6 +180,9 @@ const resultText = computed(() => {
     `${t('tools.cert-chain-parse.results.ordered')}: ${result.ordered}`,
     `${t('tools.cert-chain-parse.results.missingRoot')}: ${result.missingRoot}`,
     `${t('tools.cert-chain-parse.results.selfSigned')}: ${result.selfSigned}`,
+    `${t('tools.cert-chain-parse.results.linkBasis')}: ${result.linkBasis}`,
+    `${t('tools.cert-chain-parse.results.signaturesVerified')}: ${result.signaturesVerified ?? 0}`,
+    `${t('tools.cert-chain-parse.results.linkVerified')}: ${result.linkVerified}`,
     '',
   ]
   toList(result.chain).forEach((cert, index) => {
@@ -163,6 +190,9 @@ const resultText = computed(() => {
     head.push(`    issuer: ${cert.info.issuerText}`)
     head.push(`    serial: ${cert.info.serial}  notAfter: ${cert.info.notAfter}`)
     head.push(`    role: ${cert.role}  link: ${cert.link.method}  ok: ${cert.link.ok}`)
+    if (cert.link.basis) {
+      head.push(`    basis: ${cert.link.basis}  verified: ${cert.link.verified ?? false}`)
+    }
     for (const fp of toList(cert.fingerprints)) {
       head.push(`    ${fp.algorithm}: ${fp.value}`)
     }

@@ -24,6 +24,10 @@ type ChainRepairRequest struct {
 type ChainRepairResult struct {
 	// ChainPem 是补全后的链（叶 → 根）。
 	ChainPem []string `json:"chainPem"`
+	// ChainPemText 是补全后的链的 PEM 文本（逐块拼接）。
+	//
+	// 前端据此提供 chain.pem 的复制与下载。
+	ChainPemText string `json:"chainPemText"`
 	// AddedCount 是补充的证书数。
 	AddedCount int `json:"addedCount"`
 	// AddedFroms 是每一张补充证书的来源（intermediates / trustedRoots）。
@@ -90,11 +94,12 @@ func ChainRepair(_ context.Context, req *ChainRepairRequest) (tools.Result, erro
 	}
 
 	result := &ChainRepairResult{
-		ChainPem:    out.ChainPEM,
-		AddedCount:  out.AddedCount,
-		AddedFroms:  out.AddedFroms,
-		ReachedRoot: out.ReachedRoot,
-		Note:        out.Note,
+		ChainPem:     out.ChainPEM,
+		ChainPemText: joinChainPem(out.ChainPEM),
+		AddedCount:   out.AddedCount,
+		AddedFroms:   out.AddedFroms,
+		ReachedRoot:  out.ReachedRoot,
+		Note:         out.Note,
 	}
 
 	return tools.Result{Data: result}, nil
