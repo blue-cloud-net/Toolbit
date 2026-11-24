@@ -10,9 +10,12 @@ import { ElInput } from 'element-plus/es/components/input/index'
 import 'element-plus/es/components/input/style/css'
 import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
+import { ElSwitch } from 'element-plus/es/components/switch/index'
+import 'element-plus/es/components/switch/style/css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import DataTable from '@/components/tool/DataTable.vue'
 import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
@@ -23,6 +26,13 @@ import { buildSummary } from '@/components/tool/summary'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/data/csv-convert/example'
+import {
+  CUSTOM_DELIMITER_PRESET,
+  DELIMITER_PRESETS,
+  buildColumnSpec,
+  previewTable,
+  type DelimiterPreset,
+} from '@/tools/data/csv-convert/csvColumns'
 
 /** 后端 csv-convert 工具的响应。 */
 interface CSVConvertResult {
@@ -36,6 +46,13 @@ interface CSVConvertResult {
   columnCount: number
   /** 列名。 */
   columns: string[]
+  /** 结果预览（最多 20 行）。 */
+  preview: {
+    /** 预览列名。 */
+    columns: string[]
+    /** 预览数据行。 */
+    rows: string[][]
+  }
 }
 
 /** 常见问题条目。 */
@@ -48,9 +65,17 @@ const { t, tm } = useI18n()
 
 const operation = ref('csvToJson')
 const input = ref('name,age\nAlice,30\nBob,25')
-const delimiter = ref(',')
+const delimiterPreset = ref<DelimiterPreset>('comma')
+const customDelimiter = ref(',')
 const hasHeader = ref(true)
 const pretty = ref(false)
+const transpose = ref(false)
+const trimSpace = ref(false)
+const strictQuotes = ref(false)
+const columnSelect = ref('')
+const columnOrder = ref('')
+const columnRename = ref('')
+const columnDrop = ref('')
 
 const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<CSVConvertResult>({
   slug: 'csv-convert',
@@ -60,6 +85,12 @@ const running = computed(() => state.value === 'loading')
 
 /** 结果文本：转换结果。 */
 const resultText = computed(() => data.value?.output ?? '')
+
+/** 是否处于自定义分隔符预设。 */
+const customDelimiterEnabled = computed(() => delimiterPreset.value === CUSTOM_DELIMITER_PRESET)
+
+/** 预览表格：列名取 preview.columns，行取 preview.rows。 */
+const preview = computed(() => previewTable(data.value?.preview.columns ?? [], data.value?.preview.rows ?? []))
 
 /** 摘要卡片：3 项关键字段。 */
 const stats = computed(() =>
@@ -93,9 +124,19 @@ function run(): void {
   void execute({
     operation: operation.value,
     input: input.value,
-    delimiter: delimiter.value,
+    delimiterPreset: delimiterPreset.value,
+    delimiter: customDelimiterEnabled.value ? customDelimiter.value : '',
     hasHeader: hasHeader.value,
     pretty: pretty.value,
+    transpose: transpose.value,
+    trimSpace: trimSpace.value,
+    strictQuotes: strictQuotes.value,
+    columns: buildColumnSpec({
+      select: columnSelect.value,
+      order: columnOrder.value,
+      rename: columnRename.value,
+      drop: columnDrop.value,
+    }),
   })
 }
 
@@ -103,7 +144,21 @@ function run(): void {
 useAutoRun({
   slug: 'csv-convert',
   run,
-  watch: [operation, input, delimiter, hasHeader, pretty],
+  watch: [
+    operation,
+    input,
+    delimiterPreset,
+    customDelimiter,
+    hasHeader,
+    pretty,
+    transpose,
+    trimSpace,
+    strictQuotes,
+    columnSelect,
+    columnOrder,
+    columnRename,
+    columnDrop,
+  ],
   enabled: () => input.value.trim() !== '',
 })
 
@@ -111,9 +166,17 @@ useAutoRun({
 function reset(): void {
   operation.value = 'csvToJson'
   input.value = 'name,age\nAlice,30\nBob,25'
-  delimiter.value = ','
+  delimiterPreset.value = 'comma'
+  customDelimiter.value = ','
   hasHeader.value = true
   pretty.value = false
+  transpose.value = false
+  trimSpace.value = false
+  strictQuotes.value = false
+  columnSelect.value = ''
+  columnOrder.value = ''
+  columnRename.value = ''
+  columnDrop.value = ''
   resetRun()
 }
 
@@ -167,14 +230,101 @@ function fillExample(index: number): void {
         </template>
 
         <template #options>
+          <div class="field-row">
+            <label class="field">
+              <span class="field__label">{{ t('tools.csv-convert.fields.delimiterPreset') }}</span>
+              <ElSelect
+                v-model="delimiterPreset"
+                class="field__select"
+                :aria-label="t('tools.csv-convert.fields.delimiterPreset')"
+              >
+                <ElOption
+                  v-for="preset in DELIMITER_PRESETS"
+                  :key="preset"
+                  :label="t(`tools.csv-convert.options.delimiterPreset.${preset}`)"
+                  :value="preset"
+                />
+              </ElSelect>
+            </label>
+
+            <label class="field field--narrow">
+              <span class="field__label">{{ t('tools.csv-convert.fields.customDelimiter') }}</span>
+              <ElInput
+                v-model="customDelimiter"
+                class="field__input tb-mono"
+                maxlength="1"
+                autocomplete="off"
+                :disabled="!customDelimiterEnabled"
+                :aria-label="t('tools.csv-convert.fields.customDelimiter')"
+              />
+            </label>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span class="field__label">{{ t('tools.csv-convert.fields.transpose') }}</span>
+              <ElSwitch
+                v-model="transpose"
+                :aria-label="t('tools.csv-convert.fields.transpose')"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field__label">{{ t('tools.csv-convert.fields.trimSpace') }}</span>
+              <ElSwitch
+                v-model="trimSpace"
+                :aria-label="t('tools.csv-convert.fields.trimSpace')"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field__label">{{ t('tools.csv-convert.fields.strictQuotes') }}</span>
+              <ElSwitch
+                v-model="strictQuotes"
+                :aria-label="t('tools.csv-convert.fields.strictQuotes')"
+              />
+            </label>
+          </div>
+
           <label class="field">
-            <span class="field__label">{{ t('tools.csv-convert.fields.delimiter') }}</span>
+            <span class="field__label">{{ t('tools.csv-convert.fields.columnSelect') }}</span>
             <ElInput
-              v-model="delimiter"
+              v-model="columnSelect"
               class="field__input tb-mono"
-              maxlength="1"
               autocomplete="off"
-              :aria-label="t('tools.csv-convert.fields.delimiter')"
+              :aria-label="t('tools.csv-convert.fields.columnSelect')"
+            />
+          </label>
+
+          <label class="field">
+            <span class="field__label">{{ t('tools.csv-convert.fields.columnOrder') }}</span>
+            <ElInput
+              v-model="columnOrder"
+              class="field__input tb-mono"
+              autocomplete="off"
+              :aria-label="t('tools.csv-convert.fields.columnOrder')"
+            />
+          </label>
+
+          <label class="field">
+            <span class="field__label">{{ t('tools.csv-convert.fields.columnRename') }}</span>
+            <ElInput
+              v-model="columnRename"
+              class="field__input tb-mono"
+              type="textarea"
+              :rows="2"
+              autocomplete="off"
+              :aria-label="t('tools.csv-convert.fields.columnRename')"
+            />
+          </label>
+
+          <label class="field">
+            <span class="field__label">{{ t('tools.csv-convert.fields.columnDrop') }}</span>
+            <ElInput
+              v-model="columnDrop"
+              class="field__input tb-mono"
+              autocomplete="off"
+              :aria-label="t('tools.csv-convert.fields.columnDrop')"
             />
           </label>
 
@@ -198,6 +348,12 @@ function fillExample(index: number): void {
 
           <p class="field__hint">
             {{ t('tools.csv-convert.hints.input') }}
+          </p>
+          <p class="field__hint">
+            {{ t('tools.csv-convert.hints.delimiterPreset') }}
+          </p>
+          <p class="field__hint">
+            {{ t('tools.csv-convert.hints.columns') }}
           </p>
         </template>
 
@@ -228,6 +384,15 @@ function fillExample(index: number): void {
         <template #view="{ viewId }">
           <template v-if="viewId === 'summary' && data">
             <StatGrid :items="stats" />
+
+            <p class="preview__label">
+              {{ t('tools.csv-convert.results.preview') }}
+            </p>
+            <DataTable
+              :columns="preview.columns"
+              :rows="preview.rows"
+              :empty="t('tools.csv-convert.results.previewEmpty')"
+            />
           </template>
 
           <ProductText
@@ -256,3 +421,13 @@ function fillExample(index: number): void {
     </template>
   </ToolPageLayout>
 </template>
+
+<style scoped>
+/* 预览表格的标题行：与表格之间留一点呼吸。 */
+.preview__label {
+  margin: 0;
+  font-size: var(--tb-font-xs);
+  font-weight: 600;
+  color: var(--tb-text-secondary);
+}
+</style>

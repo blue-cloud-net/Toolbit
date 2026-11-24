@@ -5,21 +5,38 @@
   "fields": {
     "operation": "Direction",
     "input": "Input",
-    "delimiter": "Delimiter",
+    "delimiterPreset": "Delimiter preset",
+    "customDelimiter": "Custom delimiter",
     "hasHeader": "First row is a header",
-    "pretty": "Pretty output"
+    "pretty": "Pretty output",
+    "transpose": "Transpose (swap rows and columns)",
+    "trimSpace": "Trim cell whitespace",
+    "strictQuotes": "Strict quote validation",
+    "columnSelect": "Columns to keep",
+    "columnOrder": "Column order",
+    "columnRename": "Column rename",
+    "columnDrop": "Columns to drop"
   },
   "options": {
     "operation": {
       "csvToJson": "CSV to JSON",
       "jsonToCsv": "JSON to CSV"
+    },
+    "delimiterPreset": {
+      "comma": "Comma (,)",
+      "tab": "Tab",
+      "semicolon": "Semicolon (;)",
+      "pipe": "Pipe (|)",
+      "custom": "Custom"
     }
   },
   "results": {
     "output": "Converted output",
     "rowCount": "Data rows",
     "columnCount": "Columns",
-    "columns": "Column names"
+    "columns": "Column names",
+    "preview": "Preview (up to 20 rows)",
+    "previewEmpty": "No rows to preview"
   },
   "examples": [
     {
@@ -33,16 +50,26 @@
   ],
   "hints": {
     "input": "Without a header row, CSV to JSON names the columns column1, column2 and so on.",
-    "output": "For JSON to CSV the columns are the sorted union of all object keys, which keeps the output stable."
+    "output": "For JSON to CSV the columns are the sorted union of all object keys, which keeps the output stable.",
+    "delimiterPreset": "A tab is invisible and hard to paste, so pick the Tab preset; the custom delimiter only applies to the Custom preset.",
+    "columns": "Columns are processed as select, drop, rename and order, and drop wins over select. Write renames as old=new, one per line."
   },
   "faq": [
     {
       "q": "Is TSV supported?",
-      "a": "Yes, set the delimiter to a tab character."
+      "a": "Yes, pick the Tab delimiter preset."
     },
     {
       "q": "Why are the columns sorted?",
       "a": "Objects are unordered, so sorting keeps the header identical for the same data and makes diffs meaningful."
+    },
+    {
+      "q": "What does transpose do?",
+      "a": "It transposes the header row and the data rows as one matrix, so the old columns become the new rows. Transposing twice returns the original table."
+    },
+    {
+      "q": "What happens when rows have different column counts?",
+      "a": "Missing cells are padded with empty strings and extra cells are truncated, and the result area shows a CSV_RAGGED_ROWS warning."
     }
   ],
   "views": {

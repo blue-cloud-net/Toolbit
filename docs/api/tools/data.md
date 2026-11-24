@@ -254,9 +254,23 @@ CSV 与 JSON 互转（CSV Converter）。
 | --- | --- | --- | --- |
 | `operation` | string | 否 | `csvToJson` / `jsonToCsv`，默认 `csvToJson` |
 | `input` | string | 是 | 源数据文本 |
-| `delimiter` | string | 否 | CSV 分隔符，单字符，默认 `,` |
-| `hasHeader` | bool | 否 | 首行是否为表头，默认 `false` |
-| `pretty` | bool | 否 | 输出是否缩进，默认 `false` |
+| `delimiterPreset` | string | 否 | 分隔符预设：`comma`（默认）/ `tab` / `semicolon` / `pipe` / `custom` |
+| `delimiter` | string | 否 | 自定义分隔符（单字符），仅 `delimiterPreset = custom` 时生效 |
+| `hasHeader` | bool | 否 | 首行是否为表头，**缺省 `false`** |
+| `pretty` | bool | 否 | 输出是否缩进，缺省 `false` |
+| `transpose` | bool | 否 | 转置（行列互换），缺省 `false` |
+| `trimSpace` | bool | 否 | 去除每个单元格两端空白，缺省 `false` |
+| `strictQuotes` | bool | 否 | 关闭宽松引号解析，引号不合法时报错，缺省 `false` |
+| `columns` | object | 否 | 列处理，见下表 |
+
+`columns` 子字段：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `select` | array | 只保留这些列；为空表示不筛选 |
+| `drop` | array | 丢弃这些列；**与 `select` 同时出现时以 `drop` 为准** |
+| `rename` | object | 旧列名 → 新列名映射；新名与其它列重名时报 `INVALID_FIELD` |
+| `order` | array | 指定列顺序；未列出的列保持原顺序并排在后面 |
 
 ### 响应
 
@@ -267,12 +281,44 @@ CSV 与 JSON 互转（CSV Converter）。
 | `rowCount` | int | 数据行数 |
 | `columnCount` | int | 列数 |
 | `columns` | array | 列名列表 |
+| `preview` | object | 结果预览，见下表 |
+
+`preview` 子字段：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `columns` | array | 预览的列名列表 |
+| `rows` | array | 预览数据行，**最多 20 行**；单元格一律为字符串 |
 
 ### 错误
 
 `MISSING_FIELD`、`INVALID_FIELD`。
 
-> CSV 解析允许宽松引号（`LazyQuotes`）；无表头时列名按 `column1`、`column2` 生成。
+| 场景 | 错误码 | `params` |
+| --- | --- | --- |
+| `delimiterPreset` 不在枚举内 | `INVALID_FIELD` | `field = delimiterPreset` |
+| 自定义分隔符为空或多字符 | `INVALID_FIELD` | `field = delimiter` |
+| 严格引号模式下引号不合法 | `INVALID_FIELD` | `field = input` |
+| `rename` 后列名重复 | `INVALID_FIELD` | `field = columns` |
+
+> 错误信息**不回显输入内容**：字段名与枚举值可回显，CSV 解析器的原始报错文本一律不透出。
+
+### 警告
+
+| 警告码 | 触发条件 | 参数 |
+| --- | --- | --- |
+| `CSV_RAGGED_ROWS` | 行的列数与表头不一致（少则补空串、多则截断） | `rows`：受影响行数 |
+| `CSV_BOM_STRIPPED` | 输入开头是 UTF-8 BOM，已剥离 | — |
+
+### 语义
+
+- **列处理顺序**：`select`（筛选）→ `drop`（丢弃，**优先于 `select`**）→ `rename`（重命名）→ `order`（排序）。
+  `order` 里列过的列按该顺序排列，其余列保持原顺序并排在后面。
+- **转置**（`transpose`）：把表头行与数据行当成一个矩阵整体转置，原来的列变成行；CSV→JSON 与 JSON→CSV 双向支持，转置两次回到原样。列处理**先于**转置执行。
+- **补位与截断**：行的列数少于表头时补空串，多于表头时截断，并下发 `CSV_RAGGED_ROWS`。
+- **重名表头**：用户自己写的表头可能重复（如 `a,a`）；同名列以**最后一列**为准，JSON 里只出现一个键。
+- **宽松引号**：默认允许宽松引号解析（`LazyQuotes`）；`strictQuotes = true` 时引号不合法返回 `INVALID_FIELD`。
+- **无表头**：列名按 `column1`、`column2` 生成；JSON→CSV 时列名取所有对象的键并集并排序，保证输出稳定。
 
 ---
 

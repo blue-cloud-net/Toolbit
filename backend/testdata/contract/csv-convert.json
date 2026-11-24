@@ -13,7 +13,27 @@
         "code": 0,
         "dataContains": {
           "rowCount": 2,
-          "columnCount": 2
+          "columnCount": 2,
+          "columns": [
+            "name",
+            "age"
+          ],
+          "preview": {
+            "columns": [
+              "name",
+              "age"
+            ],
+            "rows": [
+              [
+                "alice",
+                "30"
+              ],
+              [
+                "bob",
+                "25"
+              ]
+            ]
+          }
         }
       }
     },
@@ -27,8 +47,349 @@
       "expect": {
         "code": 0,
         "dataContains": {
-          "columnCount": 2
+          "columnCount": 2,
+          "output": "age,name\n30,alice\n"
         }
+      }
+    },
+    {
+      "name": "制表符预设分隔符",
+      "request": {
+        "operation": "csvToJson",
+        "input": "name\tage\nalice\t30\n",
+        "hasHeader": true,
+        "delimiterPreset": "tab"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "rowCount": 1,
+          "columnCount": 2,
+          "columns": [
+            "name",
+            "age"
+          ],
+          "preview": {
+            "columns": [
+              "name",
+              "age"
+            ],
+            "rows": [
+              [
+                "alice",
+                "30"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "自定义分隔符",
+      "request": {
+        "operation": "csvToJson",
+        "input": "name;age\nalice;30\n",
+        "hasHeader": true,
+        "delimiterPreset": "custom",
+        "delimiter": ";"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "rowCount": 1,
+          "columnCount": 2,
+          "preview": {
+            "columns": [
+              "name",
+              "age"
+            ],
+            "rows": [
+              [
+                "alice",
+                "30"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "转置",
+      "request": {
+        "operation": "csvToJson",
+        "input": "name,age\nalice,30\nbob,25\n",
+        "hasHeader": true,
+        "transpose": true
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "rowCount": 1,
+          "columnCount": 3,
+          "output": "[{\"name\":\"age\",\"alice\":\"30\",\"bob\":\"25\"}]",
+          "preview": {
+            "columns": [
+              "name",
+              "alice",
+              "bob"
+            ],
+            "rows": [
+              [
+                "age",
+                "30",
+                "25"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "去除单元格两端空白",
+      "request": {
+        "operation": "csvToJson",
+        "input": "name,age\n  alice  ,  30  \n",
+        "hasHeader": true,
+        "trimSpace": true
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "output": "[{\"name\":\"alice\",\"age\":\"30\"}]"
+        }
+      }
+    },
+    {
+      "name": "列选择、重命名与排序",
+      "request": {
+        "operation": "csvToJson",
+        "input": "a,b,c\n1,2,3\n",
+        "hasHeader": true,
+        "columns": {
+          "select": [
+            "a",
+            "c"
+          ],
+          "order": [
+            "c"
+          ],
+          "rename": {
+            "a": "alpha"
+          }
+        }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "columnCount": 2,
+          "columns": [
+            "c",
+            "alpha"
+          ],
+          "output": "[{\"c\":\"3\",\"alpha\":\"1\"}]"
+        }
+      }
+    },
+    {
+      "name": "丢弃列优先于选择",
+      "request": {
+        "operation": "csvToJson",
+        "input": "a,b,c\n1,2,3\n",
+        "hasHeader": true,
+        "columns": {
+          "select": [
+            "a",
+            "b"
+          ],
+          "drop": [
+            "b"
+          ]
+        }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "columns": [
+            "a"
+          ],
+          "output": "[{\"a\":\"1\"}]"
+        }
+      }
+    },
+    {
+      "name": "行数不齐时补位或截断",
+      "request": {
+        "operation": "csvToJson",
+        "input": "a,b,c\n1,2\n3,4,5,6\n",
+        "hasHeader": true
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "rowCount": 2,
+          "columnCount": 3,
+          "output": "[{\"a\":\"1\",\"b\":\"2\",\"c\":\"\"},{\"a\":\"3\",\"b\":\"4\",\"c\":\"5\"}]"
+        },
+        "warnings": [
+          "CSV_RAGGED_ROWS"
+        ]
+      }
+    },
+    {
+      "name": "剥离 UTF-8 BOM",
+      "request": {
+        "operation": "csvToJson",
+        "input": "﻿name,age\nalice,30\n",
+        "hasHeader": true
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "columns": [
+            "name",
+            "age"
+          ]
+        },
+        "warnings": [
+          "CSV_BOM_STRIPPED"
+        ]
+      }
+    },
+    {
+      "name": "预览最多 20 行",
+      "request": {
+        "operation": "csvToJson",
+        "input": "name\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\nrow\n",
+        "hasHeader": true
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "rowCount": 25,
+          "columnCount": 1,
+          "preview": {
+            "columns": [
+              "name"
+            ],
+            "rows": [
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ],
+              [
+                "row"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "严格引号下引号非法",
+      "request": {
+        "operation": "csvToJson",
+        "input": "a,b\n\"unclosed,2\n",
+        "hasHeader": true,
+        "strictQuotes": true
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "非法分隔符预设",
+      "request": {
+        "operation": "csvToJson",
+        "input": "a,b\n",
+        "delimiterPreset": "space"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "非法自定义分隔符",
+      "request": {
+        "operation": "csvToJson",
+        "input": "a,b\n",
+        "delimiterPreset": "custom",
+        "delimiter": "ab"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
+      }
+    },
+    {
+      "name": "重命名后列名重复",
+      "request": {
+        "operation": "csvToJson",
+        "input": "a,b\n1,2\n",
+        "hasHeader": true,
+        "columns": {
+          "rename": {
+            "a": "b"
+          }
+        }
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
       }
     },
     {
