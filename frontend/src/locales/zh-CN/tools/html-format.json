@@ -2,29 +2,44 @@
   "actions": {
     "format": "美化",
     "minify": "压缩",
-    "validate": "校验"
+    "validate": "校验",
+    "extract": "提取文本"
   },
   "fields": {
     "input": "HTML 片段",
     "action": "操作",
     "indent": "缩进宽度",
-    "removeComments": "移除注释"
+    "removeComments": "移除注释",
+    "includeLinks": "附带链接地址",
+    "blockSeparator": "块分隔方式",
+    "preservePre": "保留 pre 内空白"
   },
   "options": {
     "action": {
       "format": "美化（重新排版）",
       "minify": "压缩（去掉空白）",
-      "validate": "校验（只检查语法）"
+      "validate": "校验（只检查语法）",
+      "extract": "提取文本（只留正文）"
+    },
+    "blockSeparator": {
+      "blankLine": "块之间空一行",
+      "newline": "块之间单个换行",
+      "space": "块之间单个空格"
     }
   },
   "results": {
     "output": "结果",
     "outputHint": "结果可直接复制。",
+    "text": "提取出的文本",
     "validity": "合法性",
     "valid": "合法",
     "invalid": "非法",
     "position": "错误位置",
-    "reason": "错误原因"
+    "reason": "错误原因",
+    "skippedScriptBlocks": "跳过脚本块",
+    "skippedStyleBlocks": "跳过样式块",
+    "skippedComments": "跳过注释",
+    "skippedSummary": "已跳过 {script} 个脚本块、{style} 个样式块、{comment} 条注释。"
   },
   "examples": [
     {
@@ -36,12 +51,12 @@
       "value": "<div>\n  <p>hello</p>\n</div>"
     },
     {
-      "label": "含自闭合标签",
-      "value": "<img src=\"a.png\" alt=\"a\">"
-    },
-    {
       "label": "移除注释",
       "value": "<div><!-- 说明 --><p>hello</p><!--[if IE]><p>ie</p><![endif]--></div>"
+    },
+    {
+      "label": "提取文本",
+      "value": "<article>\n  <!-- 侧栏 -->\n  <h1>标题</h1>\n  <p>正文 <a href=\"https://example.com\">示例</a></p>\n  <script>console.log(1)</script>\n  <style>p{color:red}</style>\n</article>"
     }
   ],
   "hints": {
@@ -49,6 +64,10 @@
     "action": "「校验」只判断能否解析出结构，不改写内容。",
     "indent": "缩进宽度以空格计，可选 2、4 或 8。",
     "removeComments": "删除普通注释；条件注释（`<!--[if …]>`）保留，因为里面装的是标记。",
+    "extract": "「提取文本」只输出可见文字：`<script>`、`<style>` 与注释会被跳过并计数，HTML 实体按解析结果解码。",
+    "includeLinks": "勾选后，链接文字后面会附上地址，格式为「文字 [地址]」，例如 `示例 [https://example.com]`。",
+    "blockSeparator": "块级元素之间用什么隔开：空一行、单个换行或单个空格。",
+    "preservePre": "勾选后 `<pre>` 里的换行与空白原样保留；不勾选则压成一行。",
     "output": "「美化」按层级缩进并保留属性；「压缩」去掉标签之间的空白。"
   },
   "faq": [
@@ -63,9 +82,14 @@
     {
       "q": "`<br>` 后面会被补上 `</br>` 吗？",
       "a": "不会。void 元素（`br`、`img`、`input` 等）保持原样，不会补结束标签。"
+    },
+    {
+      "q": "「提取文本」会执行脚本吗？",
+      "a": "不会。`<script>` 与 `<style>` 的内容整段跳过，既不输出也不执行，只在结果里给出跳过计数。"
     }
   ],
   "views": {
-    "output": "格式化结果"
+    "output": "格式化结果",
+    "text": "提取出的文本"
   }
 }

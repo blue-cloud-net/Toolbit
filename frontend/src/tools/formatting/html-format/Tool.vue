@@ -18,7 +18,7 @@ import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
-import { buildSummary } from '@/components/tool/summary'
+import { buildSummary, type SummaryField } from '@/components/tool/summary'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/formatting/html-format/example'
@@ -28,6 +28,14 @@ interface HtmlFormatResult {
   output: string
   valid: boolean
   error?: SyntaxErrorInfo
+  /** 提取出的纯文本；extract 动作才有。 */
+  text?: string
+  /** 跳过的脚本块数量。 */
+  skippedScriptBlocks?: number
+  /** 跳过的样式块数量。 */
+  skippedStyleBlocks?: number
+  /** 跳过的注释数量。 */
+  skippedComments?: number
 }
 
 /** 语法错误的位置与原因。 */
@@ -43,7 +51,11 @@ interface FaqItem {
   a: string
 }
 
-type Action = 'format' | 'minify' | 'validate'
+/** 操作名；与后端 `action` 取值一致。 */
+type Action = 'format' | 'minify' | 'validate' | 'extract'
+
+/** 块分隔方式；与后端 `blockSeparator` 取值一致。 */
+type BlockSeparator = 'blankLine' | 'newline' | 'space'
 
 const { t, tm } = useI18n()
 
@@ -51,6 +63,12 @@ const input = ref('')
 const action = ref<Action>('format')
 const indent = ref(2)
 const removeComments = ref(false)
+const includeLinks = ref(false)
+const blockSeparator = ref<BlockSeparator>('blankLine')
+const preservePre = ref(false)
+
+/** 当前是否是「提取文本」。 */
+const isExtract = computed(() => action.value === 'extract')
 
 const {
   state,
@@ -70,19 +88,51 @@ bindInput((text) => {
   input.value = text
 })
 
-const resultText = computed(() => data.value?.output ?? '')
+/** 结果文本：提取动作给出纯文本，其余动作给出格式化结果。 */
+const resultText = computed(() => {
+  if (isExtract.value) {
+    return data.value?.text ?? ''
+  }
+  return data.value?.output ?? ''
+})
 
-/** 摘要卡片：3 项关键字段。 */
-const stats = computed(() =>
-  buildSummary(
-    data.value as unknown as Record<string, unknown> | null,
-    [
-      { key: 'valid', label: t('tools.html-format.results.validity'), format: (v) => (v ? t('tools.html-format.results.valid') : t('tools.html-format.results.invalid')), booleanLevel: { true: 'success', false: 'danger' } },
-      { key: 'error', label: t('tools.html-format.results.position'), format: (v) => { const p = v as { line?: number; column?: number } | null; return p && p.line !== undefined ? String(p.line) + ':' + String(p.column) : '' } },
-      { key: 'error.message', label: t('tools.html-format.results.reason') },
-    ],
-    { yes: t('common.states.yes'), no: t('common.states.no') },
-  ),
+/** 结果标题。 */
+const resultTitle = computed(() =>
+  isExtract.value ? t('tools.html-format.results.text') : t('tools.html-format.results.output'),
+)
+
+/** 结果正文的标签。 */
+const resultLabel = computed(() =>
+  isExtract.value ? t('tools.html-format.views.text') : t('tools.html-format.views.output'),
+)
+
+/** 摘要卡片：合法性 / 错误位置 / 错误原因，提取时再加上跳过计数。 */
+const stats = computed(() => {
+  const source = data.value as unknown as Record<string, unknown> | null
+  const fields: SummaryField[] = [
+    { key: 'valid', label: t('tools.html-format.results.validity'), format: (v) => (v ? t('tools.html-format.results.valid') : t('tools.html-format.results.invalid')), booleanLevel: { true: 'success', false: 'danger' } },
+    { key: 'error', label: t('tools.html-format.results.position'), format: (v) => { const p = v as { line?: number; column?: number } | null; return p && p.line !== undefined ? String(p.line) + ':' + String(p.column) : '' } },
+    { key: 'error.message', label: t('tools.html-format.results.reason') },
+  ]
+
+  if (isExtract.value) {
+    fields.push(
+      { key: 'skippedScriptBlocks', label: t('tools.html-format.results.skippedScriptBlocks'), format: (v) => String(v ?? 0), level: 'muted' },
+      { key: 'skippedStyleBlocks', label: t('tools.html-format.results.skippedStyleBlocks'), format: (v) => String(v ?? 0), level: 'muted' },
+      { key: 'skippedComments', label: t('tools.html-format.results.skippedComments'), format: (v) => String(v ?? 0), level: 'muted' },
+    )
+  }
+
+  return buildSummary(source, fields, { yes: t('common.states.yes'), no: t('common.states.no') })
+})
+
+/** 跳过计数的一句话小结。 */
+const skippedSummary = computed(() =>
+  t('tools.html-format.results.skippedSummary', {
+    script: String(data.value?.skippedScriptBlocks ?? 0),
+    style: String(data.value?.skippedStyleBlocks ?? 0),
+    comment: String(data.value?.skippedComments ?? 0),
+  }),
 )
 
 /** 结果页签：摘要 / 产物。 */
@@ -107,6 +157,9 @@ function run(): void {
     action: action.value,
     indent: indent.value,
     removeComments: removeComments.value,
+    includeLinks: includeLinks.value,
+    blockSeparator: blockSeparator.value,
+    preservePre: preservePre.value,
   })
 }
 
@@ -114,7 +167,7 @@ function run(): void {
 useAutoRun({
   slug: 'html-format',
   run,
-  watch: [input, action, indent, removeComments],
+  watch: [input, action, indent, removeComments, includeLinks, blockSeparator, preservePre],
   enabled: () => input.value !== '',
 })
 
@@ -124,6 +177,9 @@ function reset(): void {
   action.value = 'format'
   indent.value = 2
   removeComments.value = false
+  includeLinks.value = false
+  blockSeparator.value = 'blankLine'
+  preservePre.value = false
   resetRun()
 }
 
@@ -137,6 +193,9 @@ function fillExample(index: number): void {
   action.value = example.action
   indent.value = example.indent
   removeComments.value = example.removeComments
+  includeLinks.value = example.includeLinks ?? false
+  blockSeparator.value = example.blockSeparator ?? 'blankLine'
+  preservePre.value = example.preservePre ?? false
   resetRun()
 }
 </script>
@@ -185,6 +244,10 @@ function fillExample(index: number): void {
                   :label="t('tools.html-format.options.action.validate')"
                   value="validate"
                 />
+                <ElOption
+                  :label="t('tools.html-format.options.action.extract')"
+                  value="extract"
+                />
               </ElSelect>
             </label>
 
@@ -214,6 +277,57 @@ function fillExample(index: number): void {
           <p class="field__hint">
             {{ t('tools.html-format.hints.removeComments') }}
           </p>
+
+          <template v-if="isExtract">
+            <p class="field__hint">
+              {{ t('tools.html-format.hints.extract') }}
+            </p>
+
+            <label class="field">
+              <span class="field__label">{{ t('tools.html-format.fields.blockSeparator') }}</span>
+              <ElSelect
+                v-model="blockSeparator"
+                class="field__select"
+                :aria-label="t('tools.html-format.fields.blockSeparator')"
+              >
+                <ElOption
+                  :label="t('tools.html-format.options.blockSeparator.blankLine')"
+                  value="blankLine"
+                />
+                <ElOption
+                  :label="t('tools.html-format.options.blockSeparator.newline')"
+                  value="newline"
+                />
+                <ElOption
+                  :label="t('tools.html-format.options.blockSeparator.space')"
+                  value="space"
+                />
+              </ElSelect>
+            </label>
+            <p class="field__hint">
+              {{ t('tools.html-format.hints.blockSeparator') }}
+            </p>
+
+            <ElCheckbox
+              v-model="includeLinks"
+              class="field__checkbox"
+            >
+              {{ t('tools.html-format.fields.includeLinks') }}
+            </ElCheckbox>
+            <p class="field__hint">
+              {{ t('tools.html-format.hints.includeLinks') }}
+            </p>
+
+            <ElCheckbox
+              v-model="preservePre"
+              class="field__checkbox"
+            >
+              {{ t('tools.html-format.fields.preservePre') }}
+            </ElCheckbox>
+            <p class="field__hint">
+              {{ t('tools.html-format.hints.preservePre') }}
+            </p>
+          </template>
         </template>
 
         <template #footer>
@@ -237,19 +351,25 @@ function fillExample(index: number): void {
         :meta="meta"
         :error="error"
         :views="views"
-        :title="t('tools.html-format.results.output')"
+        :title="resultTitle"
         :use-as-input="useAsInput"
         @retry="run"
       >
         <template #view="{ viewId }">
           <template v-if="viewId === 'summary' && data">
             <StatGrid :items="stats" />
+            <p
+              v-if="isExtract"
+              class="field__hint"
+            >
+              {{ skippedSummary }}
+            </p>
           </template>
 
           <ProductText
             v-else-if="viewId === 'output' && data"
-            :label="t('tools.html-format.views.output')"
-            :content="String(data.output ?? '')"
+            :label="resultLabel"
+            :content="resultText"
           />
         </template>
       </ResultPanel>

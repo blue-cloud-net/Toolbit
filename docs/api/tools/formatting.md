@@ -184,9 +184,12 @@
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `input` | object | 是 | `{ data }` |
-| `action` | string | 否 | `format` \| `minify` \| `validate` |
+| `action` | string | 否 | `format` \| `minify` \| `validate` \| `extract` |
 | `indent` | int | 否 | 缩进宽度 |
 | `removeComments` | bool | 否 | 是否移除注释（默认 `false`，即保留注释） |
+| `includeLinks` | bool | 否 | 提取时是否把链接地址附在链接文字后（默认 `false`）；仅 `extract` 生效 |
+| `blockSeparator` | string | 否 | 块级元素之间的分隔：`blankLine`（默认，空一行）\| `newline` \| `space`；仅 `extract` 生效 |
+| `preservePre` | bool | 否 | 提取时是否保留 `<pre>` 内的原始换行与空白（默认 `false`）；仅 `extract` 生效 |
 
 ### 响应
 
@@ -195,15 +198,31 @@
 | `output` | string | 结果 |
 | `valid` | bool | 是否合法 |
 | `error` | object | `{ line, column, message }` |
+| `text` | string | 提取出的纯文本；仅 `extract` 动作填充，其余动作为空串 |
+| `skippedScriptBlocks` | int | 提取时跳过的 `<script>` 块数 |
+| `skippedStyleBlocks` | int | 提取时跳过的 `<style>` 块数 |
+| `skippedComments` | int | 提取时跳过的注释数 |
 
 ### 错误
 
-`INVALID_FIELD`、`INVALID_XML`。
+`INVALID_FIELD`（`action` 非法、`blockSeparator` 取值非法）、`INVALID_XML`。
 
 > 美化与压缩保留脚本、混合文本及 `pre` / `textarea` 子树中的有效空白；仅纯块级结构之间可以调整排版空白。
 > `removeComments` 为 `true` 时移除**普通注释**，条件注释（`<!--[if …]>`）**始终保留** ——
 > 它里面装的是标记，删掉会改变旧版浏览器的渲染结果。
 > 输出**必须**经过 HTML 转义上下文处理，**禁止**直接回显未净化内容到可执行上下文。
+
+#### 提取文本
+
+`extract` 从解析树里提取可见文本：
+
+- `script` / `style` 子树**整体跳过**（不执行、不进入结果），只计数；
+- 注释跳过并计数；HTML 实体由解析器解码；
+- 块级元素之间按 `blockSeparator` 分隔；
+- `includeLinks` 为 `true` 时，链接地址以 ` [地址]` 追加在链接文字之后；
+- `preservePre` 为 `false` 时，`<pre>` 内的换行被压成一行。
+
+> `extract` 的输出是**纯文本**，不含标签；它不是净化结果，也不执行任何脚本。
 
 ---
 
@@ -214,9 +233,10 @@
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `input` | object | 是 | `{ data }` |
-| `action` | string | 否 | `format` \| `minify` \| `validate` |
+| `action` | string | 否 | `format` \| `minify` \| `validate` \| `extract` |
 | `indent` | int | 否 | 缩进宽度 |
 | `keepComments` | bool | 否 | 是否保留注释（默认 `true`） |
+| `includeAttributes` | bool | 否 | 提取时是否把属性写进文本（默认 `false`）；仅 `extract` 生效 |
 
 ### 响应
 
@@ -225,14 +245,29 @@
 | `output` | string | 结果 |
 | `valid` | bool | 是否合法 |
 | `error` | object | `{ line, column, message }` |
+| `text` | string | 提取出的纯文本；仅 `extract` 动作填充，其余动作为空串 |
+| `skippedProcessingInstructions` | int | 提取时丢弃的处理指令数（含 XML 声明） |
+| `skippedComments` | int | 提取时丢弃的注释数 |
 
 ### 错误
 
-`INVALID_XML`、`INVALID_FIELD`。
+`INVALID_XML`、`INVALID_FIELD`（`action` 非法）。
 
 ### 警告
 
 `COMMENTS_LOST` —— 规范化过程中注释被丢弃。
+
+#### 提取文本
+
+`extract` 从 XML 里提取纯文本：
+
+- 文本按**文档顺序**逐行输出，行之间用换行分隔；
+- CDATA 段**保留**为文本内容；
+- 处理指令（含 XML 声明 `<?xml …?>`）与注释**丢弃**并计数；
+- `includeAttributes` 为 `true` 时，属性以 ` {name="value", other="value"}` 的形式追加在所属元素之后；
+- **带 `DOCTYPE` 声明的文档一律拒绝**：`valid` 为 `false`，`error.message` 为 `DOCTYPE is not supported`，
+  `error.line` 指向 `<!DOCTYPE` 所在行。DOCTYPE 是 XXE 的入口，提取动作不处理这类文档。
+  `format` / `minify` / `validate` 三个动作**不**因此拒绝。
 
 ---
 

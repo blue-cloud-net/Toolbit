@@ -18,7 +18,7 @@ import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
-import { buildSummary } from '@/components/tool/summary'
+import { buildSummary, type SummaryField } from '@/components/tool/summary'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/formatting/xml-format/example'
@@ -28,6 +28,12 @@ interface XmlFormatResult {
   output: string
   valid: boolean
   error?: SyntaxErrorInfo
+  /** 提取出的纯文本；extract 动作才有。 */
+  text?: string
+  /** 跳过的处理指令数量。 */
+  skippedProcessingInstructions?: number
+  /** 跳过的注释数量。 */
+  skippedComments?: number
 }
 
 /** 语法错误的位置与原因。 */
@@ -43,7 +49,8 @@ interface FaqItem {
   a: string
 }
 
-type Action = 'format' | 'minify' | 'validate'
+/** 操作名；与后端 `action` 取值一致。 */
+type Action = 'format' | 'minify' | 'validate' | 'extract'
 
 const { t, tm } = useI18n()
 
@@ -51,6 +58,10 @@ const input = ref('')
 const action = ref<Action>('format')
 const indent = ref(2)
 const keepComments = ref(false)
+const includeAttributes = ref(false)
+
+/** 当前是否是「提取文本」。 */
+const isExtract = computed(() => action.value === 'extract')
 
 const {
   state,
@@ -70,19 +81,58 @@ bindInput((text) => {
   input.value = text
 })
 
-const resultText = computed(() => data.value?.output ?? '')
+/** 结果文本：提取动作给出纯文本，其余动作给出格式化结果。 */
+const resultText = computed(() => {
+  if (isExtract.value) {
+    return data.value?.text ?? ''
+  }
+  return data.value?.output ?? ''
+})
 
-/** 摘要卡片：3 项关键字段。 */
-const stats = computed(() =>
-  buildSummary(
-    data.value as unknown as Record<string, unknown> | null,
-    [
-      { key: 'valid', label: t('tools.xml-format.results.validity'), format: (v) => (v ? t('tools.xml-format.results.valid') : t('tools.xml-format.results.invalid')), booleanLevel: { true: 'success', false: 'danger' } },
-      { key: 'error', label: t('tools.xml-format.results.position'), format: (v) => { const p = v as { line?: number; column?: number } | null; return p && p.line !== undefined ? String(p.line) + ':' + String(p.column) : '' } },
-      { key: 'error.message', label: t('tools.xml-format.results.reason') },
-    ],
-    { yes: t('common.states.yes'), no: t('common.states.no') },
-  ),
+/** 结果标题。 */
+const resultTitle = computed(() =>
+  isExtract.value ? t('tools.xml-format.results.text') : t('tools.xml-format.results.output'),
+)
+
+/** 结果正文的标签。 */
+const resultLabel = computed(() =>
+  isExtract.value ? t('tools.xml-format.views.text') : t('tools.xml-format.views.output'),
+)
+
+/** 把后端给出的稳定原因映射为本地化文案。 */
+function localizeReason(value: unknown): string {
+  const message = typeof value === 'string' ? value : ''
+  if (message === 'DOCTYPE is not supported') {
+    return t('tools.xml-format.results.doctypeNotSupported')
+  }
+  return message
+}
+
+/** 摘要卡片：合法性 / 错误位置 / 错误原因，提取时再加上跳过计数。 */
+const stats = computed(() => {
+  const source = data.value as unknown as Record<string, unknown> | null
+  const fields: SummaryField[] = [
+    { key: 'valid', label: t('tools.xml-format.results.validity'), format: (v) => (v ? t('tools.xml-format.results.valid') : t('tools.xml-format.results.invalid')), booleanLevel: { true: 'success', false: 'danger' } },
+    { key: 'error', label: t('tools.xml-format.results.position'), format: (v) => { const p = v as { line?: number; column?: number } | null; return p && p.line !== undefined ? String(p.line) + ':' + String(p.column) : '' } },
+    { key: 'error.message', label: t('tools.xml-format.results.reason'), format: (v) => localizeReason(v) },
+  ]
+
+  if (isExtract.value) {
+    fields.push(
+      { key: 'skippedProcessingInstructions', label: t('tools.xml-format.results.skippedProcessingInstructions'), format: (v) => String(v ?? 0), level: 'muted' },
+      { key: 'skippedComments', label: t('tools.xml-format.results.skippedComments'), format: (v) => String(v ?? 0), level: 'muted' },
+    )
+  }
+
+  return buildSummary(source, fields, { yes: t('common.states.yes'), no: t('common.states.no') })
+})
+
+/** 跳过计数的一句话小结。 */
+const skippedSummary = computed(() =>
+  t('tools.xml-format.results.skippedSummary', {
+    pi: String(data.value?.skippedProcessingInstructions ?? 0),
+    comment: String(data.value?.skippedComments ?? 0),
+  }),
 )
 
 /** 结果页签：摘要 / 产物。 */
@@ -107,6 +157,7 @@ function run(): void {
     action: action.value,
     indent: indent.value,
     keepComments: keepComments.value,
+    includeAttributes: includeAttributes.value,
   })
 }
 
@@ -114,7 +165,7 @@ function run(): void {
 useAutoRun({
   slug: 'xml-format',
   run,
-  watch: [input, action, indent, keepComments],
+  watch: [input, action, indent, keepComments, includeAttributes],
   enabled: () => input.value !== '',
 })
 
@@ -124,6 +175,7 @@ function reset(): void {
   action.value = 'format'
   indent.value = 2
   keepComments.value = false
+  includeAttributes.value = false
   resetRun()
 }
 
@@ -137,6 +189,7 @@ function fillExample(index: number): void {
   action.value = example.action
   indent.value = example.indent
   keepComments.value = example.keepComments
+  includeAttributes.value = example.includeAttributes ?? false
   resetRun()
 }
 </script>
@@ -185,6 +238,10 @@ function fillExample(index: number): void {
                   :label="t('tools.xml-format.options.action.validate')"
                   value="validate"
                 />
+                <ElOption
+                  :label="t('tools.xml-format.options.action.extract')"
+                  value="extract"
+                />
               </ElSelect>
             </label>
 
@@ -214,6 +271,22 @@ function fillExample(index: number): void {
           <p class="field__hint">
             {{ t('tools.xml-format.hints.keepComments') }}
           </p>
+
+          <template v-if="isExtract">
+            <p class="field__hint">
+              {{ t('tools.xml-format.hints.extract') }}
+            </p>
+
+            <ElCheckbox
+              v-model="includeAttributes"
+              class="field__checkbox"
+            >
+              {{ t('tools.xml-format.fields.includeAttributes') }}
+            </ElCheckbox>
+            <p class="field__hint">
+              {{ t('tools.xml-format.hints.includeAttributes') }}
+            </p>
+          </template>
         </template>
 
         <template #footer>
@@ -237,19 +310,25 @@ function fillExample(index: number): void {
         :meta="meta"
         :error="error"
         :views="views"
-        :title="t('tools.xml-format.results.output')"
+        :title="resultTitle"
         :use-as-input="useAsInput"
         @retry="run"
       >
         <template #view="{ viewId }">
           <template v-if="viewId === 'summary' && data">
             <StatGrid :items="stats" />
+            <p
+              v-if="isExtract"
+              class="field__hint"
+            >
+              {{ skippedSummary }}
+            </p>
           </template>
 
           <ProductText
             v-else-if="viewId === 'output' && data"
-            :label="t('tools.xml-format.views.output')"
-            :content="String(data.output ?? '')"
+            :label="resultLabel"
+            :content="resultText"
           />
         </template>
       </ResultPanel>

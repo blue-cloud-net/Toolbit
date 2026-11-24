@@ -1,6 +1,6 @@
 {
   "slug": "xml-format",
-  "description": "XML 美化 / 压缩 / 校验的契约测试数据。",
+  "description": "XML 美化 / 压缩 / 校验 / 提取文本的契约测试数据。",
   "cases": [
     {
       "name": "美化并保持文本内联",
@@ -29,6 +29,45 @@
       "name": "语法错误判为非法",
       "request": {
         "input": { "data": "<root><a></root>" }
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "valid": false }
+      }
+    },
+    {
+      "name": "提取文本并丢弃处理指令与注释",
+      "request": {
+        "input": { "data": "<?xml version=\"1.0\"?><!-- 注释 --><root><a>正文</a></root>" },
+        "action": "extract"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "valid": true,
+          "text": "正文",
+          "skippedProcessingInstructions": 1,
+          "skippedComments": 1
+        }
+      }
+    },
+    {
+      "name": "提取文本时附加属性",
+      "request": {
+        "input": { "data": "<root id=\"1\"><a>正文</a></root>" },
+        "action": "extract",
+        "includeAttributes": true
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "valid": true, "text": "{id=\"1\"}\n正文" }
+      }
+    },
+    {
+      "name": "提取文本时拒绝 DOCTYPE",
+      "request": {
+        "input": { "data": "<!DOCTYPE root SYSTEM \"root.dtd\"><root><a>正文</a></root>" },
+        "action": "extract"
       },
       "expect": {
         "code": 0,

@@ -1,6 +1,6 @@
 {
   "slug": "html-format",
-  "description": "HTML 美化 / 压缩 / 校验的契约测试数据。",
+  "description": "HTML 美化 / 压缩 / 校验 / 提取文本的契约测试数据。",
   "cases": [
     {
       "name": "美化片段",
@@ -35,6 +35,47 @@
       "expect": {
         "code": 0,
         "dataContains": { "valid": true, "output": "<div><p>hello</p></div>" }
+      }
+    },
+    {
+      "name": "提取文本并跳过脚本样式与注释",
+      "request": {
+        "input": { "data": "<div><script>var x=1;</script><style>.a{color:red}</style><!-- 注释 --><p>Hello &amp; welcome</p></div>" },
+        "action": "extract"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "valid": true,
+          "text": "Hello & welcome",
+          "skippedScriptBlocks": 1,
+          "skippedStyleBlocks": 1,
+          "skippedComments": 1
+        }
+      }
+    },
+    {
+      "name": "提取文本时附加链接地址",
+      "request": {
+        "input": { "data": "<p>see <a href=\"https://example.com\">example</a></p>" },
+        "action": "extract",
+        "includeLinks": true
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": { "valid": true, "text": "see example [https://example.com]" }
+      }
+    },
+    {
+      "name": "提取文本时非法块分隔方式",
+      "request": {
+        "input": { "data": "<p>x</p>" },
+        "action": "extract",
+        "blockSeparator": "tab"
+      },
+      "expect": {
+        "code": 400,
+        "errorCode": "INVALID_FIELD"
       }
     }
   ]

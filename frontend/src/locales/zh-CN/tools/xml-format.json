@@ -2,29 +2,37 @@
   "actions": {
     "format": "美化",
     "minify": "压缩",
-    "validate": "校验"
+    "validate": "校验",
+    "extract": "提取文本"
   },
   "fields": {
     "input": "XML 文本",
     "action": "操作",
     "indent": "缩进宽度",
-    "keepComments": "保留注释"
+    "keepComments": "保留注释",
+    "includeAttributes": "附带元素属性"
   },
   "options": {
     "action": {
       "format": "美化（重新排版）",
       "minify": "压缩（去掉空白）",
-      "validate": "校验（只检查语法）"
+      "validate": "校验（只检查语法）",
+      "extract": "提取文本（只留文本）"
     }
   },
   "results": {
     "output": "结果",
     "outputHint": "结果可直接复制。",
+    "text": "提取出的文本",
     "validity": "合法性",
     "valid": "合法",
     "invalid": "非法",
     "position": "错误位置",
-    "reason": "错误原因"
+    "reason": "错误原因",
+    "doctypeNotSupported": "不支持 DOCTYPE 声明",
+    "skippedProcessingInstructions": "跳过处理指令",
+    "skippedComments": "跳过注释",
+    "skippedSummary": "已跳过 {pi} 条处理指令、{comment} 条注释。"
   },
   "examples": [
     {
@@ -36,8 +44,8 @@
       "value": "<root>\n  <name>toolbit</name>\n</root>"
     },
     {
-      "label": "语法错误示例",
-      "value": "<root><a></root>"
+      "label": "提取文本",
+      "value": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- 说明 -->\n<root>\n  <item id=\"1\">first</item>\n  <item id=\"2\"><![CDATA[second <raw>]]></item>\n</root>"
     }
   ],
   "hints": {
@@ -45,6 +53,8 @@
     "action": "「校验」只判断语法是否合法，不改写内容。",
     "indent": "缩进宽度以空格计，可选 2、4 或 8。",
     "keepComments": "默认丢弃注释；勾选后注释会留在原位置附近。",
+    "extract": "「提取文本」只输出文本内容：处理指令（含 XML 声明）与注释会被丢弃并计数，CDATA 保留为文本。",
+    "includeAttributes": "勾选后，元素属性会附在该元素的文本后面，格式为「属性名=\"值\"」，多个属性之间用逗号分隔。",
     "output": "「美化」按层级缩进；「压缩」去掉标签之间的空白。"
   },
   "faq": [
@@ -59,9 +69,14 @@
     {
       "q": "能处理 DTD 与实体吗？",
       "a": "不能。工具只解析标记与文本，不解析 DTD 声明，也不会展开自定义实体。"
+    },
+    {
+      "q": "「提取文本」会保留 DOCTYPE 吗？",
+      "a": "不会。DOCTYPE 是外部实体（XXE）的入口，工具直接拒绝含 DOCTYPE 的输入并给出错误位置。"
     }
   ],
   "views": {
-    "output": "格式化结果"
+    "output": "格式化结果",
+    "text": "提取出的文本"
   }
 }
