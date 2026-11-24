@@ -308,7 +308,7 @@ Unix 权限计算与解释。
 | `direction` | string | 否 | `runToCompose`\| `composeToRun`；与输入形态不符时**按输入自动纠正** |
 | `input` | string | 是 | 源文本：`docker run` 命令或 Compose 配置（≤ 64 KiB） |
 | `serviceName` | string | 否 | `runToCompose` 方向的服务名；留空则由镜像名推导 |
-| `strict` | bool | 否 | 严格模式：遇到未支持项直接报错，默认 `false` |
+| `strict` | bool | 否 | 严格模式：遇到未支持项**直接报错**（`UNSUPPORTED_ITEM`），错误里带逐项清单；默认 `false` |
 
 > **方向自动纠正**：方向**优先**由输入形态决定 —— 贴 `docker run` 命令就按命令转，
 > 贴含 `services` 的 YAML 就按配置转。选错方向时不会报错，而是自动纠正并在
@@ -325,10 +325,35 @@ Unix 权限计算与解释。
 | `serviceName` | string | 服务名（`runToCompose` 方向） |
 | `services` | array | 服务列表 `[{ name, image, exec, runCommand }]` |
 | `unsupported` | array | 未转换的项：**只有**参数名或 Compose 键名，**不含**取值 |
+| `unsupportedDetails` | array | 逐项清单 `[{ item, kind, reason, suggestion }]`；`item` 是**项名**（参数名或 Compose 键名，**不是**完整命令行），`kind` 是 `flag`\|`key`，`reason` 与 `suggestion` 是**稳定码**（见下表） |
+
+`unsupportedDetails` 的稳定码：
+
+| 字段 | 码 | 含义 |
+| --- | --- | --- |
+| `kind` | `flag` | 命令行参数 |
+| `kind` | `key` | 镜像 / 配置项的键 |
+| `reason` | `no_compose_equivalent` | 该参数在 Compose 中没有等价项 |
+| `reason` | `unknown_flag` | 无法识别的参数 |
+| `reason` | `no_run_equivalent` | 该配置项在 `docker run` 中没有等价项 |
+| `reason` | `multiple_networks` | `docker run` 只接受一个网络，只使用了第一个 |
+| `suggestion` | `manual_compose` | 如需该能力，请在 Compose 中手动补齐 |
+| `suggestion` | `manual_run` | 如需该能力，请改用 `docker compose` 或手动补参数 |
+| `suggestion` | `check_flag` | 请核对参数拼写 |
+| `suggestion` | `split_services` | 请拆分为多个服务后重试 |
+
+> 稳定码由前端按语言组装文案；接口**不回显**任何取值。
 
 ### 错误
 
-`MISSING_FIELD`、`INVALID_FIELD`、`UNSUPPORTED_MODE`、`INVALID_YAML`、`TOO_LARGE`、`TOO_MANY_ITEMS`。
+`MISSING_FIELD`、`INVALID_FIELD`、`UNSUPPORTED_MODE`、`INVALID_YAML`、`TOO_LARGE`、`TOO_MANY_ITEMS`、`UNSUPPORTED_ITEM`。
+
+`UNSUPPORTED_ITEM` 只在**严格模式**下出现，表示输入里有未支持项，转换失败：
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `count` | int | 未支持项数量 |
+| `unsupportedDetails` | array | 逐项清单，结构同上（`item` / `kind` / `reason` / `suggestion`） |
 
 > 这是**纯文本**转换：不连接守护进程，也不拉取镜像。
 >
@@ -337,7 +362,9 @@ Unix 权限计算与解释。
 > `-m` `--cpus` `-t` `-i` `--init` `--read-only`，以及组合短参与 `--flag=value` 写法。
 > `--env-file`、`--mount`、`--rm`、`-d` 等无 Compose 等价项，`healthcheck`、
 > `depends_on`、`build`、`deploy`、`secrets`、`configs`、`profiles` 等 Compose 键
-> 同样无 `docker run` 等价项：宽松模式下**列出名字并忽略**，严格模式下报 `INVALID_FIELD`。
+> 同样无 `docker run` 等价项：宽松模式下**列出名字并忽略**（`unsupported` 与
+> `unsupportedDetails` 逐项给出项名、类别、原因与建议），严格模式下报
+> `UNSUPPORTED_ITEM`，错误参数里带同样的逐项清单（`params.count` 为项数）。
 >
 > `composeToRun` 只取每个服务的**第一个**网络（`docker run` 仅支持一个 `--network`）。
 > 生成的命令中所有取值均用单引号包裹，避免含 `$` `;` 的值被 shell 执行。

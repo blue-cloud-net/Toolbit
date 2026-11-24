@@ -23,7 +23,30 @@
     "serviceCount": "Services",
     "command": "Command",
     "empty": "No service to show",
-    "unsupported": "Unsupported arguments"
+    "unsupported": {
+      "title": "Unsupported items",
+      "item": "Item",
+      "kind": "Category",
+      "reason": "Reason",
+      "suggestion": "Suggestion",
+      "empty": "No unsupported item",
+      "kinds": {
+        "flag": "Command-line flag",
+        "key": "Config key"
+      },
+      "reasons": {
+        "noComposeEquivalent": "This option has no Compose equivalent",
+        "unknownFlag": "Unrecognized option",
+        "noRunEquivalent": "This key has no docker run equivalent",
+        "multipleNetworks": "docker run accepts a single network; only the first one is used"
+      },
+      "suggestions": {
+        "manualCompose": "Add it manually in Compose if you need it",
+        "manualRun": "Use docker compose or add the flag manually",
+        "checkFlag": "Check the option spelling",
+        "splitServices": "Split it into separate services"
+      }
+    }
   },
   "examples": [
     {
@@ -34,7 +57,7 @@
   "hints": {
     "input": "Paste a docker run command or a Compose file; the direction is detected from the input and corrected automatically when it does not match. The conversion is pure text processing and never talks to a daemon.",
     "serviceName": "Leave it empty to derive the name from the image.",
-    "strict": "Fail on unsupported options or keys instead of ignoring them."
+    "strict": "Fail on unsupported options or keys instead of ignoring them, and list them one by one."
   },
   "faq": [
     {
@@ -43,7 +66,7 @@
     },
     {
       "q": "Why are some options left out?",
-      "a": "Options such as --env-file, --mount, healthcheck, depends_on and build have no equivalent on the other side. They are listed by name, and their values are never echoed back."
+      "a": "Options such as --env-file, --mount, healthcheck, depends_on and build have no equivalent on the other side. They are listed one by one with their category, reason and suggestion, and their values are never echoed back."
     },
     {
       "q": "Can I use the output as is?",

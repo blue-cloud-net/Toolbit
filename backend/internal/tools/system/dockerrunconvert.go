@@ -26,6 +26,44 @@ const dockerConvertInputLimit = 64 * 1024
 // dockerConvertMaxServices 是 composeToRun 方向可处理的服务数量上限。
 const dockerConvertMaxServices = 32
 
+// 未支持项的类别。
+const (
+	// DockerUnsupportedKindFlag 表示未支持项是命令行参数。
+	DockerUnsupportedKindFlag = "flag"
+	// DockerUnsupportedKindKey 表示未支持项是镜像 / 配置项的键。
+	DockerUnsupportedKindKey = "key"
+)
+
+// 未支持原因（**稳定码**）：前端按语言组装文案，后端只给码。
+const (
+	// DockerReasonNoComposeEquivalent 表示该参数在 Compose 中没有等价项。
+	DockerReasonNoComposeEquivalent = "no_compose_equivalent"
+	// DockerReasonUnknownFlag 表示该参数无法识别。
+	DockerReasonUnknownFlag = "unknown_flag"
+	// DockerReasonNoRunEquivalent 表示该配置项在 docker run 中没有等价项。
+	DockerReasonNoRunEquivalent = "no_run_equivalent"
+	// DockerReasonMultipleNetworks 表示 docker run 只接受一个网络。
+	DockerReasonMultipleNetworks = "multiple_networks"
+)
+
+// 处理建议（**稳定码**）：前端按语言组装文案，后端只给码。
+const (
+	// DockerSuggestionManualCompose 表示需在 Compose 中手动补齐。
+	DockerSuggestionManualCompose = "manual_compose"
+	// DockerSuggestionManualRun 表示需改用 docker compose 或手动补参数。
+	DockerSuggestionManualRun = "manual_run"
+	// DockerSuggestionCheckFlag 表示需核对参数拼写。
+	DockerSuggestionCheckFlag = "check_flag"
+	// DockerSuggestionSplitServices 表示需拆分为多个服务。
+	DockerSuggestionSplitServices = "split_services"
+)
+
+// dockerUnsupportedItemCode 是「存在不支持项」的错误码。
+//
+// 严格模式遇到无法转换的项时用它：逐项清单随 `unsupportedDetails` 参数下发，
+// 界面因此能列出「哪些项没被转换」，而不只是一个笼统的错误。
+const dockerUnsupportedItemCode = toolerr.CodeUnsupportedItem
+
 // dockerServiceNamePattern 是合法的 Compose 服务名。
 var dockerServiceNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
 
@@ -86,6 +124,28 @@ type DockerRunConvertResult struct {
 	Services []DockerConvertService `json:"services"`
 	// Unsupported 是未转换的项：**只有**参数名或 Compose 键名，**不含**取值。
 	Unsupported []string `json:"unsupported"`
+	// UnsupportedDetails 是未转换项的**逐项说明**。
+	//
+	// 每项只含项名、类别与**稳定码**，不含取值，也不含用户输入原文：
+	// 前端据此渲染「项 / 类别 / 原因 / 建议」清单。
+	UnsupportedDetails []DockerUnsupportedDetail `json:"unsupportedDetails"`
+}
+
+// DockerUnsupportedDetail 是一个未支持项的逐项说明。
+//
+// `reason` 与 `suggestion` 是**稳定码**（不是文案）：文案由前端按语言组装，
+// 后端不产出面向用户的句子，也就不会把用户输入带进响应。
+type DockerUnsupportedDetail struct {
+	// Item 是项名：命令行参数名（如 `--env-file`）或 Compose 键路径（如 `web.depends_on`）。
+	//
+	// **只给名字，不给取值。**
+	Item string `json:"item"`
+	// Kind 是类别：`flag`（命令行参数）或 `key`（镜像 / 配置项键）。
+	Kind string `json:"kind"`
+	// Reason 是原因稳定码（见 DockerReason* 常量）。
+	Reason string `json:"reason"`
+	// Suggestion 是处理建议稳定码（见 DockerSuggestion* 常量）。
+	Suggestion string `json:"suggestion"`
 }
 
 // DockerRunConvert 在 docker run 命令与 Compose 配置之间互转。
@@ -124,14 +184,24 @@ func DockerRunConvert(_ context.Context, req *DockerRunConvertRequest) (tools.Re
 		return tools.Result{}, err
 	}
 
-	if req.Strict && len(result.Unsupported) > 0 {
-		return tools.Result{}, toolerr.Newf(toolerr.CodeInvalidField, map[string]any{
-			"field":       "input",
-			"reason":      "unsupported options",
-			"unsupported": result.Unsupported,
-		})
+	if req.Strict && len(result.UnsupportedDetails) > 0 {
+		return tools.Result{}, dockerUnsupportedItemError(result.UnsupportedDetails)
 	}
 	return tools.Result{Data: result, Warnings: warnings}, nil
+}
+
+// dockerUnsupportedItemError 构造「存在不支持项」的工具错误。
+//
+// 逐项清单随错误参数一起下发（`unsupportedDetails`），因此严格模式失败时
+// 前端仍能看到清单，而不是只看到一个笼统错误。
+//
+// 错误码为 `UNSUPPORTED_ITEM`；文案模板只用 `count`，
+// 逐项清单走 `unsupportedDetails` 参数。
+func dockerUnsupportedItemError(details []DockerUnsupportedDetail) *toolerr.Error {
+	return toolerr.Newf(dockerUnsupportedItemCode, map[string]any{
+		"count":              len(details),
+		"unsupportedDetails": details,
+	})
 }
 
 // detectConvertDirection 按输入形态判断转换方向。
@@ -227,7 +297,7 @@ type dockerRunSpec struct {
 	stdinOpen     bool
 	init          bool
 	readOnly      bool
-	unsupported   []string
+	unsupported   []DockerUnsupportedDetail
 }
 
 // dockerRunValueFlag 是带值长参数的处理函数。
@@ -289,6 +359,20 @@ var dockerRunSkippedValueFlags = map[string]bool{
 	"volume-driver": true, "volumes-from": true,
 }
 
+// dockerRunKnownBoolFlags 是**已知但没有 Compose 等价项**的开关长参数。
+//
+// 这些参数是真实的 docker run 选项，只是 Compose 侧没有对应写法，
+// 因此原因是「没有等价项」而不是「无法识别」。
+var dockerRunKnownBoolFlags = map[string]bool{
+	"detach": true, "rm": true, "sig-proxy": true, "oom-kill-disable": true,
+	"userland-proxy": true,
+}
+
+// dockerShortKnownBoolFlags 是**已知但没有 Compose 等价项**的开关短参数。
+var dockerShortKnownBoolFlags = map[byte]bool{
+	'd': true,
+}
+
 // dockerShortValueFlags 是**已支持**的带值短参数。
 var dockerShortValueFlags = map[byte]bool{
 	'p': true, 'e': true, 'v': true, 'w': true, 'u': true, 'l': true, 'm': true, 'h': true,
@@ -314,6 +398,7 @@ func dockerRunToCompose(req *DockerRunConvertRequest) (DockerRunConvertResult, e
 		serviceName = deriveDockerServiceName(spec.image)
 	}
 
+	details := dedupeDockerUnsupported(spec.unsupported)
 	return DockerRunConvertResult{
 		Direction:   DockerConvertRunToCompose,
 		Output:      renderDockerCompose(spec, serviceName),
@@ -324,13 +409,80 @@ func dockerRunToCompose(req *DockerRunConvertRequest) (DockerRunConvertResult, e
 			Image: spec.image,
 			Exec:  strings.Join(spec.command, " "),
 		}},
-		Unsupported: spec.unsupported,
+		Unsupported:        dockerUnsupportedNames(details),
+		UnsupportedDetails: details,
 	}, nil
+}
+
+// dockerFlagDetail 构造一个命令行参数类的不支持项说明。
+//
+// `name` 是**去掉前导短横**的长参数名（如 `rm`）：已知的 docker run 参数
+// 无论是否带值，在 Compose 侧都没有等价项；无法识别的参数按「未知」处理。
+func dockerFlagDetail(item string, name string) DockerUnsupportedDetail {
+	reason := DockerReasonUnknownFlag
+	if dockerRunSkippedValueFlags[name] || dockerRunKnownBoolFlags[name] {
+		reason = DockerReasonNoComposeEquivalent
+	}
+	suggestion := DockerSuggestionManualCompose
+	if reason == DockerReasonUnknownFlag {
+		suggestion = DockerSuggestionCheckFlag
+	}
+	return DockerUnsupportedDetail{
+		Item:       item,
+		Kind:       DockerUnsupportedKindFlag,
+		Reason:     reason,
+		Suggestion: suggestion,
+	}
+}
+
+// dockerShortFlagDetail 构造一个短参数类的不支持项说明。
+func dockerShortFlagDetail(char byte) DockerUnsupportedDetail {
+	reason := DockerReasonUnknownFlag
+	if dockerShortKnownBoolFlags[char] {
+		reason = DockerReasonNoComposeEquivalent
+	}
+	suggestion := DockerSuggestionManualCompose
+	if reason == DockerReasonUnknownFlag {
+		suggestion = DockerSuggestionCheckFlag
+	}
+	return DockerUnsupportedDetail{
+		Item:       "-" + string(char),
+		Kind:       DockerUnsupportedKindFlag,
+		Reason:     reason,
+		Suggestion: suggestion,
+	}
+}
+
+// dedupeDockerUnsupported 去掉重复的不支持项（按类别与项名判重）。
+//
+// 同一个参数出现多次只列一条：清单回答的是「有哪些项没被转换」，
+// 不是出现次数统计。
+func dedupeDockerUnsupported(details []DockerUnsupportedDetail) []DockerUnsupportedDetail {
+	result := make([]DockerUnsupportedDetail, 0, len(details))
+	seen := make(map[string]bool, len(details))
+	for _, detail := range details {
+		key := detail.Kind + "\x00" + detail.Item
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		result = append(result, detail)
+	}
+	return result
+}
+
+// dockerUnsupportedNames 从逐项说明里取出项名（保持出现顺序）。
+func dockerUnsupportedNames(details []DockerUnsupportedDetail) []string {
+	names := make([]string, 0, len(details))
+	for _, detail := range details {
+		names = append(names, detail.Item)
+	}
+	return names
 }
 
 // parseDockerRun 解析 docker run 命令的 token 序列。
 func parseDockerRun(tokens []string) (*dockerRunSpec, error) {
-	spec := &dockerRunSpec{unsupported: []string{}}
+	spec := &dockerRunSpec{unsupported: []DockerUnsupportedDetail{}}
 	tokens = trimDockerCommandPrefix(tokens)
 
 	for i := 0; i < len(tokens); i++ {
@@ -356,7 +508,7 @@ func parseDockerRun(tokens []string) (*dockerRunSpec, error) {
 				handler(spec)
 				continue
 			}
-			spec.unsupported = append(spec.unsupported, "--"+name)
+			spec.unsupported = append(spec.unsupported, dockerFlagDetail("--"+name, name))
 			if dockerRunSkippedValueFlags[name] && !hasValue && i+1 < len(tokens) {
 				i++
 			}
@@ -391,7 +543,7 @@ func parseDockerShortFlags(spec *dockerRunSpec, tokens []string, index int) (int
 			case 'i':
 				spec.stdinOpen = true
 			default:
-				spec.unsupported = append(spec.unsupported, "-"+string(char))
+				spec.unsupported = append(spec.unsupported, dockerShortFlagDetail(char))
 			}
 			continue
 		}
@@ -683,9 +835,10 @@ func dockerComposeToRun(input string) (DockerRunConvertResult, error) {
 	}
 
 	result := DockerRunConvertResult{
-		Direction:   DockerConvertComposeToRun,
-		Services:    []DockerConvertService{},
-		Unsupported: []string{},
+		Direction:          DockerConvertComposeToRun,
+		Services:           []DockerConvertService{},
+		Unsupported:        []string{},
+		UnsupportedDetails: []DockerUnsupportedDetail{},
 	}
 	blocks := []string{}
 	for i := 0; i+1 < len(services.Content); i += 2 {
@@ -702,18 +855,20 @@ func dockerComposeToRun(input string) (DockerRunConvertResult, error) {
 			return DockerRunConvertResult{}, err
 		}
 		result.Services = append(result.Services, service)
-		result.Unsupported = append(result.Unsupported, unsupported...)
+		result.UnsupportedDetails = append(result.UnsupportedDetails, unsupported...)
 		blocks = append(blocks, "# "+name+"\n"+service.RunCommand)
 	}
+	result.UnsupportedDetails = dedupeDockerUnsupported(result.UnsupportedDetails)
+	result.Unsupported = dockerUnsupportedNames(result.UnsupportedDetails)
 	result.Output = strings.Join(blocks, "\n\n")
 	return result, nil
 }
 
 // composeServiceToRun 把单个 Compose 服务转成 docker run 命令。
-func composeServiceToRun(name string, body *yaml.Node) (DockerConvertService, []string, error) {
+func composeServiceToRun(name string, body *yaml.Node) (DockerConvertService, []DockerUnsupportedDetail, error) {
 	service := DockerConvertService{Name: name}
 	flags := []string{}
-	unsupported := []string{}
+	unsupported := []DockerUnsupportedDetail{}
 	command := []string{}
 
 	for i := 0; i+1 < len(body.Content); i += 2 {
@@ -800,10 +955,20 @@ func composeServiceToRun(name string, body *yaml.Node) (DockerConvertService, []
 				flags = append(flags, "--network", shellQuote(networks[0]))
 			}
 			if len(networks) > 1 {
-				unsupported = append(unsupported, name+".networks")
+				unsupported = append(unsupported, DockerUnsupportedDetail{
+					Item:       name + ".networks",
+					Kind:       DockerUnsupportedKindKey,
+					Reason:     DockerReasonMultipleNetworks,
+					Suggestion: DockerSuggestionSplitServices,
+				})
 			}
 		default:
-			unsupported = append(unsupported, name+"."+key)
+			unsupported = append(unsupported, DockerUnsupportedDetail{
+				Item:       name + "." + key,
+				Kind:       DockerUnsupportedKindKey,
+				Reason:     DockerReasonNoRunEquivalent,
+				Suggestion: DockerSuggestionManualRun,
+			})
 		}
 	}
 

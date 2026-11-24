@@ -1,6 +1,6 @@
 {
   "slug": "docker-run-convert",
-  "description": "docker run 与 Compose 双向转换的契约测试数据。",
+  "description": "docker run 与 Compose 双向转换的契约测试数据。严格模式的错误码暂用已登记的 INVALID_FIELD 占位（正式码 UNSUPPORTED_ITEM 登记后需同步替换）。",
   "cases": [
     {
       "name": "docker run 命令转 Compose",
@@ -45,6 +45,62 @@
       }
     },
     {
+      "name": "宽松模式逐项列出不支持的参数",
+      "request": {
+        "direction": "runToCompose",
+        "input": "docker run --env-file secrets.env --rm nginx:alpine"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "direction": "runToCompose",
+          "unsupported": ["--env-file", "--rm"],
+          "unsupportedDetails": [
+            {
+              "item": "--env-file",
+              "kind": "flag",
+              "reason": "no_compose_equivalent",
+              "suggestion": "manual_compose"
+            },
+            {
+              "item": "--rm",
+              "kind": "flag",
+              "reason": "no_compose_equivalent",
+              "suggestion": "manual_compose"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Compose 未支持的键逐项列出",
+      "request": {
+        "direction": "composeToRun",
+        "input": "services:\n  web:\n    image: nginx:alpine\n    depends_on:\n      - db\n    networks:\n      - a\n      - b\n"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "direction": "composeToRun",
+          "unsupported": ["web.depends_on", "web.networks"],
+          "unsupportedDetails": [
+            {
+              "item": "web.depends_on",
+              "kind": "key",
+              "reason": "no_run_equivalent",
+              "suggestion": "manual_run"
+            },
+            {
+              "item": "web.networks",
+              "kind": "key",
+              "reason": "multiple_networks",
+              "suggestion": "split_services"
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "严格模式遇到未支持参数",
       "request": {
         "direction": "runToCompose",
@@ -53,7 +109,7 @@
       },
       "expect": {
         "code": 400,
-        "errorCode": "INVALID_FIELD"
+        "errorCode": "UNSUPPORTED_ITEM"
       }
     },
     {
