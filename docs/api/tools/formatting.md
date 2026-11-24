@@ -1,6 +1,6 @@
 # 格式化 API
 
-> 状态：Stable ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-23
+> 状态：Stable ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-24
 
 覆盖 **11** 个格式化类工具。端点均为 `POST /api/v1/tools/{slug}`；
 除 `xml-schema-validate` 为 `standard` 档位外，其余均为 `light` 档位。

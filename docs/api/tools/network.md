@@ -1,6 +1,6 @@
 # 网络 API
 
-> 状态：Stable ｜ 适用版本：v0.11.0 ｜ 最后更新：2026-11-18
+> 状态：Stable ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-24
 
 覆盖 **13** 个网络类工具。其中 5 个由服务端出网，`websocket-test` 为**纯前端**工具（无后端端点），
 `mime-lookup`、`http-status`、`dns-servers` 与 `common-ports` 为**纯查表**工具（不出网）。

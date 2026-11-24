@@ -1,6 +1,6 @@
 # 证书 API
 
-> 状态：Stable ｜ 适用版本：v0.12.0 ｜ 最后更新：2026-11-20
+> 状态：Stable ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-24
 
 覆盖 **25** 个证书类工具 —— 本项目最大的分类。端点均为 `POST /api/v1/tools/{slug}`，除 `cert-chain-fetch`（multipart + 出网）外均为 JSON。
 
