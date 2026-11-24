@@ -3,6 +3,14 @@
  * JWT 编解码工具页。
  *
  * 输入只存在于组件局部状态；离开页面即丢弃，**不写**任何浏览器存储。
+ *
+ * 结果分五个页签：摘要 / 头部 / 载荷 / 签名 / 验签。
+ *
+ * 语义规则（全部来自 `jwtStatus.ts`，纯函数）：
+ * - 「未检测」（没做验签尝试，或算法不受支持、密钥不可用而没法验签）
+ *   用**中性**徽标 —— 既不是成功色，也不是错误色；
+ * - `headerAlg.known=false`（算法不在受支持集合内）同样用中性样式；
+ * - 未知码一律按中性处理，不会给出错误的颜色。
  */
 import { ElInput } from 'element-plus/es/components/input/index'
 import 'element-plus/es/components/input/style/css'
@@ -12,31 +20,25 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import CodeEditor from '@/components/tool/CodeEditor.vue'
+import KeyValueTable, { type KeyValueRow } from '@/components/tool/KeyValueTable.vue'
 import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
-import StatGrid from '@/components/tool/StatGrid.vue'
+import StatGrid, { type StatGridItem, type StatGridLevel } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
-import { buildSummary } from '@/components/tool/summary'
 import { useToolRun } from '@/composables/useToolRun'
 import { EXAMPLES } from '@/tools/encoding/jwt-codec/example'
-
-/** 后端 jwt-codec 工具的响应。 */
-interface JwtCodecResult {
-  header?: Record<string, unknown>
-  payload?: Record<string, unknown>
-  signature?: string
-  token?: string
-  valid?: boolean
-  status?: JwtStatus
-}
-
-/** 令牌的时间状态。 */
-interface JwtStatus {
-  expired: boolean
-  notYetValid: boolean
-}
+import {
+  formatUnixTime,
+  headerAlgBadge,
+  keyKindKey,
+  timeStatusBadge,
+  verificationBadge,
+  verificationReasonKey,
+  type JwtBadgeLevel,
+  type JwtCodecResult,
+} from '@/tools/encoding/jwt-codec/jwtStatus'
 
 /** 常见问题条目。 */
 interface FaqItem {
@@ -46,6 +48,21 @@ interface FaqItem {
 
 type Operation = 'decode' | 'encode' | 'verify'
 type Algorithm = 'HS256' | 'HS384' | 'HS512'
+
+/**
+ * 徽标级别 → 共享组件的语义级别。
+ *
+ * 语义色只能取共享组件的取值范围，工具页不另造颜色。
+ */
+const BADGE_LEVELS: Record<JwtBadgeLevel, StatGridLevel> = {
+  ok: 'success',
+  warn: 'warning',
+  neutral: 'muted',
+  bad: 'danger',
+}
+
+/** 空值占位符。 */
+const PLACEHOLDER = '-'
 
 const { t, tm } = useI18n()
 
@@ -65,7 +82,16 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<J
 const running = computed(() => state.value === 'loading')
 const faq = computed<FaqItem[]>(() => tm('tools.jwt-codec.faq') as FaqItem[])
 
-/** 结果正文：生成时给出令牌，解析与校验时给出头部和载荷。 */
+/** 验签结论徽标。 */
+const outcomeBadge = computed(() => verificationBadge(data.value?.verification?.outcome))
+
+/** 时间状态徽标。 */
+const timeBadge = computed(() => timeStatusBadge(data.value?.time?.status))
+
+/** 头部算法徽标。 */
+const algBadge = computed(() => headerAlgBadge(data.value?.headerAlg?.known))
+
+/** 结果正文：生成时给出令牌，解析与校验时给出完整 JSON。 */
 const resultText = computed(() => {
   const result = data.value
   if (!result) {
@@ -74,34 +100,164 @@ const resultText = computed(() => {
   if (result.token) {
     return result.token
   }
-  const view: Record<string, unknown> = {
-    header: result.header ?? {},
-    payload: result.payload ?? {},
-  }
-  if (result.valid !== undefined) {
-    view.valid = result.valid
-  }
-  return JSON.stringify(view, null, 2)
+  return JSON.stringify(
+    {
+      header: result.header ?? {},
+      payload: result.payload ?? {},
+      signature: result.signature ?? '',
+      verification: result.verification ?? null,
+      time: result.time ?? null,
+      headerAlg: result.headerAlg ?? null,
+      valid: result.valid ?? null,
+    },
+    null,
+    2,
+  )
 })
 
-/** 摘要卡片：4 项关键字段。 */
-const stats = computed(() =>
-  buildSummary(
-    data.value as unknown as Record<string, unknown> | null,
-    [
-      { key: 'valid', label: t('tools.jwt-codec.results.validity'), format: (v) => (v ? t('tools.jwt-codec.results.valid') : t('tools.jwt-codec.results.invalid')) },
-      { key: 'signature', label: t('tools.jwt-codec.results.signature') },
-      { key: '', label: t('tools.jwt-codec.results.expired'), format: () => t('tools.jwt-codec.results.expiredHint') },
-      { key: '', label: t('tools.jwt-codec.results.notYetValid'), format: () => t('tools.jwt-codec.results.notYetValidHint') },
-    ],
-    { yes: t('common.states.yes'), no: t('common.states.no') },
-  ),
+/** 下载文件名与类型：生成的是令牌文本，其余是 JSON。 */
+const downloadName = computed(() => (data.value?.token ? 'jwt.txt' : 'jwt.json'))
+const downloadMime = computed(() =>
+  data.value?.token ? 'text/plain;charset=utf-8' : 'application/json;charset=utf-8',
 )
 
-/** 结果页签：摘要 / 解码结果。 */
+/** 摘要卡片：验签结论、时间状态、头部算法、密钥类型与签名。 */
+const stats = computed<StatGridItem[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  const items: StatGridItem[] = [
+    {
+      label: t('tools.jwt-codec.results.verification.outcome'),
+      value: t(outcomeBadge.value.key),
+      level: BADGE_LEVELS[outcomeBadge.value.level],
+      hint: t(verificationReasonKey(result.verification?.reason)),
+    },
+    {
+      label: t('tools.jwt-codec.results.time.status'),
+      value: t(timeBadge.value.key),
+      level: BADGE_LEVELS[timeBadge.value.level],
+      hint: result.time?.status ?? PLACEHOLDER,
+    },
+    {
+      label: t('tools.jwt-codec.results.headerAlg.title'),
+      value: result.headerAlg?.value || PLACEHOLDER,
+      level: BADGE_LEVELS[algBadge.value.level],
+      hint: t(algBadge.value.key),
+    },
+    {
+      label: t('tools.jwt-codec.results.verification.keyKind'),
+      value: t(keyKindKey(result.verification?.keyKind)),
+      level: 'muted',
+      hint: result.verification?.keyKind || PLACEHOLDER,
+    },
+  ]
+  if (result.signature) {
+    items.push({
+      label: t('tools.jwt-codec.results.signature'),
+      value: result.signature,
+      wide: true,
+    })
+  }
+  return items
+})
+
+/** 验签明细行。 */
+const verificationRows = computed<KeyValueRow[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  const verification = result.verification
+  const algorithm = verification?.algorithm || result.headerAlg?.value || ''
+  return [
+    {
+      label: t('tools.jwt-codec.results.verification.outcome'),
+      value: t(outcomeBadge.value.key),
+      level: BADGE_LEVELS[outcomeBadge.value.level],
+      hint: verification?.outcome || PLACEHOLDER,
+    },
+    {
+      label: t('tools.jwt-codec.results.verification.reason'),
+      value: t(verificationReasonKey(verification?.reason)),
+      hint: verification?.reason || PLACEHOLDER,
+    },
+    {
+      label: t('tools.jwt-codec.results.verification.algorithm'),
+      value: algorithm || PLACEHOLDER,
+      level: BADGE_LEVELS[algBadge.value.level],
+      hint: t(algBadge.value.key),
+    },
+    {
+      label: t('tools.jwt-codec.results.verification.keyKind'),
+      value: t(keyKindKey(verification?.keyKind)),
+      level: 'muted',
+      hint: verification?.keyKind || PLACEHOLDER,
+    },
+    {
+      label: t('tools.jwt-codec.results.verification.attempted'),
+      value: verification?.attempted
+        ? t('tools.jwt-codec.results.verification.yes')
+        : t('tools.jwt-codec.results.verification.no'),
+      level: 'muted',
+    },
+  ]
+})
+
+/** 时间状态行：本地化时间 + 原始 Unix 秒。 */
+const timeRows = computed<KeyValueRow[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  const time = result.time
+  return [
+    {
+      label: t('tools.jwt-codec.results.time.status'),
+      value: t(timeBadge.value.key),
+      level: BADGE_LEVELS[timeBadge.value.level],
+      hint: time?.status || PLACEHOLDER,
+    },
+    {
+      label: t('tools.jwt-codec.results.time.iat'),
+      value: formatUnixTime(time?.iat) || PLACEHOLDER,
+      hint: time?.iat ? t('tools.jwt-codec.results.time.unixSeconds', { seconds: time.iat }) : '',
+    },
+    {
+      label: t('tools.jwt-codec.results.time.exp'),
+      value: formatUnixTime(time?.exp) || PLACEHOLDER,
+      hint: time?.exp ? t('tools.jwt-codec.results.time.unixSeconds', { seconds: time.exp }) : '',
+    },
+    {
+      label: t('tools.jwt-codec.results.time.nbf'),
+      value: formatUnixTime(time?.nbf) || PLACEHOLDER,
+      hint: time?.nbf ? t('tools.jwt-codec.results.time.unixSeconds', { seconds: time.nbf }) : '',
+    },
+    {
+      label: t('tools.jwt-codec.results.time.now'),
+      value: formatUnixTime(time?.now) || PLACEHOLDER,
+      hint: time?.now ? t('tools.jwt-codec.results.time.unixSeconds', { seconds: time.now }) : '',
+    },
+  ]
+})
+
+/** 头部 JSON 文本。 */
+const headerJson = computed(() => JSON.stringify(data.value?.header ?? {}, null, 2))
+
+/** 载荷 JSON 文本。 */
+const payloadJson = computed(() => JSON.stringify(data.value?.payload ?? {}, null, 2))
+
+/** 签名文本。 */
+const signatureText = computed(() => data.value?.signature ?? '')
+
+/** 结果页签：摘要 / 头部 / 载荷 / 签名 / 验签。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary' },
-  { id: 'decoded' },
+  { id: 'summary', label: t('tools.jwt-codec.views.summary') },
+  { id: 'header', label: t('tools.jwt-codec.views.header') },
+  { id: 'payload', label: t('tools.jwt-codec.views.payload') },
+  { id: 'signature', label: t('tools.jwt-codec.views.signature') },
+  { id: 'verification', label: t('tools.jwt-codec.views.verification') },
 ])
 
 /** 当前页签；默认停在「摘要」。 */
@@ -369,8 +525,8 @@ function onKeydown(event: KeyboardEvent): void {
         :error="error"
         :title="t('tools.jwt-codec.results.output')"
         :views="views"
-        download-filename="jwt.json"
-        download-mime="application/json;charset=utf-8"
+        :download-filename="downloadName"
+        :download-mime="downloadMime"
         @retry="run"
       >
         <template #view="{ viewId }">
@@ -380,12 +536,59 @@ function onKeydown(event: KeyboardEvent): void {
           />
 
           <ProductText
-            v-else-if="viewId === 'decoded' && data"
-            :label="t('tools.jwt-codec.views.decoded')"
-            :content="resultText"
-            filename="jwt.json"
+            v-else-if="viewId === 'header' && data"
+            :label="t('tools.jwt-codec.views.header')"
+            :content="headerJson"
+            filename="jwt-header.json"
             mime="application/json;charset=utf-8"
           />
+
+          <ProductText
+            v-else-if="viewId === 'payload' && data"
+            :label="t('tools.jwt-codec.views.payload')"
+            :content="payloadJson"
+            filename="jwt-payload.json"
+            mime="application/json;charset=utf-8"
+          />
+
+          <ProductText
+            v-else-if="viewId === 'signature' && data"
+            :label="t('tools.jwt-codec.results.signature')"
+            :content="signatureText"
+            filename="jwt-signature.txt"
+            mime="text/plain;charset=utf-8"
+          />
+
+          <div
+            v-else-if="viewId === 'verification' && data"
+            class="verify"
+          >
+            <div class="verify__verdict">
+              <span
+                class="badge"
+                :class="`badge--${outcomeBadge.level}`"
+              >{{ t(outcomeBadge.key) }}</span>
+              <span class="verify__reason">
+                {{ t(verificationReasonKey(data.verification?.reason)) }}
+              </span>
+            </div>
+
+            <h3 class="verify__title">
+              {{ t('tools.jwt-codec.results.verification.section') }}
+            </h3>
+            <KeyValueTable
+              :rows="verificationRows"
+              :mono="false"
+            />
+
+            <h3 class="verify__title">
+              {{ t('tools.jwt-codec.results.time.section') }}
+            </h3>
+            <KeyValueTable
+              :rows="timeRows"
+              :mono="false"
+            />
+          </div>
         </template>
       </ResultPanel>
     </template>
@@ -393,6 +596,9 @@ function onKeydown(event: KeyboardEvent): void {
     <template #usage>
       <p class="prose">
         {{ t('tools.jwt-codec.hints.output') }}
+      </p>
+      <p class="prose">
+        {{ t('tools.jwt-codec.hints.verdict') }}
       </p>
     </template>
 
@@ -421,18 +627,6 @@ function onKeydown(event: KeyboardEvent): void {
   color: var(--tb-danger);
 }
 
-
-
-
-
-.detail__ok {
-  color: var(--tb-success);
-}
-
-.detail__bad {
-  color: var(--tb-danger);
-}
-
 .prose {
   margin: 0;
   font-size: var(--tb-font-sm);
@@ -453,5 +647,70 @@ function onKeydown(event: KeyboardEvent): void {
 .faq__a {
   margin: var(--tb-space-1) 0 0;
   color: var(--tb-text-secondary);
+}
+
+/* 验签页签：结论徽标 + 明细表。 */
+.verify {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-3);
+  min-width: 0;
+}
+
+.verify__verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tb-space-2);
+}
+
+.verify__reason {
+  font-size: var(--tb-font-sm);
+  color: var(--tb-text-secondary);
+}
+
+.verify__title {
+  margin: 0;
+  font-size: var(--tb-font-sm);
+  font-weight: 600;
+  color: var(--tb-text-secondary);
+}
+
+/*
+ * 结论徽标：语义色取自设计令牌。
+ * 中性（未检测 / 不受支持的算法）用次要文字色，不与成功色或错误色混淆。
+ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--tb-space-1) var(--tb-space-3);
+  font-size: var(--tb-font-sm);
+  font-weight: 600;
+  border: 1px solid;
+  border-radius: var(--tb-radius-control);
+}
+
+.badge--ok {
+  color: var(--tb-success);
+  background: color-mix(in srgb, var(--tb-success) 12%, var(--tb-bg-elevated));
+  border-color: color-mix(in srgb, var(--tb-success) 40%, var(--tb-border));
+}
+
+.badge--warn {
+  color: var(--tb-warning);
+  background: color-mix(in srgb, var(--tb-warning) 12%, var(--tb-bg-elevated));
+  border-color: color-mix(in srgb, var(--tb-warning) 40%, var(--tb-border));
+}
+
+.badge--bad {
+  color: var(--tb-danger);
+  background: color-mix(in srgb, var(--tb-danger) 12%, var(--tb-bg-elevated));
+  border-color: color-mix(in srgb, var(--tb-danger) 40%, var(--tb-border));
+}
+
+.badge--neutral {
+  color: var(--tb-text-secondary);
+  background: var(--tb-bg-sunken);
+  border-color: var(--tb-border);
 }
 </style>

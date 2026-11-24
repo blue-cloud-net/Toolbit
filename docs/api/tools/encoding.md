@@ -114,17 +114,85 @@ JWT 解码、编码与校验。
 | --- | --- | --- |
 | `header` | object | 头部 |
 | `payload` | object | 载荷 |
-| `signature` | string | 签名（base64url） |
+| `signature` | string | 签名（base64url，无填充） |
 | `token` | string | `encode` 时返回完整 token |
-| `valid` | bool | `verify` 时返回 |
-| `status` | object | 载荷含 `exp` / `nbf` 时返回 `{ expired, notYetValid }` |
+| `verification` | object | 验签结论，见下方字段表 |
+| `time` | object | 载荷的时间声明与状态，见下方字段表 |
+| `headerAlg` | object | 头部 `alg` 的识别结果，见下方字段表 |
+| `valid` | bool | **兼容字段**：只在真的做了验签尝试时出现（`verification.attempted` 为真） |
+| `status` | object | **兼容字段**：只在载荷含 `exp` / `nbf` 时出现，值为 `{ expired, notYetValid }` |
+
+**`verification` 字段**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `attempted` | bool | 是否真的做了验签尝试 |
+| `outcome` | string | 验签结论：`valid` \| `invalid` \| `notAttempted` \| `algorithmUnsupported` \| `keyUnavailable` |
+| `reason` | string | 原因稳定码，见下方取值清单 |
+| `algorithm` | string | 签名头里的算法串（归一化后的大写形式）；头部没有 `alg` 时为空串 |
+| `keyKind` | string | 密钥类型：`hmac` \| `rsa` \| `ec` \| `sm2`；没有用到密钥时为空串 |
+
+**`time` 字段**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `status` | string | 时间状态：`none` \| `expired` \| `notYetValid` |
+| `iat` | int | 签发时间（Unix 秒）；载荷没有则为 `0` |
+| `exp` | int | 过期时间（Unix 秒）；载荷没有则为 `0` |
+| `nbf` | int | 生效时间（Unix 秒）；载荷没有则为 `0` |
+| `now` | int | 服务端当前时间（Unix 秒） |
+
+**`headerAlg` 字段**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `known` | bool | 算法是否在受支持集合内；未知算法与 `alg: none` 都是 `false` |
+| `value` | string | 归一化后的算法串；头部没有 `alg` 时为空串 |
+
+**`verification.outcome` 取值清单**
+
+| 取值 | 含义 | 展示语义 |
+| --- | --- | --- |
+| `valid` | 验签通过 | 成功 |
+| `invalid` | 做了验签但没通过 | 失败 |
+| `notAttempted` | 本次操作没有做验签尝试（`decode` / `encode`） | 未检测（中性） |
+| `algorithmUnsupported` | 算法不可用（`alg` 缺失、`alg: none` 或算法不在受支持集合内），没法验签 | 未检测（中性） |
+| `keyUnavailable` | 密钥不可用（缺密钥、密钥无法解析、密钥类型与算法不匹配），没法验签 | 未检测（中性） |
+
+> `notAttempted` / `algorithmUnsupported` / `keyUnavailable` 是**结论**而不是错误：响应仍是 `200`。
+> 前端用**中性**徽标展示它们，既不标成功也不标失败；`headerAlg.known` 为 `false` 时同样用中性样式。
+
+**`verification.reason` 取值清单**
+
+| 取值 | 含义 |
+| --- | --- |
+| `notAttempted` | 本次操作不做验签尝试 |
+| `signatureValid` | 验签通过 |
+| `signatureMismatch` | 验签不通过（签名与密钥不匹配） |
+| `signatureMalformed` | 签名结构非法 |
+| `algorithmMissing` | 头部没有声明 `alg` |
+| `algorithmNone` | `alg` 为 `none`（未签名令牌） |
+| `algorithmUnsupported` | 算法不在受支持集合内 |
+| `keyMissing` | 没有提供验签所需的密钥 |
+| `keyInvalid` | 密钥不可用（无法解析或不是公钥） |
+| `keyTypeMismatch` | 密钥类型与算法不匹配 |
+
+**`time.status` 取值清单**
+
+| 取值 | 含义 |
+| --- | --- |
+| `none` | 载荷里没有任何时间声明 |
+| `expired` | 令牌已过期（`exp` 早于服务端当前时间） |
+| `notYetValid` | 令牌尚未生效（`nbf` 晚于服务端当前时间） |
+
+> 同时过期与未生效时以 `expired` 为准：过期的令牌永远不可用。
 
 ### 错误
 
 `INVALID_JWT`、`INVALID_FIELD`、`MISSING_FIELD`、`UNSUPPORTED_ALGORITHM`。
 
-> 非对称验签**只做验签**，不复用 `signature` 之外的路径；缺公钥返回 `MISSING_FIELD`。
-> 解码 `exp` / `nbf` 时返回**提示性** `expired` 标记，**不**作为错误。
+> 缺密钥、缺公钥、算法不支持、密钥类型不匹配都是**结论**（写在 `verification` 里）而不是请求错误：响应仍是 `200`。
+> 解码 `exp` / `nbf` 时返回**提示性**的时间状态，**不**作为错误。
 
 ---
 

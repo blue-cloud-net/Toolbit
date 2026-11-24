@@ -23,14 +23,68 @@
   "results": {
     "output": "Result",
     "outputHint": "The result can be copied directly.",
-    "validity": "Signature verdict",
-    "valid": "Signature is valid",
-    "invalid": "Signature is invalid",
     "signature": "Signature",
-    "expired": "Expired",
-    "expiredHint": "The exp claim is earlier than the current time.",
-    "notYetValid": "Not yet valid",
-    "notYetValidHint": "The nbf claim is later than the current time."
+    "token": "Generated token",
+    "verification": {
+      "section": "Verification details",
+      "outcome": "Verification outcome",
+      "reason": "Reason",
+      "algorithm": "Signing algorithm",
+      "keyKind": "Key type",
+      "attempted": "Verification attempted",
+      "yes": "Yes",
+      "no": "No",
+      "outcomes": {
+        "valid": "Signature is valid",
+        "invalid": "Signature is invalid",
+        "notAttempted": "Not checked (no attempt)",
+        "algorithmUnsupported": "Not checked (algorithm unsupported)",
+        "keyUnavailable": "Not checked (key unavailable)",
+        "unknown": "Not checked (outcome unrecognized)"
+      },
+      "reasons": {
+        "none": "No reason was given.",
+        "notAttempted": "This operation does not attempt signature verification.",
+        "signatureValid": "The signature matches the key; verification passed.",
+        "signatureMismatch": "The signature does not match the key; verification failed.",
+        "signatureMalformed": "The signature is malformed, so verification cannot be completed.",
+        "algorithmMissing": "The header does not declare alg, so the algorithm is unknown.",
+        "algorithmNone": "alg is none, so this is an unsigned token.",
+        "algorithmUnsupported": "The algorithm is not in the supported set, so verification cannot be completed.",
+        "keyMissing": "No key required for verification was supplied.",
+        "keyInvalid": "The key is unusable (it cannot be parsed, or it is not a public key).",
+        "keyTypeMismatch": "The key type does not match the algorithm.",
+        "unknown": "The reason code was not recognized."
+      },
+      "keyKinds": {
+        "hmac": "HMAC shared secret",
+        "rsa": "RSA public key",
+        "ec": "EC public key",
+        "sm2": "SM2 public key",
+        "none": "No key used",
+        "unknown": "Unknown key type"
+      }
+    },
+    "time": {
+      "section": "Time status",
+      "status": "Time status",
+      "iat": "Issued at (iat)",
+      "exp": "Expires at (exp)",
+      "nbf": "Not before (nbf)",
+      "now": "Server time (now)",
+      "unixSeconds": "Unix seconds {seconds}",
+      "statuses": {
+        "none": "No validity window",
+        "expired": "Expired",
+        "notYetValid": "Not yet valid",
+        "unknown": "Time status unrecognized"
+      }
+    },
+    "headerAlg": {
+      "title": "Header algorithm",
+      "known": "Supported algorithm",
+      "unknown": "Not a supported algorithm"
+    }
   },
   "examples": [
     {
@@ -52,7 +106,8 @@
     "publicKey": "RS / PS / ES verification needs a public key; supply either this or the HMAC secret — the token header's alg decides which is used.",
     "algorithm": "Encoding supports the HMAC-SHA family only (HS256 / HS384 / HS512); verification follows the token header's alg and also accepts RS / PS and ES256.",
     "invalidJson": "Header and payload must be valid JSON objects.",
-    "output": "The decoded view lists the header and the payload; a payload with exp or nbf also gets a time status."
+    "output": "The result is split into five views — summary, header, payload, signature and verification; the summary shows the verification outcome, the time status and the header algorithm.",
+    "verdict": "\"Not checked\" is a neutral outcome: no verification was attempted, or none could be done — it is neither a pass nor a failure."
   },
   "faq": [
     {
@@ -66,9 +121,21 @@
     {
       "q": "Is the generated signature trustworthy?",
       "a": "The signature is computed on the server with Tongsuo; the frontend performs no cryptography. The same secret and input always yield the same signature."
+    },
+    {
+      "q": "What does \"not checked\" mean?",
+      "a": "It means no usable verification result was produced: decoding and encoding never verify signatures, and verification may be impossible because the algorithm is unsupported, the key is missing, or the key type does not match. It is neither a pass nor a failure."
+    },
+    {
+      "q": "How is the time status derived?",
+      "a": "A payload whose exp is earlier than the server's current time is expired; one whose nbf is later than the current time is not yet valid; a payload with neither claim shows no validity window."
     }
   ],
   "views": {
-    "decoded": "Decoded payload"
+    "summary": "Summary",
+    "header": "Header",
+    "payload": "Payload",
+    "signature": "Signature",
+    "verification": "Verification"
   }
 }

@@ -23,14 +23,68 @@
   "results": {
     "output": "结果",
     "outputHint": "结果可直接复制。",
-    "validity": "签名结论",
-    "valid": "签名有效",
-    "invalid": "签名无效",
     "signature": "签名",
-    "expired": "已过期",
-    "expiredHint": "载荷中的 exp 早于当前时间。",
-    "notYetValid": "尚未生效",
-    "notYetValidHint": "载荷中的 nbf 晚于当前时间。"
+    "token": "生成的令牌",
+    "verification": {
+      "section": "验签明细",
+      "outcome": "验签结论",
+      "reason": "原因",
+      "algorithm": "签名算法",
+      "keyKind": "密钥类型",
+      "attempted": "尝试验签",
+      "yes": "是",
+      "no": "否",
+      "outcomes": {
+        "valid": "签名有效",
+        "invalid": "签名无效",
+        "notAttempted": "未检测（未做验签尝试）",
+        "algorithmUnsupported": "未检测（算法不受支持）",
+        "keyUnavailable": "未检测（密钥不可用）",
+        "unknown": "未检测（结论未识别）"
+      },
+      "reasons": {
+        "none": "没有给出原因。",
+        "notAttempted": "本次操作不做验签尝试。",
+        "signatureValid": "签名与密钥匹配，验签通过。",
+        "signatureMismatch": "签名与密钥不匹配，验签不通过。",
+        "signatureMalformed": "签名结构非法，无法完成验签。",
+        "algorithmMissing": "头部没有声明 alg，无法确定算法。",
+        "algorithmNone": "alg 为 none，属于未签名令牌。",
+        "algorithmUnsupported": "算法不在受支持的集合内，无法完成验签。",
+        "keyMissing": "没有提供验签所需的密钥。",
+        "keyInvalid": "密钥不可用（无法解析，或不是公钥）。",
+        "keyTypeMismatch": "密钥类型与算法不匹配。",
+        "unknown": "原因码未识别。"
+      },
+      "keyKinds": {
+        "hmac": "HMAC 共享密钥",
+        "rsa": "RSA 公钥",
+        "ec": "EC 公钥",
+        "sm2": "SM2 公钥",
+        "none": "未使用密钥",
+        "unknown": "未知密钥类型"
+      }
+    },
+    "time": {
+      "section": "时间状态",
+      "status": "时间状态",
+      "iat": "签发时间（iat）",
+      "exp": "过期时间（exp）",
+      "nbf": "生效时间（nbf）",
+      "now": "服务器当前时间（now）",
+      "unixSeconds": "Unix 秒 {seconds}",
+      "statuses": {
+        "none": "无有效期声明",
+        "expired": "已过期",
+        "notYetValid": "尚未生效",
+        "unknown": "时间状态未识别"
+      }
+    },
+    "headerAlg": {
+      "title": "头部算法",
+      "known": "受支持的算法",
+      "unknown": "不是受支持的算法"
+    }
   },
   "examples": [
     {
@@ -52,7 +106,8 @@
     "publicKey": "RS / PS / ES 系列验签需要公钥；与 HMAC 密钥二选一，实际用哪个由令牌头部的 alg 决定。",
     "algorithm": "生成仅支持 HS256 / HS384 / HS512；校验按令牌头部的 alg 自动选择，额外支持 RS / PS 系列与 ES256。",
     "invalidJson": "头部与载荷必须是合法的 JSON 对象。",
-    "output": "解析结果会列出头部与载荷；载荷含 exp 或 nbf 时还会给出时间状态。"
+    "output": "结果分为摘要、头部、载荷、签名、验签五个页签；摘要页给出验签结论、时间状态与头部算法。",
+    "verdict": "「未检测」是中性结论：没有做验签尝试，或无法验签，既不是通过也不是不通过。"
   },
   "faq": [
     {
@@ -66,9 +121,21 @@
     {
       "q": "生成结果里的签名可信吗？",
       "a": "签名由服务端用 Tongsuo 计算，前端不参与密码学运算；同一个密钥与输入会得到同一个签名。"
+    },
+    {
+      "q": "「未检测」是什么意思？",
+      "a": "未检测表示这次没有得到可用的验签结论：解析与生成本来就不验签，校验时也可能因为算法不受支持、缺少密钥或密钥类型不匹配而无法验签。它既不代表通过，也不代表不通过。"
+    },
+    {
+      "q": "时间状态是怎么判断的？",
+      "a": "载荷里的 exp 早于服务器当前时间即为已过期，nbf 晚于当前时间即为尚未生效；两者都没有则显示无有效期声明。"
     }
   ],
   "views": {
-    "decoded": "解码结果"
+    "summary": "摘要",
+    "header": "头部",
+    "payload": "载荷",
+    "signature": "签名",
+    "verification": "验签"
   }
 }

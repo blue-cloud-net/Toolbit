@@ -12,7 +12,58 @@
         "code": 0,
         "dataContains": {
           "header": { "alg": "HS256", "typ": "JWT" },
-          "payload": { "sub": "1234567890", "name": "John Doe", "iat": 1516239022 }
+          "payload": { "sub": "1234567890", "name": "John Doe", "iat": 1516239022 },
+          "headerAlg": { "known": true, "value": "HS256" },
+          "verification": {
+            "attempted": false,
+            "outcome": "notAttempted",
+            "reason": "notAttempted",
+            "algorithm": "HS256",
+            "keyKind": ""
+          },
+          "time": { "status": "none", "iat": 1516239022, "exp": 0, "nbf": 0 }
+        }
+      }
+    },
+    {
+      "name": "已过期令牌",
+      "request": {
+        "operation": "decode",
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZXhwIjoxMDAwMDAwMDAwfQ.c2ln"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "status": { "expired": true, "notYetValid": false },
+          "time": { "status": "expired", "iat": 0, "exp": 1000000000, "nbf": 0 }
+        }
+      }
+    },
+    {
+      "name": "尚未生效令牌",
+      "request": {
+        "operation": "decode",
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwibmJmIjo0MTAyNDQ0ODAwfQ.c2ln"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "status": { "expired": false, "notYetValid": true },
+          "time": { "status": "notYetValid", "iat": 0, "exp": 0, "nbf": 4102444800 }
+        }
+      }
+    },
+    {
+      "name": "既过期又未生效时以过期为准",
+      "request": {
+        "operation": "decode",
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZXhwIjoxMDAwMDAwMDAwLCJuYmYiOjQxMDI0NDQ4MDB9.c2ln"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "status": { "expired": true, "notYetValid": true },
+          "time": { "status": "expired", "iat": 0, "exp": 1000000000, "nbf": 4102444800 }
         }
       }
     },
@@ -29,7 +80,14 @@
         "code": 0,
         "dataContains": {
           "header": { "alg": "HS256", "typ": "JWT" },
-          "payload": { "sub": "42" }
+          "payload": { "sub": "42" },
+          "headerAlg": { "known": true, "value": "HS256" },
+          "verification": {
+            "attempted": false,
+            "outcome": "notAttempted",
+            "reason": "notAttempted",
+            "algorithm": "HS256"
+          }
         }
       }
     },
@@ -42,7 +100,55 @@
       },
       "expect": {
         "code": 0,
-        "dataContains": { "valid": true }
+        "dataContains": {
+          "valid": true,
+          "verification": {
+            "attempted": true,
+            "outcome": "valid",
+            "reason": "signatureValid",
+            "algorithm": "HS256",
+            "keyKind": "hmac"
+          }
+        }
+      }
+    },
+    {
+      "name": "验签不通过",
+      "request": {
+        "operation": "verify",
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+        "secret": "wrong-secret"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "valid": false,
+          "verification": {
+            "attempted": true,
+            "outcome": "invalid",
+            "reason": "signatureMismatch",
+            "algorithm": "HS256",
+            "keyKind": "hmac"
+          }
+        }
+      }
+    },
+    {
+      "name": "缺少密钥",
+      "request": {
+        "operation": "verify",
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2ln"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "verification": {
+            "attempted": false,
+            "outcome": "keyUnavailable",
+            "reason": "keyMissing",
+            "algorithm": "HS256"
+          }
+        }
       }
     },
     {
@@ -53,8 +159,97 @@
         "secret": "s3cret"
       },
       "expect": {
-        "code": 400,
-        "errorCode": "MISSING_FIELD"
+        "code": 0,
+        "dataContains": {
+          "verification": {
+            "attempted": false,
+            "outcome": "keyUnavailable",
+            "reason": "keyMissing",
+            "algorithm": "RS256"
+          }
+        }
+      }
+    },
+    {
+      "name": "密钥类型与算法不匹配",
+      "request": {
+        "operation": "verify",
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3MDAwMDAwMDAsImlzcyI6Imh0dHBzOi8vdG9vbGJpdC5leGFtcGxlIiwic3ViIjoidG9vbGJpdC10ZXN0In0.AojPOwCcnctXjeSy6UaKWTOaC5YRO1pxQsf4LADFZeTEjZF5ln1nhg5WwSKE9uf_2aw6snajzp0p5x0GD2ZuBQ",
+        "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmvxZZCdfpWpqlfenwqvA\nVn077QJarua6ejBzFcP/VHCqKpZ8Netn9dkG6X89gjsCIzckO2GXloh6bxcCQH36\n61FPpu2C5XAzpONPQSnngGSF5wT6dRIkvs1w4B/F/UCbFFV/Sy6NNYJRqzt97Qe7\nxRboLIBMwsjKYB8LGs0FjRuZ4nJlgQFF5rwbSkQaenSK4+NMgxSBCtazQJII0kLM\n2Y7jTpLsoPqWC0xUG7qChN4JQJ5KCHQfWFkbvpaspHQJkBLy/vWiWmwzqSMagkN3\nKb3GGDzaIyuHhjJoI22yT5c73/n+4S0wICrtIwSEBPJxYTY7bxfRJcLpMYTpA/jI\nVwIDAQAB\n-----END PUBLIC KEY-----\n"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "verification": {
+            "attempted": false,
+            "outcome": "keyUnavailable",
+            "reason": "keyTypeMismatch",
+            "algorithm": "ES256",
+            "keyKind": "rsa"
+          }
+        }
+      }
+    },
+    {
+      "name": "RS256 验签通过",
+      "request": {
+        "operation": "verify",
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3MDAwMDAwMDAsImlzcyI6Imh0dHBzOi8vdG9vbGJpdC5leGFtcGxlIiwic3ViIjoidG9vbGJpdC10ZXN0In0.c_oEGQFGmB7sQ_H_i6YJDpqhFtsq53-BD4cTyZbZgJMf52culcNYJ5ACfXVpnoVaC2dqhb36b1Bu3Kwma-Vi8aRO65sM-uPyuIEIt2un_seh-S5HvZhLgx5OPEXGhB7U6h7QP98EnEYaNkMTRefdgot_g7JmXcbhNzt2OLFcRZPoRy7aOxlGGNe7AdmbwULpBjA_6q5paX_lc8VDkImiYWP8jm0B6iyZ26SAVf3cP5W9YHbP7wfZ4ETeVrxo0asvV6pOLCidxnyfnMTPpDnKh_Vtigw7d-OBaMK6Y5tKWzNMhjpIS5rP0Hxsb8ibuzntCFmpKZZRW2y-YXmSmSJyaA",
+        "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmvxZZCdfpWpqlfenwqvA\nVn077QJarua6ejBzFcP/VHCqKpZ8Netn9dkG6X89gjsCIzckO2GXloh6bxcCQH36\n61FPpu2C5XAzpONPQSnngGSF5wT6dRIkvs1w4B/F/UCbFFV/Sy6NNYJRqzt97Qe7\nxRboLIBMwsjKYB8LGs0FjRuZ4nJlgQFF5rwbSkQaenSK4+NMgxSBCtazQJII0kLM\n2Y7jTpLsoPqWC0xUG7qChN4JQJ5KCHQfWFkbvpaspHQJkBLy/vWiWmwzqSMagkN3\nKb3GGDzaIyuHhjJoI22yT5c73/n+4S0wICrtIwSEBPJxYTY7bxfRJcLpMYTpA/jI\nVwIDAQAB\n-----END PUBLIC KEY-----\n"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "valid": true,
+          "verification": {
+            "attempted": true,
+            "outcome": "valid",
+            "reason": "signatureValid",
+            "algorithm": "RS256",
+            "keyKind": "rsa"
+          }
+        }
+      }
+    },
+    {
+      "name": "ES256 验签通过",
+      "request": {
+        "operation": "verify",
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3MDAwMDAwMDAsImlzcyI6Imh0dHBzOi8vdG9vbGJpdC5leGFtcGxlIiwic3ViIjoidG9vbGJpdC10ZXN0In0.AojPOwCcnctXjeSy6UaKWTOaC5YRO1pxQsf4LADFZeTEjZF5ln1nhg5WwSKE9uf_2aw6snajzp0p5x0GD2ZuBQ",
+        "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE6WQW7GPXu1vCaZpEw3lyKAU994Mz\nwyM2BCw5dX0dlFCvLLUg+ljpoknbua3gkV3qjtjWanszXUDlTkxrnotEKg==\n-----END PUBLIC KEY-----\n"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "valid": true,
+          "verification": {
+            "attempted": true,
+            "outcome": "valid",
+            "reason": "signatureValid",
+            "algorithm": "ES256",
+            "keyKind": "ec"
+          }
+        }
+      }
+    },
+    {
+      "name": "未签名令牌",
+      "request": {
+        "operation": "verify",
+        "token": "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.c2ln",
+        "secret": "s3cret"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "headerAlg": { "known": false, "value": "none" },
+          "verification": {
+            "attempted": false,
+            "outcome": "algorithmUnsupported",
+            "reason": "algorithmNone",
+            "algorithm": "none"
+          }
+        }
       }
     },
     {
@@ -65,8 +260,50 @@
         "secret": "s3cret"
       },
       "expect": {
+        "code": 0,
+        "dataContains": {
+          "headerAlg": { "known": false, "value": "HS256-X-P" },
+          "verification": {
+            "attempted": false,
+            "outcome": "algorithmUnsupported",
+            "reason": "algorithmUnsupported",
+            "algorithm": "HS256-X-P"
+          }
+        }
+      }
+    },
+    {
+      "name": "头部没有声明算法",
+      "request": {
+        "operation": "verify",
+        "token": "eyJ0eXAiOiJKV1QifQ.eyJzdWIiOiIxIn0.c2ln",
+        "secret": "s3cret"
+      },
+      "expect": {
+        "code": 0,
+        "dataContains": {
+          "headerAlg": { "known": false, "value": "" },
+          "verification": {
+            "attempted": false,
+            "outcome": "algorithmUnsupported",
+            "reason": "algorithmMissing",
+            "algorithm": "",
+            "keyKind": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "请求算法与头部不一致",
+      "request": {
+        "operation": "verify",
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.c2ln",
+        "algorithm": "HS512",
+        "secret": "s3cret"
+      },
+      "expect": {
         "code": 400,
-        "errorCode": "UNSUPPORTED_ALGORITHM"
+        "errorCode": "INVALID_FIELD"
       }
     },
     {
@@ -81,14 +318,14 @@
       }
     },
     {
-      "name": "缺少密钥",
+      "name": "头部不是 JSON 对象",
       "request": {
-        "operation": "verify",
+        "operation": "decode",
         "token": "a.b.c"
       },
       "expect": {
         "code": 400,
-        "errorCode": "MISSING_FIELD"
+        "errorCode": "INVALID_JWT"
       }
     }
   ]
