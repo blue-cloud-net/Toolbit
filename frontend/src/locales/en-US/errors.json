@@ -31,6 +31,8 @@
   "UNSUPPORTED_PADDING": "Unsupported padding: {padding}.",
   "UNSUPPORTED_FORMAT": "Unsupported format: {format}.",
   "UNSUPPORTED_VERSION": "Unsupported version: {version}.",
+  "UNSUPPORTED_ITEM": "{count} item(s) are not supported.",
+  "UNSUPPORTED_PKCS12_LEGACY": "This PKCS#12 uses a legacy encryption algorithm that is not supported without loading the legacy provider.",
   "KEY_SIZE_MISMATCH": "Key size mismatch (expected {expected} bytes, got {actual} bytes).",
   "IV_SIZE_MISMATCH": "IV size mismatch (expected {expected} bytes, got {actual} bytes).",
   "PASSPHRASE_REQUIRED": "A passphrase is required for this operation.",
@@ -83,5 +85,7 @@
   "COMMENTS_LOST": "Comments were dropped during the conversion.",
   "CRL_UNVERIFIED": "No issuer certificate was supplied, so the CRL signature was not verified and the revocation status is unconfirmed.",
   "DIRECTION_ADJUSTED": "The conversion direction did not match the input, so it was adjusted automatically.",
-  "CLI_UNAVAILABLE": "The OpenSSL text view is unavailable (the Tongsuo command-line tool is not deployed); the rest of the parse result is unaffected."
+  "CLI_UNAVAILABLE": "The OpenSSL text view is unavailable (the Tongsuo command-line tool is not deployed); the rest of the parse result is unaffected.",
+  "CSV_RAGGED_ROWS": "{rows} row(s) had a different column count than the header and were padded or truncated.",
+  "CSV_BOM_STRIPPED": "A UTF-8 BOM was stripped from the beginning of the input."
 }

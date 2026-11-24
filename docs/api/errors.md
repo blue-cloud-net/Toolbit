@@ -59,6 +59,8 @@
 | `UNSUPPORTED_PADDING` | 400 | 填充方式不支持 | `padding`, `supported` |
 | `UNSUPPORTED_FORMAT` | 400 | 格式不支持 | `format`, `supported` |
 | `UNSUPPORTED_VERSION` | 400 | 版本不支持 | `version`, `supported` |
+| `UNSUPPORTED_ITEM` | 400 | 存在当前不支持的条目（严格模式） | `count` |
+| `UNSUPPORTED_PKCS12_LEGACY` | 400 | PKCS#12 使用不受支持的旧版加密算法 | — |
 | `KEY_SIZE_MISMATCH` | 400 | 密钥长度不符 | `field`, `expected`, `actual` |
 | `IV_SIZE_MISMATCH` | 400 | IV 长度不符 | `field`, `expected`, `actual` |
 | `PASSPHRASE_REQUIRED` | 400 | 需要口令但未提供 | `field` |
@@ -137,6 +139,8 @@
 | `CRL_UNVERIFIED` | 未提供签发者证书，CRL 签名未校验（`revocation-check` 只报 `unverified`） |
 | `DIRECTION_ADJUSTED` | 转换方向与输入内容不符，已按输入自动纠正 |
 | `CLI_UNAVAILABLE` | OpenSSL 文本视图未生成（Tongsuo 命令行工具不可用）；其余解析结果照常返回 |
+| `CSV_RAGGED_ROWS` | 部分行的列数与表头不一致，已补空位或截断（参数 `rows`：受影响行数） |
+| `CSV_BOM_STRIPPED` | 已剥离输入开头的 UTF-8 BOM（无参数） |
 
 ---
 

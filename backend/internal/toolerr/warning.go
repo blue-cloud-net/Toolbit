@@ -46,6 +46,10 @@ const (
 	//
 	// 此时结构化解析结果**照常返回**，只是没有文本视图。
 	WarnCLIAvailable WarningCode = "CLI_UNAVAILABLE"
+	// WarnCSVRaggedRows 部分行的列数与表头不一致，已补位或截断。
+	WarnCSVRaggedRows WarningCode = "CSV_RAGGED_ROWS"
+	// WarnCSVBOMStripped 已剥离输入开头的 UTF-8 BOM。
+	WarnCSVBOMStripped WarningCode = "CSV_BOM_STRIPPED"
 )
 
 // WarningSpec 描述一个警告码的语义与本地化 key。
@@ -77,6 +81,8 @@ var Warnings = map[WarningCode]WarningSpec{
 	"CRL_UNVERIFIED":           {Message: "CRL signature was not verified", I18nKey: "errors.CRL_UNVERIFIED"},
 	"DIRECTION_ADJUSTED":       {Message: "conversion direction was adjusted to match the input", I18nKey: "errors.DIRECTION_ADJUSTED"},
 	"CLI_UNAVAILABLE":          {Message: "OpenSSL text view unavailable", I18nKey: "errors.CLI_UNAVAILABLE"},
+	"CSV_RAGGED_ROWS":          {Message: "some rows had a different column count and were padded or truncated", I18nKey: "errors.CSV_RAGGED_ROWS"},
+	"CSV_BOM_STRIPPED":         {Message: "a UTF-8 BOM was stripped from the input", I18nKey: "errors.CSV_BOM_STRIPPED"},
 }
 
 // Warning 是一个具体的警告实例。
