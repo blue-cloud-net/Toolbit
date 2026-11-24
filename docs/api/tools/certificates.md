@@ -781,12 +781,18 @@ ASN.1 结构树可视化。
 | `hasPrivateKey` | bool | 容器是否含私钥 |
 | `certificate` | object | 主证书的元信息（无证书时为 `null`） |
 | `privateKeyPem` | string | 容器内私钥的 PKCS#8 PEM |
+| `certPem` | string | 主证书的 PEM；容器不含证书时为空串 |
 | `caCertificates` | array | 随包 CA 链的元信息 |
+| `caPems` | array | 随包 CA 链的 PEM，顺序与 `caCertificates` 一致 |
 | `caCount` | int | CA 证书数量 |
 
 ### 错误
 
-`INVALID_PKCS12`、`PASSPHRASE_INCORRECT`、`INVALID_CERT`、`MISSING_FIELD`。
+`INVALID_PKCS12`、`PASSPHRASE_INCORRECT`、`INVALID_CERT`、`MISSING_FIELD`、`UNSUPPORTED_PKCS12_LEGACY`。
+
+> `UNSUPPORTED_PKCS12_LEGACY` 表示容器用了**旧版加密方案**（legacy PBE）：
+> 这类容器即使用对口令也解不开，且本项目**不**实现自研兜底解密。
+> 遇到它请用支持该算法的工具重新打包（见 [docs/upstream/tongsuo-go-issues.md](../../upstream/tongsuo-go-issues.md)）。
 
 ---
 
@@ -812,10 +818,11 @@ ASN.1 结构树可视化。
 
 ### 错误
 
-`INVALID_PKCS12`、`PASSPHRASE_INCORRECT`、`MISSING_FIELD`。
+`INVALID_PKCS12`、`PASSPHRASE_INCORRECT`、`MISSING_FIELD`、`UNSUPPORTED_PKCS12_LEGACY`。
 
 > ⚠️ 只支持**本库打包**的容器：当前尚未开放外部容器改密，接入与互通验收见接入计划。
 > 两个口令都必填：缺任一返回 `MISSING_FIELD`。
+> 容器若使用**旧版加密方案**（legacy PBE），返回 `UNSUPPORTED_PKCS12_LEGACY` —— 这类容器解不开，且本项目不做自研兜底。
 
 ---
 

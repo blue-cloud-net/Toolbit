@@ -456,5 +456,43 @@
       "dotnet": ".NET",
       "unknown": "未知语言"
     }
+  },
+  "platforms": {
+    "title": "目标平台需要的文件",
+    "hint": "各平台要的证书文件不一样，下表按平台列出。",
+    "selectLabel": "目标平台",
+    "files": "需要的文件",
+    "required": "必需",
+    "optional": "可选",
+    "chainOrderLabel": "证书链顺序",
+    "platforms": {
+      "nginx": "nginx",
+      "apache": "Apache HTTP Server",
+      "tomcat": "Apache Tomcat",
+      "iis": "Microsoft IIS",
+      "java": "Java（JSSE）"
+    },
+    "roles": {
+      "leaf": "服务器证书（叶子）",
+      "intermediates": "中间证书链",
+      "root": "根证书",
+      "bundle": "证书与中间链合并的文件",
+      "privateKey": "私钥",
+      "container": "含私钥与证书的容器文件"
+    },
+    "chainOrder": {
+      "nginx": "fullchain.pem 依次为服务器证书、中间证书、根证书。",
+      "apache": "SSLCertificateFile 放服务器证书，SSLCertificateChainFile 放中间证书（根证书通常不放）。",
+      "tomcat": "容器内应含服务器证书、中间证书与私钥；根证书可不导入。",
+      "iis": "容器内应含服务器证书、中间证书与私钥。",
+      "java": "容器内应含服务器证书、中间证书与私钥；根证书可不导入。"
+    },
+    "notes": {
+      "nginx": "私钥权限通常设为 600，证书与私钥分开存放。",
+      "apache": "两个文件需分别配置到 SSLCertificateFile 与 SSLCertificateChainFile。",
+      "tomcat": "导入时需要容器口令与私钥口令。",
+      "iis": "导入 .pfx 时需要指定口令。",
+      "java": "keytool 导入时别名与存储口令由使用方决定。"
+    }
   }
 }

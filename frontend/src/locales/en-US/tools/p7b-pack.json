@@ -9,12 +9,15 @@
   "results": {
     "output": "Certificate bag (PEM)",
     "certCount": "Certificates",
-    "length": "Size"
+    "length": "Size",
+    "downloadHint": "The download is the real PKCS#7 DER binary (MIME application/x-pkcs7-certificates), ready to hand to a server.",
+    "downloadP7b": "Download bundle.p7b"
   },
   "views": {
     "summary": "Summary",
     "pem": "PEM output",
-    "der": "DER (Base64)"
+    "der": "DER (Base64)",
+    "derBase64": "DER (Base64 text)"
   },
   "examples": [
     {

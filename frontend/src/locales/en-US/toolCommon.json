@@ -456,5 +456,43 @@
       "dotnet": ".NET",
       "unknown": "Unknown language"
     }
+  },
+  "platforms": {
+    "title": "Files required by the target platform",
+    "hint": "Each platform expects different certificate files; the table lists them per platform.",
+    "selectLabel": "Target platform",
+    "files": "Required files",
+    "required": "Required",
+    "optional": "Optional",
+    "chainOrderLabel": "Certificate chain order",
+    "platforms": {
+      "nginx": "nginx",
+      "apache": "Apache HTTP Server",
+      "tomcat": "Apache Tomcat",
+      "iis": "Microsoft IIS",
+      "java": "Java (JSSE)"
+    },
+    "roles": {
+      "leaf": "Server certificate (leaf)",
+      "intermediates": "Intermediate chain",
+      "root": "Root certificate",
+      "bundle": "Certificate plus intermediate chain in one file",
+      "privateKey": "Private key",
+      "container": "Container file holding the key and certificates"
+    },
+    "chainOrder": {
+      "nginx": "fullchain.pem holds the server certificate, then intermediates, then the root.",
+      "apache": "SSLCertificateFile holds the server certificate; SSLCertificateChainFile holds the intermediates (the root is usually omitted).",
+      "tomcat": "The container should hold the server certificate, the intermediates and the private key; the root may be omitted.",
+      "iis": "The container should hold the server certificate, the intermediates and the private key.",
+      "java": "The container should hold the server certificate, the intermediates and the private key; the root may be omitted."
+    },
+    "notes": {
+      "nginx": "Keep the private key at mode 600 and store it separately from the certificate.",
+      "apache": "Point the two directives at SSLCertificateFile and SSLCertificateChainFile respectively.",
+      "tomcat": "Importing needs the container passphrase and the key passphrase.",
+      "iis": "Importing the .pfx file requires its passphrase.",
+      "java": "keytool needs an alias and a store passphrase chosen by the operator."
+    }
   }
 }

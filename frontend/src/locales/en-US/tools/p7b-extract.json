@@ -12,7 +12,8 @@
     "subject": "Subject",
     "issuer": "Issuer",
     "serial": "Serial",
-    "empty": "The container has no certificate"
+    "empty": "The container has no certificate",
+    "downloadCert": "Download PEM"
   },
   "examples": [
     {

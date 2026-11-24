@@ -34,6 +34,14 @@ type ConvertResult struct {
 	KeyType string
 	// Detected 是识别到的源格式。
 	Detected string
+	// Format 是**产物**的编码（pkcs1 / pkcs8 / spki）。
+	//
+	// 与 Detected（源编码）不同：产物是 der 时仍按其内层编码登记。
+	Format string
+	// FingerprintSHA256 是源密钥的公钥指纹（小写十六进制）。
+	//
+	// 私钥与其配对公钥的指纹相同，因此可用于转换前后比对。
+	FingerprintSHA256 string
 	// Encrypted 报告源是否为加密私钥。
 	Encrypted bool
 	// Bits 是 RSA 位数；非 RSA 为 0。
@@ -248,12 +256,13 @@ func convertPrivate(source *sourceKey, opts ConvertOptions) (*ConvertResult, err
 	}
 
 	result := &ConvertResult{
-		Algorithm: info.Algorithm,
-		KeyType:   KeyTypePrivate,
-		Detected:  source.Encoding,
-		Encrypted: source.Encrypted,
-		Bits:      info.Bits,
-		Curve:     info.Curve,
+		Algorithm:        info.Algorithm,
+		KeyType:          KeyTypePrivate,
+		Detected:         source.Encoding,
+		FingerprintSHA256: info.FingerprintSHA256,
+		Encrypted:        source.Encrypted,
+		Bits:             info.Bits,
+		Curve:            info.Curve,
 	}
 
 	switch opts.To {
@@ -263,6 +272,7 @@ func convertPrivate(source *sourceKey, opts ConvertOptions) (*ConvertResult, err
 			return nil, err
 		}
 		result.PEM = out
+		result.Format = FormatPKCS8
 	case FormatPKCS1:
 		if source.Encrypted {
 			return nil, unsupportedFormat(FormatPKCS1, []string{FormatPKCS8, FormatPEM, FormatDER})
@@ -272,6 +282,7 @@ func convertPrivate(source *sourceKey, opts ConvertOptions) (*ConvertResult, err
 			return nil, err
 		}
 		result.PEM = out
+		result.Format = FormatPKCS1
 	case FormatSPKI:
 		return nil, unsupportedFormat(FormatSPKI, []string{FormatPKCS8, FormatPKCS1, FormatPEM, FormatDER})
 	case FormatDER:
@@ -284,6 +295,7 @@ func convertPrivate(source *sourceKey, opts ConvertOptions) (*ConvertResult, err
 			return nil, err
 		}
 		result.DER = der
+		result.Format = FormatPKCS8
 	default:
 		return nil, unsupportedFormat(opts.To, KeyFormats())
 	}
@@ -305,11 +317,12 @@ func convertPublic(source *sourceKey, opts ConvertOptions) (*ConvertResult, erro
 	}
 
 	result := &ConvertResult{
-		Algorithm: info.Algorithm,
-		KeyType:   KeyTypePublic,
-		Detected:  source.Encoding,
-		Bits:      info.Bits,
-		Curve:     info.Curve,
+		Algorithm:        info.Algorithm,
+		KeyType:          KeyTypePublic,
+		Detected:         source.Encoding,
+		FingerprintSHA256: info.FingerprintSHA256,
+		Bits:             info.Bits,
+		Curve:            info.Curve,
 	}
 
 	switch opts.To {
@@ -319,6 +332,7 @@ func convertPublic(source *sourceKey, opts ConvertOptions) (*ConvertResult, erro
 			return nil, err
 		}
 		result.PEM = out
+		result.Format = FormatSPKI
 	case FormatDER:
 		out, err := pub.MarshalPEM()
 		if err != nil {
@@ -329,6 +343,7 @@ func convertPublic(source *sourceKey, opts ConvertOptions) (*ConvertResult, erro
 			return nil, err
 		}
 		result.DER = der
+		result.Format = FormatSPKI
 	case FormatPKCS8:
 		return nil, unsupportedFormat(FormatPKCS8, []string{FormatSPKI, FormatPEM, FormatDER})
 	case FormatPKCS1:

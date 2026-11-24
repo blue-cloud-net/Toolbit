@@ -13,7 +13,9 @@
     "subject": "主证书主体",
     "issuer": "主证书签发者",
     "serial": "序列号",
-    "caCount": "CA 证书数"
+    "caCount": "CA 证书数",
+    "cert": "主证书 PEM",
+    "downloadCa": "下载 CA 证书"
   },
   "examples": [
     {
@@ -42,6 +44,8 @@
   ],
   "views": {
     "summary": "摘要",
-    "key": "私钥"
+    "key": "私钥",
+    "cert": "主证书",
+    "ca": "CA 证书"
   }
 }

@@ -25,6 +25,25 @@ type KeyConvertResult struct {
 	Key PEMOutput `json:"key"`
 	// Detected 是识别到的源密钥元信息。
 	Detected DetectedInfo `json:"detected"`
+	// RoundTrip 是回读校验结论。
+	RoundTrip RoundTripOutput `json:"roundTrip"`
+}
+
+// RoundTripOutput 是转换后的**回读校验**结论。
+//
+// 回读 = 把产物当作新输入重新解析，再比对公钥指纹：
+// 指纹一致说明转换只换了封装，没有换钥匙。
+type RoundTripOutput struct {
+	// OK 报告回读产物的公钥指纹是否与源密钥一致。
+	OK bool `json:"ok"`
+	// Format 是回读时识别到的产物编码（pkcs1 / pkcs8 / spki）。
+	//
+	// 产物无法回读时为空。
+	Format string `json:"format"`
+	// FingerprintSHA256 是回读产物的公钥 SPKI 指纹（小写十六进制）。
+	//
+	// 产物无法回读时为空。
+	FingerprintSHA256 string `json:"fingerprintSha256"`
 }
 
 // Validate 做字段级校验。
@@ -65,7 +84,7 @@ func KeyConvert(_ context.Context, req *KeyConvertRequest) (tools.Result, error)
 		return tools.Result{}, err
 	}
 
-	converted, err := pkisvc.Convert(pkisvc.ConvertOptions{
+	converted, roundTrip, err := pkisvc.ConvertRoundTrip(pkisvc.ConvertOptions{
 		Source:      source,
 		SourceIsPEM: isPEM,
 		Passphrase:  req.Passphrase,
@@ -84,6 +103,11 @@ func KeyConvert(_ context.Context, req *KeyConvertRequest) (tools.Result, error)
 			Encrypted: converted.Encrypted,
 			Bits:      converted.Bits,
 			Curve:     converted.Curve,
+		},
+		RoundTrip: RoundTripOutput{
+			OK:               roundTrip.OK,
+			Format:           roundTrip.Format,
+			FingerprintSHA256: roundTrip.FingerprintSHA256,
 		},
 	}
 	if len(converted.DER) > 0 {

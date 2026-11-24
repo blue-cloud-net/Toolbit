@@ -54,7 +54,10 @@
     "curve": "Curve",
     "bits": "Bits",
     "privateFormat": "Private format",
-    "publicFormat": "Public format"
+    "publicFormat": "Public format",
+    "downloadHint": "The private key and the public key are downloaded as two separate files; keep the private key file out of repositories and chat tools.",
+    "downloadPrivate": "Download private.pem",
+    "downloadPublic": "Download public.pem"
   },
   "examples": [
     {
@@ -89,6 +92,7 @@
   "views": {
     "summary": "Summary",
     "private": "Private Key",
-    "public": "Public Key"
+    "public": "Public Key",
+    "downloads": "Download"
   }
 }

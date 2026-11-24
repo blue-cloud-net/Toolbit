@@ -52,7 +52,7 @@ func PackPKCS12(cert *Certificate, key *PrivateKey, opts PKCS12PackOptions) ([]b
 
 	der, err := pkcs12.Pack(cert.cert, key.key, ca, opts.Password, opts.FriendlyName)
 	if err != nil {
-		return nil, mapPKCS12Error(err)
+		return nil, mapPKCS12Error(err, nil)
 	}
 	return der, nil
 }
@@ -100,7 +100,9 @@ func (b *PKCS12Bundle) Close() error {
 
 // ParsePKCS12 解析 PKCS#12 容器。
 //
-// 口令错误返回 PASSPHRASE_INCORRECT；结构损坏返回 INVALID_PKCS12。
+// 口令错误返回 PASSPHRASE_INCORRECT；结构损坏返回 INVALID_PKCS12；
+// 使用旧版（legacy provider）加密方案的容器返回「不支持」类错误——
+// 这类容器即使用对口令也无法解密。
 func ParsePKCS12(der []byte, password string) (*PKCS12Bundle, error) {
 	if len(der) == 0 {
 		return nil, toolerr.Newf(toolerr.CodeMissingField, map[string]any{"field": "container.data"})
@@ -108,7 +110,7 @@ func ParsePKCS12(der []byte, password string) (*PKCS12Bundle, error) {
 
 	bundle, err := pkcs12.Parse(der, password)
 	if err != nil {
-		return nil, mapPKCS12Error(err)
+		return nil, mapPKCS12Error(err, der)
 	}
 
 	out := &PKCS12Bundle{}
@@ -128,6 +130,8 @@ func ParsePKCS12(der []byte, password string) (*PKCS12Bundle, error) {
 }
 
 // ChangePKCS12Password 修改 PKCS#12 容器口令（输入输出均为 DER）。
+//
+// 使用旧版（legacy provider）加密方案的容器返回「不支持」类错误。
 func ChangePKCS12Password(der []byte, oldPassword, newPassword string) ([]byte, error) {
 	if len(der) == 0 {
 		return nil, toolerr.Newf(toolerr.CodeMissingField, map[string]any{"field": "container.data"})
@@ -145,7 +149,7 @@ func ChangePKCS12Password(der []byte, oldPassword, newPassword string) ([]byte, 
 
 	out, err := pkcs12.ChangePassword(der, oldPassword, newPassword)
 	if err != nil {
-		return nil, mapPKCS12Error(err)
+		return nil, mapPKCS12Error(err, der)
 	}
 	return out, nil
 }
@@ -155,9 +159,18 @@ func ChangePKCS12Password(der []byte, oldPassword, newPassword string) ([]byte, 
 // 上游对「口令错误」与「容器损坏」返回的都是同一类 OpError，
 // 只能按底层 OpenSSL 的错误描述区分。判据是**枚举化的片段**，
 // 上游英文原文**不会**出现在响应里（见 AGENTS.md §4.5）。
-func mapPKCS12Error(err error) *toolerr.Error {
+//
+// der 是容器的原始字节（打包路径没有容器字节，可为 nil）：
+// 它用于识别「旧版加密方案」的容器——这类容器即使用对口令也无法解密，
+// 必须与「口令错误」「容器损坏」区分开。
+func mapPKCS12Error(err error, der []byte) *toolerr.Error {
 	if err == nil {
 		return nil
+	}
+	// 旧版加密方案的判定**优先于**口令判定：
+	// 旧版容器无论口令对错都读不出来，先报「不支持」才不会误导成「口令错误」。
+	if DetectLegacyPBE(der, err) {
+		return toolerrUnsupportedLegacyPKCS12()
 	}
 	if isPassphraseError(err) {
 		return toolerr.Newf(toolerr.CodePassphraseIncorrect, map[string]any{

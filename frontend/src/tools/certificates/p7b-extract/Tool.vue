@@ -9,9 +9,11 @@ import { useI18n } from 'vue-i18n'
 
 import MaterialInput from '@/components/tool/MaterialInput.vue'
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
+import DownloadButton from '@/components/tool/DownloadButton.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
+import ToolHints from '@/components/tool/ToolHints.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
@@ -165,10 +167,29 @@ function fillExample(): void {
             :copy-column="'serial'"
             :empty="t('tools.p7b-extract.results.empty')"
           />
-          <pre
-            v-else-if="data"
-            class="product"
-          ><code>{{ data.pems.join('\n') }}</code></pre>
+          <ul
+            v-else-if="viewId === 'pem' && data"
+            class="cert-list"
+          >
+            <li
+              v-for="(pem, index) in data.pems"
+              :key="index"
+              class="cert-list__item"
+            >
+              <div class="cert-list__head">
+                <span class="cert-list__title">
+                  {{ data.certificates?.[index]?.subjectText ?? `cert-${index}.pem` }}
+                </span>
+                <DownloadButton
+                  :filename="`cert-${index}.pem`"
+                  :content="pem"
+                  mime="application/x-pem-file"
+                  :label="t('tools.p7b-extract.results.downloadCert')"
+                />
+              </div>
+              <pre class="product"><code>{{ pem }}</code></pre>
+            </li>
+          </ul>
         </template>
       </ResultPanel>
     </template>
@@ -177,6 +198,13 @@ function fillExample(): void {
       <p class="prose">
         {{ t('tools.p7b-extract.description') }}
       </p>
+      <ToolHints
+        :keys="[
+          'tools.p7b-extract.hints.certsOnly',
+          'tools.p7b-extract.hints.binary',
+          'tools.p7b-extract.hints.count',
+        ]"
+      />
     </template>
 
     <template #faq>
@@ -210,5 +238,35 @@ function fillExample(): void {
   word-break: break-all;
   background: var(--tb-bg-sunken);
   border-radius: var(--tb-radius-control);
+}
+
+/* 证书列表：每张证书一个条目，可单独下载为 cert-<i>.pem。 */
+.cert-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cert-list__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-1);
+}
+
+.cert-list__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tb-space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cert-list__title {
+  font-size: var(--tb-font-xs);
+  color: var(--tb-text-secondary);
+  word-break: break-all;
 }
 </style>

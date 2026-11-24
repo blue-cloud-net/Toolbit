@@ -88,6 +88,12 @@
 | --- | --- | --- |
 | `key` | object | `{ pem, derBase64 }`；`to` 为 `der` 时 `pem` 为空、`derBase64` 有值，否则反之 |
 | `detected` | object | `{ algorithm, format, encrypted, bits, curve }`；`format` 为识别到的编码（`pkcs1` / `pkcs8` / `spki`） |
+| `roundTrip` | object | 回读校验结论 `{ ok, format, fingerprintSha256 }` |
+
+> `roundTrip` 把**转换产物当作新输入重新解析**，再比对公钥指纹：
+> `ok` 为真说明转换只换了封装、没有换钥匙；`format` 是回读时识别到的产物编码，
+> `fingerprintSha256` 是回读产物的公钥 SPKI 指纹（小写十六进制）。
+> 产物无法回读时 `ok` 为 `false`，`format` 与 `fingerprintSha256` 为空串。
 
 ### 错误
 

@@ -13,7 +13,9 @@
     "subject": "Leaf subject",
     "issuer": "Leaf issuer",
     "serial": "Serial",
-    "caCount": "CA certificates"
+    "caCount": "CA certificates",
+    "cert": "Leaf certificate PEM",
+    "downloadCa": "Download CA certificate"
   },
   "examples": [
     {
@@ -42,6 +44,8 @@
   ],
   "views": {
     "summary": "Summary",
-    "key": "Private Key"
+    "key": "Private Key",
+    "cert": "Leaf Certificate",
+    "ca": "CA Certificates"
   }
 }

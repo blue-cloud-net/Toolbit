@@ -31,6 +31,12 @@ interface KeyConvertResult {
     bits: number
     curve: string
   }
+  /** 往返校验：把产物重新解析回密钥，比对公钥指纹。 */
+  roundTrip: {
+    ok: boolean
+    format: string
+    fingerprintSha256: string
+  }
 }
 
 /** 常见问题条目。 */
@@ -73,7 +79,7 @@ const resultText = computed(() => {
   return result.key.pem
 })
 
-/** 摘要卡片：5 项关键字段。 */
+/** 摘要卡片：关键字段 + 往返校验。 */
 const stats = computed(() =>
   buildSummary(
     data.value as unknown as Record<string, unknown> | null,
@@ -83,6 +89,9 @@ const stats = computed(() =>
       { key: 'detected.bits', label: t('tools.key-convert.results.bits') },
       { key: 'detected.curve', label: t('tools.key-convert.results.curve') },
       { key: 'detected.encrypted', label: t('tools.key-convert.results.encrypted'), format: (v) => (v ? t('common.states.yes') : t('common.states.no')), booleanLevel: { true: 'warning', false: 'muted' } },
+      { key: 'roundTrip.ok', label: t('tools.key-convert.results.roundTripOk'), booleanLevel: { true: 'success', false: 'danger' } },
+      { key: 'roundTrip.format', label: t('tools.key-convert.results.roundTripFormat') },
+      { key: 'roundTrip.fingerprintSha256', label: t('tools.key-convert.results.fingerprint'), wide: true },
     ],
     { yes: t('common.states.yes'), no: t('common.states.no') },
   ),

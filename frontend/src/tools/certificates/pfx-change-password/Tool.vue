@@ -10,10 +10,12 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import MaterialInput from '@/components/tool/MaterialInput.vue'
+import PlatformMaterialsCard from '@/components/tool/PlatformMaterialsCard.vue'
 import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
+import ToolHints from '@/components/tool/ToolHints.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
@@ -37,6 +39,8 @@ const container = ref('')
 const containerFormat = ref('auto')
 const oldPassphrase = ref('')
 const newPassphrase = ref('')
+/** 「按目标平台需要哪些文件」卡片选中的平台。 */
+const platform = ref('nginx')
 
 const {
   state,
@@ -190,6 +194,14 @@ function fillExample(): void {
       <p class="prose">
         {{ t('tools.pfx-change-password.description') }}
       </p>
+      <ToolHints
+        :keys="[
+          'tools.pfx-change-password.hints.toolbit',
+          'tools.pfx-change-password.hints.both',
+          'tools.pfx-change-password.hints.output',
+        ]"
+      />
+      <PlatformMaterialsCard v-model="platform" />
     </template>
 
     <template #faq>

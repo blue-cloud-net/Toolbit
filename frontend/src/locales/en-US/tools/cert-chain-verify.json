@@ -23,7 +23,13 @@
     "message": "Message",
     "subject": "Subject",
     "issuer": "Issuer",
-    "reason": "Reason"
+    "reason": "Reason",
+    "hostnameStatus": "Hostname",
+    "chainPem": "Full chain PEM",
+    "opensslSteps": "Verify with OpenSSL",
+    "opensslStepSave": "Save the root certificate as root.pem, the intermediate certificates as chain.pem, and the leaf certificate as leaf.pem.",
+    "opensslStepRun": "Run the command below in that directory.",
+    "opensslStepRead": "An output of OK means the chain verified."
   },
   "examples": [
     {

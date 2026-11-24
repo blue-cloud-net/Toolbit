@@ -23,7 +23,13 @@
     "message": "说明",
     "subject": "主体",
     "issuer": "签发者",
-    "reason": "原因"
+    "reason": "原因",
+    "hostnameStatus": "主机名",
+    "chainPem": "整链 PEM",
+    "opensslSteps": "用 OpenSSL 复核",
+    "opensslStepSave": "把根证书存为 root.pem，中间证书存为 chain.pem，叶证书存为 leaf.pem。",
+    "opensslStepRun": "在同一个目录里执行下面的命令。",
+    "opensslStepRead": "输出 OK 表示链路验证通过。"
   },
   "examples": [
     {
