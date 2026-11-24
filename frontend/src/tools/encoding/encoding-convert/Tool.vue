@@ -21,18 +21,20 @@ import StatGrid from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import ValidationHint from '@/components/tool/ValidationHint.vue'
+import WarningList from '@/components/tool/WarningList.vue'
 import { buildSummary } from '@/components/tool/summary'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { useValidation, type ValidationFormat } from '@/composables/useValidation'
+import type { OutputEncoding } from '@/tools/encoding/artifact'
+import {
+  ENCODING_CONVERT_OUTPUT_ENCODINGS,
+  encodingConvertDownloadPayload,
+  encodingConvertSupportNotes,
+  type EncodingConvertResult,
+} from '@/tools/encoding/encoding-convert/download'
 import { EXAMPLES } from '@/tools/encoding/encoding-convert/example'
-
-/** 后端 encoding-convert 工具的响应。 */
-interface EncodingConvertResult {
-  output: string
-  encoding: string
-  detected?: string
-}
+import type { Translate } from '@/tools/encoding/support'
 
 /** 常见问题条目。 */
 interface FaqItem {
@@ -44,12 +46,20 @@ type TransferEncoding = 'utf8' | 'hex' | 'base64' | 'base64url'
 
 const { t, tm } = useI18n()
 
+/**
+ * 供支持说明模块使用的翻译函数。
+ *
+ * vue-i18n 的第二个位置参数就是**具名插值表**，
+ * 不能再包一层 `{ named }`（那样模板里的 `{label}` 等占位符取不到值）。
+ */
+const translate: Translate = (key, named) => (named === undefined ? t(key) : t(key, named))
+
 const input = ref('')
 const inputEncoding = ref<TransferEncoding>('utf8')
 const from = ref('auto')
 const to = ref('utf-8')
 const bom = ref(false)
-const outputEncoding = ref<TransferEncoding>('base64')
+const outputEncoding = ref<OutputEncoding>('base64')
 
 const {
   state,
@@ -69,13 +79,20 @@ bindInput((text) => {
 
 const resultText = computed(() => data.value?.output ?? '')
 
-/** 摘要卡片：2 项关键字段。 */
+/** 下载载荷：文件名与 MIME 由输出编码决定；二进制结果走 base64 通道。 */
+const downloadPayload = computed(() => encodingConvertDownloadPayload(data.value))
+
+/** 逐项支持说明：当前源字符集下哪些目标可用、哪些有损、为什么。 */
+const supportNotes = computed(() => encodingConvertSupportNotes(data.value?.support, translate))
+
+/** 摘要卡片：关键字段。 */
 const stats = computed(() =>
   buildSummary(
     data.value as unknown as Record<string, unknown> | null,
     [
       { key: 'encoding', label: t('tools.encoding-convert.results.encoding') },
       { key: 'detected', label: t('tools.encoding-convert.results.detected') },
+      { key: 'binary', label: t('tools.encoding-convert.results.binary') },
     ],
     { yes: t('common.states.yes'), no: t('common.states.no') },
   ),
@@ -269,7 +286,7 @@ function onKeydown(event: KeyboardEvent): void {
               <span class="field__label">{{ t('tools.encoding-convert.fields.outputEncoding') }}</span>
               <EncodingSelect
                 v-model="outputEncoding"
-                :options="TRANSFER_ENCODINGS"
+                :options="ENCODING_CONVERT_OUTPUT_ENCODINGS"
               />
             </label>
           </div>
@@ -308,6 +325,9 @@ function onKeydown(event: KeyboardEvent): void {
         :views="views"
         :title="t('tools.encoding-convert.results.output')"
         :use-as-input="useAsInput"
+        :download-filename="downloadPayload.filename"
+        :download-mime="downloadPayload.mime || undefined"
+        :download-base64="downloadPayload.base64"
         @retry="run"
       >
         <template #view="{ viewId }">
@@ -318,7 +338,20 @@ function onKeydown(event: KeyboardEvent): void {
           <ProductText
             v-else-if="viewId === 'output' && data"
             :label="t('tools.encoding-convert.views.output')"
-            :content="String(data.output ?? '')"
+            :content="downloadPayload.content"
+          />
+
+          <p
+            v-if="viewId === 'output' && data && downloadPayload.binary"
+            class="field__hint"
+          >
+            {{ t('tools.encoding-convert.results.binaryHint') }}
+          </p>
+
+          <WarningList
+            v-if="viewId === 'output' && data"
+            :items="supportNotes"
+            :label="t('tools.encoding-convert.support.title')"
           />
         </template>
       </ResultPanel>

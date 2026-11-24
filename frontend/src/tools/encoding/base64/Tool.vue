@@ -24,10 +24,17 @@ import StatGrid from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import ValidationHint from '@/components/tool/ValidationHint.vue'
+import WarningList from '@/components/tool/WarningList.vue'
 import { buildSummary } from '@/components/tool/summary'
 import { useAutoRun } from '@/composables/useAutoRun'
 import { useToolRun } from '@/composables/useToolRun'
 import { useValidation, type ValidationFormat } from '@/composables/useValidation'
+import {
+  BASE64_OUTPUT_ENCODINGS,
+  base64DownloadPayload,
+  base64SupportNotes,
+  type Base64Result,
+} from '@/tools/encoding/base64/download'
 import { EXAMPLES } from '@/tools/encoding/base64/example'
 import {
   buildPayload,
@@ -36,15 +43,11 @@ import {
   type Base64FormState,
   type Base64InputEncoding,
   type Base64Operation,
+  type Base64OutputEncoding,
   type Base64SourceVariant,
   type Base64Variant,
 } from '@/tools/encoding/base64/form'
-
-/** 后端 base64 工具的响应。 */
-interface Base64Result {
-  output: string
-  encoding: string
-}
+import type { Translate } from '@/tools/encoding/support'
 
 /** 常见问题条目。 */
 interface FaqItem {
@@ -56,15 +59,24 @@ type Operation = Base64Operation
 type Variant = Base64Variant
 type SourceVariant = Base64SourceVariant
 type InputEncoding = Base64InputEncoding
+type OutputEncoding = Base64OutputEncoding
 
 const { t, tm } = useI18n()
+
+/**
+ * 供支持说明模块使用的翻译函数。
+ *
+ * vue-i18n 的第二个位置参数就是**具名插值表**，
+ * 不能再包一层 `{ named }`（那样模板里的 `{label}` 等占位符取不到值）。
+ */
+const translate: Translate = (key, named) => (named === undefined ? t(key) : t(key, named))
 
 const operation = ref<Operation>('encode')
 const input = ref('')
 const inputEncoding = ref<InputEncoding>('utf8')
 const variant = ref<SourceVariant>('standard')
 const padding = ref(true)
-const outputEncoding = ref<InputEncoding>('utf8')
+const outputEncoding = ref<OutputEncoding>('utf8')
 const targetVariant = ref<Variant>('url')
 
 /** 当前表单状态。 */
@@ -96,12 +108,19 @@ bindInput((text) => {
 
 const resultText = computed(() => data.value?.output ?? '')
 
-/** 摘要卡片：1 项关键字段。 */
+/** 下载载荷：文件名与 MIME 由输出编码决定；二进制结果走 base64 通道。 */
+const downloadPayload = computed(() => base64DownloadPayload(data.value))
+
+/** 逐项支持说明：当前选项哪些可用、哪些不可用、为什么。 */
+const supportNotes = computed(() => base64SupportNotes(data.value?.support, translate))
+
+/** 摘要卡片：2 项关键字段。 */
 const stats = computed(() =>
   buildSummary(
     data.value as unknown as Record<string, unknown> | null,
     [
       { key: 'encoding', label: t('tools.base64.results.encoding') },
+      { key: 'binary', label: t('tools.base64.results.binary') },
     ],
     { yes: t('common.states.yes'), no: t('common.states.no') },
   ),
@@ -345,12 +364,10 @@ function onKeydown(event: KeyboardEvent): void {
                 :aria-label="t('tools.base64.fields.outputEncoding')"
               >
                 <ElOption
-                  :label="t('tools.base64.options.outputEncoding.utf8')"
-                  value="utf8"
-                />
-                <ElOption
-                  :label="t('tools.base64.options.outputEncoding.hex')"
-                  value="hex"
+                  v-for="encoding in BASE64_OUTPUT_ENCODINGS"
+                  :key="encoding"
+                  :label="t(`tools.base64.options.outputEncoding.${encoding}`)"
+                  :value="encoding"
                 />
               </ElSelect>
             </label>
@@ -405,7 +422,23 @@ function onKeydown(event: KeyboardEvent): void {
           <ProductText
             v-else-if="viewId === 'output' && data"
             :label="t('tools.base64.views.output')"
-            :content="String(data.output ?? '')"
+            :content="downloadPayload.content"
+            :base64="downloadPayload.base64"
+            :filename="downloadPayload.filename"
+            :mime="downloadPayload.mime"
+          />
+
+          <p
+            v-if="viewId === 'output' && data && downloadPayload.binary"
+            class="field__hint"
+          >
+            {{ t('tools.base64.results.binaryHint') }}
+          </p>
+
+          <WarningList
+            v-if="viewId === 'output' && data"
+            :items="supportNotes"
+            :label="t('tools.base64.support.title')"
           />
         </template>
       </ResultPanel>

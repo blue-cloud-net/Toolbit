@@ -30,7 +30,7 @@ Base64 编解码，以及标准变体与 URL 安全变体之间的互转。
 | `input` | object | 是 | `{ data, encoding }`；`encoding` ∈ `utf8` \| `hex`（`convert` 时仅 `utf8`） |
 | `variant` | string | 否 | `standard`（默认）\| `url`；`convert` 时可取 `auto` |
 | `padding` | bool | 否 | 是否保留 `=` 填充（默认 `true`） |
-| `outputEncoding` | string | 否 | 默认 `utf8`（解码时） |
+| `outputEncoding` | string | 否 | 输出编码，默认 `utf8`；取值 `utf8` \| `hex` \| `base64` \| `base64url`，仅 `decode` 生效 |
 | `targetVariant` | string | 否 | `convert` 的输出变体：`standard` \| `url`（默认 `url`） |
 
 ### 响应
@@ -39,6 +39,9 @@ Base64 编解码，以及标准变体与 URL 安全变体之间的互转。
 | --- | --- | --- |
 | `output` | string | 结果 |
 | `encoding` | string | 输出编码（`base64` \| `base64url` \| `utf8` \| `hex`） |
+| `binary` | bool | 结果不是合法 UTF-8 文本时为 `true`（解码出非 UTF-8 字节） |
+| `binaryBase64` | string | 原始字节的 Base64；仅 `binary` 为真时出现 |
+| `support` | object | 逐项支持说明（见下） |
 
 ### 错误
 
@@ -48,6 +51,20 @@ Base64 编解码，以及标准变体与 URL 安全变体之间的互转。
 >
 > `convert` 在字节层面完成：先按 `variant` 解出字节，再按 `targetVariant` 重新编码。
 > `variant: auto` 按输入用到的字符判断来源变体；两组字母表混用（既含 `+`/`/` 又含 `-`/`_`）返回 `INVALID_BASE64`。
+>
+> `support` 回答「哪些选项与组合当前可用、为什么」：
+>
+> - `status`：`supported` \| `conditional` \| `unsupported`；
+> - `items[]`：`{ item, value, status, reason }` —— 单个选项的可用性；
+> - `combinations[]`：`{ kind, from, to, status, reason }` —— 「源 → 目标」组合的可用性，
+>   `kind` 为 `charset`（字符集组合）或 `option`（选项组合）；
+> - `reason` 是稳定原因码（如 `OUTPUT_ENCODING_DECODE_ONLY`、`TARGET_VARIANT_CONVERT_ONLY`），
+>   **不**回显用户输入；受支持时为空。
+>
+> 下载文件名与 MIME 由输出编码决定：`utf8` → `decoded.txt`、`hex` → `decoded.hex`、
+> `base64` / `base64url` → `decoded.b64`（MIME `text/plain;charset=utf-8`）；
+> `binary` 为真时按原始字节下载为 `decoded.bin`（MIME `application/octet-stream`），
+> 此时 `output` 只是占位文本，原始字节取自 `binaryBase64`。
 
 ---
 
@@ -236,7 +253,7 @@ JWT 解码、编码与校验。
 | `from` | string | 是 | 源字符集；`auto` 表示自动探测 |
 | `to` | string | 是 | 目标字符集（不支持 `auto`） |
 | `bom` | bool | 否 | 是否写入 BOM（默认否） |
-| `outputEncoding` | string | 否 | 输出传输编码，默认 `base64` |
+| `outputEncoding` | string | 否 | 输出传输编码，默认 `base64`；取值 `utf8` \| `hex` \| `base64` \| `base64url` |
 
 ### 响应
 
@@ -245,12 +262,26 @@ JWT 解码、编码与校验。
 | `output` | string | 转换结果（按 `outputEncoding` 编码的文本） |
 | `encoding` | string | 实际输出编码 |
 | `detected` | string | `from: auto` 时的探测结果 |
+| `binary` | bool | 结果不是合法 UTF-8 文本时为 `true`（目标字符集非 UTF-8 时出现） |
+| `binaryBase64` | string | 原始字节的 Base64；仅 `binary` 为真时出现 |
+| `support` | object | 逐项支持说明（见下） |
 
 ### 错误
 
 `INVALID_ENCODING`、`INVALID_FIELD`。
 
 > 非法字节序列**必须**替换为 U+FFFD 并在 `meta.warnings` 中提示，**不**直接失败。
+>
+> `support` 的结构与 base64 一致：`status` 为 `supported` \| `conditional` \| `unsupported`；
+> `items[]` 为 `{ item, value, status, reason }`（`item` 取 `from` / `to` / `bom` / `outputEncoding`）；
+> `combinations[]` 为 `{ kind, from, to, status, reason }`，`kind` 为 `charset`（字符集组合）
+> 或 `option`（选项组合）；`reason` 是稳定原因码（如 `AUTO_DETECT_LIMITED`、`LOSSY_POSSIBLE`、
+> `BOM_NOT_APPLICABLE`），**不**回显用户输入。
+>
+> 下载文件名与 MIME 由输出编码决定：`utf8` → `decoded.txt`、`hex` → `decoded.hex`、
+> `base64` / `base64url` → `decoded.b64`（MIME `text/plain;charset=utf-8`）；
+> `binary` 为真时按原始字节下载为 `decoded.bin`（MIME `application/octet-stream`），
+> 此时 `output` 只是占位文本，原始字节取自 `binaryBase64`。
 
 ---
 

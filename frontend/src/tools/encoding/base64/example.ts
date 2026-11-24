@@ -17,7 +17,7 @@ export interface Base64Example {
   /** 是否保留填充。 */
   padding: boolean
   /** 输出编码（decode 时有效）。 */
-  outputEncoding: 'utf8' | 'hex'
+  outputEncoding: 'utf8' | 'hex' | 'base64' | 'base64url'
   /** 输出变体（convert 时有效）。 */
   targetVariant: 'standard' | 'url'
 }
