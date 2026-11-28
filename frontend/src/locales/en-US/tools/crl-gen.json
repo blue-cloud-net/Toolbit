@@ -31,6 +31,9 @@
     "nextUpdate": "Next update",
     "revokedCount": "Revoked entries"
   },
+  "views": {
+    "crl": "CRL PEM"
+  },
   "examples": [
     {
       "label": "Revoke a test leaf certificate",

@@ -37,6 +37,12 @@
     "detail": "Detail",
     "raw": "Raw JSON"
   },
+  "views": {
+    "summary": "Summary",
+    "labels": "Per-label result",
+    "findings": "Findings",
+    "raw": "Raw JSON"
+  },
   "examples": [
     {
       "label": "Unicode to Punycode",

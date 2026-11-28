@@ -37,6 +37,12 @@
     "detail": "说明",
     "raw": "原始 JSON"
   },
+  "views": {
+    "summary": "摘要",
+    "labels": "逐标签结果",
+    "findings": "发现的问题",
+    "raw": "原始 JSON"
+  },
   "examples": [
     {
       "label": "Unicode 转 Punycode",

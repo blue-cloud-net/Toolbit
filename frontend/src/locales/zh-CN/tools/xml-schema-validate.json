@@ -31,6 +31,11 @@
     "reason": "错误原因",
     "raw": "原始响应"
   },
+  "views": {
+    "summary": "摘要",
+    "errors": "校验错误",
+    "raw": "原始 JSON"
+  },
   "examples": [
     {
       "label": "合法文档",

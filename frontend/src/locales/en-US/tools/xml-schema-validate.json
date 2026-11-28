@@ -31,6 +31,11 @@
     "reason": "Error reason",
     "raw": "Raw response"
   },
+  "views": {
+    "summary": "Summary",
+    "errors": "Validation errors",
+    "raw": "Raw JSON"
+  },
   "examples": [
     {
       "label": "Valid document",

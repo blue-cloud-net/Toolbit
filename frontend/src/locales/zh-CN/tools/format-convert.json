@@ -42,7 +42,8 @@
   },
   "views": {
     "output": "输出",
-    "losses": "丢失清单"
+    "losses": "丢失清单",
+    "summary": "摘要"
   },
   "examples": [
     {

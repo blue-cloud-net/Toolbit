@@ -23,6 +23,7 @@
     "revokedAt": "Revoked at",
     "reason": "Revocation reason",
     "crlNumber": "CRL number",
+    "crlThisUpdate": "CRL this update",
     "crlNextUpdate": "CRL next update"
   },
   "examples": [

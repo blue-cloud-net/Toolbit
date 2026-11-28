@@ -37,6 +37,11 @@
     "params": "约束",
     "raw": "原始 JSON"
   },
+  "views": {
+    "summary": "摘要",
+    "errors": "校验错误",
+    "raw": "原始 JSON"
+  },
   "examples": [
     {
       "label": "校验对象结构",

@@ -14,7 +14,8 @@
     "osVersion": "系统版本",
     "deviceType": "设备类型",
     "isBot": "爬虫",
-    "engine": "渲染引擎"
+    "engine": "渲染引擎",
+    "userAgent": "规范化 UA 串"
   },
   "examples": [
     {

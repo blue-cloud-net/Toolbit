@@ -7,6 +7,7 @@
   },
   "fields": {
     "mode": "Encode mode",
+    "editorMode": "Editor",
     "fieldsJson": "Field specs (JSON)",
     "schema": ".proto descriptor",
     "messageType": "Message type",
@@ -49,7 +50,8 @@
   "hints": {
     "fields": "Field values are always written as strings so 64-bit integers keep their precision in the browser; bytes values need an explicit byte encoding.",
     "schema": "When encoding protojson, use the field names from the .proto file or their camelCase form; 64-bit integers and bytes follow the protojson rules (string and Base64).",
-    "switch": "The two editor forms can be switched at any time; switching syncs the field data between them."
+    "switch": "The two editor forms can be switched at any time; switching syncs the field data between them.",
+    "noFields": "No fields yet — click “Add field” to create one."
   },
   "faq": [
     {

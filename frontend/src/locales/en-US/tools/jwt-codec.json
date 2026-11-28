@@ -106,6 +106,8 @@
     "publicKey": "RS / PS / ES verification needs a public key; supply either this or the HMAC secret — the token header's alg decides which is used.",
     "algorithm": "Encoding supports the HMAC-SHA family only (HS256 / HS384 / HS512); verification follows the token header's alg and also accepts RS / PS and ES256.",
     "invalidJson": "Header and payload must be valid JSON objects.",
+    "missingToken": "Fill in the token you want to decode or verify first.",
+    "missingEncodeFields": "Encoding needs the header, the payload and the secret before it can run.",
     "output": "The result is split into five views — summary, header, payload, signature and verification; the summary shows the verification outcome, the time status and the header algorithm.",
     "verdict": "\"Not checked\" is a neutral outcome: no verification was attempted, or none could be done — it is neither a pass nor a failure."
   },

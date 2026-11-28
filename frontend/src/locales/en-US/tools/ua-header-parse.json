@@ -14,7 +14,8 @@
     "osVersion": "OS version",
     "deviceType": "Device type",
     "isBot": "Bot",
-    "engine": "Engine"
+    "engine": "Engine",
+    "userAgent": "Normalized User-Agent"
   },
   "examples": [
     {

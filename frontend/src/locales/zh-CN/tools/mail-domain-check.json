@@ -25,6 +25,8 @@
     "consistency_different": "存在差异",
     "consistency_not-applicable": "无可比对象",
     "differences": "存在差异的检查项",
+    "notes": "补充说明",
+    "serverError": "查询错误",    "differences": "存在差异的检查项",
     "server": "服务器",
     "proto": "协议",
     "latency": "耗时",
@@ -40,6 +42,15 @@
     "status_missing": "未配置",
     "status_unknown": "无法判定",
     "raw": "原始 JSON"
+  },
+  "views": {
+    "summary": "摘要",
+    "servers": "各解析器",
+    "findings": "发现的问题",
+    "raw": "原始 JSON"
+  },
+  "notes": {
+    "comparable-servers-too-few": "可比对的服务器不足两台，未做跨服务器比较。"
   },
   "examples": [
     {
