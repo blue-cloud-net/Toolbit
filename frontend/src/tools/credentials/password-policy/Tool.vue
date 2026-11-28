@@ -89,16 +89,6 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<P
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：逐项检查。 */
-const resultText = computed(() => {
-  if (!data.value) {
-    return ''
-  }
-  return data.value.checks
-    .map((check) => `${check.passed ? 'OK' : 'NG'}\t${check.message}`)
-    .join('\n')
-})
-
 /** 结论徽章。 */
 const verdict = computed(() => {
   if (!data.value) {
@@ -155,8 +145,19 @@ const rows = computed<DataTableRow[]>(() =>
   })),
 )
 
+/**
+ * 必填项是否缺失。
+ *
+ * 空白输入不该打到后端。
+ */
+const missingInput = computed(() => password.value.trim() === '')
+
 /** 运行当前输入。 */
 function run(): void {
+  // 输入框的回车快捷键绕过 RunBar 的 disabled，因此这里再守一道。
+  if (password.value.trim() === '') {
+    return
+  }
   void execute({
     password: password.value,
     preset: preset.value,
@@ -327,6 +328,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="missingInput"
             :examples="EXAMPLES"
             :slug="'password-policy'"
             @run="run"
@@ -340,11 +342,11 @@ function fillExample(index: number): void {
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :verdict="verdict"
         :title="t('tools.password-policy.results.checks')"
+        :copyable="false"
         hide-text
         @retry="run"
       >

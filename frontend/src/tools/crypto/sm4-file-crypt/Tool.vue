@@ -95,7 +95,7 @@ function byteField(data: string, encoding: string): string {
 
 /** 运行当前输入。 */
 function run(): void {
-  if (!file.value || key.value === '') {
+  if (!file.value || key.value.trim() === '') {
     return
   }
   const form = new FormData()
@@ -258,7 +258,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="!file || key === ''"
+            :disabled="!file || key.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"

@@ -78,7 +78,7 @@ const stats = computed(() =>
     [
       { key: 'valid', label: t('tools.toml-format.results.validity'), format: (v) => (v ? t('tools.toml-format.results.valid') : t('tools.toml-format.results.invalid')), booleanLevel: { true: 'success', false: 'danger' } },
       { key: 'error', label: t('tools.toml-format.results.position'), format: (v) => { const p = v as { line?: number; column?: number } | null; return p && p.line !== undefined ? String(p.line) + ':' + String(p.column) : '' } },
-      { key: 'error.message', label: t('tools.toml-format.results.reason') },
+      { key: 'error.message', label: t('tools.toml-format.results.reason'), wide: true },
       { key: 'commentsLost', label: t('tools.toml-format.results.commentsLost'), format: (v) => (v ? t('tools.toml-format.results.commentsLostHint') : ''), booleanLevel: { true: 'warning', false: 'muted' } },
     ],
     { yes: t('common.states.yes'), no: t('common.states.no') },
@@ -102,6 +102,10 @@ const faq = computed<FaqItem[]>(() => tm('tools.toml-format.faq') as FaqItem[])
 
 /** 运行当前输入。 */
 function run(): void {
+  // 空白输入不发请求：按钮、快捷键与自动运行都走这里，统一在前端拦下。
+  if (input.value.trim() === '') {
+    return
+  }
   void execute({
     input: { data: input.value },
     action: action.value,
@@ -114,7 +118,7 @@ useAutoRun({
   slug: 'toml-format',
   run,
   watch: [input, action, indent],
-  enabled: () => input.value !== '',
+  enabled: () => input.value.trim() !== '',
 })
 
 /** 重置表单与结果。 */
@@ -206,6 +210,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="input.trim() === ''"
             :examples="EXAMPLES"
             :slug="'toml-format'"
             @run="run"
@@ -226,6 +231,7 @@ function fillExample(index: number): void {
         :views="views"
         :title="t('tools.toml-format.results.output')"
         :use-as-input="useAsInput"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

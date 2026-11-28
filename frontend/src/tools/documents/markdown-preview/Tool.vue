@@ -62,6 +62,9 @@ const running = computed(() => state.value === 'loading')
 /** 结果文本：净化后的 HTML 源码。 */
 const resultText = computed(() => data.value?.html ?? '')
 
+/** 是否具备运行条件：待预览的 Markdown 不能为空。 */
+const canRun = computed(() => markdown.value.trim() !== '')
+
 /** 目录条目。 */
 const toc = computed<TocEntry[]>(() => data.value?.toc ?? [])
 
@@ -188,6 +191,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'markdown-preview'"
             @run="run"

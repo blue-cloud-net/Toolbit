@@ -7,6 +7,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import KeyValueTable, { type KeyValueRow } from '@/components/tool/KeyValueTable.vue'
 import MaterialInput from '@/components/tool/MaterialInput.vue'
 import ResultPanel from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
@@ -58,30 +59,9 @@ const {
 
 const running = computed(() => state.value === 'loading')
 
-const resultText = computed(() => {
-  const result = data.value
-  if (!result) {
-    return ''
-  }
-  const head = [
-    `${t('tools.ocsp-response.results.status')}: ${result.statusText} (${result.status})`,
-    `${t('tools.ocsp-response.results.certStatus')}: ${t(`tools.ocsp-response.options.certStatus.${result.certStatus}`)}`,
-    `${t('tools.ocsp-response.results.signatureVerified')}: ${result.signatureVerified}`,
-    `${t('tools.ocsp-response.results.producedAt')}: ${result.producedAt}`,
-    `${t('tools.ocsp-response.results.thisUpdate')}: ${result.thisUpdate}`,
-    `${t('tools.ocsp-response.results.nextUpdate')}: ${result.nextUpdate}`,
-    `${t('tools.ocsp-response.results.responderCount')}: ${result.responderCount}`,
-  ]
-  if (result.certStatus === 'revoked') {
-    head.push(`${t('tools.ocsp-response.results.revocationTime')}: ${result.revocationTime}`)
-    head.push(`${t('tools.ocsp-response.results.reason')}: ${result.reasonText || result.reasonCode}`)
-  }
-  return head.join('\n')
-})
-
 const faq = computed<FaqItem[]>(() => tm('tools.ocsp-response.faq') as FaqItem[])
 
-/** 摘要统计卡片。 */
+/** 摘要统计卡片（只放短值）。 */
 const stats = computed<StatGridItem[]>(() => {
   const result = data.value
   if (!result) {
@@ -108,22 +88,33 @@ const stats = computed<StatGridItem[]>(() => {
       value: result.signatureVerified ? t('common.states.yes') : t('common.states.no'),
       level: result.signatureVerified ? ('success' as const) : ('danger' as const),
     },
-    { label: t('tools.ocsp-response.results.producedAt'), value: result.producedAt },
-    { label: t('tools.ocsp-response.results.thisUpdate'), value: result.thisUpdate },
-    { label: t('tools.ocsp-response.results.nextUpdate'), value: result.nextUpdate },
     {
       label: t('tools.ocsp-response.results.responderCount'),
       value: String(result.responderCount),
     },
   ]
+  return items
+})
+
+/** 明细行（时间串、吊销原因等长值）。 */
+const detailRows = computed<KeyValueRow[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  const rows: KeyValueRow[] = [
+    { label: t('tools.ocsp-response.results.producedAt'), value: result.producedAt },
+    { label: t('tools.ocsp-response.results.thisUpdate'), value: result.thisUpdate },
+    { label: t('tools.ocsp-response.results.nextUpdate'), value: result.nextUpdate },
+  ]
   if (result.certStatus === 'revoked') {
-    items.push({ label: t('tools.ocsp-response.results.revocationTime'), value: result.revocationTime })
-    items.push({
+    rows.push({ label: t('tools.ocsp-response.results.revocationTime'), value: result.revocationTime })
+    rows.push({
       label: t('tools.ocsp-response.results.reason'),
       value: result.reasonText || String(result.reasonCode),
     })
   }
-  return items
+  return rows
 })
 
 function run(): void {
@@ -198,7 +189,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="response === '' || cert === '' || issuer === ''"
+            :disabled="response.trim() === '' || cert.trim() === '' || issuer.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -210,10 +201,10 @@ function fillExample(): void {
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.ocsp-response.results.output')"
+        :copyable="false"
         hide-text
         @retry="run"
       >
@@ -222,6 +213,7 @@ function fillExample(): void {
           #extra
         >
           <StatGrid :items="stats" />
+          <KeyValueTable :rows="detailRows" />
         </template>
       </ResultPanel>
     </template>

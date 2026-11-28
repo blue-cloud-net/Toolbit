@@ -140,6 +140,9 @@ const running = computed(() => state.value === 'loading')
 /** 结果文本：每行一条匹配文本。 */
 const resultText = computed(() => (data.value?.matches ?? []).map((m) => m.text).join('\n'))
 
+/** 是否具备运行条件：正则与待匹配文本都不能为空。 */
+const canRun = computed(() => pattern.value.trim() !== '' && input.value.trim() !== '')
+
 /** 匹配列表。 */
 const matches = computed<RegexMatch[]>(() => data.value?.matches ?? [])
 
@@ -570,6 +573,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'regex-tester'"
             @run="run"
@@ -585,6 +589,7 @@ function fillExample(index: number): void {
         v-model:active-view="activeView"
         :state="state"
         :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :title="t('tools.regex-tester.results.matches')"

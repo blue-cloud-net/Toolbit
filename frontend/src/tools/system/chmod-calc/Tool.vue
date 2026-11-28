@@ -75,8 +75,26 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<C
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：八进制形式。 */
-const resultText = computed(() => data.value?.octal ?? '')
+/**
+ * 是否可以运行。
+ *
+ * 八进制权限是唯一的必填项；三个权限位复选框是它的等价输入，
+ * 全空时没有可计算的权限，不必打到后端。
+ */
+const canRun = computed(
+  () =>
+    mode.value.trim() !== '' ||
+    user.value.length > 0 ||
+    group.value.length > 0 ||
+    other.value.length > 0,
+)
+
+/**
+ * 结果总框**不**提供「复制全部」。
+ *
+ * 八进制权限是一个单值产物，产物页里的 `ProductText` 已经带复制按钮，
+ * 总框再挂一个只是同一份内容的重复入口。
+ */
 
 /** 摘要卡片：1 项关键字段。 */
 const stats = computed(() =>
@@ -234,6 +252,7 @@ useAutoRun({
   slug: 'chmod-calc',
   run,
   watch: [mode, user, group, other],
+  enabled: () => canRun.value,
 })
 
 /** 数值与复选框始终同步；同步监听避免重置后留待执行的更新。 */
@@ -311,6 +330,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'chmod-calc'"
             @run="run"
@@ -325,11 +345,11 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :views="views"
         :title="t('tools.chmod-calc.results.octal')"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

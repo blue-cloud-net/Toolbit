@@ -91,8 +91,8 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<R
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：生成的表达式。 */
-const resultText = computed(() => data.value?.pattern ?? '')
+/** 是否具备运行条件：至少选择一个部件。 */
+const canRun = computed(() => parts.value.length > 0)
 
 /** 错误类型文案。 */
 const errorCodeLine = computed(() => {
@@ -215,7 +215,7 @@ useAutoRun({
   slug: 'regex-build',
   run,
   watch: [parts, prefix, suffix, minRepeat, maxRepeat, anchored],
-  enabled: () => true,
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -356,6 +356,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'regex-build'"
             @run="run"
@@ -370,7 +371,7 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :verdict="verdict"

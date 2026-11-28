@@ -183,7 +183,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="domain === '' || value === ''"
+            :disabled="domain.trim() === '' || value.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -201,7 +201,7 @@ function fillExample(): void {
         :error="error"
         :title="t('tools.caa-gen.results.output')"
         :views="views"
-        download-filename="caa-zone.txt"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

@@ -60,6 +60,9 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<I
 
 const running = computed(() => state.value === 'loading')
 
+/** 是否具备运行条件：待校验的号码不能为空。 */
+const canRun = computed(() => value.value.trim() !== '')
+
 /** 结果文本：规范化后的值或失败原因。 */
 const resultText = computed(() => {
   if (!data.value) {
@@ -109,7 +112,7 @@ useAutoRun({
   slug: 'id-validator',
   run,
   watch: [type, value],
-  enabled: () => value.value.trim() !== '',
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -187,6 +190,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'id-validator'"
             @run="run"

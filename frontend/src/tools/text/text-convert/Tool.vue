@@ -124,8 +124,14 @@ function styleText(raw: string): string {
   return matched === undefined ? styleLabel('') : styleLabel(matched)
 }
 
+/** 空白输入不可运行：不发请求，运行按钮同时置灰。 */
+const canRun = computed(() => input.value.trim() !== '')
+
 /** 运行当前输入。 */
 function run(): void {
+  if (!canRun.value) {
+    return
+  }
   void execute({
     input: { data: input.value },
     style: style.value,
@@ -138,7 +144,7 @@ useAutoRun({
   slug: 'text-convert',
   run,
   watch: [input, style, separator],
-  enabled: () => input.value !== '',
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -233,6 +239,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'text-convert'"
             @run="run"
@@ -247,6 +254,7 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
+        :copyable="false"
         :text="resultText"
         :meta="meta"
         :error="error"

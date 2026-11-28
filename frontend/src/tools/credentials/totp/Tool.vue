@@ -71,9 +71,6 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<T
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：验证码。 */
-const resultText = computed(() => data.value?.code ?? '')
-
 /** 摘要卡片：3 项关键字段。 */
 const stats = computed(() =>
   buildSummary(
@@ -108,8 +105,27 @@ const verdict = computed(() => {
 
 const faq = computed<FaqItem[]>(() => tm('tools.totp.faq') as FaqItem[])
 
+/**
+ * 必填项是否缺失。
+ *
+ * 空白输入不该打到后端：生成要密钥，校验还要验证码。
+ */
+const missingInput = computed(() => {
+  if (secret.value.trim() === '') {
+    return true
+  }
+  return operation.value === 'verify' && code.value.trim() === ''
+})
+
 /** 运行当前输入。 */
 function run(): void {
+  // 输入框的回车快捷键绕过 RunBar 的 disabled，因此这里再守一道。
+  if (secret.value.trim() === '') {
+    return
+  }
+  if (operation.value === 'verify' && code.value.trim() === '') {
+    return
+  }
   void execute({
     operation: operation.value,
     secret: secret.value,
@@ -127,7 +143,7 @@ useAutoRun({
   slug: 'totp',
   run,
   watch: [operation, secret, algorithm, digits, period, timestamp, code, window],
-  enabled: () => secret.value.trim() !== '',
+  enabled: () => secret.value.trim() !== '' && !(operation.value === 'verify' && code.value.trim() === ''),
 })
 
 /** 重置表单与结果。 */
@@ -276,6 +292,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="missingInput"
             :examples="EXAMPLES"
             :slug="'totp'"
             @run="run"
@@ -290,12 +307,12 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :verdict="verdict"
         :views="views"
         :title="t('tools.totp.results.code')"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

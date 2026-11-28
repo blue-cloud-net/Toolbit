@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n'
 
 import MaterialInput from '@/components/tool/MaterialInput.vue'
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
+import KeyValueTable, { type KeyValueRow } from '@/components/tool/KeyValueTable.vue'
 import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
@@ -113,16 +114,13 @@ const resultText = computed(() => {
 
 const faq = computed<FaqItem[]>(() => tm('tools.crl-parse.faq') as FaqItem[])
 
-/** 统计卡片。 */
+/** 统计卡片（只放短值）。 */
 const stats = computed<StatGridItem[]>(() => {
   const result = data.value
   if (!result) {
     return []
   }
   return [
-    { label: t('tools.crl-parse.results.issuer'), value: result.issuerText, wide: true },
-    { label: t('tools.crl-parse.results.thisUpdate'), value: result.thisUpdate },
-    { label: t('tools.crl-parse.results.nextUpdate'), value: result.nextUpdate },
     {
       label: t('tools.crl-parse.results.signatureAlgorithm'),
       value: result.signatureAlgorithm,
@@ -135,6 +133,19 @@ const stats = computed<StatGridItem[]>(() => {
       value: String(result.revoked.length),
       level: result.revoked.length > 0 ? ('warning' as const) : ('success' as const),
     },
+  ]
+})
+
+/** 明细行（签发者 DN、时间串等长值）。 */
+const detailRows = computed<KeyValueRow[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  return [
+    { label: t('tools.crl-parse.results.issuer'), value: result.issuerText },
+    { label: t('tools.crl-parse.results.thisUpdate'), value: result.thisUpdate },
+    { label: t('tools.crl-parse.results.nextUpdate'), value: result.nextUpdate },
   ]
 })
 
@@ -212,7 +223,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="input === ''"
+            :disabled="input.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -233,14 +244,13 @@ function fillExample(): void {
         :views="views"
         :use-as-input="useAsInput"
         hide-text
-        download-filename="crl.txt"
         @retry="run"
       >
         <template #view="{ viewId }">
-          <StatGrid
-            v-if="viewId === 'summary'"
-            :items="stats"
-          />
+          <template v-if="viewId === 'summary'">
+            <StatGrid :items="stats" />
+            <KeyValueTable :rows="detailRows" />
+          </template>
 
           <DataTable
             v-else-if="viewId === 'revoked'"

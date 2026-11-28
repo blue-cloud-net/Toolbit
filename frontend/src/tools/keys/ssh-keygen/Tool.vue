@@ -59,9 +59,6 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<S
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：私钥。 */
-const resultText = computed(() => data.value?.privateKey ?? '')
-
 /** 摘要卡片：4 项关键字段。 */
 const stats = computed(() =>
   buildSummary(
@@ -78,7 +75,7 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 私钥 / 公钥。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary' },
+  { id: 'summary', label: t('tools.ssh-keygen.views.summary') },
   { id: 'key' },
   { id: 'publicKey' },
 ])
@@ -88,8 +85,20 @@ const activeView = ref('summary')
 
 const faq = computed<FaqItem[]>(() => tm('tools.ssh-keygen.faq') as FaqItem[])
 
+/**
+ * 必填项是否缺失。
+ *
+ * 注释会写进公钥（`ssh-rsa AAAA… comment`），是这份密钥材料的组成部分：
+ * 空白输入不该打到后端。
+ */
+const missingInput = computed(() => comment.value.trim() === '')
+
 /** 运行当前输入。 */
 function run(): void {
+  // 输入框的回车快捷键绕过 RunBar 的 disabled，因此这里再守一道。
+  if (comment.value.trim() === '') {
+    return
+  }
   void execute({
     algorithm: algorithm.value,
     bits: bits.value,
@@ -179,6 +188,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="missingInput"
             :examples="EXAMPLES"
             :slug="'ssh-keygen'"
             @run="run"
@@ -193,11 +203,11 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :views="views"
         :title="t('tools.ssh-keygen.results.privateKey')"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

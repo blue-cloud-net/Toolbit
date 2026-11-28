@@ -118,7 +118,6 @@ const {
 } = useToolRun<SecretGenResult>({ slug: 'secret-gen' })
 
 const running = computed(() => state.value === 'loading')
-const resultText = computed(() => (data.value?.secrets ?? []).join('\n'))
 
 /** 摘要卡片：4 项关键字段。 */
 const stats = computed(() =>
@@ -598,11 +597,11 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.secret-gen.results.secrets')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

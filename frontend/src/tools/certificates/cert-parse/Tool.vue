@@ -242,7 +242,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="cert === ''"
+            :disabled="cert.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -262,6 +262,7 @@ function fillExample(): void {
         :title="t('tools.cert-parse.results.info')"
         :views="views"
         :use-as-input="useAsInput"
+        :copyable="false"
         download-filename="certificate-summary.txt"
         @retry="run"
       >
@@ -281,11 +282,14 @@ function fillExample(): void {
           >
             <div class="product-wrap__head">
               <span class="product-wrap__label">{{ t('tools.cert-parse.results.textView') }}</span>
-              <DownloadButton
-                filename="certificate.txt"
-                :content="data.textView"
-                mime="text/plain;charset=utf-8"
-              />
+              <div class="product-wrap__actions">
+                <CopyButton :text="data.textView" />
+                <DownloadButton
+                  filename="certificate.txt"
+                  :content="data.textView"
+                  mime="text/plain;charset=utf-8"
+                />
+              </div>
             </div>
             <pre class="product"><code>{{ data.textView }}</code></pre>
           </div>

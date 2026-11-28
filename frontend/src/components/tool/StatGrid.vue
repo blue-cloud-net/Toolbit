@@ -8,6 +8,8 @@
  * 每张卡片一个字段；值用等宽字体，语义级别决定颜色。
  * 纯 CSS 网格（`auto-fit`），不引任何图表库。
  */
+import CopyButton from '@/components/tool/CopyButton.vue'
+
 /** 卡片语义级别。 */
 export type StatGridLevel = 'success' | 'danger' | 'warning' | 'info' | 'muted'
 
@@ -30,6 +32,14 @@ export interface StatGridItem {
    * 挤在半宽的格子里会被折成好几行，读起来像乱码。
    */
   wide?: boolean
+  /**
+   * 是否给这张卡片配一个复制按钮。
+   *
+   * 只在**这个值本身就是用户要拿走的东西**时才打开
+   * （如国际化域名转换后的域名、证书指纹）。
+   * 指标类数值（计数、耗时）不需要复制。
+   */
+  copyable?: boolean
 }
 
 withDefaults(
@@ -58,7 +68,15 @@ withDefaults(
         item.wide ? 'stat-grid__card--wide' : '',
       ]"
     >
-      <span class="stat-grid__label">{{ item.label }}</span>
+      <div class="stat-grid__head">
+        <span class="stat-grid__label">{{ item.label }}</span>
+        <CopyButton
+          v-if="item.copyable"
+          class="stat-grid__copy"
+          size="small"
+          :text="item.value"
+        />
+      </div>
       <span
         class="stat-grid__value"
         :class="item.mono === false ? '' : 'tb-mono'"
@@ -102,6 +120,15 @@ withDefaults(
 .stat-grid__label {
   font-size: var(--tb-font-2xs);
   color: var(--tb-text-tertiary);
+}
+
+/* 卡片标题行：标签在左，复制按钮在右 */
+.stat-grid__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tb-space-2);
+  min-height: 22px;
 }
 
 .stat-grid__value {

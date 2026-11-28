@@ -68,17 +68,6 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<C
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：各格式的颜色值。 */
-const resultText = computed(() => {
-  const result = data.value
-  if (!result) {
-    return ''
-  }
-  return FORMATS.filter((format) => result[format] !== '')
-    .map((format) => `${format}\t${result[format]}`)
-    .join('\n')
-})
-
 const faq = computed<FaqItem[]>(() => tm('tools.color-convert.faq') as FaqItem[])
 
 /** 统计卡片：对比度与深色标记。 */
@@ -223,6 +212,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="input.trim() === ''"
             :examples="EXAMPLES"
             :slug="'color-convert'"
             @run="run"
@@ -236,10 +226,10 @@ function fillExample(index: number): void {
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.color-convert.results.colors')"
+        :copyable="false"
         hide-text
         @retry="run"
       >

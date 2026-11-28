@@ -242,11 +242,11 @@ const extKeyUsageChips = computed<FilterChipOption[]>(() =>
 /** from-cert 模式下必须提供源证书与配对私钥。 */
 const runnable = computed(() => {
   if (mode.value === 'from-cert') {
-    return certificate.value !== '' && existingKey.value !== ''
+    return certificate.value.trim() !== '' && existingKey.value.trim() !== ''
   }
   // 勾了「使用已有私钥」就必须真的填一把，否则服务端会报缺少密钥。
   if (useExisting.value) {
-    return existingKey.value !== ''
+    return existingKey.value.trim() !== ''
   }
   return true
 })
@@ -396,27 +396,6 @@ const views = computed<ResultView[]>(() => {
 /** 当前页签。 */
 const activeView = ref('summary')
 
-/** 结果文本：结构化摘要 + 产物（全文复制 / 下载的数据源）。 */
-const resultText = computed(() => {
-  const result = data.value
-  if (!result) {
-    return ''
-  }
-  const head = [
-    `${t('tools.csr-gen.results.subject')}: ${result.info.subjectText}`,
-    `${t('tools.csr-gen.results.sans')}: ${sanText(result.info.sans) || '-'}`,
-    `${t('tools.csr-gen.results.key')}: ${keyText(result)}`,
-    `${t('tools.csr-gen.results.signatureValid')}: ${result.info.signatureValid}`,
-    `${t('tools.csr-gen.results.fingerprint')}: ${result.info.fingerprintSha256}`,
-    '',
-    result.csrPem,
-  ]
-  if (result.privateKeyPem) {
-    head.push('', result.privateKeyPem)
-  }
-  return head.join('\n')
-})
-
 const faq = computed<FaqItem[]>(() => tm('tools.csr-gen.faq') as FaqItem[])
 
 /** 密钥的单行描述。 */
@@ -440,25 +419,18 @@ function basicConstraintsText(value: CSRGenResult['info']['basicConstraints']): 
   return value.pathLen >= 0 ? `CA:TRUE, pathlen:${value.pathLen}` : 'CA:TRUE'
 }
 
-/** 摘要统计卡片。 */
+/** 摘要统计卡片（只放短值）。 */
 const stats = computed<StatGridItem[]>(() => {
   const result = data.value
   if (!result) {
     return []
   }
   const items: StatGridItem[] = [
-    { label: t('tools.csr-gen.results.subject'), value: result.info.subjectText, wide: true },
     { label: t('tools.csr-gen.results.key'), value: keyText(result) },
     {
       label: t('tools.csr-gen.results.signatureValid'),
       value: result.info.signatureValid ? t('tools.common.verdict.pass') : t('tools.common.verdict.fail'),
       level: result.info.signatureValid ? ('success' as const) : ('danger' as const),
-    },
-    { label: t('tools.csr-gen.results.fingerprint'), value: result.info.fingerprintSha256, wide: true },
-    {
-      label: t('tools.csr-gen.results.publicKeyFingerprint'),
-      value: result.publicKeyFingerprint || '-',
-      wide: true,
     },
     {
       label: t('tools.csr-gen.results.signatureAlgorithm'),
@@ -501,6 +473,23 @@ const extensionRows = computed<KeyValueRow[]>(() => {
       label: t('tools.csr-gen.results.digest'),
       value: result.digest || t('tools.csr-gen.options.digests.auto'),
     },
+  ]
+})
+
+/** 摘要页签里的明细行：主体 DN、指纹与扩展信息。 */
+const detailRows = computed<KeyValueRow[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  return [
+    { label: t('tools.csr-gen.results.subject'), value: result.info.subjectText },
+    { label: t('tools.csr-gen.results.fingerprint'), value: result.info.fingerprintSha256 },
+    {
+      label: t('tools.csr-gen.results.publicKeyFingerprint'),
+      value: result.publicKeyFingerprint || '-',
+    },
+    ...extensionRows.value,
   ]
 })
 
@@ -1084,18 +1073,18 @@ function fillExample(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.csr-gen.results.output')"
         :views="views"
+        :copyable="false"
         hide-text
         @retry="run"
       >
         <template #view="{ viewId }">
           <template v-if="viewId === 'summary'">
             <StatGrid :items="stats" />
-            <KeyValueTable :rows="extensionRows" />
+            <KeyValueTable :rows="detailRows" />
           </template>
 
           <ProductText

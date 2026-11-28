@@ -87,18 +87,15 @@ const profileOptions: Profile[] = ['uts46', 'transitional', 'registration']
 /** 原始 JSON（作为「原文」视图）。 */
 const rawJson = computed(() => (data.value ? JSON.stringify(data.value, null, 2) : ''))
 
-/** 结果文本。 */
-const resultText = computed(() => data.value?.output ?? '')
-
 /** 常见问题。 */
 const faq = computed<FaqItem[]>(() => tm('tools.idn-convert.faq') as FaqItem[])
 
 /** 结果页签：摘要 / 标签 / 问题 / 原文。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary' },
-  { id: 'labels' },
-  { id: 'findings' },
-  { id: 'raw' },
+  { id: 'summary', label: t('tools.idn-convert.views.summary') },
+  { id: 'labels', label: t('tools.idn-convert.views.labels') },
+  { id: 'findings', label: t('tools.idn-convert.views.findings') },
+  { id: 'raw', label: t('tools.idn-convert.views.raw') },
 ])
 
 /** 当前页签。 */
@@ -111,7 +108,13 @@ const stats = computed<StatGridItem[]>(() => {
     return []
   }
   return [
-    { label: t('tools.idn-convert.results.output'), value: result.output || '—', wide: true },
+    {
+      label: t('tools.idn-convert.results.output'),
+      value: result.output || '—',
+      wide: true,
+      // 转换结果本身就是用户要拿走的东西，复制按钮放在它旁边。
+      copyable: result.output !== '',
+    },
     {
       label: t('tools.idn-convert.results.direction'),
       value: t(`tools.idn-convert.options.direction.${result.direction}`),
@@ -284,13 +287,10 @@ function reset(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.idn-convert.results.output')"
         :views="views"
-        download-filename="idn-convert.json"
-        download-mime="application/json;charset=utf-8"
         @retry="run"
       >
         <template #view="{ viewId }">

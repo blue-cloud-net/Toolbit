@@ -16,6 +16,7 @@ import { useI18n } from 'vue-i18n'
 import CertChainTable from '@/components/tool/CertChainTable.vue'
 import CertDetailDialog, { type CertDetailPayload } from '@/components/tool/CertDetailDialog.vue'
 import CopyButton from '@/components/tool/CopyButton.vue'
+import KeyValueTable, { type KeyValueRow } from '@/components/tool/KeyValueTable.vue'
 import MaterialInput from '@/components/tool/MaterialInput.vue'
 import DownloadButton from '@/components/tool/DownloadButton.vue'
 import ResultPanel, { type ResultView, type Verdict } from '@/components/tool/ResultPanel.vue'
@@ -114,21 +115,53 @@ const verdict = computed<Verdict | null>(() => {
   return { level: 'success', label: t('tools.common.verdict.pass') }
 })
 
-/** 摘要统计卡片。 */
+/**
+ * 摘要统计卡片：**只放短值**。
+ *
+ * 与「证书解析」页同版式：摘要分两段 —— 上半段是几张关键指标卡，
+ * 下半段是明细表。卡片数量控制在 4 张以内，横向才排得下。
+ *
+ * 「连接判定依据」与「连接已验证」原本是两张卡，内容其实是同一件事的
+ * 结论与依据，这里合并成一张：值给结论，依据放 hint。
+ */
 const stats = computed<StatGridItem[]>(() => {
   const result = data.value
   if (!result) {
     return []
   }
-  const broken = result.chain.filter((cert) => !cert.link.ok).length
   const state = linkState(result.linkBasis, result.linkVerified)
-  const items: StatGridItem[] = [
+  const basis = result.linkBasis
+    ? t(`tools.common.cert.link.basis.${linkBasisKey(result.linkBasis)}`)
+    : t('tools.common.cert.link.state.notChecked')
+  return [
     { label: t('tools.cert-chain-parse.results.count'), value: String(result.count) },
     {
       label: t('tools.cert-chain-parse.results.ordered'),
       value: result.ordered ? t('common.states.yes') : t('common.states.no'),
       level: result.ordered ? ('success' as const) : ('warning' as const),
     },
+    {
+      label: t('tools.cert-chain-parse.results.signaturesVerified'),
+      value: String(result.signaturesVerified ?? 0),
+      level: state === 'notChecked' ? ('muted' as const) : ('success' as const),
+    },
+    {
+      label: t('tools.cert-chain-parse.results.linkVerified'),
+      value: t(`tools.common.cert.link.state.${state}`),
+      hint: `${t('tools.cert-chain-parse.results.linkBasis')}: ${basis}`,
+      level: linkStateLevel(state),
+    },
+  ]
+})
+
+/** 明细表：链级结论（布尔与计数），放在卡片区下方。 */
+const detailRows = computed<KeyValueRow[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  const broken = result.chain.filter((cert) => !cert.link.ok).length
+  return [
     {
       label: t('tools.cert-chain-parse.results.missingRoot'),
       value: result.missingRoot ? t('common.states.yes') : t('common.states.no'),
@@ -143,25 +176,7 @@ const stats = computed<StatGridItem[]>(() => {
       value: String(broken),
       level: broken > 0 ? ('danger' as const) : ('success' as const),
     },
-    {
-      label: t('tools.cert-chain-parse.results.linkBasis'),
-      value: result.linkBasis
-        ? t(`tools.common.cert.link.basis.${linkBasisKey(result.linkBasis)}`)
-        : t('tools.common.cert.link.state.notChecked'),
-      level: linkStateLevel(state),
-    },
-    {
-      label: t('tools.cert-chain-parse.results.signaturesVerified'),
-      value: String(result.signaturesVerified ?? 0),
-      level: state === 'notChecked' ? ('muted' as const) : ('success' as const),
-    },
-    {
-      label: t('tools.cert-chain-parse.results.linkVerified'),
-      value: t(`tools.common.cert.link.state.${state}`),
-      level: linkStateLevel(state),
-    },
   ]
-  return items
 })
 
 /** 整链 PEM：按链序拼接（RFC 7468 严格形式，块间恰好一个换行）。 */
@@ -309,6 +324,11 @@ function fillExample(): void {
             class="chain-summary"
           >
             <StatGrid :items="stats" />
+            <KeyValueTable
+              class="chain-summary__details"
+              :rows="detailRows"
+              :copyable="false"
+            />
             <CertChainTable
               class="chain-summary__table"
               :chain="data.chain"

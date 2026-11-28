@@ -18,6 +18,7 @@ import { useI18n } from 'vue-i18n'
 
 import MaterialInput from '@/components/tool/MaterialInput.vue'
 import KeyInput from '@/components/tool/KeyInput.vue'
+import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
@@ -100,29 +101,18 @@ function sanList(): string[] {
     .filter((item) => item !== '')
 }
 
-/** 结果文本。 */
-const resultText = computed(() => {
-  const result = data.value
-  if (!result) {
-    return ''
-  }
-  const head = [
-    `${t('tools.cert-gen.results.subject')}: ${result.subjectText}`,
-    `${t('tools.cert-gen.results.issuer')}: ${result.issuerText}`,
-    `${t('tools.cert-gen.results.serial')}: ${result.serial}`,
-    `${t('tools.cert-gen.results.notBefore')}: ${result.notBefore}`,
-    `${t('tools.cert-gen.results.notAfter')}: ${result.notAfter}`,
-    '',
-    result.certPem,
-  ]
-  for (const pem of result.chainPem.slice(1)) {
-    head.push('', pem)
-  }
-  if (result.privateKeyPem) {
-    head.push('', result.privateKeyPem)
-  }
-  return head.join('\n')
-})
+/**
+ * 必填项是否齐全。
+ *
+ * 主体名必填；CA 模式还需要签发者证书与私钥，
+ * 否则请求会被后端以 `missing_field` 拒绝。
+ */
+const canRun = computed(
+  () =>
+    cn.value.trim() !== '' &&
+    (signMode.value !== 'ca' ||
+      (issuerCert.value.trim() !== '' && issuerKey.value.trim() !== '')),
+)
 
 const faq = computed<FaqItem[]>(() => tm('tools.cert-gen.faq') as FaqItem[])
 
@@ -150,9 +140,9 @@ const stats = computed<StatGridItem[]>(() => {
   }
   const key = result.keyCurve ? `${result.keyType} ${result.keyCurve}` : `${result.keyType} ${result.keyBits}`
   return [
-    { label: t('tools.cert-gen.results.subject'), value: result.subjectText },
-    { label: t('tools.cert-gen.results.issuer'), value: result.issuerText },
-    { label: t('tools.cert-gen.results.serial'), value: result.serial },
+    { label: t('tools.cert-gen.results.subject'), value: result.subjectText, wide: true, copyable: true },
+    { label: t('tools.cert-gen.results.issuer'), value: result.issuerText, wide: true, copyable: true },
+    { label: t('tools.cert-gen.results.serial'), value: result.serial, wide: true, copyable: true },
     { label: t('tools.cert-gen.results.notBefore'), value: result.notBefore },
     { label: t('tools.cert-gen.results.notAfter'), value: result.notAfter },
     { label: t('tools.cert-gen.results.key'), value: key },
@@ -173,6 +163,25 @@ function productText(viewId: string): string {
   }
   if (viewId === 'key') {
     return result.privateKeyPem
+  }
+  return ''
+}
+
+/** 产物页签的展示名。 */
+function productLabel(viewId: string): string {
+  return views.value.find((item) => item.id === viewId)?.label ?? ''
+}
+
+/** 产物页签的下载文件名。 */
+function productFilename(viewId: string): string {
+  if (viewId === 'cert') {
+    return 'certificate.pem'
+  }
+  if (viewId === 'chain') {
+    return 'chain.pem'
+  }
+  if (viewId === 'key') {
+    return 'private-key.pem'
   }
   return ''
 }
@@ -420,7 +429,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="cn === ''"
+            :disabled="!canRun"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -433,11 +442,11 @@ function fillExample(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.cert-gen.results.output')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">
@@ -445,10 +454,13 @@ function fillExample(): void {
             v-if="viewId === 'summary'"
             :items="stats"
           />
-          <pre
+          <ProductText
             v-else-if="productText(viewId) !== ''"
-            class="product"
-          ><code>{{ productText(viewId) }}</code></pre>
+            :label="productLabel(viewId)"
+            :content="productText(viewId)"
+            :filename="productFilename(viewId)"
+            mime="application/x-pem-file"
+          />
         </template>
       </ResultPanel>
     </template>
@@ -476,19 +488,3 @@ function fillExample(): void {
     </template>
   </ToolPageLayout>
 </template>
-
-<style scoped>
-.product {
-  margin: 0;
-  padding: var(--tb-space-3);
-  overflow-x: auto;
-  font-family: var(--tb-font-mono);
-  font-size: var(--tb-font-sm);
-  line-height: 1.6;
-  color: var(--tb-text);
-  white-space: pre-wrap;
-  word-break: break-all;
-  background: var(--tb-bg-sunken);
-  border-radius: var(--tb-radius-control);
-}
-</style>

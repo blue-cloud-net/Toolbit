@@ -94,10 +94,16 @@ const stats = computed<StatGridItem[]>(() => {
   }
   const items: StatGridItem[] = [
     { label: t('tools.ecdh.results.curve'), value: d.curve },
-    { label: t('tools.ecdh.results.sharedSecret'), value: d.sharedSecret },
+    // 共享密钥与派生密钥都是长值：整行展示，并各自可复制。
+    { label: t('tools.ecdh.results.sharedSecret'), value: d.sharedSecret, wide: true, copyable: true },
   ]
   if (d.derivedKey) {
-    items.push({ label: t('tools.ecdh.results.derivedKey'), value: d.derivedKey })
+    items.push({
+      label: t('tools.ecdh.results.derivedKey'),
+      value: d.derivedKey,
+      wide: true,
+      copyable: true,
+    })
   }
   return items
 })
@@ -269,6 +275,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="privateKey.trim() === '' || peerPublicKey.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -284,6 +291,7 @@ function fillExample(): void {
         :meta="meta"
         :error="error"
         :title="t('tools.ecdh.results.sharedSecret')"
+        :copyable="false"
         hide-text
         @retry="run"
       >

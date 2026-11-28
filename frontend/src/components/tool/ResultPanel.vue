@@ -90,6 +90,18 @@ const props = withDefaults(
     state: RunState
     /** 可复制的文本结果。 */
     text?: string
+    /**
+     * 是否在结果总框渲染「复制全部」。
+     *
+     * 总框复制**只对「整个结果就是一段可复制的文本」有意义**：
+     * 产物在结果区里已有专门的复制按钮（`ProductText`、表格行内复制）时，
+     * 总框再挂一个复制的是同一份内容，纯属重复；
+     * 结果是一堆指标与表格时，拼接出来的文本也没有整体复制的价值。
+     *
+     * 因此默认开启（保持既有工具的观感），**没有整体复制价值**的工具
+     * 显式传 `:copyable="false"` 关掉，改由具体项自己提供复制。
+     */
+    copyable?: boolean
     /** 结果标题；缺省使用「结果」。 */
     title?: string
     /** 执行元信息。 */
@@ -106,6 +118,13 @@ const props = withDefaults(
     useAsInput?: ((text: string) => boolean) | null
     /** 下载文件名；给出时在标题栏渲染下载按钮。 */
     downloadFilename?: string
+    /**
+     * 下载内容；缺省用 `text`。
+     *
+     * 工具的**正文**与**产物**不是同一份内容时（如「摘要 + 原始 JSON」），
+     * 用它给出真正的产物，避免下载到的是摘要却挂了产物的文件名与 MIME。
+     */
+    downloadContent?: string
     /** 下载内容的 MIME 类型。 */
     downloadMime?: string
     /**
@@ -120,6 +139,7 @@ const props = withDefaults(
   }>(),
   {
     text: '',
+    copyable: true,
     title: undefined,
     meta: null,
     error: null,
@@ -128,6 +148,7 @@ const props = withDefaults(
     verdict: null,
     useAsInput: null,
     downloadFilename: undefined,
+    downloadContent: undefined,
     downloadMime: 'text/plain;charset=utf-8',
     downloadBase64: '',
     views: () => [],
@@ -167,6 +188,14 @@ const durationText = computed(() => {
   const ms = props.meta?.durationMs
   return typeof ms === 'number' ? t('tools.common.result.duration', { ms }) : ''
 })
+
+/**
+ * 下载内容：优先用工具给出的产物，缺省用正文。
+ *
+ * 工具的正文（摘要、指标拼成的文本）与产物（原始 JSON、PEM……）
+ * 不是同一份时，由 `downloadContent` 给出产物，避免下载到的是正文。
+ */
+const downloadPayload = computed(() => props.downloadContent ?? props.text)
 
 /** 把结果回填到输入区。 */
 function onUseAsInput(): void {
@@ -237,9 +266,9 @@ watch(
           class="result__duration"
         >{{ durationText }}</span>
         <DownloadButton
-          v-if="downloadFilename && state === 'success' && (text !== '' || downloadBase64 !== '')"
+          v-if="downloadFilename && state === 'success' && (downloadPayload !== '' || downloadBase64 !== '')"
           :filename="downloadFilename"
-          :content="text"
+          :content="downloadPayload"
           :base64="downloadBase64"
           :mime="downloadMime"
         />
@@ -252,7 +281,7 @@ watch(
           {{ t('tools.common.result.useAsInput') }}
         </ElButton>
         <CopyButton
-          v-if="state === 'success' && text !== ''"
+          v-if="copyable && state === 'success' && text !== ''"
           :text="text"
         />
       </div>

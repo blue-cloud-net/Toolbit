@@ -296,6 +296,8 @@ onBeforeUnmount(() => {
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--tb-radius-control);
+  /* 顶栏图标按钮保持扁平：不叠阴影，避免在浅色顶栏上出现「浮起」的观感。 */
+  box-shadow: none;
   cursor: pointer;
   transition: background var(--tb-transition), color var(--tb-transition);
 }

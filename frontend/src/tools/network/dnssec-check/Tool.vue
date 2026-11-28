@@ -63,24 +63,12 @@ const rawJson = computed(() =>
   data.value?.dnssec ? JSON.stringify(data.value.dnssec, null, 2) : '',
 )
 
-/** 结果文本：逐行给出主要字段。 */
-const resultText = computed(() => {
-  const dnssec = data.value?.dnssec
-  if (!dnssec) {
-    return ''
-  }
-  const lines = [
-    `domain: ${data.value?.domain ?? ''}`,
-    `supported: ${String(dnssec.supported)}`,
-    `dnssecEnabled: ${String(dnssec.dnssecEnabled)}`,
-    `dsPresent: ${String(dnssec.dsPresent)}`,
-    `sigPresent: ${String(dnssec.sigPresent)}`,
-  ]
-  for (const item of dnssec.chainOfTrust) {
-    lines.push(`  ${item}`)
-  }
-  return lines.join('\n')
-})
+/**
+ * 结果总框**不**提供「复制全部」。
+ *
+ * 结果是「是否启用 DNSSEC」一组结论加上信任链明细：
+ * 结论卡片与信任链表格已逐项提供复制/查看手段，原始 JSON 由「原始结果」页签下载。
+ */
 
 const faq = computed<FaqItem[]>(() => tm('tools.dnssec-check.faq') as FaqItem[])
 
@@ -210,13 +198,11 @@ function reset(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.dnssec-check.results.output')"
         :views="views"
-        download-filename="dnssec-check.json"
-        download-mime="application/json;charset=utf-8"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

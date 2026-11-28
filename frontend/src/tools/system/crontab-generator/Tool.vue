@@ -181,8 +181,17 @@ function browserTimezone(): string {
   }
 }
 
+/**
+ * 空白输入不可运行：只有「粘贴表达式」模式有自由文本输入，
+ * 表达式为空时不发请求，运行按钮同时置灰。
+ */
+const canRun = computed(() => mode.value !== 'paste' || expression.value.trim() !== '')
+
 /** 运行当前输入。 */
 function run(): void {
+  if (!canRun.value) {
+    return
+  }
   if (mode.value === 'paste') {
     void execute({
       mode: 'paste',
@@ -253,6 +262,7 @@ useAutoRun({
   slug: 'crontab-generator',
   run,
   watch: [mode, preset, minute, hour, dayOfMonth, month, dayOfWeek, expression, command, timezone, count],
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -514,6 +524,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'crontab-generator'"
             @run="run"

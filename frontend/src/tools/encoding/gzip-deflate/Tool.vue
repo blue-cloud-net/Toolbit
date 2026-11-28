@@ -135,6 +135,10 @@ const ratioText = computed(() => {
 
 /** 运行当前输入。 */
 function run(): void {
+  // 空白输入不发请求：按钮、快捷键与自动运行都走这里，统一在前端拦下。
+  if (input.value.trim() === '') {
+    return
+  }
   void execute({
     operation: operation.value,
     format: format.value,
@@ -300,6 +304,7 @@ function onKeydown(event: KeyboardEvent): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="input.trim() === ''"
             :examples="EXAMPLES"
             :slug="'gzip-deflate'"
             @run="run"
@@ -320,6 +325,7 @@ function onKeydown(event: KeyboardEvent): void {
         :views="views"
         :title="t('tools.gzip-deflate.results.output')"
         :use-as-input="useAsInput"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

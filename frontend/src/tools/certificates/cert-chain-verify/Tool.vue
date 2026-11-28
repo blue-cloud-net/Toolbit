@@ -290,7 +290,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="bundle === ''"
+            :disabled="bundle.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -308,6 +308,7 @@ function fillExample(): void {
         :verdict="verdict"
         :title="t('tools.cert-chain-verify.results.info')"
         :use-as-input="useAsInput"
+        :copyable="false"
         hide-text
         @retry="run"
       >

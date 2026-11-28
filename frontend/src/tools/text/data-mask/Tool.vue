@@ -68,8 +68,8 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<D
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：脱敏后的内容。 */
-const resultText = computed(() => data.value?.masked ?? '')
+/** 是否具备运行条件：待脱敏的文本不能为空。 */
+const canRun = computed(() => text.value.trim() !== '')
 
 /** 摘要卡片：1 项关键字段。 */
 const stats = computed(() =>
@@ -136,7 +136,7 @@ useAutoRun({
   slug: 'data-mask',
   run,
   watch: [text, types, position, keepCount],
-  enabled: () => text.value.trim() !== '',
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -253,6 +253,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'data-mask'"
             @run="run"
@@ -267,7 +268,7 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :verdict="verdict"

@@ -156,6 +156,10 @@ watch(operation, () => {
 
 /** 运行当前输入。 */
 function run(): void {
+  // 空白输入不发请求：按钮、快捷键与自动运行都走这里，统一在前端拦下。
+  if (input.value.trim() === '') {
+    return
+  }
   void execute(buildPayload(form.value))
 }
 
@@ -190,7 +194,7 @@ useAutoRun({
   slug: 'base64',
   run,
   watch: [operation, input, inputEncoding, variant, padding, outputEncoding, targetVariant],
-  enabled: () => input.value !== '',
+  enabled: () => input.value.trim() !== '',
 })
 
 /** 重置表单与结果。 */
@@ -393,6 +397,7 @@ function onKeydown(event: KeyboardEvent): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="input.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -411,6 +416,7 @@ function onKeydown(event: KeyboardEvent): void {
         :title="t('tools.base64.results.output')"
         :use-as-input="useAsInput"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

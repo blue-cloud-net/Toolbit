@@ -143,6 +143,21 @@ const verdict = computed(() => {
     : { level: 'danger' as const, label: t('tools.common.verdict.fail') }
 })
 
+/**
+ * 必填项是否缺失。
+ *
+ * 空白输入不该打到后端：签名要原文 + 私钥，验签要原文 + 公钥 + 签名。
+ */
+const missingInput = computed(() => {
+  if (message.value.trim() === '') {
+    return true
+  }
+  if (operation.value === 'sign') {
+    return key.value.trim() === ''
+  }
+  return publicKey.value.trim() === '' || signature.value.trim() === ''
+})
+
 /** 运行当前输入。 */
 function run(): void {
   const payload: Record<string, unknown> = {
@@ -365,6 +380,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="missingInput"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -382,6 +398,7 @@ function fillExample(): void {
         :error="error"
         :verdict="verdict"
         :title="t('tools.signature.results.output')"
+        :copyable="false"
         :use-as-input="useAsInput"
         :views="views"
         @retry="run"

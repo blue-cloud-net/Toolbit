@@ -90,10 +90,8 @@ const formatRows = computed<KeyValueRow[]>(() =>
   })),
 )
 
-/** 结果文本：逐行给出「格式名 + 取值」，便于整体复制。 */
-const resultText = computed(() =>
-  formatRows.value.map((row) => `${row.label}\t${row.value}`).join('\n'),
-)
+/** 是否具备运行条件：待换算的时间戳不能为空。 */
+const canRun = computed(() => value.value.trim() !== '')
 
 const faq = computed<FaqItem[]>(() => tm('tools.timestamp.faq') as FaqItem[])
 
@@ -112,6 +110,7 @@ useAutoRun({
   slug: 'timestamp',
   run,
   watch: [operation, value, unit, timezone],
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -135,14 +134,6 @@ function fillExample(index: number): void {
   timezone.value = example.timezone
   resetRun()
 }
-
-/** Ctrl / ⌘ + Enter 触发运行。 */
-function onKeydown(event: KeyboardEvent): void {
-  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-    event.preventDefault()
-    run()
-  }
-}
 </script>
 
 <template>
@@ -160,7 +151,6 @@ function onKeydown(event: KeyboardEvent): void {
               autocomplete="off"
               placeholder="1700000000"
               :aria-label="t('tools.timestamp.fields.value')"
-              @keydown="(event) => onKeydown(event as KeyboardEvent)"
             />
           </label>
 
@@ -238,6 +228,7 @@ function onKeydown(event: KeyboardEvent): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'timestamp'"
             @run="run"
@@ -251,7 +242,7 @@ function onKeydown(event: KeyboardEvent): void {
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :title="t('tools.timestamp.results.output')"

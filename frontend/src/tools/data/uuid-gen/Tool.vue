@@ -54,6 +54,9 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<U
 
 const running = computed(() => state.value === 'loading')
 
+/** 是否具备运行条件：生成数量必须为正整数。 */
+const canRun = computed(() => Number.isFinite(count.value) && count.value > 0)
+
 /** 结果文本：每条一行。 */
 const resultText = computed(() => (data.value?.uuids ?? []).join('\n'))
 
@@ -190,6 +193,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'uuid-gen'"
             @run="run"

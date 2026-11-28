@@ -280,6 +280,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="key.trim() === '' || input.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -296,6 +297,7 @@ function fillExample(): void {
         :meta="meta"
         :error="error"
         :title="t('tools.asymmetric-crypt.results.output')"
+        :copyable="false"
         :use-as-input="useAsInput"
         :views="views"
         @retry="run"

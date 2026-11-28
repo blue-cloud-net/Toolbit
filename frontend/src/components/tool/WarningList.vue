@@ -3,11 +3,16 @@
  * 提示列表。
  *
  * 工具结果里的**提示条目**——生成配置的警告、规则集的备注、格式转换的告警——
- * 本质是「一串短文本，逐条可复制」。
+ * 本质是「一串短文本」，用单列表格逐条列出。
  *
- * 这类记录在四个工具里重复出现（`docker-compose-gen` / `nginx-config` /
- * `firewall-rules` / `markdown-convert`），因此共用本组件，
+ * 这类记录在多个工具里重复出现（`base64` / `encoding-convert` /
+ * `docker-compose-gen` / `nginx-config` / `firewall-rules` /
+ * `regex-build` / `regex-tester`），因此共用本组件，
  * 避免各工具各写一份列定义与表格样板。
+ *
+ * **默认不给每条提示配复制按钮**：提示是给人读的说明，不是产物 ——
+ * 逐条复制既没有意义，也会让提示区显得像一堆按钮。需要整体复制的
+ * 产物请走 `ResultPanel` 顶部或 `ProductText` 的复制按钮。
  *
  * 语义色与表格样式全部来自 `DataTable`，本组件不新增任何颜色。
  */
@@ -22,8 +27,10 @@ const props = withDefaults(
     label: string
     /** 无数据时的提示文案；传空串则不渲染空状态。 */
     empty?: string
+    /** 是否允许逐条复制；默认 `false`（说明类提示不需要复制）。 */
+    copyable?: boolean
   }>(),
-  { empty: '' },
+  { empty: '', copyable: false },
 )
 
 /** 列表列定义：单列，等宽字体。 */
@@ -44,7 +51,8 @@ const rows = computed<DataTableRow[]>(() =>
     class="table"
     :columns="columns"
     :rows="rows"
-    copy-column="note"
+    :copyable="copyable"
+    :copy-column="copyable ? 'note' : undefined"
     :empty="empty"
   />
 </template>

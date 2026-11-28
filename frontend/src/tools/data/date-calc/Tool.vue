@@ -91,6 +91,17 @@ const needsDateB = computed(
 /** 是否需要增减数量。 */
 const needsDays = computed(() => operation.value === 'add' || operation.value === 'sub')
 
+/** 是否具备运行条件：起止日期必填，增减数量操作才需要日期。 */
+const canRun = computed(() => {
+  if (dateA.value.trim() === '') {
+    return false
+  }
+  if (needsDateB.value && dateB.value.trim() === '') {
+    return false
+  }
+  return true
+})
+
 const faq = computed<FaqItem[]>(() => tm('tools.date-calc.faq') as FaqItem[])
 
 /** 解析整数输入；非法时返回 undefined。 */
@@ -130,6 +141,7 @@ useAutoRun({
   slug: 'date-calc',
   run,
   watch: [operation, dateA, dateB, days, unit, holidays],
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -297,6 +309,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'date-calc'"
             @run="run"

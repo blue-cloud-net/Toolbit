@@ -350,15 +350,11 @@ function handoffFields(candidate: HandoffCandidate): NextStepField[] {
   }))
 }
 
-/** 结果文本：可见端点逐行给出（制表符分隔）。 */
-const resultText = computed(() =>
-  visible.value
-    .map(
-      (entry) =>
-        `${entry.provider}\t${entry.proto}\t${entry.addr}\t${entry.family}\t${entry.note}`,
-    )
-    .join('\n'),
-)
+/**
+ * 结果总框**不**提供「复制全部」。
+ *
+ * 端点列表是表格型结果，表格已逐行提供复制按钮。
+ */
 
 /** 占位提示：直接用示例搜索词。 */
 const placeholder = EXAMPLES.map((example) => example.query).join(' / ')
@@ -419,11 +415,11 @@ const faq = computed<FaqItem[]>(() => tm('tools.dns-servers.faq') as FaqItem[])
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.dns-servers.results.list')"
         hide-text
+        :copyable="false"
         @retry="reload"
       >
         <template

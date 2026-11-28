@@ -83,7 +83,7 @@ const stats = computed(() =>
       { key: 'parsed.scheme', label: t('tools.url-codec.results.parts.scheme') },
       { key: 'parsed.host', label: t('tools.url-codec.results.parts.host') },
       { key: 'parsed.port', label: t('tools.url-codec.results.parts.port') },
-      { key: 'parsed.path', label: t('tools.url-codec.results.parts.path') },
+      { key: 'parsed.path', label: t('tools.url-codec.results.parts.path'), wide: true },
       { key: 'parsed.query', label: t('tools.url-codec.results.parts.query'), wide: true },
     ],
     { yes: t('common.states.yes'), no: t('common.states.no') },
@@ -120,6 +120,10 @@ const faq = computed<FaqItem[]>(() => tm('tools.url-codec.faq') as FaqItem[])
 
 /** 运行当前输入。 */
 function run(): void {
+  // 空白输入不发请求：按钮、快捷键与自动运行都走这里，统一在前端拦下。
+  if (input.value.trim() === '') {
+    return
+  }
   void execute({
     operation: operation.value,
     input: { data: input.value, encoding: 'utf8' },
@@ -133,7 +137,7 @@ useAutoRun({
   slug: 'url-codec',
   run,
   watch: [operation, input, component, plusAsSpace],
-  enabled: () => input.value !== '',
+  enabled: () => input.value.trim() !== '',
 })
 
 /** 重置表单与结果。 */
@@ -261,6 +265,7 @@ function onKeydown(event: KeyboardEvent): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="input.trim() === ''"
             :examples="EXAMPLES"
             :slug="'url-codec'"
             @run="run"
@@ -281,6 +286,7 @@ function onKeydown(event: KeyboardEvent): void {
         :title="t('tools.url-codec.results.output')"
         :use-as-input="useAsInput"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

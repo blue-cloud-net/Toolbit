@@ -190,7 +190,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="input === ''"
+            :disabled="input.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"

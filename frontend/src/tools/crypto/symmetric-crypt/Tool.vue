@@ -171,13 +171,43 @@ const stats = computed<StatGridItem[]>(() => {
     { label: t('tools.symmetric-crypt.results.mode'), value: d.mode },
     { label: t('tools.symmetric-crypt.results.padding'), value: d.padding },
   ]
+  // 认证标签与 nonce 是长值（十六进制），且解密时必须留着：整行展示并可复制。
   if (d.tag) {
-    items.push({ label: t('tools.symmetric-crypt.results.tag'), value: d.tag })
+    items.push({
+      label: t('tools.symmetric-crypt.results.tag'),
+      value: d.tag,
+      wide: true,
+      copyable: true,
+    })
   }
   if (d.iv) {
-    items.push({ label: t('tools.symmetric-crypt.results.iv'), value: d.iv })
+    items.push({
+      label: t('tools.symmetric-crypt.results.iv'),
+      value: d.iv,
+      wide: true,
+      copyable: true,
+    })
   }
   return items
+})
+
+/**
+ * 必填项是否缺失。
+ *
+ * 空白输入不该打到后端：
+ * - 密钥与待处理内容必填；
+ * - 除 ECB 外的模式都要 IV（GCM 加密可留空，由后端生成 nonce）；
+ * - GCM 解密必须给认证标签。
+ */
+const missingInput = computed(() => {
+  if (key.value.trim() === '' || input.value.trim() === '') {
+    return true
+  }
+  const ivOptional = operation.value === 'encrypt' && mode.value === 'GCM'
+  if (needsIV.value && !ivOptional && iv.value.trim() === '') {
+    return true
+  }
+  return needsTag.value && tag.value.trim() === ''
 })
 
 /** 切换算法时校正模式与填充。 */
@@ -436,6 +466,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="missingInput"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -453,8 +484,8 @@ function fillExample(): void {
         :error="error"
         :title="t('tools.symmetric-crypt.results.output')"
         :views="views"
+        :copyable="false"
         :use-as-input="lastRequest?.operation === 'encrypt' ? useAsInput : null"
-        download-filename="ciphertext.txt"
         @retry="run"
       >
         <template #view="{ viewId }">

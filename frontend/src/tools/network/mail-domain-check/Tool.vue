@@ -18,6 +18,7 @@ import SubTabs, { type SubTab } from '@/components/tool/SubTabs.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
+import { localizeWarning } from '@/i18n/errors'
 
 import { DEFAULT_EXAMPLE, EXAMPLES } from './example'
 
@@ -121,7 +122,7 @@ interface FaqItem {
   a: string
 }
 
-const { t, tm } = useI18n()
+const { t, tm, te } = useI18n()
 
 const domain = ref(DEFAULT_EXAMPLE.domain)
 const selectors = ref(DEFAULT_EXAMPLE.selectors)
@@ -136,38 +137,52 @@ const running = computed(() => state.value === 'loading')
 /** 原始 JSON（作为「原文」视图）。 */
 const rawJson = computed(() => (data.value ? JSON.stringify(data.value, null, 2) : ''))
 
-/** 结果文本：逐台服务器的结论摘要。 */
-const resultText = computed(() => {
-  const result = data.value
-  if (!result) {
-    return ''
+/** 查询协议文案；词条缺失时回落到原始协议名。 */
+function protoLabel(proto: string): string {
+  const key = `tools.mail-domain-check.options.proto.${proto}`
+  return te(key) ? t(key) : proto
+}
+
+/** 结论状态文案；词条缺失时回落到原始状态值。 */
+function statusLabel(status: string | undefined): string {
+  if (!status) {
+    return '—'
   }
-  const lines: string[] = [result.domain]
-  for (const report of result.perServer) {
-    lines.push(`--- ${report.server} (${report.proto}) ---`)
-    if (report.error) {
-      lines.push(`error: ${report.error.code}`)
-      continue
-    }
-    lines.push(`MX: ${report.mx?.status ?? '-'}`)
-    lines.push(`SPF: ${report.spf?.status ?? '-'}`)
-    lines.push(`DMARC: ${report.dmarc?.status ?? '-'}`)
-    for (const item of report.dkim) {
-      lines.push(`DKIM ${item.selector}: ${item.status}`)
-    }
+  const key = `tools.mail-domain-check.results.status_${status}`
+  return te(key) ? t(key) : status
+}
+
+/** 跨服务器差异项文案：`mx` / `spf` / `dmarc` / `dkim:<selector>`。 */
+function fieldLabel(field: string): string {
+  if (field.startsWith('dkim:')) {
+    return `${t('tools.mail-domain-check.results.dkim')} (${field.slice('dkim:'.length)})`
   }
-  return lines.join('\n')
-})
+  const key = `tools.mail-domain-check.results.${field}`
+  return te(key) ? t(key) : field
+}
+
+/** 补充说明文案；词条缺失时回落到原始代码。 */
+function noteLabel(note: string): string {
+  const key = `tools.mail-domain-check.notes.${note}`
+  return te(key) ? t(key) : note
+}
+
+/**
+ * 结果总框**不**提供「复制全部」。
+ *
+ * 结果是「每台服务器的 MX/SPF/DMARC/DKIM 结论」拼成的多值报告：
+ * 结论卡片与明细表已逐项提供复制手段，原始 JSON 由「原文」页签下载。
+ */
 
 /** 常见问题。 */
 const faq = computed<FaqItem[]>(() => tm('tools.mail-domain-check.faq') as FaqItem[])
 
 /** 结果页签：摘要 / 各服务器 / 明细 / 原文。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary' },
-  { id: 'servers' },
-  { id: 'findings' },
-  { id: 'raw' },
+  { id: 'summary', label: t('tools.mail-domain-check.views.summary') },
+  { id: 'servers', label: t('tools.mail-domain-check.views.servers') },
+  { id: 'findings', label: t('tools.mail-domain-check.views.findings') },
+  { id: 'raw', label: t('tools.mail-domain-check.views.raw') },
 ])
 
 /** 当前页签。 */
@@ -181,7 +196,11 @@ const stats = computed<StatGridItem[]>(() => {
   }
   const consistency = result.consistency
   return [
-    { label: t('tools.mail-domain-check.results.domain'), value: result.domain },
+    {
+      label: t('tools.mail-domain-check.results.domain'),
+      value: result.domain,
+      copyable: true,
+    },
     {
       label: t('tools.mail-domain-check.results.serverCount'),
       value: String(result.budget?.serverCount ?? result.perServer.length),
@@ -202,6 +221,9 @@ const stats = computed<StatGridItem[]>(() => {
 
 /** 一致性差异列表。 */
 const consistencyFields = computed(() => data.value?.consistency?.fields ?? [])
+
+/** 一致性补充说明。 */
+const consistencyNotes = computed(() => data.value?.consistency?.notes ?? [])
 
 /** 服务器子页签。 */
 const serverTabs = computed<SubTab[]>(() =>
@@ -259,34 +281,52 @@ const findingRows = computed<DataTableRow[]>(() => {
 
 /** 单台服务器的摘要卡片。 */
 function serverStats(report: MailServerReport): StatGridItem[] {
-  return [
-    { label: t('tools.mail-domain-check.results.server'), value: report.server },
-    { label: t('tools.mail-domain-check.results.proto'), value: report.proto, mono: false },
+  const items: StatGridItem[] = [
+    {
+      label: t('tools.mail-domain-check.results.server'),
+      value: report.server,
+      copyable: true,
+    },
+    {
+      label: t('tools.mail-domain-check.results.proto'),
+      value: protoLabel(report.proto),
+      mono: false,
+    },
     { label: t('tools.mail-domain-check.results.latency'), value: `${report.latencyMs} ms` },
     { label: t('tools.mail-domain-check.results.queries'), value: String(report.queries) },
     {
       label: t('tools.mail-domain-check.results.mx'),
-      value: report.mx ? t(`tools.mail-domain-check.results.status_${report.mx.status}`) : '—',
+      value: report.mx ? statusLabel(report.mx.status) : '—',
       level: report.mx?.status === 'ok' ? 'success' : 'muted',
     },
     {
       label: t('tools.mail-domain-check.results.spf'),
-      value: report.spf ? t(`tools.mail-domain-check.results.status_${report.spf.status}`) : '—',
+      value: report.spf ? statusLabel(report.spf.status) : '—',
       level: report.spf?.status === 'ok' ? 'success' : 'muted',
     },
     {
       label: t('tools.mail-domain-check.results.dmarc'),
-      value: report.dmarc ? t(`tools.mail-domain-check.results.status_${report.dmarc.status}`) : '—',
+      value: report.dmarc ? statusLabel(report.dmarc.status) : '—',
       level: report.dmarc?.status === 'ok' ? 'success' : 'muted',
     },
     {
       label: t('tools.mail-domain-check.results.dkim'),
-      value: report.dkim
-        .map((item) => `${item.selector}: ${t(`tools.mail-domain-check.results.status_${item.status}`)}`)
-        .join('  ') || '—',
+      value:
+        report.dkim
+          .map((item) => `${item.selector}: ${statusLabel(item.status)}`)
+          .join('  ') || '—',
       wide: true,
     },
   ]
+  if (report.error) {
+    items.push({
+      label: t('tools.mail-domain-check.results.serverError'),
+      value: localizeWarning(report.error.code),
+      level: 'danger',
+      wide: true,
+    })
+  }
+  return items
 }
 
 /** 解析自定义 DNS 服务器输入。 */
@@ -408,13 +448,11 @@ function reset(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.mail-domain-check.results.title')"
         :views="views"
-        download-filename="mail-domain-check.json"
-        download-mime="application/json;charset=utf-8"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">
@@ -422,20 +460,36 @@ function reset(): void {
             <StatGrid :items="stats" />
 
             <div
-              v-if="consistencyFields.length > 0"
+              v-if="consistencyFields.length > 0 || consistencyNotes.length > 0"
               class="consistency"
             >
-              <p class="consistency__title">
-                {{ t('tools.mail-domain-check.results.differences') }}
-              </p>
-              <ul class="consistency__list">
-                <li
-                  v-for="field in consistencyFields"
-                  :key="field"
-                >
-                  {{ field }}
-                </li>
-              </ul>
+              <template v-if="consistencyFields.length > 0">
+                <p class="consistency__title">
+                  {{ t('tools.mail-domain-check.results.differences') }}
+                </p>
+                <ul class="consistency__list">
+                  <li
+                    v-for="field in consistencyFields"
+                    :key="field"
+                  >
+                    {{ fieldLabel(field) }}
+                  </li>
+                </ul>
+              </template>
+
+              <template v-if="consistencyNotes.length > 0">
+                <p class="consistency__title">
+                  {{ t('tools.mail-domain-check.results.notes') }}
+                </p>
+                <ul class="consistency__list">
+                  <li
+                    v-for="note in consistencyNotes"
+                    :key="note"
+                  >
+                    {{ noteLabel(note) }}
+                  </li>
+                </ul>
+              </template>
             </div>
           </template>
 

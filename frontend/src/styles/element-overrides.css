@@ -56,6 +56,48 @@
   --el-color-error: var(--tb-danger);
   --el-color-info: var(--tb-text-tertiary);
 
+  /*
+   * 语义色的浅色梯度。
+   *
+   * Element 自带的 `--el-color-*-light-3…9` 是**按主色算出来的固定值**
+   * （浅色主题），本项目改用 `--tb-success` / `--tb-warning` /
+   * `--tb-danger` / `--tb-text-tertiary` 重新派生 —— 否则深色主题下
+   * 提示条的底色会停在浅色梯度上（`--el-color-error-light-9` 是 `#fef0f0`，
+   * 浅粉），在深色页面上像一块脏补丁。
+   *
+   * 梯度语义沿用 Element：`light-9` 最淡（用作底色），
+   * `light-3` 最浓（用作 hover 文字色）。
+   */
+  --el-color-success-light-3: color-mix(in srgb, var(--tb-success) 70%, #ffffff);
+  --el-color-success-light-5: color-mix(in srgb, var(--tb-success) 50%, #ffffff);
+  --el-color-success-light-7: color-mix(in srgb, var(--tb-success) 30%, #ffffff);
+  --el-color-success-light-8: color-mix(in srgb, var(--tb-success) 20%, #ffffff);
+  --el-color-success-light-9: color-mix(in srgb, var(--tb-success) 10%, #ffffff);
+
+  --el-color-warning-light-3: color-mix(in srgb, var(--tb-warning) 70%, #ffffff);
+  --el-color-warning-light-5: color-mix(in srgb, var(--tb-warning) 50%, #ffffff);
+  --el-color-warning-light-7: color-mix(in srgb, var(--tb-warning) 30%, #ffffff);
+  --el-color-warning-light-8: color-mix(in srgb, var(--tb-warning) 20%, #ffffff);
+  --el-color-warning-light-9: color-mix(in srgb, var(--tb-warning) 10%, #ffffff);
+
+  --el-color-danger-light-3: color-mix(in srgb, var(--tb-danger) 70%, #ffffff);
+  --el-color-danger-light-5: color-mix(in srgb, var(--tb-danger) 50%, #ffffff);
+  --el-color-danger-light-7: color-mix(in srgb, var(--tb-danger) 30%, #ffffff);
+  --el-color-danger-light-8: color-mix(in srgb, var(--tb-danger) 20%, #ffffff);
+  --el-color-danger-light-9: color-mix(in srgb, var(--tb-danger) 10%, #ffffff);
+
+  --el-color-error-light-3: color-mix(in srgb, var(--tb-danger) 70%, #ffffff);
+  --el-color-error-light-5: color-mix(in srgb, var(--tb-danger) 50%, #ffffff);
+  --el-color-error-light-7: color-mix(in srgb, var(--tb-danger) 30%, #ffffff);
+  --el-color-error-light-8: color-mix(in srgb, var(--tb-danger) 20%, #ffffff);
+  --el-color-error-light-9: color-mix(in srgb, var(--tb-danger) 10%, #ffffff);
+
+  --el-color-info-light-3: color-mix(in srgb, var(--tb-text-tertiary) 70%, #ffffff);
+  --el-color-info-light-5: color-mix(in srgb, var(--tb-text-tertiary) 50%, #ffffff);
+  --el-color-info-light-7: color-mix(in srgb, var(--tb-text-tertiary) 30%, #ffffff);
+  --el-color-info-light-8: color-mix(in srgb, var(--tb-text-tertiary) 20%, #ffffff);
+  --el-color-info-light-9: color-mix(in srgb, var(--tb-text-tertiary) 10%, #ffffff);
+
   --el-text-color-primary: var(--tb-text);
   --el-text-color-regular: var(--tb-text-secondary);
   --el-text-color-secondary: var(--tb-text-tertiary);
@@ -80,6 +122,14 @@
   --el-bg-color-page: var(--tb-bg);
   --el-bg-color-overlay: var(--tb-bg-elevated);
   --el-fill-color-blank: var(--tb-bg-elevated);
+  /*
+   * `--el-fill-color` 是 Element 的**通用填充底色**：骨架屏、分页按钮、
+   * 级联面板的标签底色、文本按钮的 hover 底色都用它。
+   *
+   * Element 自带的值是 `#f0f2f5`（浅色主题的浅灰），本项目不覆盖的话，
+   * 深色主题下骨架屏就是一块块**接近白色的空块**，页面加载时非常刺眼。
+   */
+  --el-fill-color: var(--tb-bg-sunken);
   --el-fill-color-light: var(--tb-bg-sunken);
   --el-fill-color-lighter: var(--tb-bg-sunken);
   --el-fill-color-dark: var(--tb-bg-hover);
@@ -112,6 +162,44 @@
   --el-mask-color: rgb(0 0 0 / 60%);
 
   /*
+   * 语义色的浅色梯度在深色下要**反过来**：浅色主题是「淡色 + 白底」，
+   * 深色主题必须变成「淡色 + 页面底色」，否则提示条（`ElAlert` 的
+   * `--el-color-error-light-9` 底色）仍是浅粉，在深色页面上极其刺眼。
+   *
+   * 混合目标取 `--tb-bg`（最深的页面底色），与 Element 自带深色主题
+   * 的取值量级一致（`--el-color-error-light-9: #2a1d1d`）。
+   */
+  --el-color-success-light-3: color-mix(in srgb, var(--tb-success) 70%, var(--tb-bg));
+  --el-color-success-light-5: color-mix(in srgb, var(--tb-success) 50%, var(--tb-bg));
+  --el-color-success-light-7: color-mix(in srgb, var(--tb-success) 30%, var(--tb-bg));
+  --el-color-success-light-8: color-mix(in srgb, var(--tb-success) 20%, var(--tb-bg));
+  --el-color-success-light-9: color-mix(in srgb, var(--tb-success) 10%, var(--tb-bg));
+
+  --el-color-warning-light-3: color-mix(in srgb, var(--tb-warning) 70%, var(--tb-bg));
+  --el-color-warning-light-5: color-mix(in srgb, var(--tb-warning) 50%, var(--tb-bg));
+  --el-color-warning-light-7: color-mix(in srgb, var(--tb-warning) 30%, var(--tb-bg));
+  --el-color-warning-light-8: color-mix(in srgb, var(--tb-warning) 20%, var(--tb-bg));
+  --el-color-warning-light-9: color-mix(in srgb, var(--tb-warning) 10%, var(--tb-bg));
+
+  --el-color-danger-light-3: color-mix(in srgb, var(--tb-danger) 70%, var(--tb-bg));
+  --el-color-danger-light-5: color-mix(in srgb, var(--tb-danger) 50%, var(--tb-bg));
+  --el-color-danger-light-7: color-mix(in srgb, var(--tb-danger) 30%, var(--tb-bg));
+  --el-color-danger-light-8: color-mix(in srgb, var(--tb-danger) 20%, var(--tb-bg));
+  --el-color-danger-light-9: color-mix(in srgb, var(--tb-danger) 10%, var(--tb-bg));
+
+  --el-color-error-light-3: color-mix(in srgb, var(--tb-danger) 70%, var(--tb-bg));
+  --el-color-error-light-5: color-mix(in srgb, var(--tb-danger) 50%, var(--tb-bg));
+  --el-color-error-light-7: color-mix(in srgb, var(--tb-danger) 30%, var(--tb-bg));
+  --el-color-error-light-8: color-mix(in srgb, var(--tb-danger) 20%, var(--tb-bg));
+  --el-color-error-light-9: color-mix(in srgb, var(--tb-danger) 10%, var(--tb-bg));
+
+  --el-color-info-light-3: color-mix(in srgb, var(--tb-text-tertiary) 70%, var(--tb-bg));
+  --el-color-info-light-5: color-mix(in srgb, var(--tb-text-tertiary) 50%, var(--tb-bg));
+  --el-color-info-light-7: color-mix(in srgb, var(--tb-text-tertiary) 30%, var(--tb-bg));
+  --el-color-info-light-8: color-mix(in srgb, var(--tb-text-tertiary) 20%, var(--tb-bg));
+  --el-color-info-light-9: color-mix(in srgb, var(--tb-text-tertiary) 10%, var(--tb-bg));
+
+  /*
    * 控件描边在深色下必须看得见。
    *
    * `--tb-border`（#1f2937）与卡片底色 `--tb-bg-elevated`（#111827）
@@ -125,6 +213,41 @@
   --el-border-color-lighter: var(--tb-border);
   --el-border-color-extra-light: var(--tb-border);
   --el-border-color-hover: color-mix(in srgb, var(--tb-border-strong) 55%, var(--tb-text-tertiary));
+}
+
+/*
+ * 深色主题的主按钮文字色。
+ *
+ * 深色主题的主色本身是**浅色**（indigo `#a5b4fc`、slate `#94a3b8` …），
+ * 而 Element 的 `.el-button--primary` 把文字色写死为 `--el-color-white`：
+ * 白字压在浅色主色上只有 1.51:1（lime）～ 2.72:1（violet），
+ * 远低于 WCAG AA 的 4.5:1，主按钮上的文字几乎读不出来。
+ *
+ * `--tb-primary-contrast` 正是为此准备的：深色主题下是近黑 `#0b0f17`，
+ * `scripts/check-accent.mjs` 也会校验它对 `--tb-primary` 的对比度 ≥ 4.5:1，
+ * 这里只是把主按钮接到这个令牌上。
+ *
+ * 只作用于 `--primary` 变体：`.el-button` 基类用的是同一组变量名，
+ * 在 `:root` 上覆盖会把**默认按钮**的文字色一起改掉。
+ * 悬停 / 按下态由 `--el-button-active-text-color`（= `--el-button-hover-text-color`）
+ * 派生，一并跟着变。
+ */
+:root:root[data-theme='dark'] .el-button--primary {
+  --el-button-text-color: var(--tb-primary-contrast);
+  --el-button-hover-text-color: var(--tb-primary-contrast);
+}
+
+/*
+ * 骨架屏（`ElSkeleton`）。
+ *
+ * 色块底色取 `--el-skeleton-color`（默认 `--el-fill-color`），
+ * 动画扫过的颜色取 `--el-skeleton-to-color`（默认 `--el-fill-color-darker`）。
+ * 这里显式绑到本站令牌：Element 默认的浅灰 `#f0f2f5` 在深色主题下
+ * 就是一块块**接近白色的空板**，工具页加载时非常刺眼。
+ */
+.el-skeleton {
+  --el-skeleton-color: var(--tb-bg-sunken);
+  --el-skeleton-to-color: var(--tb-bg-active);
 }
 
 /* ── 工具表单控件的排版对齐 ─────────────────────────────────────────

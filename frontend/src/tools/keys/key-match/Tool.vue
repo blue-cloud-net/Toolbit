@@ -50,20 +50,6 @@ const {
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本。 */
-const resultText = computed(() => {
-  const result = data.value
-  if (!result) {
-    return ''
-  }
-  return [
-    `${t('tools.key-match.results.match')}: ${result.match}`,
-    `${t('tools.key-match.results.reason')}: ${t(`tools.key-match.options.reasons.${result.reason}`)}`,
-    `${t('tools.key-match.results.aFingerprint')}: ${result.aFingerprint}`,
-    `${t('tools.key-match.results.bFingerprint')}: ${result.bFingerprint}`,
-  ].join('\n')
-})
-
 const faq = computed<FaqItem[]>(() => tm('tools.key-match.faq') as FaqItem[])
 
 /** 摘要统计卡片。 */
@@ -82,8 +68,19 @@ const stats = computed<StatGridItem[]>(() => {
       label: t('tools.key-match.results.reason'),
       value: t(`tools.key-match.options.reasons.${result.reason}`),
     },
-    { label: t('tools.key-match.results.aFingerprint'), value: result.aFingerprint },
-    { label: t('tools.key-match.results.bFingerprint'), value: result.bFingerprint },
+    // 指纹是长十六进制串：整行展示，并各自可复制。
+    {
+      label: t('tools.key-match.results.aFingerprint'),
+      value: result.aFingerprint,
+      wide: true,
+      copyable: true,
+    },
+    {
+      label: t('tools.key-match.results.bFingerprint'),
+      value: result.bFingerprint,
+      wide: true,
+      copyable: true,
+    },
   ]
 })
 
@@ -147,7 +144,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="a === '' || b === ''"
+            :disabled="a.trim() === '' || b.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -159,11 +156,11 @@ function fillExample(): void {
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :verdict="verdict"
         :title="t('tools.key-match.results.result')"
+        :copyable="false"
         hide-text
         @retry="run"
       >

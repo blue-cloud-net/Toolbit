@@ -47,9 +47,6 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<B
 const running = computed(() => state.value === 'loading')
 const faq = computed<FaqItem[]>(() => tm('tools.basic-auth.faq') as FaqItem[])
 
-/** 结果文本：完整的 Authorization 头值。 */
-const resultText = computed(() => data.value?.header ?? '')
-
 /** 摘要卡片：3 项关键字段。 */
 const stats = computed(() =>
   buildSummary(
@@ -79,6 +76,18 @@ const charsetNote = computed(() => {
     return ''
   }
   return t('tools.basic-auth.hints.nonAscii')
+})
+
+/**
+ * 必填项是否缺失。
+ *
+ * 空白输入不该打到后端：编码要用户名与密码，解码要 Authorization 头。
+ */
+const missingInput = computed(() => {
+  if (operation.value === 'decode') {
+    return header.value.trim() === ''
+  }
+  return username.value.trim() === '' || password.value.trim() === ''
 })
 
 /** 运行当前输入。 */
@@ -196,6 +205,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="missingInput"
             :examples="EXAMPLES"
             slug="basic-auth"
             @run="run"
@@ -210,11 +220,11 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.basic-auth.results.header')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

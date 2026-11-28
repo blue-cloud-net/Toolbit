@@ -490,25 +490,12 @@ function serverStats(server: DNSServerResult): StatGridItem[] {
   return items
 }
 
-/** 结果文本：逐台服务器输出。 */
-const resultText = computed(() => {
-  const servers = data.value?.perServer ?? []
-  if (servers.length === 0) {
-    return ''
-  }
-  const lines: string[] = []
-  for (const server of servers) {
-    lines.push(`# ${server.server} (${server.proto}) ${server.latencyMs}ms`)
-    if (server.error) {
-      lines.push(`  ! ${server.error.code}: ${server.error.message}`)
-    }
-    for (const answer of server.answers) {
-      lines.push(`  ${answer.name} ${answer.ttl}s ${answer.type} ${answer.value}`)
-    }
-    lines.push('')
-  }
-  return lines.join('\n').trimEnd()
-})
+/**
+ * 结果总框**不**提供「复制全部」。
+ *
+ * 结果是「每台服务器 × 每条记录」拼出来的报告：
+ * 服务器表与应答表都已逐行提供复制按钮，整段拼接文本没有整体复制的价值。
+ */
 
 const faq = computed<FaqItem[]>(() => tm('tools.dns-lookup.faq') as FaqItem[])
 
@@ -810,11 +797,11 @@ onMounted(() => {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.dns-lookup.results.output')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

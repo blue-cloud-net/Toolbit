@@ -135,7 +135,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="container === ''"
+            :disabled="container.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"

@@ -108,8 +108,8 @@ const stats = computed(() =>
 
 /** 结果页签：摘要 / 产物 / 丢失清单。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary' },
-  { id: 'output' },
+  { id: 'summary', label: t('tools.format-convert.views.summary') },
+  { id: 'output', label: t('tools.format-convert.views.output') },
   { id: 'losses', label: t('tools.format-convert.views.losses') },
 ])
 
@@ -127,6 +127,10 @@ const faq = computed<FaqItem[]>(() => tm('tools.format-convert.faq') as FaqItem[
 
 /** 运行当前输入。 */
 function run(): void {
+  // 空白输入不发请求：按钮、快捷键与自动运行都走这里，统一在前端拦下。
+  if (input.value.trim() === '') {
+    return
+  }
   void execute({
     input: { data: input.value },
     from: from.value,
@@ -141,7 +145,7 @@ useAutoRun({
   slug: 'format-convert',
   run,
   watch: [input, from, to, indent, pretty],
-  enabled: () => input.value !== '',
+  enabled: () => input.value.trim() !== '',
 })
 
 /** 重置表单与结果。 */
@@ -257,6 +261,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="input.trim() === ''"
             :examples="EXAMPLES"
             :slug="'format-convert'"
             @run="run"
@@ -277,6 +282,7 @@ function fillExample(index: number): void {
         :views="views"
         :title="t('tools.format-convert.results.output')"
         :use-as-input="useAsInput"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">
