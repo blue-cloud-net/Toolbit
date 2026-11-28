@@ -1,0 +1,33 @@
+# 行尾策略：仓库内统一 LF，工作区按平台检出。
+#
+# 为什么：Windows 上 `core.autocrlf=true` 会在检出时把 LF 转成 CRLF。
+# 仓库里多个脚本按行尾敏感的方式解析文件（如 `scripts/check-docs.mjs`
+# 用 `/^tools:\s*$/` 匹配 YAML 顶层键），CRLF 会让 `\r` 留在行尾导致匹配失败，
+# 表现为「catalog 引用了不存在的分类 undefined」这类假故障。
+#
+# 显式声明 `text=auto eol=lf` 后，检出统一为 LF，
+# Windows 编辑器仍可正常显示与保存。
+* text=auto eol=lf
+
+# 二进制文件不做行尾转换。
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.wasm binary
+*.so binary
+*.dll binary
+*.exe binary
+*.p12 binary
+*.pfx binary
+*.p7b binary
+*.der binary
+
+# 脚本一律 LF，禁止 CRLF（shell 脚本在 LF 下才可正常执行）。
+*.sh text eol=lf
+*.bash text eol=lf
