@@ -220,13 +220,16 @@ func verifyHTTPFile(
 }
 
 // dnsServersOf 把解析器列表转成查询目标。
-func dnsServersOf(resolvers []string) ([]DNSServerInput, error) {
+//
+// 用户显式指定的解析器标记为「用户来源」，走 netguard 的严格路径；
+// 未指定时退回系统解析器，走受控旁路。
+func dnsServersOf(resolvers []string) ([]dnsTarget, error) {
 	if len(resolvers) == 0 {
 		return systemDNSServers()
 	}
-	out := make([]DNSServerInput, 0, len(resolvers))
+	out := make([]dnsTarget, 0, len(resolvers))
 	for _, resolver := range resolvers {
-		out = append(out, DNSServerInput{Proto: DNSProtoUDP, Addr: strings.TrimSpace(resolver)})
+		out = append(out, userDNSTarget(DNSServerInput{Proto: DNSProtoUDP, Addr: strings.TrimSpace(resolver)}))
 	}
 	return out, nil
 }

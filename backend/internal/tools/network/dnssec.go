@@ -140,7 +140,7 @@ func parseDNSSECRecords(rrs []dns.RR) (dnssecRecords, error) {
 // DNSSEC 检查把 DNSKEY / RRSIG 的查询失败当作「不存在」，
 // 而 DS 查询失败会让整个检查失败。
 func queryDNSSECRecords(
-	ctx context.Context, g *netguard.Guard, srv DNSServerInput,
+	ctx context.Context, g *netguard.Guard, srv dnsTarget,
 	host string, qtype uint16, timeout time.Duration,
 ) (dnssecRecords, error) {
 	resp, err := queryDNSServer(ctx, g, srv, host, qtype, timeout)

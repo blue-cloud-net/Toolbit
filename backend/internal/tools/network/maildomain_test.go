@@ -366,7 +366,7 @@ func TestMailQuerierBudget(t *testing.T) {
 	q := &mailQuerier{
 		ctx:     context.Background(),
 		guard:   guard,
-		server:  DNSServerInput{Proto: DNSProtoUDP, Addr: addr},
+		server:  userDNSTarget(DNSServerInput{Proto: DNSProtoUDP, Addr: addr}),
 		timeout: 2 * time.Second,
 		limit:   1,
 	}
