@@ -1,6 +1,6 @@
 # 网络 API
 
-> 状态：Stable ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-24
+> 状态：Stable ｜ 适用版本：v0.13.0 ｜ 最后更新：2026-11-26
 
 覆盖 **13** 个网络类工具。其中 5 个由服务端出网，`websocket-test` 为**纯前端**工具（无后端端点），
 `mime-lookup`、`http-status`、`dns-servers` 与 `common-ports` 为**纯查表**工具（不出网）。
@@ -57,9 +57,10 @@
 - `TOOLBIT_NETWORK_ENABLED=false` 时**全部**出网工具返回 `NETWORK_DISABLED`（`403`）；
 - `TOOLBIT_NETWORK_ALLOWLIST` 可放行指定的内网主机（精确主机名或 `*.suffix`），
   命中后**跳过私网校验**，但端口与协议白名单仍然生效；
-- **系统解析器例外**：`dns-lookup` 在用默认解析器时读取 `/etc/resolv.conf`
-  并直接查询，**不**做私网校验 —— 这些服务器来自运维配置，容器与桌面环境里它们常常就是
-  回环上的桩解析器。用户**自定义**的服务器仍然要过出网防护。
+- **系统解析器例外**：`dns-lookup`、`dns-ptr`、`dnssec-check`、`mail-domain-check`、
+  `domain-verify` 在用默认解析器时读取 `/etc/resolv.conf` 并直接查询，**不**做私网校验 ——
+  这些服务器来自运维配置，容器与桌面环境里它们常常就是回环上的桩解析器
+  （Docker 内嵌 DNS 为 `127.0.0.11`）。用户**自定义**的服务器仍然要过出网防护。
 
 ---
 
