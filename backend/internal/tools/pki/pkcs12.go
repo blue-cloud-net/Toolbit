@@ -155,10 +155,10 @@ func PFXParse(_ context.Context, req *PFXParseRequest) (tools.Result, error) {
 	defer func() { _ = bundle.Close() }()
 
 	result := &PFXParseResult{
-		HasPrivateKey: bundle.PrivateKey != nil,
-		CaCount:       len(bundle.CACerts),
+		HasPrivateKey:  bundle.PrivateKey != nil,
+		CaCount:        len(bundle.CACerts),
 		CaCertificates: []CertInfoOutput{},
-		CaPems:        []string{},
+		CaPems:         []string{},
 	}
 	if bundle.PrivateKey != nil {
 		pemBytes, err := bundle.PrivateKey.MarshalPKCS8PEM()

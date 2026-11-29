@@ -256,13 +256,13 @@ func convertPrivate(source *sourceKey, opts ConvertOptions) (*ConvertResult, err
 	}
 
 	result := &ConvertResult{
-		Algorithm:        info.Algorithm,
-		KeyType:          KeyTypePrivate,
-		Detected:         source.Encoding,
+		Algorithm:         info.Algorithm,
+		KeyType:           KeyTypePrivate,
+		Detected:          source.Encoding,
 		FingerprintSHA256: info.FingerprintSHA256,
-		Encrypted:        source.Encrypted,
-		Bits:             info.Bits,
-		Curve:            info.Curve,
+		Encrypted:         source.Encrypted,
+		Bits:              info.Bits,
+		Curve:             info.Curve,
 	}
 
 	switch opts.To {
@@ -317,12 +317,12 @@ func convertPublic(source *sourceKey, opts ConvertOptions) (*ConvertResult, erro
 	}
 
 	result := &ConvertResult{
-		Algorithm:        info.Algorithm,
-		KeyType:          KeyTypePublic,
-		Detected:         source.Encoding,
+		Algorithm:         info.Algorithm,
+		KeyType:           KeyTypePublic,
+		Detected:          source.Encoding,
 		FingerprintSHA256: info.FingerprintSHA256,
-		Bits:             info.Bits,
-		Curve:            info.Curve,
+		Bits:              info.Bits,
+		Curve:             info.Curve,
 	}
 
 	switch opts.To {

@@ -494,10 +494,10 @@ func extractXMLFormat(source string, tokens []xmlToken, includeAttributes bool) 
 	}
 
 	return XMLFormatResult{
-		Valid:                       true,
-		Text:                        text,
+		Valid:                         true,
+		Text:                          text,
 		SkippedProcessingInstructions: pis,
-		SkippedComments:             comments,
+		SkippedComments:               comments,
 	}
 }
 

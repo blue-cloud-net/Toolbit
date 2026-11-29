@@ -78,8 +78,8 @@ func TestXMLFormatExtractIncludeAttributes(t *testing.T) {
 	}
 
 	with, err := XMLFormat(&XMLFormatRequest{
-		Input:            TextInput{Data: input},
-		Action:           actionExtractXML,
+		Input:             TextInput{Data: input},
+		Action:            actionExtractXML,
 		IncludeAttributes: true,
 	})
 	if err != nil {

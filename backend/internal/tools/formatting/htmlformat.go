@@ -4,9 +4,10 @@ import (
 	"bytes"
 	"strings"
 
-	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
+
+	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
 
 // HTMLFormatRequest 是 html-format 工具的请求。
@@ -105,8 +106,8 @@ func HTMLFormat(req *HTMLFormatRequest) (HTMLFormatResult, error) {
 			req.PreservePre,
 		)
 		return HTMLFormatResult{
-			Valid:              true,
-			Text:               content,
+			Valid:               true,
+			Text:                content,
 			SkippedScriptBlocks: scripts,
 			SkippedStyleBlocks:  styles,
 			SkippedComments:     comments,
@@ -712,6 +713,7 @@ func extractHTMLText(nodes []*html.Node, separator string, includeLinks, preserv
 		separator:    separator,
 		includeLinks: includeLinks,
 		preservePre:  preservePre,
+		mode:         htmlModeNormal,
 	}
 	for _, node := range nodes {
 		e.walk(node)

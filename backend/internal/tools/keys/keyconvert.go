@@ -105,8 +105,8 @@ func KeyConvert(_ context.Context, req *KeyConvertRequest) (tools.Result, error)
 			Curve:     converted.Curve,
 		},
 		RoundTrip: RoundTripOutput{
-			OK:               roundTrip.OK,
-			Format:           roundTrip.Format,
+			OK:                roundTrip.OK,
+			Format:            roundTrip.Format,
 			FingerprintSHA256: roundTrip.FingerprintSHA256,
 		},
 	}
