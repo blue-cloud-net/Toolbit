@@ -233,6 +233,7 @@ function onRowKeydown(event: KeyboardEvent, row: DataTableRow): void {
   <div
     v-if="rows.length > 0"
     class="data-table__wrap"
+    tabindex="0"
     :style="maxHeight === '' ? undefined : { maxHeight }"
   >
     <table class="data-table">
@@ -552,9 +553,13 @@ function onRowKeydown(event: KeyboardEvent, row: DataTableRow): void {
 @media (max-width: 640px) {
   .data-table th,
   .data-table td {
-    min-width: 5.5rem;
+    min-width: 7.5rem;
     overflow-wrap: break-word;
     word-break: normal;
+  }
+
+  .data-table td.tb-mono {
+    min-width: 9rem;
   }
 
   .data-table .data-table__action {

@@ -1,4 +1,19 @@
 {
+  "types": {
+    "string": "String",
+    "int": "Integer",
+    "float": "Decimal",
+    "bool": "Boolean",
+    "email": "Email address",
+    "phone": "Phone number",
+    "name": "Name",
+    "url": "URL",
+    "uuid": "UUID",
+    "date": "Date",
+    "datetime": "Date and time",
+    "ip": "IP address",
+    "color": "Color"
+  },
   "actions": {
     "run": "Generate"
   },

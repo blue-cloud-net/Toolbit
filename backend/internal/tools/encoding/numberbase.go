@@ -3,8 +3,10 @@ package encoding
 import (
 	"context"
 	"math/big"
+	"strconv"
 	"strings"
 
+	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
 
@@ -61,22 +63,26 @@ func NumberBase(_ context.Context, req *NumberBaseRequest) (tools.Result, error)
 	}
 
 	text := strings.TrimSpace(req.Value)
-	negative := strings.HasPrefix(text, "-")
-	if negative {
-		text = text[1:]
+	sign := ""
+	if strings.HasPrefix(text, "-") || strings.HasPrefix(text, "+") {
+		sign, text = text[:1], text[1:]
 	}
-
+	if prefix := basePrefix(req.From); prefix != "" && strings.HasPrefix(strings.ToLower(text), prefix) {
+		text = text[len(prefix):]
+	}
 	value, ok := new(big.Int).SetString(text, req.From)
-	if !ok {
-		return tools.Result{}, tools.InvalidField("value", "可被 "+itoa(req.From)+" 进制解析的整数", req.Value)
+	if !ok || strings.HasPrefix(text, "-") || strings.HasPrefix(text, "+") {
+		return tools.Result{}, toolerr.Newf(toolerr.CodeInvalidField, map[string]any{
+			"field": "value", "expected": "base " + strconv.Itoa(req.From),
+		})
 	}
 
 	out := value.Text(req.To)
-	if negative {
-		out = "-" + out
-	}
 	if req.Prefix {
-		out = withPrefix(out, req.To)
+		out = basePrefix(req.To) + out
+	}
+	if sign == "-" {
+		out = "-" + out
 	}
 
 	return tools.Result{Data: NumberBaseResult{
@@ -86,26 +92,16 @@ func NumberBase(_ context.Context, req *NumberBaseRequest) (tools.Result, error)
 	}}, nil
 }
 
-// withPrefix 按进制加前缀。
-//
-// 只有 2、8、16 进制有惯用前缀，其余进制不加。
-func withPrefix(s string, base int) string {
+// basePrefix returns the conventional prefix for bases 2, 8 and 16.
+func basePrefix(base int) string {
 	switch base {
 	case 2:
-		return "0b" + s
+		return "0b"
 	case 8:
-		return "0o" + s
+		return "0o"
 	case 16:
-		return "0x" + s
+		return "0x"
 	default:
-		return s
+		return ""
 	}
-}
-
-// itoa 把进制转成字符串。
-func itoa(base int) string {
-	if base < 10 {
-		return string(rune('0' + base))
-	}
-	return string(rune('a' + base - 10))
 }

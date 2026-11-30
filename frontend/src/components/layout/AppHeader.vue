@@ -123,6 +123,15 @@ const toggleIcon = computed(() => {
   return collapsed ? 'lucide:panel-left-open' : 'lucide:panel-left-close'
 })
 
+const sidebarToggle = ref<HTMLButtonElement | null>(null)
+
+function dismissMobileNav(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && !event.defaultPrevented && isNarrow.value && prefs.mobileNavOpen) {
+    prefs.closeMobileNav()
+    sidebarToggle.value?.focus()
+  }
+}
+
 function goHome(): void {
   void router.push({ name: 'home' })
 }
@@ -130,6 +139,7 @@ function goHome(): void {
 onMounted(() => {
   syncFullscreen()
   document.addEventListener('fullscreenchange', syncFullscreen)
+  window.addEventListener('keydown', dismissMobileNav)
 
   if (typeof window === 'undefined' || !window.matchMedia) {
     return
@@ -141,6 +151,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', syncFullscreen)
+  window.removeEventListener('keydown', dismissMobileNav)
   viewportQuery?.removeEventListener('change', syncViewport)
   viewportQuery = null
 })
@@ -166,11 +177,13 @@ onBeforeUnmount(() => {
         </a>
 
         <button
+          ref="sidebarToggle"
           type="button"
           class="header__icon-button"
           :aria-label="t('common.nav.toggleSidebar')"
           :title="t('common.nav.toggleSidebar')"
-          :aria-pressed="prefs.sidebarCollapsed"
+          aria-controls="app-sidebar"
+          :aria-expanded="isNarrow ? prefs.mobileNavOpen : !prefs.sidebarCollapsed"
           @click="toggleSidebar"
         >
           <AppIcon :name="toggleIcon" />

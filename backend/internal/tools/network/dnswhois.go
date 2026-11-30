@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/blue-cloud-net/Toolbit/backend/internal/netguard"
+	"github.com/blue-cloud-net/Toolbit/backend/internal/toolerr"
 	"github.com/blue-cloud-net/Toolbit/backend/internal/tools"
 )
 
@@ -70,7 +71,7 @@ func (r *DNSWhoisRequest) Validate() error {
 	}
 	if hasIP {
 		if _, err := netip.ParseAddr(strings.TrimSpace(r.IP)); err != nil {
-			return tools.InvalidField("ip", "IPv4 或 IPv6 地址", r.IP)
+			return toolerr.Newf(toolerr.CodeInvalidField, map[string]any{"field": "ip", "expected": "IPv4 / IPv6"})
 		}
 	}
 	return nil

@@ -3,6 +3,7 @@
     "check": "Check"
   },
   "fields": {
+    "atTime": "Evaluation time",
     "cert": "Certificate to check",
     "crl": "Revocation list",
     "issuer": "Issuer certificate"
@@ -33,6 +34,7 @@
     }
   ],
   "hints": {
+    "atTime": "Enter an RFC3339 timestamp or leave blank to use the current time. The example uses a time within its test CRL validity period.",
     "unverified": "**No issuer certificate supplied**: the CRL signature was not checked, so this page never claims \"not revoked\" — it reports \"unverified\" instead.",
     "order": "With an issuer certificate the signature is verified first: a bad signature is an error and no revocation verdict is given.",
     "stale": "A stale CRL is always rejected, regardless of the would-be verdict."

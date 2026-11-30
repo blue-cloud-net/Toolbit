@@ -120,7 +120,11 @@ function render(): void {
             color: colors.text,
             maxRotation: 0,
             autoSkip: true,
-            maxTicksLimit: 8,
+            maxTicksLimit: 6,
+            callback(index) {
+              const label = typeof index === 'number' ? labels[index] : undefined
+              return label?.replace(/^(\d{4})-(\d{2}-\d{2})T(\d{2}:\d{2}):\d{2}Z$/, '$2 $3') ?? label
+            },
           },
         },
         y: {

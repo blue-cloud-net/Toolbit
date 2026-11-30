@@ -361,6 +361,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="left === '' && right === ''"
             :examples="EXAMPLES"
             :slug="'text-diff'"
             @run="run"

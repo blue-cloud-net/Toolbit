@@ -156,43 +156,43 @@ function fillExample(index: number): void {
               :aria-label="t('tools.mock-data.fields.types')"
             >
               <ElCheckbox value="string">
-                string
+                {{ t('tools.mock-data.types.string') }}
               </ElCheckbox>
               <ElCheckbox value="int">
-                int
+                {{ t('tools.mock-data.types.int') }}
               </ElCheckbox>
               <ElCheckbox value="float">
-                float
+                {{ t('tools.mock-data.types.float') }}
               </ElCheckbox>
               <ElCheckbox value="bool">
-                bool
+                {{ t('tools.mock-data.types.bool') }}
               </ElCheckbox>
               <ElCheckbox value="email">
-                email
+                {{ t('tools.mock-data.types.email') }}
               </ElCheckbox>
               <ElCheckbox value="phone">
-                phone
+                {{ t('tools.mock-data.types.phone') }}
               </ElCheckbox>
               <ElCheckbox value="name">
-                name
+                {{ t('tools.mock-data.types.name') }}
               </ElCheckbox>
               <ElCheckbox value="url">
-                url
+                {{ t('tools.mock-data.types.url') }}
               </ElCheckbox>
               <ElCheckbox value="uuid">
-                uuid
+                {{ t('tools.mock-data.types.uuid') }}
               </ElCheckbox>
               <ElCheckbox value="date">
-                date
+                {{ t('tools.mock-data.types.date') }}
               </ElCheckbox>
               <ElCheckbox value="datetime">
-                datetime
+                {{ t('tools.mock-data.types.datetime') }}
               </ElCheckbox>
               <ElCheckbox value="ip">
-                ip
+                {{ t('tools.mock-data.types.ip') }}
               </ElCheckbox>
               <ElCheckbox value="color">
-                color
+                {{ t('tools.mock-data.types.color') }}
               </ElCheckbox>
             </ElCheckboxGroup>
           </div>

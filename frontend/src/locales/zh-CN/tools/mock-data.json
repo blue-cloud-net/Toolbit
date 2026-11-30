@@ -1,4 +1,19 @@
 {
+  "types": {
+    "string": "字符串",
+    "int": "整数",
+    "float": "浮点数",
+    "bool": "布尔值",
+    "email": "电子邮箱",
+    "phone": "电话号码",
+    "name": "姓名",
+    "url": "网址",
+    "uuid": "UUID",
+    "date": "日期",
+    "datetime": "日期和时间",
+    "ip": "IP 地址",
+    "color": "颜色"
+  },
   "actions": {
     "run": "生成"
   },

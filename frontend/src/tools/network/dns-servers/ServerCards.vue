@@ -183,12 +183,13 @@ function regionLabel(region: string): string {
 /* 卡片网格：列数随容器宽度自适应，卡片本身不被拉得过宽。 */
 .server-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: var(--tb-space-3);
 }
 
 .server-card {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   padding: var(--tb-space-3);
   background: var(--tb-bg-elevated);

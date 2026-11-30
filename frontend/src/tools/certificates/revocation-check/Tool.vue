@@ -5,6 +5,8 @@
  * 证书与吊销列表只存在于组件局部状态；离开页面即丢弃，
  * **不写**任何浏览器存储（AGENTS.md §4.11）。
  */
+import { ElInput } from 'element-plus/es/components/input/index'
+import 'element-plus/es/components/input/style/css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -16,11 +18,7 @@ import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
 import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { useToolRun } from '@/composables/useToolRun'
-import {
-  TEST_CA_CERT_PEM,
-  TEST_CRL_PEM,
-  TEST_LEAF_CERT_PEM,
-} from '@/tools/certificates/fixtures-v060'
+import { DEFAULT_EXAMPLE } from '@/tools/certificates/revocation-check/example'
 
 /** 后端 revocation-check 工具的响应。 */
 interface RevocationResult {
@@ -49,6 +47,7 @@ const crl = ref('')
 const crlFormat = ref('auto')
 const issuer = ref('')
 const issuerFormat = ref('auto')
+const atTime = ref('')
 
 const {
   state,
@@ -131,6 +130,7 @@ function run(): void {
   void execute({
     cert: { data: cert.value, format: certFormat.value },
     crl: { data: crl.value, format: crlFormat.value },
+    ...(atTime.value.trim() ? { atTime: atTime.value.trim() } : {}),
     ...(issuer.value.trim()
       ? { issuer: { data: issuer.value, format: issuerFormat.value } }
       : {}),
@@ -145,15 +145,17 @@ function reset(): void {
   crlFormat.value = 'auto'
   issuer.value = ''
   issuerFormat.value = 'auto'
+  atTime.value = ''
   resetRun()
 }
 
 /** 填入示例。 */
 function fillExample(): void {
   reset()
-  cert.value = TEST_LEAF_CERT_PEM
-  crl.value = TEST_CRL_PEM
-  issuer.value = TEST_CA_CERT_PEM
+  cert.value = DEFAULT_EXAMPLE.cert
+  crl.value = DEFAULT_EXAMPLE.crl
+  issuer.value = DEFAULT_EXAMPLE.issuer
+  atTime.value = DEFAULT_EXAMPLE.atTime
 }
 </script>
 
@@ -182,6 +184,20 @@ function fillExample(): void {
             :label="t('tools.revocation-check.fields.issuer')"
             :rows="5"
           />
+        </template>
+
+        <template #options>
+          <label class="field">
+            <span class="field__label">{{ t('tools.revocation-check.fields.atTime') }}</span>
+            <ElInput
+              v-model="atTime"
+              placeholder="2026-11-01T00:00:00Z"
+              :aria-label="t('tools.revocation-check.fields.atTime')"
+            />
+          </label>
+          <p class="field__hint">
+            {{ t('tools.revocation-check.hints.atTime') }}
+          </p>
         </template>
 
         <template #footer>

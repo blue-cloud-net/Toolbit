@@ -62,7 +62,7 @@ Base64 编解码，以及标准变体与 URL 安全变体之间的互转。
 >   **不**回显用户输入；受支持时为空。
 >
 > 下载文件名与 MIME 由输出编码决定：`utf8` → `decoded.txt`、`hex` → `decoded.hex`、
-> `base64` / `base64url` → `decoded.b64`（MIME `text/plain;charset=utf-8`）；
+> `base64` / `base64url` → `result.b64`（MIME `text/plain;charset=utf-8`）；
 > `binary` 为真时按原始字节下载为 `decoded.bin`（MIME `application/octet-stream`），
 > 此时 `output` 只是占位文本，原始字节取自 `binaryBase64`。
 

@@ -22,6 +22,9 @@ func TestNumberBaseConvert(t *testing.T) {
 		{"三十六进制", "zz", 36, 10, "1295"},
 		{"八进制", "17", 8, 10, "15"},
 		{"同进制", "123", 10, 10, "123"},
+		{"带前缀的十六进制", "0xff", 16, 10, "255"},
+		{"带符号和前缀的八进制", "-0O17", 8, 10, "-15"},
+		{"带正号和前缀的二进制", "+0b10", 2, 10, "2"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -55,13 +58,13 @@ func TestNumberBaseArbitraryPrecision(t *testing.T) {
 
 func TestNumberBaseNegative(t *testing.T) {
 	res, err := NumberBase(context.Background(), &NumberBaseRequest{
-		Value: "-42", From: 10, To: 16,
+		Value: "-42", From: 10, To: 16, Prefix: true,
 	})
 	if err != nil {
 		t.Fatalf("转换失败: %v", err)
 	}
-	if got := res.Data.(NumberBaseResult).Result; got != "-2a" {
-		t.Errorf("结果 = %q，期望 %q", got, "-2a")
+	if got := res.Data.(NumberBaseResult).Result; got != "-0x2a" {
+		t.Errorf("结果 = %q，期望 %q", got, "-0x2a")
 	}
 }
 

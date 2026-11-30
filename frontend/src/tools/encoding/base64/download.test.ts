@@ -52,14 +52,14 @@ describe('base64DownloadPayload', () => {
     expect(payload.filename).toBe('decoded.hex')
   })
 
-  it('Base64 结果下载为 decoded.b64', () => {
+  it('Base64 结果下载为 result.b64', () => {
     const payload = base64DownloadPayload({ output: 'SGVsbG8=', encoding: 'base64' })
-    expect(payload.filename).toBe('decoded.b64')
+    expect(payload.filename).toBe('result.b64')
   })
 
-  it('Base64URL 结果下载为 decoded.b64', () => {
+  it('Base64URL 结果下载为 result.b64', () => {
     const payload = base64DownloadPayload({ output: 'SGVsbG8=', encoding: 'base64url' })
-    expect(payload.filename).toBe('decoded.b64')
+    expect(payload.filename).toBe('result.b64')
   })
 
   it('二进制结果下载原始字节', () => {

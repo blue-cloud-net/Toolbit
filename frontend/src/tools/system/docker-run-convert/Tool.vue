@@ -349,6 +349,7 @@ function useResultAsInput(text: string): boolean {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="input.trim() === ''"
             :examples="EXAMPLES"
             :slug="'docker-run-convert'"
             @run="run"

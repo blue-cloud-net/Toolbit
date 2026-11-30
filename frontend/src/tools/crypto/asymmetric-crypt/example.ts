@@ -7,7 +7,7 @@
  * 此前示例只填内容不填密钥，点了「填入示例」仍然缺必填项，
  * 首次体验无法跑通任何一条成功流程。
  */
-import { TEST_RSA_PRIVATE_KEY } from '@/tools/keys/fixtures'
+import { TEST_RSA_PUBLIC_KEY } from '@/tools/keys/fixtures'
 
 export interface AsymmetricCryptExample {
   /** 示例名称。 */
@@ -24,13 +24,13 @@ export interface AsymmetricCryptExample {
   input: string
   /** 输入编码。 */
   inputEncoding: 'utf8' | 'hex'
-  /** 密钥（加密时用私钥，解密时用公钥）。 */
+  /** 密钥（加密时用公钥，解密时用私钥）。 */
   key: string
   /** 密钥格式。 */
   keyFormat: 'auto' | 'pem'
 }
 
-/** 默认示例：RSA 加密一段中文（自带测试私钥，可直接跑通）。 */
+/** 默认示例：RSA 加密一段中文（自带测试公钥，可直接跑通）。 */
 export const DEFAULT_EXAMPLE: AsymmetricCryptExample = {
   label: 'RSA 加密一段中文',
   algorithm: 'RSA',
@@ -39,7 +39,7 @@ export const DEFAULT_EXAMPLE: AsymmetricCryptExample = {
   oaepHash: 'SHA256',
   input: '待加密内容',
   inputEncoding: 'utf8',
-  key: TEST_RSA_PRIVATE_KEY,
+  key: TEST_RSA_PUBLIC_KEY,
   keyFormat: 'pem',
 }
 
@@ -52,7 +52,7 @@ export const RSA_EXAMPLE: AsymmetricCryptExample = {
   oaepHash: 'SHA256',
   input: '待加密内容',
   inputEncoding: 'utf8',
-  key: TEST_RSA_PRIVATE_KEY,
+  key: TEST_RSA_PUBLIC_KEY,
   keyFormat: 'pem',
 }
 

@@ -430,7 +430,7 @@ function onKeydown(event: KeyboardEvent): void {
 
           <p
             v-else-if="!canRun"
-            class="input-error"
+            class="field__hint"
           >
             {{
               t(
