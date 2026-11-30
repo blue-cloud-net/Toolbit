@@ -428,6 +428,16 @@ ToolPageLayout
     而 Element 的 `.el-button--primary` 把文字色写死为 `--el-color-white`（白字），
     白字压浅色主色只有 1.51:1（lime）～ 2.72:1（violet），远低于 AA 的 4.5:1。
     覆盖**必须**写在 `.el-button--primary` 上：写在 `:root` 上会把默认按钮的文字色一起改掉。
+  - 主按钮的文字色覆盖**必须按变体分开**，三者底色完全不同：
+    - **实心**（默认）：底色是主色本身（浅），文字接 `--tb-primary-contrast`（近黑）；
+    - **plain（朴素）**：底色是主色的 10% 淡色（深色主题下近黑），
+      文字必须是**主色本身**；悬浮时底色翻成主色（浅），文字才换成 `--tb-primary-contrast`；
+    - **text / link**：底色透明，文字始终是主色本身。
+
+    把三条写成一条（`--tb-primary-contrast` 无差别套给所有变体）会让 plain 按钮变成
+    「近黑字压近黑底」（对比度 1.0:1，文字彻底不可见，只有悬浮时底色变浅才显形），
+    text / link 变体同样会在深色下消失。
+    `scripts/check-accent.mjs` 的第 6、7 项**必须**守住这条规则。
 
 ### 8.7 图标来源
 

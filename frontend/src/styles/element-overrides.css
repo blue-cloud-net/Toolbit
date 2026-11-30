@@ -227,14 +227,33 @@
  * `scripts/check-accent.mjs` 也会校验它对 `--tb-primary` 的对比度 ≥ 4.5:1，
  * 这里只是把主按钮接到这个令牌上。
  *
- * 只作用于 `--primary` 变体：`.el-button` 基类用的是同一组变量名，
- * 在 `:root` 上覆盖会把**默认按钮**的文字色一起改掉。
- * 悬停 / 按下态由 `--el-button-active-text-color`（= `--el-button-hover-text-color`）
- * 派生，一并跟着变。
+ * ⚠️ **必须按变体分开**（三种变体的底色完全不同）：
+ *
+ *   - 实心（默认）：底色是主色本身（浅），文字必须换成近黑；
+ *   - plain（朴素）：底色是主色的 10% 淡色（深色主题下近黑），
+ *     文字必须留**主色本身**；悬浮时底色翻成主色（浅），文字再换回近黑；
+ *   - text / link：底色透明，文字始终是主色。
+ *
+ * 之前三条规则写在一起，plain 按钮常态就成了「近黑字 + 近黑底」——
+ * 文字彻底看不见，只有悬浮时底色变浅才显形（就是「选择文件」按钮的现象）。
+ * text / link 变体同样受害：近黑字压在透明底上，深色主题下等于消失。
  */
-:root:root[data-theme='dark'] .el-button--primary {
+:root:root[data-theme='dark'] .el-button--primary:not(.is-plain):not(.is-text):not(.is-link) {
   --el-button-text-color: var(--tb-primary-contrast);
   --el-button-hover-text-color: var(--tb-primary-contrast);
+  --el-button-active-text-color: var(--tb-primary-contrast);
+}
+
+/*
+ * plain 主按钮：常态「主色字 + 近黑底」，悬浮「近黑字 + 浅主色底」。
+ *
+ * 悬浮底色 `--el-color-primary` 由 Element 自己给（`.el-button--primary.is-plain`），
+ * 这里只把悬浮 / 按下的文字色换成与底色配套的近黑。
+ */
+:root:root[data-theme='dark'] .el-button--primary.is-plain {
+  --el-button-text-color: var(--el-color-primary);
+  --el-button-hover-text-color: var(--tb-primary-contrast);
+  --el-button-active-text-color: var(--tb-primary-contrast);
 }
 
 /*
