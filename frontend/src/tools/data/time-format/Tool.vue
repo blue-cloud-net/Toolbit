@@ -124,13 +124,6 @@ const categoryOptions = computed<FilterChipOption[]>(() => {
   return options
 })
 
-/** 结果文本：命中条目逐行给出标识、名称与示例。 */
-const resultText = computed(() =>
-  filtered.value
-    .map((entry) => `${entry.key}\t${entry.label}\t${entry.example}\t${entry.description}`)
-    .join('\n'),
-)
-
 /** 统计卡片。 */
 const stats = computed<StatGridItem[]>(() => {
   const items: StatGridItem[] = [
@@ -210,7 +203,7 @@ const faq = computed<FaqItem[]>(() => tm('tools.time-format.faq') as FaqItem[])
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :title="t('tools.time-format.results.title')"

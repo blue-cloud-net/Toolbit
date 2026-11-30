@@ -175,8 +175,19 @@ const limitationItems = computed(() =>
   ),
 )
 
+/**
+ * 必填项是否缺失。
+ *
+ * 空白输入不该打到后端。
+ */
+const missingInput = computed(() => password.value.trim() === '')
+
 /** 运行当前输入。 */
 function run(): void {
+  // 空白口令没有可评估的内容，不该打到后端。
+  if (password.value.trim() === '') {
+    return
+  }
   const inputs = userInputs.value
     .split('\n')
     .map((line) => line.trim())
@@ -241,6 +252,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="missingInput"
             :examples="EXAMPLES"
             slug="password-strength"
             @run="run"
@@ -255,11 +267,11 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="''"
         :meta="meta"
         :error="error"
         :title="t('tools.password-strength.results.title')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

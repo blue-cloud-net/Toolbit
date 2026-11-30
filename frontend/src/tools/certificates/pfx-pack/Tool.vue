@@ -63,8 +63,6 @@ const {
 
 const running = computed(() => state.value === 'loading')
 
-const resultText = computed(() => (data.value ? data.value.base64 : ''))
-
 /** 结果摘要：编码与字节数。 */
 const stats = computed<StatGridItem[]>(() => {
   const result = data.value
@@ -181,7 +179,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="cert === '' || key === ''"
+            :disabled="cert.trim() === '' || key.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -194,11 +192,11 @@ function fillExample(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.pfx-pack.results.output')"
         :views="views"
+        :copyable="false"
         hide-text
         @retry="run"
       >

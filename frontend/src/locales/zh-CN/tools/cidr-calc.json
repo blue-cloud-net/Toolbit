@@ -35,7 +35,9 @@
     "range": "地址区间",
     "prefixBits": "前缀位图",
     "addressCount": "展开地址总数",
-    "truncated": "已截断"
+    "truncated": "已截断",
+    "firstAddress": "首个地址",
+    "lastAddress": "末个地址"
   },
   "examples": [
     {

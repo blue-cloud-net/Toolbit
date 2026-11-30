@@ -186,25 +186,25 @@ function chainFilename(index: number): string {
   return `chain-${chain.id}.pem`
 }
 
-/** 摘要统计卡片。 */
+/**
+ * 摘要统计卡片：**只放短值**。
+ *
+ * 与「证书解析」页同版式：摘要分两段 —— 上半段是几张关键指标卡，
+ * 下半段是明细表。主体、签发者、有效期、链错误这类长值放明细表，
+ * 挤在小卡片里会被折成好几行。
+ */
 const stats = computed<StatGridItem[]>(() => {
   const result = data.value
   if (!result) {
     return []
   }
   const summary = result.chainSummary
-  const items: StatGridItem[] = [
+  return [
     { label: t('tools.cert-chain-fetch.results.target'), value: `${result.host}:${result.port}` },
     { label: t('tools.cert-chain-fetch.results.count'), value: String(summary.count) },
     {
       label: t('tools.cert-chain-fetch.results.chainCount'),
       value: String(result.chains.length),
-    },
-    { label: t('tools.cert-chain-fetch.results.subject'), value: summary.subject },
-    { label: t('tools.cert-chain-fetch.results.issuer'), value: summary.issuer },
-    {
-      label: t('tools.cert-chain-fetch.results.validity'),
-      value: `${summary.notBefore} → ${summary.notAfter}`,
     },
     {
       label: t('tools.cert-chain-fetch.results.chainValid'),
@@ -217,14 +217,31 @@ const stats = computed<StatGridItem[]>(() => {
       level: summary.verified ? ('success' as const) : ('warning' as const),
     },
   ]
+})
+
+/** 明细表：链级长值（主体、签发者、有效期、链错误）。 */
+const detailRows = computed<KeyValueRow[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  const summary = result.chainSummary
+  const rows: KeyValueRow[] = [
+    { label: t('tools.cert-chain-fetch.results.subject'), value: summary.subject },
+    { label: t('tools.cert-chain-fetch.results.issuer'), value: summary.issuer },
+    {
+      label: t('tools.cert-chain-fetch.results.validity'),
+      value: `${summary.notBefore} → ${summary.notAfter}`,
+    },
+  ]
   if (summary.chainErrors.length > 0) {
-    items.push({
+    rows.push({
       label: t('tools.cert-chain-fetch.results.chainErrors'),
       value: summary.chainErrors.join(', '),
       level: 'danger',
     })
   }
-  return items
+  return rows
 })
 
 /** 证书：按链给出叶证书摘要。 */
@@ -384,10 +401,16 @@ function reset(): void {
         @retry="run"
       >
         <template #view="{ viewId }">
-          <StatGrid
-            v-if="viewId === 'summary'"
-            :items="stats"
-          />
+          <div
+            v-if="viewId === 'summary' && data"
+            class="fetch-summary"
+          >
+            <StatGrid :items="stats" />
+            <KeyValueTable
+              class="fetch-summary__details"
+              :rows="detailRows"
+            />
+          </div>
           <SubTabs
             v-else-if="viewId === 'cert' && data"
             :tabs="chainTabs"
@@ -453,6 +476,12 @@ function reset(): void {
 </template>
 
 <style scoped>
+.fetch-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tb-space-3);
+}
+
 .chains {
   display: flex;
   flex-direction: column;

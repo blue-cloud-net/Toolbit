@@ -25,6 +25,8 @@
     "consistency_different": "Differences found",
     "consistency_not-applicable": "Nothing to compare",
     "differences": "Checks that differ",
+    "notes": "Notes",
+    "serverError": "Query error",    "differences": "Checks that differ",
     "server": "Server",
     "proto": "Protocol",
     "latency": "Latency",
@@ -40,6 +42,15 @@
     "status_missing": "Missing",
     "status_unknown": "Unknown",
     "raw": "Raw JSON"
+  },
+  "views": {
+    "summary": "Summary",
+    "servers": "Per resolver",
+    "findings": "Findings",
+    "raw": "Raw JSON"
+  },
+  "notes": {
+    "comparable-servers-too-few": "Fewer than two comparable servers, so no cross-server comparison was made."
   },
   "examples": [
     {

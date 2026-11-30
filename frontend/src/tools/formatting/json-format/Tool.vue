@@ -187,7 +187,7 @@ const stats = computed(() =>
           return p && p.line !== undefined ? `${p.line}:${p.column}` : ''
         },
       },
-      { key: 'error.message', label: t('tools.json-format.results.reason') },
+      { key: 'error.message', label: t('tools.json-format.results.reason'), wide: true },
     ],
     { yes: t('common.states.yes'), no: t('common.states.no') },
   ),
@@ -265,9 +265,21 @@ const INDENT_OPTIONS = [2, 4, 8] as const
 
 const faq = computed<FaqItem[]>(() => tm('tools.json-format.faq') as FaqItem[])
 
+/**
+ * 必填项是否齐备。
+ *
+ * JSON 文本必填；查询模式还要一条非空路径。
+ * 路径输入框上挂着 `@keydown.enter` 直接调 `run()`，
+ * 绕得过运行按钮的禁用态，所以这里必须独立判断。
+ */
+const canRun = computed(
+  () => input.value.trim() !== '' && (!isQueryMode.value || path.value.trim() !== ''),
+)
+
 /** 运行当前输入。 */
 function run(): void {
-  if (isQueryMode.value && path.value === '') {
+  // 空白输入不发请求：按钮、快捷键与自动运行都走这里，统一在前端拦下。
+  if (!canRun.value) {
     return
   }
   void execute({
@@ -289,7 +301,7 @@ useAutoRun({
   slug: 'json-format',
   run,
   watch: [input, action, path, indent, sortKeys, escapeUnicode, dialect],
-  enabled: () => input.value !== '',
+  enabled: () => canRun.value,
 })
 
 /** 复制能力：树节点的「复制路径 / 复制值」。 */
@@ -516,6 +528,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'json-format'"
             @run="run"

@@ -138,7 +138,6 @@ const stats = computed<StatGridItem[]>(() => {
     return []
   }
   return [
-    { label: t('tools.csr-parse.results.subject'), value: result.subjectText, wide: true },
     {
       label: t('tools.csr-parse.results.publicKey'),
       value: `${result.publicKey.algorithm} ${result.publicKey.bits}`,
@@ -149,16 +148,23 @@ const stats = computed<StatGridItem[]>(() => {
       value: result.signatureValid ? t('tools.common.verdict.pass') : t('tools.common.verdict.fail'),
       level: result.signatureValid ? ('success' as const) : ('danger' as const),
     },
-    { label: t('tools.csr-parse.results.fingerprint'), value: result.fingerprintSha256, wide: true },
     {
       label: t('tools.csr-parse.results.challengePassword'),
       value: result.challengePasswordPresent ? t('common.states.yes') : t('common.states.no'),
     },
-    {
-      label: t('tools.csr-parse.results.sans'),
-      value: sanText(result.sans) || '-',
-      wide: true,
-    },
+  ]
+})
+
+/** 明细行（主体 DN、指纹、备用名等长值）。 */
+const detailRows = computed<KeyValueRow[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  return [
+    { label: t('tools.csr-parse.results.subject'), value: result.subjectText },
+    { label: t('tools.csr-parse.results.fingerprint'), value: result.fingerprintSha256 },
+    { label: t('tools.csr-parse.results.sans'), value: sanText(result.sans) || '-' },
   ]
 })
 
@@ -259,7 +265,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="csr === ''"
+            :disabled="csr.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -279,14 +285,13 @@ function fillExample(): void {
         :views="views"
         :use-as-input="useAsInput"
         hide-text
-        download-filename="csr.txt"
         @retry="run"
       >
         <template #view="{ viewId }">
-          <StatGrid
-            v-if="viewId === 'summary'"
-            :items="stats"
-          />
+          <template v-if="viewId === 'summary'">
+            <StatGrid :items="stats" />
+            <KeyValueTable :rows="detailRows" />
+          </template>
 
           <KeyValueTable
             v-else-if="viewId === 'names'"

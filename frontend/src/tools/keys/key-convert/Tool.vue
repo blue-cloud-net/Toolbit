@@ -67,18 +67,6 @@ const {
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本。 */
-const resultText = computed(() => {
-  const result = data.value
-  if (!result) {
-    return ''
-  }
-  if (result.key.derBase64) {
-    return result.key.derBase64
-  }
-  return result.key.pem
-})
-
 /** 摘要卡片：关键字段 + 往返校验。 */
 const stats = computed(() =>
   buildSummary(
@@ -211,7 +199,7 @@ function fillExampleAt(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="key === ''"
+            :disabled="key.trim() === ''"
             :examples="EXAMPLES"
             :slug="'key-convert'"
             @run="run"
@@ -227,11 +215,11 @@ function fillExampleAt(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.key-convert.results.key')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

@@ -205,7 +205,7 @@ function reset(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="domain === ''"
+            :disabled="domain.trim() === ''"
             @run="run"
             @reset="reset"
             @example="reset"

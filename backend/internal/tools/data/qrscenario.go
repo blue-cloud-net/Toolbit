@@ -690,9 +690,9 @@ func parseSMSContent(content string) (map[string]string, bool) {
 	body := content[len("smsto:"):]
 	phone := body
 	message := ""
-	if index := strings.Index(body, ":"); index >= 0 {
-		phone = body[:index]
-		message = body[index+1:]
+	if head, tail, ok := strings.Cut(body, ":"); ok {
+		phone = head
+		message = tail
 	}
 	if strings.TrimSpace(phone) == "" {
 		return nil, false
@@ -705,9 +705,9 @@ func parseEmailContent(content string) (map[string]string, bool) {
 	rest := content[len("mailto:"):]
 	address := rest
 	query := ""
-	if index := strings.Index(rest, "?"); index >= 0 {
-		address = rest[:index]
-		query = rest[index+1:]
+	if head, tail, ok := strings.Cut(rest, "?"); ok {
+		address = head
+		query = tail
 	}
 	if strings.TrimSpace(address) == "" {
 		return nil, false
@@ -719,9 +719,9 @@ func parseEmailContent(content string) (map[string]string, bool) {
 		}
 		key := pair
 		value := ""
-		if index := strings.Index(pair, "="); index >= 0 {
-			key = pair[:index]
-			value = pair[index+1:]
+		if head, tail, ok := strings.Cut(pair, "="); ok {
+			key = head
+			value = tail
 		}
 		switch strings.ToLower(key) {
 		case "subject":

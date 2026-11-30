@@ -13,6 +13,9 @@
     "hash": "Hash algorithm",
     "length": "Byte length"
   },
+  "views": {
+    "der": "OCSP request (DER / hex)"
+  },
   "examples": [
     {
       "label": "Build a request for the test leaf certificate",

@@ -74,7 +74,7 @@ const faq = computed<FaqItem[]>(() => tm('tools.hash-calc.faq') as FaqItem[])
 const digestColumns = computed<DataTableColumn[]>(() => [
   { key: 'algorithm', label: t('tools.hash-calc.results.algorithm'), mono: true },
   { key: 'length', label: t('tools.hash-calc.results.length'), mono: true, align: 'right' },
-  { key: 'value', label: t('tools.hash-calc.results.value'), mono: true },
+  { key: 'value', label: t('tools.hash-calc.results.value'), mono: true, minWidth: '14rem' },
 ])
 
 /** 摘要表格行。 */
@@ -113,6 +113,11 @@ function toggleAlgorithm(name: string): void {
 
 /** 运行当前输入。 */
 function run(): void {
+  // 空白输入直接拦在本地：不该打到后端。
+  // 本工具自带 Ctrl / ⌘ + Enter 快捷键，它绕过 RunBar 的 disabled，因此这里必须再守一道。
+  if (input.value.trim() === '') {
+    return
+  }
   void execute({
     algorithms: algorithms.value,
     input: { data: input.value, encoding: inputEncoding.value },
@@ -223,7 +228,7 @@ function onKeydown(event: KeyboardEvent): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="algorithms.length === 0"
+            :disabled="algorithms.length === 0 || input.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"

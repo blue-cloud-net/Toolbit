@@ -98,6 +98,10 @@ const faq = computed<FaqItem[]>(() => tm('tools.number-base.faq') as FaqItem[])
 
 /** 运行转换。 */
 function run(): void {
+  // 空白输入不发请求；合法的 `0` 不是空白，照常放行。
+  if (value.value.trim() === '') {
+    return
+  }
   void execute({
     value: value.value,
     from: from.value,
@@ -129,7 +133,7 @@ useAutoRun({
   slug: 'number-base',
   run,
   watch: [value, from, to, prefix],
-  enabled: () => value.value !== '',
+  enabled: () => value.value.trim() !== '',
 })
 
 /** 重置。 */
@@ -230,6 +234,7 @@ function onKeydown(event: KeyboardEvent): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="value.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -248,6 +253,7 @@ function onKeydown(event: KeyboardEvent): void {
         :title="t('tools.number-base.results.output')"
         :use-as-input="useAsInput"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

@@ -219,7 +219,7 @@
 - `script` / `style` 子树**整体跳过**（不执行、不进入结果），只计数；
 - 注释跳过并计数；HTML 实体由解析器解码；
 - 块级元素之间按 `blockSeparator` 分隔；
-- `includeLinks` 为 `true` 时，链接地址以 ` [地址]` 追加在链接文字之后；
+- `includeLinks` 为 `true` 时，链接地址以「空格 + `[地址]`」追加在链接文字之后；
 - `preservePre` 为 `false` 时，`<pre>` 内的换行被压成一行。
 
 > `extract` 的输出是**纯文本**，不含标签；它不是净化结果，也不执行任何脚本。
@@ -264,7 +264,7 @@
 - 文本按**文档顺序**逐行输出，行之间用换行分隔；
 - CDATA 段**保留**为文本内容；
 - 处理指令（含 XML 声明 `<?xml …?>`）与注释**丢弃**并计数；
-- `includeAttributes` 为 `true` 时，属性以 ` {name="value", other="value"}` 的形式追加在所属元素之后；
+- `includeAttributes` 为 `true` 时，属性以「空格 + `{name="value", other="value"}`」的形式追加在所属元素之后；
 - **带 `DOCTYPE` 声明的文档一律拒绝**：`valid` 为 `false`，`error.message` 为 `DOCTYPE is not supported`，
   `error.line` 指向 `<!DOCTYPE` 所在行。DOCTYPE 是 XXE 的入口，提取动作不处理这类文档。
   `format` / `minify` / `validate` 三个动作**不**因此拒绝。

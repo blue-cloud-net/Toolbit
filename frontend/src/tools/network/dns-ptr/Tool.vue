@@ -62,18 +62,12 @@ const running = computed(() => state.value === 'loading')
 /** 原始 JSON（作为「原文」视图）。 */
 const rawJson = computed(() => (data.value?.ptr ? JSON.stringify(data.value.ptr, null, 2) : ''))
 
-/** 结果文本：逐行给出主要字段。 */
-const resultText = computed(() => {
-  const ptr = data.value?.ptr
-  if (!ptr) {
-    return ''
-  }
-  return [
-    `reverse: ${ptr.reverse}`,
-    `addresses: ${ptr.addresses.join(', ')}`,
-    `names: ${ptr.names.join(', ')}`,
-  ].join('\n')
-})
+/**
+ * 结果总框**不**提供「复制全部」。
+ *
+ * 结果是「反向解析 + 地址列表 + 名称列表」拼成的多值结构：
+ * 卡片与表格已逐项提供复制按钮。
+ */
 
 const faq = computed<FaqItem[]>(() => tm('tools.dns-ptr.faq') as FaqItem[])
 
@@ -86,16 +80,31 @@ const views = computed<ResultView[]>(() => [
 /** 当前页签；默认停在「摘要」。 */
 const activeView = ref('summary')
 
-/** 摘要统计卡片。 */
+/**
+ * 摘要统计卡片。
+ *
+ * 地址与名称是**列表**，可能很长，因此横跨整行；
+ * 每个值都能单独复制，不需要结果总框的「复制全部」。
+ */
 const stats = computed<StatGridItem[]>(() => {
   const ptr = data.value?.ptr
   if (!ptr) {
     return []
   }
   return [
-    { label: t('tools.dns-ptr.results.reverse'), value: ptr.reverse },
-    { label: t('tools.dns-ptr.results.addresses'), value: ptr.addresses.join(', ') || '-' },
-    { label: t('tools.dns-ptr.results.names'), value: ptr.names.join(', ') || '-' },
+    { label: t('tools.dns-ptr.results.reverse'), value: ptr.reverse, copyable: true },
+    {
+      label: t('tools.dns-ptr.results.addresses'),
+      value: ptr.addresses.join(', ') || '-',
+      wide: true,
+      copyable: true,
+    },
+    {
+      label: t('tools.dns-ptr.results.names'),
+      value: ptr.names.join(', ') || '-',
+      wide: true,
+      copyable: true,
+    },
   ]
 })
 
@@ -227,13 +236,11 @@ function reset(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.dns-ptr.results.output')"
         :views="views"
-        download-filename="dns-ptr.json"
-        download-mime="application/json;charset=utf-8"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

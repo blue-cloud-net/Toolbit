@@ -109,9 +109,6 @@ const stats = computed<StatGridItem[]>(() => {
   ]
 })
 
-/** 结果文本。 */
-const resultText = computed(() => data.value?.output ?? '')
-
 /** 结果页签：摘要 / 编码结果。 */
 const views = computed<ResultView[]>(() => [
   { id: 'summary' },
@@ -125,6 +122,27 @@ const activeView = ref('summary')
 const outputFilename = computed(() =>
   outputEncoding.value === 'hex' ? 'protobuf.hex' : 'protobuf.b64',
 )
+
+/**
+ * 是否可以运行。
+ *
+ * 空白输入**不**打到后端：wire 模式至少要有一条字段，
+ * schema 模式至少要有 .proto 描述与 protojson 内容。
+ */
+const canRun = computed(() => {
+  if (mode.value === 'wire') {
+    if (editorMode.value === 'table') {
+      return fields.value.length > 0
+    }
+    try {
+      return fromJsonText(jsonText.value).length > 0
+    } catch {
+      // JSON 非法：跑不出东西，也不该发请求。
+      return false
+    }
+  }
+  return schema.value.trim() !== '' && messageText.value.trim() !== ''
+})
 
 /** 追加一个空字段。 */
 function addField(): void {
@@ -169,6 +187,9 @@ function currentFields(): ProtoFieldNode[] | null {
 
 /** 运行当前输入。 */
 function run(): void {
+  if (!canRun.value) {
+    return
+  }
   if (mode.value === 'wire') {
     const nodes = currentFields()
     if (!nodes) {
@@ -230,26 +251,41 @@ function fillExample(index: number): void {
     <template #panel>
       <ToolPanel>
         <template #input>
-          <label class="field">
-            <span class="field__label">{{ t('tools.protobuf-encoder.fields.mode') }}</span>
-            <ElSelect
-              v-model="mode"
-              class="field__select"
-              :aria-label="t('tools.protobuf-encoder.fields.mode')"
-            >
-              <ElOption
-                :label="t('tools.protobuf-encoder.options.mode.wire')"
-                value="wire"
+          <div class="field-row">
+            <label class="field">
+              <span class="field__label">{{ t('tools.protobuf-encoder.fields.mode') }}</span>
+              <ElSelect
+                v-model="mode"
+                class="field__select"
+                :aria-label="t('tools.protobuf-encoder.fields.mode')"
+              >
+                <ElOption
+                  :label="t('tools.protobuf-encoder.options.mode.wire')"
+                  value="wire"
+                />
+                <ElOption
+                  :label="t('tools.protobuf-encoder.options.mode.schema')"
+                  value="schema"
+                />
+              </ElSelect>
+            </label>
+
+            <label class="field">
+              <span class="field__label">
+                {{ t('tools.protobuf-encoder.fields.outputEncoding') }}
+              </span>
+              <EncodingSelect
+                v-model="outputEncoding"
+                :options="OUTPUT_ENCODINGS"
               />
-              <ElOption
-                :label="t('tools.protobuf-encoder.options.mode.schema')"
-                value="schema"
-              />
-            </ElSelect>
-          </label>
+            </label>
+          </div>
 
           <template v-if="mode === 'wire'">
             <div class="pe__switch">
+              <span class="pe__switch-label">
+                {{ t('tools.protobuf-encoder.fields.editorMode') }}
+              </span>
               <ElRadioGroup
                 :model-value="editorMode"
                 @update:model-value="(value) => changeEditor(value as EditorMode)"
@@ -337,20 +373,10 @@ function fillExample(index: number): void {
           </template>
         </template>
 
-        <template #options>
-          <label class="field">
-            <span class="field__label">{{ t('tools.protobuf-encoder.fields.outputEncoding') }}</span>
-            <EncodingSelect
-              v-model="outputEncoding"
-              :options="OUTPUT_ENCODINGS"
-            />
-          </label>
-        </template>
-
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="mode === 'wire' && fields.length === 0 && editorMode === 'table'"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'protobuf-encoder'"
             @run="run"
@@ -365,13 +391,11 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.protobuf-encoder.results.output')"
         :views="views"
         :use-as-input="useAsInput"
-        :download-filename="outputFilename"
         @retry="run"
       >
         <template #view="{ viewId }">
@@ -415,10 +439,24 @@ function fillExample(index: number): void {
 </template>
 
 <style scoped>
+/*
+ * 编辑方式切换行。
+ *
+ * 「表格 / JSON 文本」与「添加字段」是**一组**操作，
+ * 紧挨着排在一行左侧；之前用 `space-between` 把按钮推到最右，
+ * 中间空出一大片，读起来像两个不相干的控件。
+ */
 .pe__switch {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--tb-space-2);
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+}
+
+.pe__switch-label {
+  font-size: var(--tb-font-xs);
+  font-weight: 500;
+  color: var(--tb-text-secondary);
 }
 </style>

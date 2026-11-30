@@ -92,7 +92,7 @@ const stats = computed(() =>
           return p && p.line !== undefined ? `${p.line}:${p.column}` : ''
         },
       },
-      { key: 'error.message', label: t('tools.css-format.results.reason') },
+      { key: 'error.message', label: t('tools.css-format.results.reason'), wide: true },
       {
         key: 'commentsLost',
         label: t('tools.css-format.results.commentsLost'),
@@ -118,6 +118,10 @@ const faq = computed<FaqItem[]>(() => tm('tools.css-format.faq') as FaqItem[])
 
 /** 运行当前输入。 */
 function run(): void {
+  // 空白输入不发请求：按钮、快捷键与自动运行都走这里，统一在前端拦下。
+  if (input.value.trim() === '') {
+    return
+  }
   void execute({
     input: { data: input.value },
     action: action.value,
@@ -131,7 +135,7 @@ useAutoRun({
   slug: 'css-format',
   run,
   watch: [input, action, indent, keepComments],
-  enabled: () => input.value !== '',
+  enabled: () => input.value.trim() !== '',
 })
 
 /** 重置表单与结果。 */
@@ -231,31 +235,19 @@ function fillExample(index: number): void {
             {{ t('tools.css-format.hints.keepComments') }}
           </p>
         </template>
-      </ToolPanel>
-    </template>
 
-    <template #runbar>
-      <RunBar
-        :running="running"
-        :dirty="Boolean(input)"
-        :error="error"
-        :can-use-as-input="Boolean(resultText)"
-        @run="run"
-        @reset="reset"
-        @use-as-input="useAsInput"
-      >
-        <template #examples>
-          <button
-            v-for="(example, index) in EXAMPLES"
-            :key="example.label"
-            type="button"
-            class="example-chip"
-            @click="fillExample(index)"
-          >
-            {{ example.label }}
-          </button>
+        <template #footer>
+          <RunBar
+            :running="running"
+            :disabled="input.trim() === ''"
+            :examples="EXAMPLES"
+            :slug="'css-format'"
+            @run="run"
+            @reset="reset"
+            @fill="fillExample"
+          />
         </template>
-      </RunBar>
+      </ToolPanel>
     </template>
 
     <template #result>
@@ -268,6 +260,7 @@ function fillExample(index: number): void {
         :views="resultViews"
         :title="t('tools.css-format.results.output')"
         :use-as-input="useAsInput"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

@@ -310,7 +310,7 @@ func jwtDecode(token string) (tools.Result, error) {
 			Reason:    JWTReasonNotAttempted,
 			Algorithm: alg.Value,
 		},
-		Time:     jwtTime(payload, now),
+		Time:      jwtTime(payload, now),
 		HeaderAlg: alg,
 	}}, nil
 }
@@ -369,7 +369,7 @@ func jwtEncode(req *JWTCodecRequest) (tools.Result, error) {
 			Reason:    JWTReasonNotAttempted,
 			Algorithm: algorithm,
 		},
-		Time:     jwtTime(req.Payload, now),
+		Time:      jwtTime(req.Payload, now),
 		HeaderAlg: JWTHeaderAlg{Known: true, Value: algorithm},
 	}}, nil
 }

@@ -230,6 +230,7 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
+        :copyable="false"
         :text="resultText"
         :meta="meta"
         :error="error"

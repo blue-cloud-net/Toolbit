@@ -49,6 +49,7 @@
   ],
   "views": {
     "key": "私钥",
-    "publicKey": "OpenSSH 公钥"
+    "publicKey": "OpenSSH 公钥",
+    "summary": "摘要"
   }
 }

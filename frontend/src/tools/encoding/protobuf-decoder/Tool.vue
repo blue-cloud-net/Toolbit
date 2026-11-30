@@ -101,6 +101,15 @@ const TRANSFER_ENCODINGS: readonly TransferEncoding[] = ['hex', 'base64', 'base6
 
 const faq = computed<FaqItem[]>(() => tm('tools.protobuf-decoder.faq') as FaqItem[])
 
+/**
+ * 必填项是否齐备。
+ *
+ * wire 模式只要有输入字节；schema 模式还需要 schema 定义。
+ */
+const canRun = computed(
+  () => input.value.trim() !== '' && (mode.value !== 'schema' || schema.value.trim() !== ''),
+)
+
 /** 摘要统计卡片。 */
 const stats = computed<StatGridItem[]>(() => {
   const result = data.value
@@ -221,6 +230,10 @@ watch(file, (target) => {
 
 /** 运行当前输入。 */
 function run(): void {
+  // 空白输入不发请求：schema 模式还必须有 schema 定义。
+  if (!canRun.value) {
+    return
+  }
   void execute({
     mode: mode.value,
     input: { data: input.value, encoding: inputEncoding.value },
@@ -401,7 +414,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="input === ''"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'protobuf-decoder'"
             @run="run"
@@ -420,6 +433,7 @@ function fillExample(index: number): void {
         :error="error"
         :title="t('tools.protobuf-decoder.results.title')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

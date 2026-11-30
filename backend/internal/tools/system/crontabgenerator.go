@@ -162,7 +162,7 @@ func crontabGeneratorAt(req *CrontabGeneratorRequest, now time.Time) (CrontabGen
 	}
 
 	mode := req.mode()
-	fields := []CronField{}
+	var fields []CronField
 	command := ""
 	macro := ""
 

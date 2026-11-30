@@ -68,6 +68,11 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<M
 
 const running = computed(() => state.value === 'loading')
 
+/** 是否具备运行条件：至少一种类型，且生成条数为正整数。 */
+const canRun = computed(
+  () => types.value.length > 0 && Number.isFinite(count.value) && count.value > 0,
+)
+
 /** 结果文本：生成的字段值。 */
 const resultText = computed(() => {
   if (!data.value) {
@@ -113,7 +118,7 @@ useAutoRun({
   slug: 'mock-data',
   run,
   watch: [types, count, locale, prefix],
-  enabled: () => true,
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -242,6 +247,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'mock-data'"
             @run="run"

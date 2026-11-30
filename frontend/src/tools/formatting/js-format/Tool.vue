@@ -88,7 +88,7 @@ const stats = computed(() =>
     [
       { key: 'valid', label: t('tools.js-format.results.validity'), format: (v) => (v ? t('tools.js-format.results.valid') : t('tools.js-format.results.invalid')), booleanLevel: { true: 'success', false: 'danger' } },
       { key: 'error', label: t('tools.js-format.results.position'), format: (v) => { const p = v as { line?: number; column?: number } | null; return p && p.line !== undefined ? String(p.line) + ':' + String(p.column) : '' } },
-      { key: 'error.message', label: t('tools.js-format.results.reason') },
+      { key: 'error.message', label: t('tools.js-format.results.reason'), wide: true },
     ],
     { yes: t('common.states.yes'), no: t('common.states.no') },
   ),
@@ -111,6 +111,10 @@ const faq = computed<FaqItem[]>(() => tm('tools.js-format.faq') as FaqItem[])
 
 /** 运行当前输入。 */
 function run(): void {
+  // 空白输入不发请求：按钮、快捷键与自动运行都走这里，统一在前端拦下。
+  if (input.value.trim() === '') {
+    return
+  }
   void execute({
     input: { data: input.value },
     action: action.value,
@@ -128,7 +132,7 @@ useAutoRun({
   slug: 'js-format',
   run,
   watch: [input, action, indent, quotes, semi, mangle, keepNames, iife],
-  enabled: () => input.value !== '',
+  enabled: () => input.value.trim() !== '',
 })
 
 /** 重置表单与结果。 */
@@ -300,6 +304,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="input.trim() === ''"
             :examples="EXAMPLES"
             :slug="'js-format'"
             @run="run"
@@ -320,6 +325,7 @@ function fillExample(index: number): void {
         :views="views"
         :title="t('tools.js-format.results.output')"
         :use-as-input="useAsInput"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

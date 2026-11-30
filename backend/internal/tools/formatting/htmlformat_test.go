@@ -209,8 +209,8 @@ func TestHTMLFormatExtractBlockSeparator(t *testing.T) {
 
 	for _, tc := range cases {
 		result, err := HTMLFormat(&HTMLFormatRequest{
-			Input:         TextInput{Data: input},
-			Action:        actionExtractHTML,
+			Input:          TextInput{Data: input},
+			Action:         actionExtractHTML,
 			BlockSeparator: tc.separator,
 		})
 		if err != nil {
@@ -226,8 +226,8 @@ func TestHTMLFormatExtractBlockSeparator(t *testing.T) {
 // 只能回错误码，不给「拼出来的分隔符」留歧义。
 func TestHTMLFormatExtractRejectsBlockSeparator(t *testing.T) {
 	_, err := HTMLFormat(&HTMLFormatRequest{
-		Input:         TextInput{Data: `<p>x</p>`},
-		Action:        actionExtractHTML,
+		Input:          TextInput{Data: `<p>x</p>`},
+		Action:         actionExtractHTML,
 		BlockSeparator: "tab",
 	})
 	assertCode(t, err, toolerr.CodeInvalidField)

@@ -37,6 +37,11 @@
     "params": "Constraint",
     "raw": "Raw JSON"
   },
+  "views": {
+    "summary": "Summary",
+    "errors": "Validation errors",
+    "raw": "Raw JSON"
+  },
   "examples": [
     {
       "label": "Validate an object",

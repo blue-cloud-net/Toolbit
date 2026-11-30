@@ -42,7 +42,8 @@
   },
   "views": {
     "output": "Output",
-    "losses": "Losses"
+    "losses": "Losses",
+    "summary": "Summary"
   },
   "examples": [
     {

@@ -188,7 +188,7 @@ func TestPFXPackAndParseExposesCertPemAndCaPems(t *testing.T) {
 	}
 
 	parsed, err := PFXParse(context.Background(), &PFXParseRequest{
-		Container: PemBundle{Data: pfx.Base64, Format: "base64"},
+		Container:  PemBundle{Data: pfx.Base64, Format: "base64"},
 		Passphrase: "toolbit-test",
 	})
 	if err != nil {
@@ -329,7 +329,6 @@ func TestPFXChangePasswordRequiresBothPassphrases(t *testing.T) {
 }
 
 // TestPFXParseRejectsLegacyPBE 断言 legacy PBE 容器走「不支持」分支。
-//
 func TestPFXParseRejectsLegacyPBE(t *testing.T) {
 	der := legacyPBEDER(t)
 	_, err := PFXParse(context.Background(), &PFXParseRequest{

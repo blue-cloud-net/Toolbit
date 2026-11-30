@@ -163,13 +163,6 @@ function levelLabel(levelName: string): string {
   return translated === key ? levelName : translated
 }
 
-/** 结果文本：命中条目逐行给出代码、名称与层级。 */
-const resultText = computed(() =>
-  visible.value
-    .map((region) => `${region.code}\t${region.name}\t${levelLabel(region.level)}`)
-    .join('\n'),
-)
-
 /** 统计卡片。 */
 const stats = computed<StatGridItem[]>(() => {
   const items: StatGridItem[] = [
@@ -276,7 +269,7 @@ const faq = computed<FaqItem[]>(() => tm('tools.cn-regions.faq') as FaqItem[])
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :title="t('tools.cn-regions.results.title')"
@@ -293,7 +286,6 @@ const faq = computed<FaqItem[]>(() => tm('tools.cn-regions.faq') as FaqItem[])
             class="table"
             :columns="columns"
             :rows="rows"
-            :copyable="false"
             :badge-copy="['code']"
             :empty="t('tools.cn-regions.results.empty')"
           />

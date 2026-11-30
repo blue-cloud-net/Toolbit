@@ -312,7 +312,11 @@ func MailDomainCheck(ctx context.Context, g *netguard.Guard, req *MailDomainChec
 		return tools.Result{}, err
 	}
 
-	servers := req.Servers
+	servers := make([]dnsTarget, 0, len(req.Servers))
+	for _, srv := range req.Servers {
+		// 用户显式指定的服务器：走严格路径，**不得**绕过私网校验。
+		servers = append(servers, userDNSTarget(srv))
+	}
 	if len(servers) == 0 {
 		system, sysErr := systemDNSServers()
 		if sysErr != nil {
@@ -334,7 +338,7 @@ func MailDomainCheck(ctx context.Context, g *netguard.Guard, req *MailDomainChec
 	var wg sync.WaitGroup
 	for index, srv := range servers {
 		wg.Add(1)
-		go func(index int, srv DNSServerInput) {
+		go func(index int, srv dnsTarget) {
 			defer wg.Done()
 			reports[index] = runMailServerCheck(ctx, g, srv, domain, selectors, timeout)
 		}(index, srv)
@@ -388,8 +392,8 @@ type mailQuerier struct {
 	ctx context.Context
 	// guard 是出网守卫。
 	guard *netguard.Guard
-	// server 是目标服务器。
-	server DNSServerInput
+	// server 是目标服务器（含来源标记）。
+	server dnsTarget
 	// timeout 是单次查询超时。
 	timeout time.Duration
 	// queries 是已发起的查询次数。
@@ -440,7 +444,7 @@ func (q *mailQuerier) querySubject(host string, qtype uint16, typ string) ([]DNS
 func runMailServerCheck(
 	ctx context.Context,
 	g *netguard.Guard,
-	srv DNSServerInput,
+	srv dnsTarget,
 	domain string,
 	selectors []string,
 	timeout time.Duration,

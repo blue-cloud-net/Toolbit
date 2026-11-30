@@ -45,7 +45,7 @@ func TestBuildRegexErrorCodes(t *testing.T) {
 		wantOff  int
 	}{
 		{`a(b`, "missingParen", 0},
-		{`(` , "missingParen", 0},
+		{`(`, "missingParen", 0},
 		{`[z-a]`, "invalidCharRange", 1},
 		{`\q`, "invalidEscape", 0},
 		{`a**`, "invalidRepeatOp", 1},

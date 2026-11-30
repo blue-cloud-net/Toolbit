@@ -51,9 +51,6 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<H
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本。 */
-const resultText = computed(() => data.value?.output ?? '')
-
 /** 摘要卡片：1 项关键字段。 */
 const stats = computed(() =>
   buildSummary(
@@ -78,6 +75,10 @@ const faq = computed<FaqItem[]>(() => tm('tools.html-escape.faq') as FaqItem[])
 
 /** 运行当前输入。 */
 function run(): void {
+  // 空白输入不发请求：按钮、快捷键与自动运行都走这里，统一在前端拦下。
+  if (input.value.trim() === '') {
+    return
+  }
   void execute({ mode: mode.value, input: input.value })
 }
 
@@ -86,7 +87,7 @@ useAutoRun({
   slug: 'html-escape',
   run,
   watch: [mode, input],
-  enabled: () => true,
+  enabled: () => input.value.trim() !== '',
 })
 
 /** 重置表单与结果。 */
@@ -152,6 +153,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="input.trim() === ''"
             :examples="EXAMPLES"
             :slug="'html-escape'"
             @run="run"
@@ -166,11 +168,11 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :views="views"
         :title="t('tools.html-escape.results.output')"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

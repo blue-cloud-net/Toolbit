@@ -89,8 +89,31 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<C
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：生成的命令。 */
-const resultText = computed(() => data.value?.command ?? '')
+/**
+ * 是否可以运行。
+ *
+ * 目标 URL 是必填项；选了认证方式时，对应的凭据也必填。
+ * 缺任何一项都不必打到后端。
+ */
+const canRun = computed(() => {
+  if (url.value.trim() === '') {
+    return false
+  }
+  if (auth.value === 'bearer' && token.value.trim() === '') {
+    return false
+  }
+  if (auth.value === 'basic' && username.value.trim() === '') {
+    return false
+  }
+  return true
+})
+
+/**
+ * 结果总框**不**提供「复制全部」。
+ *
+ * 生成的命令是一个单值产物，产物页里的 `ProductText` 已经带复制按钮，
+ * 总框再挂一个只是同一份内容的重复入口。
+ */
 
 /** 摘要卡片：2 项关键字段。 */
 const stats = computed(() =>
@@ -168,7 +191,7 @@ useAutoRun({
   slug: 'curl-generator',
   run,
   watch: [method, url, headers, body, bodyFormat, auth, username, password, token, insecure, followRedirects, timeoutValue, shell],
-  enabled: () => url.value !== '' || body.value !== '',
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -437,6 +460,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'curl-generator'"
             @run="run"
@@ -451,11 +475,11 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :views="views"
         :title="t('tools.curl-generator.results.command')"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

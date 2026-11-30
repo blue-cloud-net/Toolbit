@@ -159,15 +159,12 @@ const categoryOptions = computed<FilterChipOption[]>(() => {
   return options
 })
 
-/** 结果文本：命中条目逐行给出媒体类型与扩展名。 */
-const resultText = computed(() =>
-  filtered.value
-    .map((entry) => {
-      const extensions = entry.extensions.length > 0 ? entry.extensions.map((ext) => `.${ext}`).join(' ') : '-'
-      return `${entry.mimeType}\t${extensions}\t${entry.description}`
-    })
-    .join('\n'),
-)
+/**
+ * 结果总框**不**提供「复制全部」。
+ *
+ * 命中条目是一张表，每行已有独立的复制按钮；把整张表拼成一段文本
+ * 再整体复制，没有实际用途。
+ */
 
 /** 统计卡片。 */
 const stats = computed<StatGridItem[]>(() => {
@@ -257,10 +254,10 @@ const faq = computed<FaqItem[]>(() => tm('tools.mime-lookup.faq') as FaqItem[])
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.mime-lookup.results.list')"
+        :copyable="false"
         hide-text
         @retry="reload"
       >

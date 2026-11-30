@@ -10,6 +10,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import MaterialInput from '@/components/tool/MaterialInput.vue'
+import CopyButton from '@/components/tool/CopyButton.vue'
 import DownloadButton from '@/components/tool/DownloadButton.vue'
 import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
@@ -64,26 +65,6 @@ const {
 
 const running = computed(() => state.value === 'loading')
 
-const resultText = computed(() => {
-  const result = data.value
-  if (!result) {
-    return ''
-  }
-  const head = [
-    `${t('tools.pfx-parse.results.hasPrivateKey')}: ${result.hasPrivateKey}`,
-    `${t('tools.pfx-parse.results.caCount')}: ${result.caCount}`,
-  ]
-  if (result.certificate) {
-    head.push(`${t('tools.pfx-parse.results.subject')}: ${result.certificate.subjectText}`)
-    head.push(`${t('tools.pfx-parse.results.issuer')}: ${result.certificate.issuerText}`)
-    head.push(`${t('tools.pfx-parse.results.serial')}: ${result.certificate.serial}`)
-  }
-  if (result.privateKeyPem) {
-    head.push('', result.privateKeyPem)
-  }
-  return head.join('\n')
-})
-
 const faq = computed<FaqItem[]>(() => tm('tools.pfx-parse.faq') as FaqItem[])
 
 /** 结果页签：摘要 / 证书 / CA 证书 / 私钥。 */
@@ -119,9 +100,24 @@ const stats = computed<StatGridItem[]>(() => {
     { label: t('tools.pfx-parse.results.caCount'), value: String(result.caCount) },
   ]
   if (result.certificate) {
-    items.push({ label: t('tools.pfx-parse.results.subject'), value: result.certificate.subjectText })
-    items.push({ label: t('tools.pfx-parse.results.issuer'), value: result.certificate.issuerText })
-    items.push({ label: t('tools.pfx-parse.results.serial'), value: result.certificate.serial })
+    items.push({
+      label: t('tools.pfx-parse.results.subject'),
+      value: result.certificate.subjectText,
+      wide: true,
+      copyable: true,
+    })
+    items.push({
+      label: t('tools.pfx-parse.results.issuer'),
+      value: result.certificate.issuerText,
+      wide: true,
+      copyable: true,
+    })
+    items.push({
+      label: t('tools.pfx-parse.results.serial'),
+      value: result.certificate.serial,
+      wide: true,
+      copyable: true,
+    })
   }
   return items
 })
@@ -179,7 +175,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="container === ''"
+            :disabled="container.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -192,11 +188,11 @@ function fillExample(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.pfx-parse.results.output')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">
@@ -230,19 +226,28 @@ function fillExample(): void {
                   {{ data.caCertificates?.[index]?.issuerText ?? '' }}
                 </p>
               </div>
-              <DownloadButton
-                :filename="`ca-${index}.pem`"
-                :content="pem"
-                mime="application/x-pem-file"
-                :label="t('tools.pfx-parse.results.downloadCa')"
-              />
+              <div class="ca-list__actions">
+                <CopyButton
+                  :text="pem"
+                  size="small"
+                />
+                <DownloadButton
+                  :filename="`ca-${index}.pem`"
+                  :content="pem"
+                  mime="application/x-pem-file"
+                  :label="t('tools.pfx-parse.results.downloadCa')"
+                />
+              </div>
             </li>
           </ul>
 
-          <pre
-            v-else-if="data"
-            class="product"
-          ><code>{{ data.privateKeyPem }}</code></pre>
+          <ProductText
+            v-else-if="viewId === 'key' && data"
+            :label="t('tools.pfx-parse.views.key')"
+            :content="data.privateKeyPem"
+            filename="private-key.pem"
+            mime="application/x-pem-file"
+          />
         </template>
       </ResultPanel>
     </template>
@@ -279,21 +284,7 @@ function fillExample(): void {
 </template>
 
 <style scoped>
-.product {
-  margin: 0;
-  padding: var(--tb-space-3);
-  overflow-x: auto;
-  font-family: var(--tb-font-mono);
-  font-size: var(--tb-font-sm);
-  line-height: 1.6;
-  color: var(--tb-text);
-  white-space: pre-wrap;
-  word-break: break-all;
-  background: var(--tb-bg-sunken);
-  border-radius: var(--tb-radius-control);
-}
-
-/* CA 证书列表：每张证书一行摘要 + 一个下载按钮。 */
+/* CA 证书列表：每张证书一行摘要 + 复制与下载按钮。 */
 .ca-list {
   display: flex;
   flex-direction: column;
@@ -312,6 +303,12 @@ function fillExample(): void {
   padding: var(--tb-space-2);
   background: var(--tb-bg-sunken);
   border-radius: var(--tb-radius-control);
+}
+
+.ca-list__actions {
+  display: flex;
+  gap: var(--tb-space-2);
+  align-items: center;
 }
 
 .ca-list__text {

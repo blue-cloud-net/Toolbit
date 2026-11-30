@@ -115,11 +115,33 @@ const resultText = computed(() => {
   )
 })
 
-/** 下载文件名与类型：生成的是令牌文本，其余是 JSON。 */
-const downloadName = computed(() => (data.value?.token ? 'jwt.txt' : 'jwt.json'))
-const downloadMime = computed(() =>
-  data.value?.token ? 'text/plain;charset=utf-8' : 'application/json;charset=utf-8',
-)
+/**
+ * 当前操作的必填项是否齐备。
+ *
+ * 缺项时不发请求：生成需要头部、载荷与密钥三者，解析与校验需要令牌。
+ * 密钥在验签时**不是**必填（HS 用 secret，RS / PS / ES 用公钥，
+ * 实际用哪个取决于令牌头部的 alg，要解析令牌后才知道），
+ * 缺密钥是**结论**而不是请求错误，因此不在这里拦。
+ */
+const canRun = computed(() => {
+  if (operation.value === 'encode') {
+    return (
+      headerText.value.trim() !== '' &&
+      payloadText.value.trim() !== '' &&
+      secret.value !== ''
+    )
+  }
+  return token.value.trim() !== ''
+})
+
+/**
+ * 结果是否值得**整体**复制。
+ *
+ * 生成模式的结果就是一段令牌，整体复制有意义；
+ * 解析与校验的结果是多段明细（头部、载荷、签名、验签明细、时间状态），
+ * 每一段都有自己的复制入口，总框再拼一份没有价值。
+ */
+const canCopyResult = computed(() => Boolean(data.value?.token))
 
 /** 摘要卡片：验签结论、时间状态、头部算法、密钥类型与签名。 */
 const stats = computed<StatGridItem[]>(() => {
@@ -280,6 +302,11 @@ function parseJsonObject(text: string): Record<string, unknown> | undefined {
 function run(): void {
   jsonError.value = ''
 
+  // 空白 / 缺项输入不发请求：按钮、快捷键与「作为新输入」都走这里。
+  if (!canRun.value) {
+    return
+  }
+
   if (operation.value === 'encode') {
     const header = parseJsonObject(headerText.value)
     const payload = parseJsonObject(payloadText.value)
@@ -401,6 +428,19 @@ function onKeydown(event: KeyboardEvent): void {
             {{ jsonError }}
           </p>
 
+          <p
+            v-else-if="!canRun"
+            class="input-error"
+          >
+            {{
+              t(
+                operation === 'encode'
+                  ? 'tools.jwt-codec.hints.missingEncodeFields'
+                  : 'tools.jwt-codec.hints.missingToken',
+              )
+            }}
+          </p>
+
           <p class="field__hint">
             {{ t('tools.jwt-codec.hints.input') }}
           </p>
@@ -506,6 +546,7 @@ function onKeydown(event: KeyboardEvent): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'jwt-codec'"
             @run="run"
@@ -525,8 +566,7 @@ function onKeydown(event: KeyboardEvent): void {
         :error="error"
         :title="t('tools.jwt-codec.results.output')"
         :views="views"
-        :download-filename="downloadName"
-        :download-mime="downloadMime"
+        :copyable="canCopyResult"
         @retry="run"
       >
         <template #view="{ viewId }">

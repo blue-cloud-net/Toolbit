@@ -50,8 +50,8 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<J
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：生成的类型定义。 */
-const resultText = computed(() => data.value?.output ?? '')
+/** 是否具备运行条件：待转换的 JSON 不能为空。 */
+const canRun = computed(() => input.value.trim() !== '')
 
 /** 摘要卡片：2 项关键字段。 */
 const stats = computed(() =>
@@ -93,7 +93,7 @@ useAutoRun({
   slug: 'json-to-types',
   run,
   watch: [input, language, rootName],
-  enabled: () => input.value.trim() !== '',
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -181,6 +181,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'json-to-types'"
             @run="run"
@@ -195,7 +196,7 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :views="views"

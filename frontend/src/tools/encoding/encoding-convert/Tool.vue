@@ -140,6 +140,10 @@ const faq = computed<FaqItem[]>(() => tm('tools.encoding-convert.faq') as FaqIte
 
 /** 运行当前输入。 */
 function run(): void {
+  // 空白输入不发请求：按钮、快捷键与自动运行都走这里，统一在前端拦下。
+  if (input.value.trim() === '') {
+    return
+  }
   void execute({
     input: { data: input.value, encoding: inputEncoding.value },
     from: from.value,
@@ -174,7 +178,7 @@ useAutoRun({
   slug: 'encoding-convert',
   run,
   watch: [input, inputEncoding, from, to, bom, outputEncoding],
-  enabled: () => input.value !== '',
+  enabled: () => input.value.trim() !== '',
 })
 
 /** 重置表单与结果。 */
@@ -305,6 +309,7 @@ function onKeydown(event: KeyboardEvent): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="input.trim() === ''"
             :examples="EXAMPLES"
             :slug="'encoding-convert'"
             @run="run"
@@ -328,6 +333,7 @@ function onKeydown(event: KeyboardEvent): void {
         :download-filename="downloadPayload.filename"
         :download-mime="downloadPayload.mime || undefined"
         :download-base64="downloadPayload.base64"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

@@ -83,8 +83,8 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<C
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：转换结果。 */
-const resultText = computed(() => data.value?.output ?? '')
+/** 是否具备运行条件：待转换的表格内容不能为空。 */
+const canRun = computed(() => input.value.trim() !== '')
 
 /** 是否处于自定义分隔符预设。 */
 const customDelimiterEnabled = computed(() => delimiterPreset.value === CUSTOM_DELIMITER_PRESET)
@@ -159,7 +159,7 @@ useAutoRun({
     columnRename,
     columnDrop,
   ],
-  enabled: () => input.value.trim() !== '',
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -360,6 +360,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'csv-convert'"
             @run="run"
@@ -374,7 +375,7 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :views="views"

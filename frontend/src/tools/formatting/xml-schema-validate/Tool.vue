@@ -73,26 +73,14 @@ const versionOptions: XSDVersion[] = ['1.0', '1.1']
 /** 原始响应（作为「原文」视图）。 */
 const rawJson = computed(() => (data.value ? JSON.stringify(data.value, null, 2) : ''))
 
-/** 结果文本：结论摘要。 */
-const resultText = computed(() => {
-  const result = data.value
-  if (!result) {
-    return ''
-  }
-  const head = result.valid
-    ? t('tools.xml-schema-validate.results.passed')
-    : t('tools.xml-schema-validate.results.failed', { count: result.errorCount })
-  return [head, ...result.errors.map((item) => `${item.path || '/'} ${item.code}`)].join('\n')
-})
-
 /** 常见问题。 */
 const faq = computed<FaqItem[]>(() => tm('tools.xml-schema-validate.faq') as FaqItem[])
 
 /** 结果页签：摘要 / 明细 / 原文。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary' },
-  { id: 'errors' },
-  { id: 'raw' },
+  { id: 'summary', label: t('tools.xml-schema-validate.views.summary') },
+  { id: 'errors', label: t('tools.xml-schema-validate.views.errors') },
+  { id: 'raw', label: t('tools.xml-schema-validate.views.raw') },
 ])
 
 /** 当前页签。 */
@@ -154,6 +142,10 @@ const canRun = computed(() => schema.value.trim() !== '' && instance.value.trim(
 
 /** 执行校验。 */
 function run(): void {
+  // 空白输入不发请求：schema 与实例都填了才发。
+  if (!canRun.value) {
+    return
+  }
   void execute({
     schema: schema.value,
     instance: instance.value,
@@ -260,13 +252,11 @@ function reset(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.xml-schema-validate.results.validity')"
         :views="views"
-        download-filename="xml-schema-validate.json"
-        download-mime="application/json;charset=utf-8"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

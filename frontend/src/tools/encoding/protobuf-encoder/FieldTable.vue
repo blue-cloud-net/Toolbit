@@ -88,7 +88,15 @@ function addChild(path: number[]): void {
 
 <template>
   <div class="pf">
-    <div class="pf__head">
+    <!--
+      没有字段时不渲染表头：
+      一张只有表头、没有数据行的表格会孤零零地浮在提示文字上方，
+      读起来像「加载失败」。空态给一句话即可。
+    -->
+    <div
+      v-if="rows.length > 0"
+      class="pf__head"
+    >
       <span class="pf__cell pf__cell--number">
         {{ t('tools.protobuf-encoder.fields.fieldNumber') }}
       </span>
@@ -103,6 +111,13 @@ function addChild(path: number[]): void {
       </span>
       <span class="pf__cell pf__cell--action" />
     </div>
+
+    <p
+      v-else
+      class="pf__empty"
+    >
+      {{ t('tools.protobuf-encoder.hints.noFields') }}
+    </p>
 
     <div
       v-for="row in rows"
@@ -201,6 +216,15 @@ function addChild(path: number[]): void {
 .pf__head {
   color: var(--tb-text-secondary);
   font-size: 0.75rem;
+}
+
+.pf__empty {
+  margin: 0;
+  padding: var(--tb-space-3);
+  border: 1px dashed var(--tb-border);
+  border-radius: var(--tb-radius-sm);
+  color: var(--tb-text-tertiary);
+  font-size: var(--tb-font-xs);
 }
 
 .pf__cell {

@@ -68,6 +68,8 @@ function openPalette(): void {
   background: var(--tb-bg-hover);
   border: 1px solid var(--tb-border);
   border-radius: var(--tb-radius-control);
+  /* 搜索按钮同样保持扁平：不叠阴影。 */
+  box-shadow: none;
   cursor: pointer;
   transition:
     color 0.15s ease,
@@ -109,6 +111,9 @@ function openPalette(): void {
     width: 34px;
     padding: 0;
     justify-content: center;
+    /* 窄屏下与其它顶栏图标按钮一致：去掉底色与描边，只留图标。 */
+    background: transparent;
+    border-color: transparent;
   }
 }
 </style>

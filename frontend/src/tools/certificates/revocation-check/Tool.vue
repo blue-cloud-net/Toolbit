@@ -8,6 +8,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import KeyValueTable, { type KeyValueRow } from '@/components/tool/KeyValueTable.vue'
 import MaterialInput from '@/components/tool/MaterialInput.vue'
 import ResultPanel from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
@@ -60,29 +61,9 @@ const {
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本。 */
-const resultText = computed(() => {
-  const result = data.value
-  if (!result) {
-    return ''
-  }
-  const head = [
-    `${t('tools.revocation-check.results.status')}: ${t(`tools.revocation-check.options.status.${result.status}`)}`,
-    `${t('tools.revocation-check.results.signatureVerified')}: ${result.signatureVerified}`,
-    `${t('tools.revocation-check.results.serial')}: ${result.serial}`,
-    `${t('tools.revocation-check.results.crlNumber')}: ${result.crlNumber}`,
-    `${t('tools.revocation-check.results.crlNextUpdate')}: ${result.crlNextUpdate}`,
-  ]
-  if (result.status === 'revoked') {
-    head.push(`${t('tools.revocation-check.results.revokedAt')}: ${result.revokedAt}`)
-    head.push(`${t('tools.revocation-check.results.reason')}: ${result.reasonText || result.reasonCode}`)
-  }
-  return head.join('\n')
-})
-
 const faq = computed<FaqItem[]>(() => tm('tools.revocation-check.faq') as FaqItem[])
 
-/** 摘要统计卡片。 */
+/** 摘要统计卡片（只放短值）。 */
 const stats = computed<StatGridItem[]>(() => {
   const result = data.value
   if (!result) {
@@ -104,18 +85,30 @@ const stats = computed<StatGridItem[]>(() => {
       value: result.signatureVerified ? t('common.states.yes') : t('common.states.no'),
       level: result.signatureVerified ? ('success' as const) : ('danger' as const),
     },
-    { label: t('tools.revocation-check.results.serial'), value: result.serial },
     { label: t('tools.revocation-check.results.crlNumber'), value: String(result.crlNumber) },
+  ]
+  return items
+})
+
+/** 明细行（序列号、时间串、吊销原因等长值）。 */
+const detailRows = computed<KeyValueRow[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  const rows: KeyValueRow[] = [
+    { label: t('tools.revocation-check.results.serial'), value: result.serial },
+    { label: t('tools.revocation-check.results.crlThisUpdate'), value: result.crlThisUpdate },
     { label: t('tools.revocation-check.results.crlNextUpdate'), value: result.crlNextUpdate },
   ]
   if (result.status === 'revoked') {
-    items.push({ label: t('tools.revocation-check.results.revokedAt'), value: result.revokedAt })
-    items.push({
+    rows.push({ label: t('tools.revocation-check.results.revokedAt'), value: result.revokedAt })
+    rows.push({
       label: t('tools.revocation-check.results.reason'),
       value: result.reasonText || String(result.reasonCode),
     })
   }
-  return items
+  return rows
 })
 
 /** 结论徽章：按 CRL 状态给出结论。 */
@@ -194,7 +187,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="cert === '' || crl === ''"
+            :disabled="cert.trim() === '' || crl.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -206,11 +199,11 @@ function fillExample(): void {
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :verdict="verdict"
         :title="t('tools.revocation-check.results.output')"
+        :copyable="false"
         hide-text
         @retry="run"
       >
@@ -219,6 +212,7 @@ function fillExample(): void {
           #extra
         >
           <StatGrid :items="stats" />
+          <KeyValueTable :rows="detailRows" />
         </template>
       </ResultPanel>
     </template>

@@ -90,13 +90,8 @@ const errorPositionLine = computed(() => {
   return t(offsetText(err.offset).key)
 })
 
-/** 结果文本：错误类型与位置；合法时为空串。 */
-const resultText = computed(() => {
-  if (!data.value?.error) {
-    return ''
-  }
-  return [errorCodeLine.value, errorPositionLine.value].filter((line) => line !== '').join(' ')
-})
+/** 是否具备运行条件：待校验的正则不能为空。 */
+const canRun = computed(() => pattern.value.trim() !== '')
 
 /** 结论徽章：是否合法。 */
 const verdict = computed(() => {
@@ -139,12 +134,14 @@ const summaryItems = computed<StatGridItem[]>(() => {
       value: errorCodeLine.value,
       level: 'danger',
       wide: true,
+      copyable: true,
     })
     items.push({
       label: t('tools.regex-validate.results.position'),
       value: errorPositionLine.value,
       mono: true,
       wide: true,
+      copyable: true,
     })
   }
   return items
@@ -188,7 +185,7 @@ useAutoRun({
   slug: 'regex-validate',
   run,
   watch: [pattern, flags],
-  enabled: () => pattern.value.trim() !== '',
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -258,6 +255,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'regex-validate'"
             @run="run"
@@ -271,7 +269,7 @@ function fillExample(index: number): void {
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :verdict="verdict"

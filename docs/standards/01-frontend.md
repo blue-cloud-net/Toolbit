@@ -195,9 +195,9 @@ ToolPageLayout
 | `CertDetailTabs` | 证书详情的分区页签容器（弹窗内用；分区与 `cert-parse` 结果区一致） |
 | `ValidityTrack` | 有效期时间轴（按剩余天数推算已过去的比例，语义色仅 success / warning / danger） |
 | `KeyValueTable` | 键值对展示（逐字段复制、语义色、可选 `hint` / `mono`） |
-| `StatGrid` | 少量关键指标的卡片网格（网段、掩码、耗时、成败台数） |
+| `StatGrid` | 少量关键指标的卡片网格（网段、掩码、耗时、成败台数）；`copyable` 让卡片自带「复制该值」，长值用 `wide` 跨整行 |
 | `ProductText` | **产物**文本展示：顶部一行标题 + 复制 / 下载，下方等宽文本块（超高可滚动）。供结果区的「产物」使用——密文、PEM、十六进制、生成的区域文件等**本质就是文本**的内容，**禁止**硬拆成表格 |
-| `WarningList` | 警告 / 提示列表（单列等宽文本 + 逐条复制）。结果区里的 `warnings` / `notes` / `hints` 一律走它，**禁止**再手写 `<ul>` |
+| `WarningList` | 警告 / 提示列表（单列等宽文本）。结果区里的 `warnings` / `notes` / `hints` 一律走它，**禁止**再手写 `<ul>`。提示是**给人读的说明**、不是产物，默认**不**逐条复制；确需逐条复制时显式传 `copyable` |
 | `summary.ts`（工具函数） | `buildSummary(source, fields, { yes, no })` 按字段清单生成 `StatGridItem[]`（支持 `a.b` 点路径、`mono`、`level` / `levelBy` / `booleanLevel`、`wide`）；`listRows(values, key)` 把字符串数组转成单列表格行 |
 | `DataTable` | 多记录列表表格（列定义 + 行数据 + 逐行复制 + 滚动区 + 语义色 / 彩色标签）；`copyColumns` 指定内嵌复制列（按钮贴值右侧，`copyColumn` 仍然兼容），`badgeCopy` 指定「点击徽标即复制」的列，`nowrap` 指定**禁止换行**的列，`breakAt` 指定**断行分隔符**（显示层插入零宽空格，复制仍为原文），`minWidth` 指定列宽下限；`clickable` 让整行可点击（触发 `row-click`，行获得 `role="button"` 与键盘焦点），用于「表格 → 选中该条目」这类行内导航 |
 | `CopyButton` / `DownloadButton` | 复制（**图标式**，tooltip 固定为「复制」，结果用 `ElMessage` 提示） / 下载（文本走 `content`，**二进制产物**如 PNG 走 `base64`，解码逻辑见 `components/tool/base64.ts`） |
@@ -413,6 +413,21 @@ ToolPageLayout
 - 深色主题下控件描边**必须**用 `--tb-border-strong`：
   `--tb-border`（#1F2937）与卡片底色（#111827）只差几个色阶，
   输入框、下拉框、单选 / 复选框的边框会等于消失。
+- **深色主题必须同时覆盖 Element 的「派生色」。** Element Plus 的深色变量表
+  （`element-plus/theme-chalk/dark/css-vars.css`）在本项目**没有**引入，
+  因此 `--el-color-error-light-9` 之类的浅色派生值在深色下仍是浅色：
+  `ElAlert type="error"` 会出现一块**浅粉**底，`ElSkeleton` 用的 `--el-fill-color`
+  也会是浅灰白块。
+  `styles/element-overrides.css` 因此**必须**自行补齐：
+  - `--el-fill-color`（骨架屏 / 填充块底色）指向 `--tb-bg-sunken`；
+  - `success` / `warning` / `danger` / `error` / `info` 五族语义色的
+    `light-3 / 5 / 7 / 8 / 9` 全部由 `color-mix()` 从 `--tb-<语义>` 现场派生
+    （明色混白、深色混 `--tb-bg`），**禁止**留下浅色主题的常量。
+  - 深色主题的**主按钮文字色**必须接 `--tb-primary-contrast`：
+    深色主题的主色本身是浅色（`#a5b4fc`～`#fbbf24`），
+    而 Element 的 `.el-button--primary` 把文字色写死为 `--el-color-white`（白字），
+    白字压浅色主色只有 1.51:1（lime）～ 2.72:1（violet），远低于 AA 的 4.5:1。
+    覆盖**必须**写在 `.el-button--primary` 上：写在 `:root` 上会把默认按钮的文字色一起改掉。
 
 ### 8.7 图标来源
 
@@ -455,6 +470,13 @@ ToolPageLayout
   且一次按键只触发一次运行。
 - 工具页**禁止**再各自绑定 `Ctrl/⌘ + Enter`，避免一次按键重复执行。
 - 查表类工具（键入即筛选、纯本地过滤）**不设** `RunBar`，因此**不注册**该快捷键。
+- **空白输入不打到后端。** 必填项为空（文本类用 `trim()` 判定）时，
+  `RunBar` **必须**传 `:disabled`，让运行按钮与 `Ctrl/⌘ + Enter` 一起被挡住。
+  `RunBar` 之外的**第三条触达路径**同样要拦：工具页若自带输入框上的
+  `@keydown.enter`（`RunBar` 的快捷键监听在 window 捕获阶段，禁用时只是 `return`，
+  **不会** `stopPropagation`），或该工具开了 `useAutoRun`，则 `run()` 首行**必须**
+  再守一道（`if (!canRun.value) return`），`useAutoRun.enabled` **必须**同步判空。
+  **禁止**把合法的 `0`、空枚举等误判为空白。
 - `CodeEditor` 的 `Tab` 可插入缩进，但**必须**提供 `Shift+Tab` 离开及关闭 Tab 捕获的键盘路径和提示，禁止造成焦点陷阱。
 
 ---
@@ -465,10 +487,21 @@ ToolPageLayout
 - 成功后**必须**滚动到结果区，并通过 `aria-live` 播报结果摘要。
 - 错误**必须**内联展示（`ErrorAlert`）：错误码 chip + 本地化文案 + 重试按钮；**禁止**只用弹窗。
 - 结果**必须**提供复制；文件类结果**必须**提供下载并显示文件名与大小。
+- **复制按钮按「值不值得整体复制」决定落点。** 结果整体**就是一个**值得整体复制的产物
+  （一段密文、一份 PEM、一次转换的输出、一次证书链抓取）时，才在 `ResultPanel` 顶栏放复制
+  （即传 `text`）；结果是由一堆指标 / 表格 / 明细拼成的**报告**时，**必须**把复制下沉到具体项
+  ——`StatGrid` 的 `copyable` 卡、`DataTable` 的 `copy-column`、`KeyValueTable` 的逐行复制、
+  `ProductText` 的复制——并用 `ResultPanel` 的 `copyable: false` 关掉顶栏复制。
+  **同一份内容禁止在两处都出现复制按钮。**
 - `meta.warnings` **必须**以醒目的非阻断提示展示（如 `INSECURE_ECB`）。
 - **多字段结果禁止压成文本。** 少量字段（网段、掩码、指纹、结论……）**必须**用 `KeyValueTable`
   或 `StatGrid`；多条记录（证书链、吊销条目、DNS 记录、扩展、各解析器）**必须**用 `DataTable`
   或 `CertChainTable`。**禁止**在 `resultText` 里拼 `key: value` 行再把结构化信息塞进单一文本块。
+- **摘要区分两段：短值进卡片，长值进明细表。** 指标多于 6 张、或值明显超出小卡片容量时，
+  `StatGrid` 只保留**短值**（数量、布尔结论、枚举结论），其余（主体、签发者、有效期、
+  错误列表、多值拼接）移进 `KeyValueTable` 明细表 —— 与 `CertDetail` 的摘要区同版式。
+- **`StatGrid` 的长值必须标 `wide`。** 整串 User-Agent、IP 列表、地址列表、DN、时间串、
+  多值逗号拼接等放进小卡片会被折成好几行；这类卡片标 `wide: true` 跨整行。
 - **摘要与产物同页展示，不拆页签。** `ResultPanel` 的 `views` **≤ 2 个分区**时（常见的「摘要 + 产物」）
   **必须**平铺在同一页：摘要在上、产物在下；**禁止**为这两个分区开页签（结果一眼可见，不必来回切页签）。
 - **三个及以上分区才用页签。** `ResultPanel` 的 `views` ≥ 3 时才渲染页签，页签标题取 `views[].label`，
@@ -478,11 +511,16 @@ ToolPageLayout
   只有确属「就是一段文本」时才直接写 `<pre class="product">`（如 HTML 预览这类需要保留原始排版的场景）。
 - **摘要区的字段用 `summary.ts` 生成。** `buildSummary(data, fields, { yes, no })` 支持点路径取值与
   布尔值的语义色（`booleanLevel` / `levelBy`），**禁止**在工具页手写 `label / value` 数组再逐个判断空值。
-- **警告与提示用 `WarningList`。** `warnings` / `notes` / `hints` 一律走它并由它负责逐条复制，
-  **禁止**在结果区手写 `<ul>` 或 `class="detail"` 之类的自造列表。
+- **警告与提示用 `WarningList`。** `warnings` / `notes` / `hints` 一律走它，
+  **禁止**在结果区手写 `<ul>` 或 `class="detail"` 之类的自造列表。提示**默认不带复制按钮**
+  （它是说明，不是产物）；确需逐条复制时显式传 `copyable`。
 - **禁止自造结果列表布局。** 字段和值的结果列表统一使用
   `StatGrid` / `KeyValueTable` / `DataTable` / `ProductText`；新增工具**不得**再引入同类手写样式。
-- `resultText` 仍然**必须**提供：它是全文复制与下载的数据源，结构化展示**不得**以牺牲复制能力为代价。
+- **复制能力不得缩水，但「整体复制」不是默认项。** 结果确是单一产物时，`resultText`
+  **必须**提供（顶栏复制 / 下载、`useAsInput` 回填都靠它）；结果只是报告时**不**传 `text`，
+  复制改由具体项承担（见上文「复制按钮按值不值得整体复制决定落点」），
+  此时**必须**确认结果区里至少有一处可复制该值（`ProductText` / `DataTable` 复制列 /
+  `KeyValueTable` 行内复制 / `StatGrid` 的 `copyable`），**禁止**把工具的复制能力一并删掉。
 - **结构化已覆盖的内容不再重复展示。** 结果以 `DataTable` / `KeyValueTable` / `StatGrid` 呈现且覆盖同样内容时，
   原始文本**必须**用 `ResultPanel` 的 `hideText` 隐藏（仍作复制 / 下载数据源）；
   **禁止**出现「一大段文本 + 下方表格」的堆叠。
@@ -491,6 +529,9 @@ ToolPageLayout
 - 页签选中项**禁止**持久化（不写 `localStorage` / `sessionStorage`），刷新后回到默认页签。
 - **下载必须覆盖文本与二进制两类产物。**
   - 文本产物走 `DownloadButton` 的 `content`，**必须**给出明确的文件名与 mime（如 `decoded.txt`、`chain.pem`）；
+  - 顶栏下载的**正文与产物不是同一份内容**时（如「摘要 + 原始 JSON」），
+    **必须**用 `ResultPanel` 的 `downloadContent` 给出真正的产物，
+    **禁止**让下载到的是摘要却挂了产物的文件名与 mime；
   - 二进制产物**必须**提供下载：后端返回 base64，前端走 `DownloadButton` 的二进制通道（`components/tool/base64.ts`），
     **禁止**把二进制只渲染成文本而不给下载；
   - 解码出的字节**不是合法 UTF-8** 时，**禁止**用 `String(bytes)` 转换（会把字节替换成 `U+FFFD`），

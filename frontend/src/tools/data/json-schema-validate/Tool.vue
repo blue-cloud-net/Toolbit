@@ -83,26 +83,14 @@ const { validation: instanceValidation } = useValidation(instance, { format: 'js
 /** 原始 JSON（作为「原文」视图）。 */
 const rawJson = computed(() => (data.value ? JSON.stringify(data.value, null, 2) : ''))
 
-/** 结果文本：结论摘要。 */
-const resultText = computed(() => {
-  const result = data.value
-  if (!result) {
-    return ''
-  }
-  const head = result.valid
-    ? t('tools.json-schema-validate.results.passed')
-    : t('tools.json-schema-validate.results.failed', { count: result.errorCount })
-  return [head, ...result.errors.map((item) => `${item.instancePath || '/'} ${item.keyword}`)].join('\n')
-})
-
 /** 常见问题。 */
 const faq = computed<FaqItem[]>(() => tm('tools.json-schema-validate.faq') as FaqItem[])
 
 /** 结果页签：摘要 / 明细 / 原文。 */
 const views = computed<ResultView[]>(() => [
-  { id: 'summary' },
-  { id: 'errors' },
-  { id: 'raw' },
+  { id: 'summary', label: t('tools.json-schema-validate.views.summary') },
+  { id: 'errors', label: t('tools.json-schema-validate.views.errors') },
+  { id: 'raw', label: t('tools.json-schema-validate.views.raw') },
 ])
 
 /** 当前页签。 */
@@ -298,13 +286,11 @@ function reset(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :title="t('tools.json-schema-validate.results.validity')"
         :views="views"
-        download-filename="json-schema-validate.json"
-        download-mime="application/json;charset=utf-8"
         @retry="run"
       >
         <template #view="{ viewId }">

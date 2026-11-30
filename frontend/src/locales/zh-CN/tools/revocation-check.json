@@ -23,6 +23,7 @@
     "revokedAt": "吊销时间",
     "reason": "吊销原因",
     "crlNumber": "CRL 编号",
+    "crlThisUpdate": "CRL 本次更新",
     "crlNextUpdate": "CRL 下次更新"
   },
   "examples": [

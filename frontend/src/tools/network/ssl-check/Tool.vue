@@ -468,6 +468,7 @@ const sessionStats = computed<StatGridItem[]>(() => {
     {
       label: t('tools.ssl-check.results.peerSignatureAlgorithm'),
       value: result.negotiated.peerSignatureAlgorithm || '-',
+      wide: true,
     },
     { label: t('tools.ssl-check.results.alpn'), value: result.negotiated.alpn || '-' },
     {

@@ -13,6 +13,9 @@
     "hash": "哈希算法",
     "length": "字节长度"
   },
+  "views": {
+    "der": "OCSP 请求（DER / 十六进制）"
+  },
   "examples": [
     {
       "label": "为测试叶证书生成 OCSP 请求",

@@ -35,7 +35,9 @@
     "range": "Address range",
     "prefixBits": "Prefix bitmap",
     "addressCount": "Total expanded addresses",
-    "truncated": "Truncated"
+    "truncated": "Truncated",
+    "firstAddress": "First address",
+    "lastAddress": "Last address"
   },
   "examples": [
     {

@@ -71,23 +71,12 @@ const rawJson = computed(() =>
 )
 
 /** 结果文本：逐行给出主要字段。 */
-const resultText = computed(() => {
-  const whois = data.value?.whois
-  if (!whois) {
-    return ''
-  }
-  return [
-    `source: ${whois.source}`,
-    `registrar: ${whois.registrar}`,
-    `creationDate: ${whois.creationDate}`,
-    `expirationDate: ${whois.expirationDate}`,
-    `updatedDate: ${whois.updatedDate}`,
-    `registrantCountry: ${whois.registrantCountry}`,
-    `nameServers: ${whois.nameServers.join(', ')}`,
-    `status: ${whois.status.join(', ')}`,
-    `registries: ${whois.registries.join(', ')}`,
-  ].join('\n')
-})
+/**
+ * 结果总框**不**提供「复制全部」。
+ *
+ * 结果是「注册商信息 + 名称服务器列表 + 状态列表 + 注册局列表」拼成的多值结构：
+ * 卡片与表格已逐项提供复制按钮，原始 JSON 由「原始结果」页签下载。
+ */
 
 const faq = computed<FaqItem[]>(() => tm('tools.dns-whois.faq') as FaqItem[])
 
@@ -107,14 +96,32 @@ const stats = computed<StatGridItem[]>(() => {
     return []
   }
   return [
-    { label: t('tools.dns-whois.results.source'), value: whois.source },
-    { label: t('tools.dns-whois.results.registrar'), value: whois.registrar || '-' },
-    { label: t('tools.dns-whois.results.creationDate'), value: whois.creationDate || '-' },
-    { label: t('tools.dns-whois.results.expirationDate'), value: whois.expirationDate || '-' },
-    { label: t('tools.dns-whois.results.updatedDate'), value: whois.updatedDate || '-' },
+    { label: t('tools.dns-whois.results.source'), value: whois.source, copyable: true },
+    {
+      label: t('tools.dns-whois.results.registrar'),
+      value: whois.registrar || '-',
+      wide: true,
+      copyable: true,
+    },
+    {
+      label: t('tools.dns-whois.results.creationDate'),
+      value: whois.creationDate || '-',
+      copyable: true,
+    },
+    {
+      label: t('tools.dns-whois.results.expirationDate'),
+      value: whois.expirationDate || '-',
+      copyable: true,
+    },
+    {
+      label: t('tools.dns-whois.results.updatedDate'),
+      value: whois.updatedDate || '-',
+      copyable: true,
+    },
     {
       label: t('tools.dns-whois.results.registrantCountry'),
       value: whois.registrantCountry || '-',
+      copyable: true,
     },
     { label: t('tools.dns-whois.results.nameServers'), value: String(whois.nameServers.length) },
     { label: t('tools.dns-whois.results.statusCount'), value: String(whois.status.length) },
@@ -257,13 +264,11 @@ function reset(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.dns-whois.results.output')"
         :views="views"
-        download-filename="dns-whois.json"
-        download-mime="application/json;charset=utf-8"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

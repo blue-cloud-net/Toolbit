@@ -249,7 +249,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="csr === ''"
+            :disabled="csr.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"

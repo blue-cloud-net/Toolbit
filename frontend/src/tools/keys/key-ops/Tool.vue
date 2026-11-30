@@ -65,8 +65,6 @@ const needsNewPassphrase = computed(() => action.value === 'change-passphrase')
 /** 是否需要口令。 */
 const needsPassphrase = computed(() => action.value !== 'extract-public')
 
-const resultText = computed(() => data.value?.key.pem ?? '')
-
 /** 摘要卡片：2 项关键字段。 */
 const stats = computed(() =>
   buildSummary(
@@ -208,7 +206,11 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="key === '' || (needsPassphrase && passphrase === '')"
+            :disabled="
+              key.trim() === '' ||
+                (needsPassphrase && passphrase.trim() === '') ||
+                (needsNewPassphrase && newPassphrase.trim() === '')
+            "
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -221,11 +223,11 @@ function fillExample(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.key-ops.results.key')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

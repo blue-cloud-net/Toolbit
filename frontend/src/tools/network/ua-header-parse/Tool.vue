@@ -11,6 +11,7 @@ import 'element-plus/es/components/input/style/css'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import KeyValueTable, { type KeyValueRow } from '@/components/tool/KeyValueTable.vue'
 import ResultPanel from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
@@ -58,10 +59,14 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<U
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：回显规范化后的 UA 串，便于复制。 */
-const resultText = computed(() => data.value?.userAgent ?? '')
+/**
+ * 是否可以运行：UA 串是唯一的必填输入。
+ *
+ * 只含空白的串没有解析价值，不必打到后端。
+ */
+const canRun = computed(() => userAgent.value.trim() !== '')
 
-/** 摘要卡片：解析出的结构化字段。 */
+/** 摘要卡片：解析出的结构化字段（都是短值）。 */
 const statItems = computed<StatGridItem[]>(() => {
   const result = data.value
   if (!result) {
@@ -87,6 +92,24 @@ const statItems = computed<StatGridItem[]>(() => {
   return items
 })
 
+/**
+ * 明细行：规范化后的完整 UA 串。
+ *
+ * UA 串很长，放进小卡片会被折成好几行；明细表按整行宽度展示，并自带逐行复制。
+ */
+const detailRows = computed<KeyValueRow[]>(() => {
+  const result = data.value
+  if (!result) {
+    return []
+  }
+  return [
+    {
+      label: t('tools.ua-header-parse.results.userAgent'),
+      value: result.userAgent || '—',
+    },
+  ]
+})
+
 const faq = computed<FaqItem[]>(() => tm('tools.ua-header-parse.faq') as FaqItem[])
 
 /** 运行当前输入。 */
@@ -99,7 +122,7 @@ useAutoRun({
   slug: 'ua-header-parse',
   run,
   watch: [userAgent],
-  enabled: () => true,
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -149,6 +172,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'ua-header-parse'"
             @run="run"
@@ -162,15 +186,20 @@ function fillExample(index: number): void {
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.ua-header-parse.results.title')"
+        :copyable="false"
         hide-text
         @retry="run"
       >
         <template #extra>
           <StatGrid :items="statItems" />
+
+          <KeyValueTable
+            class="ua-header-parse__detail"
+            :rows="detailRows"
+          />
         </template>
       </ResultPanel>
     </template>
@@ -192,3 +221,9 @@ function fillExample(index: number): void {
     </template>
   </ToolPageLayout>
 </template>
+
+<style scoped>
+.ua-header-parse__detail {
+  margin-top: var(--tb-space-3);
+}
+</style>

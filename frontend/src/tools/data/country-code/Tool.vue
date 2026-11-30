@@ -144,16 +144,6 @@ const initialOptions = computed<FilterChipOption[]>(() => {
   return options
 })
 
-/** 结果文本：命中条目逐行给出代码与名称。 */
-const resultText = computed(() =>
-  filtered.value
-    .map(
-      (country) =>
-        `${country.alpha2}\t${country.alpha3}\t${country.numeric}\t${country.nameZh}（${country.nameEn}）\t${country.continentZh}（${country.continentEn}）`,
-    )
-    .join('\n'),
-)
-
 /** 统计卡片。 */
 const stats = computed<StatGridItem[]>(() => {
   const items: StatGridItem[] = [
@@ -241,7 +231,7 @@ const faq = computed<FaqItem[]>(() => tm('tools.country-code.faq') as FaqItem[])
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :title="t('tools.country-code.results.title')"

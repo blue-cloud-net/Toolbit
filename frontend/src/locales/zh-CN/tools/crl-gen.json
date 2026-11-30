@@ -31,6 +31,9 @@
     "nextUpdate": "下次更新",
     "revokedCount": "吊销条目数"
   },
+  "views": {
+    "crl": "CRL PEM"
+  },
   "examples": [
     {
       "label": "吊销一张测试叶证书",

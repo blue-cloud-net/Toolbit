@@ -5,7 +5,9 @@
  * 结果用页签呈现：**概览**（统计卡片 + 地址区间条 + 前缀位图）、
  * **子网**（拆分 / 反推得到的 CIDR 列表）与
  * **地址**（展开得到的逐个地址列表，仅在勾选「展开地址」时出现）。
- * 全文复制仍由 `ResultPanel` 提供。
+ *
+ * 概览页分两段：统计卡片只放短值（数量、地址族、前缀），
+ * 网段、掩码与地址区间等长值放进明细表，逐行可复制。
  */
 import { ElButton } from 'element-plus/es/components/button/index'
 import 'element-plus/es/components/button/style/css'
@@ -21,6 +23,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import CopyButton from '@/components/tool/CopyButton.vue'
+import KeyValueTable, { type KeyValueRow } from '@/components/tool/KeyValueTable.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
@@ -142,48 +145,18 @@ const visibleAddresses = computed(() =>
   addressesTruncated.value ? addressList.value.slice(0, ADDRESS_PREVIEW) : addressList.value,
 )
 
-/** 结果文本：结构化摘要 + 子网列表。 */
-const resultText = computed(() => {
-  const value = data.value
-  if (!value) {
-    return ''
-  }
-  const lines = [
-    `network: ${value.network}`,
-    `mask: ${value.mask}`,
-    `firstAddress: ${value.firstAddress}`,
-    `lastAddress: ${value.lastAddress}`,
-  ]
-  if (value.version === 4) {
-    lines.push(`broadcast: ${value.broadcast}`)
-  }
-  lines.push(
-    `firstUsable: ${value.firstUsable}`,
-    `lastUsable: ${value.lastUsable}`,
-    `hostCount: ${value.hostCount}`,
-    `totalAddresses: ${value.totalAddresses}`,
-  )
-  if (value.cidrs.length > 0) {
-    lines.push('', ...value.cidrs)
-  }
-  if (value.range.length > 0) {
-    lines.push('', ...value.range)
-  }
-  if (value.addresses.length > 0) {
-    lines.push('', ...value.addresses)
-  }
-  return lines.join('\n')
-})
-
-/** 概览统计卡片。 */
+/**
+ * 概览统计卡片：只放**短值**（数量、地址族、前缀）。
+ *
+ * 网段、掩码、广播地址与可用区间这类长值放在明细表里，
+ * 免得在小卡片里被截断。
+ */
 const stats = computed<StatGridItem[]>(() => {
   const value = data.value
   if (!value) {
     return []
   }
   const items: StatGridItem[] = [
-    { label: t('tools.cidr-calc.results.network'), value: value.network },
-    { label: t('tools.cidr-calc.results.mask'), value: value.mask },
     { label: t('tools.cidr-calc.results.prefix'), value: `/${value.prefix}` },
     {
       label: t('tools.cidr-calc.results.version'),
@@ -192,13 +165,6 @@ const stats = computed<StatGridItem[]>(() => {
     { label: t('tools.cidr-calc.results.totalAddresses'), value: value.totalAddresses },
     { label: t('tools.cidr-calc.results.hostCount'), value: value.hostCount },
   ]
-  if (value.version === 4) {
-    items.push({ label: t('tools.cidr-calc.results.broadcast'), value: value.broadcast })
-  }
-  items.push({
-    label: t('tools.cidr-calc.results.usableRange'),
-    value: `${value.firstUsable} – ${value.lastUsable}`,
-  })
   if (value.addresses.length > 0) {
     items.push({
       label: t('tools.cidr-calc.results.addressCount'),
@@ -216,6 +182,28 @@ const stats = computed<StatGridItem[]>(() => {
   return items
 })
 
+/** 明细行：网段、掩码与地址区间等长值，逐行可复制。 */
+const detailRows = computed<KeyValueRow[]>(() => {
+  const value = data.value
+  if (!value) {
+    return []
+  }
+  const rows: KeyValueRow[] = [
+    { label: t('tools.cidr-calc.results.network'), value: value.network },
+    { label: t('tools.cidr-calc.results.mask'), value: value.mask },
+    { label: t('tools.cidr-calc.results.firstAddress'), value: value.firstAddress },
+    { label: t('tools.cidr-calc.results.lastAddress'), value: value.lastAddress },
+  ]
+  if (value.version === 4) {
+    rows.push({ label: t('tools.cidr-calc.results.broadcast'), value: value.broadcast })
+  }
+  rows.push({
+    label: t('tools.cidr-calc.results.usableRange'),
+    value: `${value.firstUsable} – ${value.lastUsable}`,
+  })
+  return rows
+})
+
 const faq = computed<FaqItem[]>(() => tm('tools.cidr-calc.faq') as FaqItem[])
 
 const canRun = computed(() =>
@@ -225,6 +213,10 @@ const canRun = computed(() =>
 )
 
 function run(): void {
+  // 空白输入不发请求：按钮、快捷键与自动运行都走这里，统一在前端拦下。
+  if (!canRun.value) {
+    return
+  }
   const payload =
     mode.value === 'cidr'
       ? { cidr: cidr.value, ...(split.value > 0 ? { split: split.value } : {}) }
@@ -240,6 +232,7 @@ useAutoRun({
   slug: 'cidr-calc',
   run,
   watch: [mode, cidr, start, end, split, expand, limit],
+  enabled: () => canRun.value,
 })
 
 function reset(): void {
@@ -380,16 +373,21 @@ function reset(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.cidr-calc.results.output')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">
           <template v-if="viewId === 'overview'">
             <StatGrid :items="stats" />
+
+            <KeyValueTable
+              class="cidr-calc__detail"
+              :rows="detailRows"
+            />
 
             <section
               v-if="data"
@@ -526,6 +524,10 @@ function reset(): void {
 </template>
 
 <style scoped>
+.cidr-calc__detail {
+  margin-top: var(--tb-space-3);
+}
+
 .section {
   margin-top: var(--tb-space-4);
 }

@@ -56,8 +56,8 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<I
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：生成的 ID 列表。 */
-const resultText = computed(() => data.value?.ids.join('\n') ?? '')
+/** 是否具备运行条件：生成数量必须为正整数（0 会被后端替换成默认值）。 */
+const canRun = computed(() => Number.isFinite(count.value) && count.value > 0)
 
 /** 摘要卡片：2 项关键字段。 */
 const stats = computed(() =>
@@ -98,7 +98,7 @@ useAutoRun({
   slug: 'id-generator',
   run,
   watch: [format, count, length, nodeId, uppercase],
-  enabled: () => true,
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -213,6 +213,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'id-generator'"
             @run="run"
@@ -227,7 +228,7 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :views="views"

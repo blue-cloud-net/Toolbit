@@ -49,6 +49,7 @@
   ],
   "views": {
     "key": "Private key",
-    "publicKey": "OpenSSH public key"
+    "publicKey": "OpenSSH public key",
+    "summary": "Summary"
   }
 }

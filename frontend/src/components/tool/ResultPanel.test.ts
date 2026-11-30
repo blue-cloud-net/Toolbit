@@ -192,6 +192,38 @@ describe('ResultPanel', () => {
     expect(button.props('mime')).toBe('application/octet-stream')
   })
 
+  it('给出 downloadContent 时下载的是产物而不是正文', () => {
+    const wrapper = mount(ResultPanel, {
+      ...mountOptions,
+      props: {
+        state: 'success',
+        text: '这是摘要，不是产物。',
+        downloadFilename: 'report.json',
+        downloadMime: 'application/json;charset=utf-8',
+        downloadContent: '{"ok":true}',
+      },
+    })
+
+    const button = wrapper.findComponent(DownloadButton)
+    expect(button.exists()).toBe(true)
+    expect(button.props('filename')).toBe('report.json')
+    expect(button.props('content')).toBe('{"ok":true}')
+    expect(button.props('mime')).toBe('application/json;charset=utf-8')
+  })
+
+  it('未给出 downloadContent 时下载的仍是正文', () => {
+    const wrapper = mount(ResultPanel, {
+      ...mountOptions,
+      props: {
+        state: 'success',
+        text: '正文内容',
+        downloadFilename: 'result.txt',
+      },
+    })
+
+    expect(wrapper.findComponent(DownloadButton).props('content')).toBe('正文内容')
+  })
+
   it('文本与二进制都为空时不渲染下载按钮', () => {
     const wrapper = mount(ResultPanel, {
       ...mountOptions,

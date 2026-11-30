@@ -62,9 +62,6 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<F
 const { reading, readFailed, readAsBase64, cancelRead } = useFileRead()
 const running = computed(() => reading.value || state.value === 'loading')
 
-/** 结果文本：摘要。 */
-const resultText = computed(() => data.value?.digest ?? '')
-
 /** 摘要卡片：6 项关键字段。 */
 const stats = computed(() =>
   buildSummary(
@@ -182,7 +179,7 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :views="views"

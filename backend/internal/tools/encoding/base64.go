@@ -190,7 +190,7 @@ func Base64(_ context.Context, req *Base64Request) (tools.Result, error) {
 	case Base64Encode:
 		out, enc := encodeBase64(raw, req.Variant, req.Padding)
 		return tools.Result{Data: Base64Result{
-			Output:  out,
+			Output:   out,
 			Encoding: enc,
 			Support:  base64Support(req),
 		}}, nil
@@ -206,7 +206,7 @@ func Base64(_ context.Context, req *Base64Request) (tools.Result, error) {
 			return tools.Result{}, err
 		}
 		return tools.Result{Data: Base64Result{
-			Output:  out,
+			Output:   out,
 			Encoding: enc,
 			Support:  base64Support(req),
 		}}, nil
@@ -261,7 +261,7 @@ type decodedBase64 struct {
 // 原始字节改由 binaryBase64 承载，下载时按原始字节落盘。
 func (d decodedBase64) result(req *Base64Request) Base64Result {
 	out := Base64Result{
-		Output:  d.output,
+		Output:   d.output,
 		Encoding: d.encoding,
 		Support:  base64Support(req),
 	}

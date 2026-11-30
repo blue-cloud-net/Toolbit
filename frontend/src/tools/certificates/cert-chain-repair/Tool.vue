@@ -60,20 +60,6 @@ const noteKey = computed(
   () => `tools.cert-chain-repair.results.notes.${repairNoteKey(data.value?.note ?? '')}`,
 )
 
-/** 结果文本。 */
-const resultText = computed(() => {
-  const result = data.value
-  if (!result) {
-    return ''
-  }
-  return [
-    `${t('tools.cert-chain-repair.results.addedCount')}: ${result.addedCount}`,
-    `${t('tools.cert-chain-repair.results.addedFroms')}: ${result.addedFroms.join(', ') || '-'}`,
-    `${t('tools.cert-chain-repair.results.reachedRoot')}: ${result.reachedRoot}`,
-    `${t('tools.cert-chain-repair.results.note')}: ${t(noteKey.value)}`,
-  ].join('\n')
-})
-
 const faq = computed<FaqItem[]>(() => tm('tools.cert-chain-repair.faq') as FaqItem[])
 
 /** 结果页签：摘要 / 补全后的链。 */
@@ -108,6 +94,8 @@ const stats = computed<StatGridItem[]>(() => {
     {
       label: t('tools.cert-chain-repair.results.addedFroms'),
       value: result.addedFroms.join(', ') || '-',
+      wide: true,
+      copyable: true,
     },
     {
       label: t('tools.cert-chain-repair.results.reachedRoot'),
@@ -190,7 +178,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="cert === ''"
+            :disabled="cert.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -203,11 +191,11 @@ function fillExample(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.cert-chain-repair.results.chain')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">

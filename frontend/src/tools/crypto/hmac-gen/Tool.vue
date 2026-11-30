@@ -98,6 +98,11 @@ const faq = computed<FaqItem[]>(() => tm('tools.hmac-gen.faq') as FaqItem[])
 
 /** 运行当前输入。 */
 function run(): void {
+  // 空白输入直接拦在本地：不该打到后端。
+  // 本工具自带 Ctrl / ⌘ + Enter 快捷键，它绕过 RunBar 的 disabled，因此这里必须再守一道。
+  if (key.value.trim() === '' || message.value.trim() === '') {
+    return
+  }
   void execute({
     algorithm: algorithm.value,
     key: { data: key.value, encoding: keyEncoding.value },
@@ -224,6 +229,7 @@ function onKeydown(event: KeyboardEvent): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="key.trim() === '' || message.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -240,6 +246,7 @@ function onKeydown(event: KeyboardEvent): void {
         :meta="meta"
         :error="error"
         :title="t('tools.hmac-gen.results.mac')"
+        :copyable="false"
         :use-as-input="useAsInput"
         :views="views"
         @retry="run"

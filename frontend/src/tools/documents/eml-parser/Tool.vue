@@ -91,10 +91,8 @@ const { state, data, meta, error, run: execute, reset: resetRun } = useToolRun<E
 
 const running = computed(() => state.value === 'loading')
 
-/** 结果文本：按出现顺序列出头字段。 */
-const resultText = computed(() =>
-  (data.value?.headers ?? []).map((header) => `${header.name}: ${header.value}`).join('\n'),
-)
+/** 是否具备运行条件：邮件源文不能为空。 */
+const canRun = computed(() => input.value.trim() !== '')
 
 const bodies = computed<EMLBody[]>(() => data.value?.bodies ?? [])
 const attachments = computed<EMLAttachment[]>(() => data.value?.attachments ?? [])
@@ -263,6 +261,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'eml-parser'"
             @run="run"
@@ -276,7 +275,7 @@ function fillExample(index: number): void {
     <template #result>
       <ResultPanel
         :state="state"
-        :text="resultText"
+        :copyable="false"
         :meta="meta"
         :error="error"
         :title="t('tools.eml-parser.results.output')"

@@ -75,6 +75,8 @@ const statItems = computed<StatGridItem[]>(() => {
     {
       label: t('tools.ua-header-gen.results.userAgent'),
       value: result.userAgent || '—',
+      // 完整 UA 串很长：小卡片里会被折成好几行，读起来像乱码。
+      wide: true,
     },
   ]
 })
@@ -115,6 +117,22 @@ const parsedCustomHeaders = computed<Record<string, string>>(() => {
   return result
 })
 
+/**
+ * 是否可以运行。
+ *
+ * 平台是枚举（永远有值），**不**算空白输入；只有当版本、系统、
+ * 语言、Referer 与自定义请求头**全部**清空时，请求才没有任何可用输入，
+ * 这时不必打到后端。
+ */
+const canRun = computed(
+  () =>
+    version.value.trim() !== '' ||
+    os.value.trim() !== '' ||
+    acceptLanguage.value.trim() !== '' ||
+    referer.value.trim() !== '' ||
+    customHeaders.value.trim() !== '',
+)
+
 /** 运行当前输入。 */
 function run(): void {
   void execute({
@@ -132,7 +150,7 @@ useAutoRun({
   slug: 'ua-header-gen',
   run,
   watch: [platform, version, os, acceptLanguage, referer, customHeaders],
-  enabled: () => true,
+  enabled: () => canRun.value,
 })
 
 /** 重置表单与结果。 */
@@ -245,6 +263,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!canRun"
             :examples="EXAMPLES"
             :slug="'ua-header-gen'"
             @run="run"

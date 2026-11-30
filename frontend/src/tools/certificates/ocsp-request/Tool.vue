@@ -10,6 +10,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import MaterialInput from '@/components/tool/MaterialInput.vue'
+import ProductText from '@/components/tool/ProductText.vue'
 import ResultPanel, { type ResultView } from '@/components/tool/ResultPanel.vue'
 import RunBar from '@/components/tool/RunBar.vue'
 import StatGrid, { type StatGridItem } from '@/components/tool/StatGrid.vue'
@@ -54,19 +55,6 @@ const {
 } = useToolRun<OCSPRequestResult>({ slug: 'ocsp-request' })
 
 const running = computed(() => state.value === 'loading')
-
-const resultText = computed(() => {
-  const result = data.value
-  if (!result) {
-    return ''
-  }
-  return [
-    `${t('tools.ocsp-request.results.hash')}: ${result.hash}`,
-    `${t('tools.ocsp-request.results.length')}: ${result.length}`,
-    '',
-    result.derHex,
-  ].join('\n')
-})
 
 const faq = computed<FaqItem[]>(() => tm('tools.ocsp-request.faq') as FaqItem[])
 
@@ -158,7 +146,7 @@ function fillExample(): void {
         <template #footer>
           <RunBar
             :running="running"
-            :disabled="cert === '' || issuer === ''"
+            :disabled="cert.trim() === '' || issuer.trim() === ''"
             @run="run"
             @reset="reset"
             @example="fillExample"
@@ -171,11 +159,11 @@ function fillExample(): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.ocsp-request.results.output')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">
@@ -183,10 +171,14 @@ function fillExample(): void {
             v-if="viewId === 'summary'"
             :items="stats"
           />
-          <pre
+          <ProductText
             v-else-if="data"
-            class="product"
-          ><code>{{ data.derHex }}</code></pre>
+            :label="t('tools.ocsp-request.views.der')"
+            :content="data.derHex"
+            :base64="data.derBase64"
+            filename="ocsp-request.der"
+            mime="application/ocsp-request"
+          />
         </template>
       </ResultPanel>
     </template>
@@ -214,19 +206,3 @@ function fillExample(): void {
     </template>
   </ToolPageLayout>
 </template>
-
-<style scoped>
-.product {
-  margin: 0;
-  padding: var(--tb-space-3);
-  overflow-x: auto;
-  font-family: var(--tb-font-mono);
-  font-size: var(--tb-font-sm);
-  line-height: 1.6;
-  color: var(--tb-text);
-  white-space: pre-wrap;
-  word-break: break-all;
-  background: var(--tb-bg-sunken);
-  border-radius: var(--tb-radius-control);
-}
-</style>

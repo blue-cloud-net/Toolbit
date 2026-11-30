@@ -68,29 +68,6 @@ const { state, data, meta, error, run: execute, reset: resetRun } =
 
 const running = computed(() => state.value === 'loading')
 
-const resultText = computed(() => {
-  if (!data.value) {
-    return ''
-  }
-  const value = data.value
-  const lines = [`matched: ${String(value.matched)}`]
-  if (value.type === 'http-file') {
-    lines.push(`httpStatus: ${value.httpStatus}`, '', value.bodyPreview)
-  }
-  for (const outcome of value.perResolver) {
-    const state = outcome.error
-      ? `! ${outcome.error.code}`
-      : outcome.matched
-        ? 'match'
-        : 'no match'
-    lines.push(`# ${outcome.resolver} — ${state}`)
-    for (const item of outcome.values) {
-      lines.push(`  ${item}`)
-    }
-  }
-  return lines.join('\n')
-})
-
 const faq = computed<FaqItem[]>(() => tm('tools.domain-verify.faq') as FaqItem[])
 
 /** 结果页签：摘要 / 解析器明细 / 响应正文。 */
@@ -348,12 +325,12 @@ useHandoff({ slug: 'domain-verify', applyTo: applyHandoff })
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :verdict="verdict"
         :title="t('tools.domain-verify.results.output')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template

@@ -90,6 +90,37 @@ type DNSServerInput struct {
 	Addr string `json:"addr"`
 }
 
+// dnsTarget 是一次 DNS 查询的目标。
+//
+// 它在对外的 DNSServerInput 之外补充**来源**标记：
+//
+//   - 来源是**系统解析器**（`/etc/resolv.conf`，属运维配置）时，走 netguard 的
+//     受控旁路：容器与桌面环境里系统解析器常常就是回环上的桩解析器
+//     （Docker 内嵌 DNS 为 127.0.0.11），走通用路径会被判成 SSRF；
+//   - 来源是**用户输入**（工具请求体里的 servers / resolvers）时，
+//     仍走严格路径（解析 → 私网校验 → 钉 IP）。
+//
+// 标记放在**内部类型**上，不动请求体 DTO，因此不影响任何用户可见的 JSON 契约。
+// 零值即「用户输入」，方向上是**收紧**的：漏标记只会回到严格路径。
+type dnsTarget struct {
+	DNSServerInput
+	// system 报告该服务器是否来自系统配置。
+	system bool
+}
+
+// userDNSTarget 构造**用户指定**服务器的查询目标（走严格路径）。
+func userDNSTarget(srv DNSServerInput) dnsTarget {
+	return dnsTarget{DNSServerInput: srv}
+}
+
+// systemDNSTarget 构造**系统解析器**的查询目标（走受控旁路）。
+//
+// 全仓库只有 systemDNSServers 会调用它：来源由 /etc/resolv.conf 决定，
+// 与用户输入无关。
+func systemDNSTarget(srv DNSServerInput) dnsTarget {
+	return dnsTarget{DNSServerInput: srv, system: true}
+}
+
 // DNSAnswer 是一条解析结果。
 type DNSAnswer struct {
 	// Name 是记录名。
@@ -225,7 +256,11 @@ func DNSLookup(ctx context.Context, g *netguard.Guard, req *DNSLookupRequest) (t
 		return tools.Result{}, err
 	}
 
-	servers := req.Servers
+	servers := make([]dnsTarget, 0, len(req.Servers))
+	for _, srv := range req.Servers {
+		// 用户显式指定的服务器：走严格路径，**不得**绕过私网校验。
+		servers = append(servers, userDNSTarget(srv))
+	}
 	if len(servers) == 0 {
 		system, sysErr := systemDNSServers()
 		if sysErr != nil {
@@ -243,7 +278,7 @@ func DNSLookup(ctx context.Context, g *netguard.Guard, req *DNSLookupRequest) (t
 	var wg sync.WaitGroup
 	for index, srv := range servers {
 		wg.Add(1)
-		go func(index int, server DNSServerInput) {
+		go func(index int, server dnsTarget) {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
@@ -257,7 +292,7 @@ func DNSLookup(ctx context.Context, g *netguard.Guard, req *DNSLookupRequest) (t
 
 // queryOneServer 查询单台服务器，错误记录在结果里而不是整体失败。
 func queryOneServer(
-	ctx context.Context, g *netguard.Guard, srv DNSServerInput,
+	ctx context.Context, g *netguard.Guard, srv dnsTarget,
 	host string, qtype uint16, typ string, timeout time.Duration,
 ) DNSServerResult {
 	start := time.Now()
@@ -305,7 +340,7 @@ func queryOneServer(
 // DNS 查询把它记成单台服务器的错误，
 // DNSSEC 检查则把它当成「查不到该记录」。
 func queryDNSServer(
-	ctx context.Context, g *netguard.Guard, srv DNSServerInput,
+	ctx context.Context, g *netguard.Guard, srv dnsTarget,
 	host string, qtype uint16, timeout time.Duration,
 ) (*dns.Msg, error) {
 	msg := buildDNSQuery(host, qtype)
@@ -342,9 +377,9 @@ func buildDNSQuery(host string, qtype uint16) *dns.Msg {
 // 回退失败（或回退得到的应答不是成功应答）时保留原来的截断应答，
 // 不让一次回退失败覆盖已经拿到的真实结果。
 func retryOverTCP(
-	ctx context.Context, g *netguard.Guard, srv DNSServerInput, msg *dns.Msg, truncated *dns.Msg,
+	ctx context.Context, g *netguard.Guard, srv dnsTarget, msg *dns.Msg, truncated *dns.Msg,
 ) *dns.Msg {
-	full, err := exchangeStream(ctx, g, srv.Addr, dnsDefaultPort, false, msg)
+	full, err := exchangeStream(ctx, g, srv, dnsDefaultPort, false, msg)
 	if err != nil || full == nil || full.Rcode != dns.RcodeSuccess {
 		return truncated
 	}
@@ -354,22 +389,22 @@ func retryOverTCP(
 // exchangeDNS 按协议发起一次查询。
 //
 // 所有建连都经 netguard；用户指定的服务器同样要做私网校验。
-func exchangeDNS(ctx context.Context, g *netguard.Guard, srv DNSServerInput, msg *dns.Msg) (*dns.Msg, error) {
+func exchangeDNS(ctx context.Context, g *netguard.Guard, srv dnsTarget, msg *dns.Msg) (*dns.Msg, error) {
 	switch srv.Proto {
 	case DNSProtoDoH:
 		return exchangeDoH(ctx, g, srv.Addr, msg)
 	case DNSProtoDoT:
-		return exchangeStream(ctx, g, srv.Addr, 853, true, msg)
+		return exchangeStream(ctx, g, srv, 853, true, msg)
 	case DNSProtoTCP:
-		return exchangeStream(ctx, g, srv.Addr, dnsDefaultPort, false, msg)
+		return exchangeStream(ctx, g, srv, dnsDefaultPort, false, msg)
 	default:
-		return exchangePacket(ctx, g, srv.Addr, msg)
+		return exchangePacket(ctx, g, srv, msg)
 	}
 }
 
 // exchangePacket 走 UDP。
-func exchangePacket(ctx context.Context, g *netguard.Guard, addr string, msg *dns.Msg) (*dns.Msg, error) {
-	conn, err := dialDNS(ctx, g, addr, dnsDefaultPort, "udp")
+func exchangePacket(ctx context.Context, g *netguard.Guard, srv dnsTarget, msg *dns.Msg) (*dns.Msg, error) {
+	conn, err := dialDNS(ctx, g, srv, dnsDefaultPort, "udp")
 	if err != nil {
 		return nil, err
 	}
@@ -389,15 +424,15 @@ func exchangePacket(ctx context.Context, g *netguard.Guard, addr string, msg *dn
 }
 
 // exchangeStream 走 TCP 或 TLS。
-func exchangeStream(ctx context.Context, g *netguard.Guard, addr string, defPort int, useTLS bool, msg *dns.Msg) (*dns.Msg, error) {
-	conn, err := dialDNS(ctx, g, addr, defPort, "tcp")
+func exchangeStream(ctx context.Context, g *netguard.Guard, srv dnsTarget, defPort int, useTLS bool, msg *dns.Msg) (*dns.Msg, error) {
+	conn, err := dialDNS(ctx, g, srv, defPort, "tcp")
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = conn.Close() }()
 
 	if useTLS {
-		host, _, _ := net.SplitHostPort(addrWithDefaultPort(addr, defPort))
+		host, _, _ := net.SplitHostPort(addrWithDefaultPort(srv.Addr, defPort))
 		tlsConn, hsErr := tlssvc.Client(ctx, conn, tlssvc.ClientOptions{ServerName: host})
 		if hsErr != nil {
 			return nil, hsErr
@@ -449,9 +484,19 @@ func exchangeDoH(ctx context.Context, g *netguard.Guard, rawURL string, msg *dns
 
 // dialDNS 经 netguard 建立到 DNS 服务器的连接。
 //
-// 自定义服务器由用户提供，因此**必须**做私网与端口校验。
-func dialDNS(ctx context.Context, g *netguard.Guard, addr string, defPort int, network string) (net.Conn, error) {
-	full := addrWithDefaultPort(addr, defPort)
+// 两条通道按**来源**分流：
+//
+//   - 用户指定的服务器（工具请求体里的 servers / resolvers）走 DialContext：
+//     解析 → 私网校验 → 钉 IP，私网与环回地址一律拒绝；
+//   - 系统解析器（`/etc/resolv.conf`）走 DialSystemResolver：地址来自运维配置
+//     而非用户输入，因此不做私网校验——容器里它们常常是 127.0.0.11 这类桩解析器。
+//
+// 端口白名单与出网总开关在两条通道上都生效。
+func dialDNS(ctx context.Context, g *netguard.Guard, srv dnsTarget, defPort int, network string) (net.Conn, error) {
+	full := addrWithDefaultPort(srv.Addr, defPort)
+	if srv.system {
+		return g.DialSystemResolver(ctx, network, full)
+	}
 	return g.DialContext(ctx, network, full)
 }
 
@@ -468,17 +513,19 @@ func addrWithDefaultPort(addr string, defPort int) string {
 //
 // 这些服务器来自 `/etc/resolv.conf`（运维配置，非用户输入），
 // 因此**不**做私网校验 —— 容器与桌面环境里它们常常就是回环上的桩解析器。
-func systemDNSServers() ([]DNSServerInput, error) {
+// 该承诺由 netguard 的受控旁路（Guard.DialSystemResolver）兑现：
+// 标记为 system 的目标才会走那条通道，用户输入的服务器仍走严格路径。
+func systemDNSServers() ([]dnsTarget, error) {
 	cfg, err := dns.ClientConfigFromFile("/etc/resolv.conf")
 	if err != nil || len(cfg.Servers) == 0 {
 		return nil, toolerr.New(toolerr.CodeDNSError)
 	}
-	out := make([]DNSServerInput, 0, len(cfg.Servers))
+	out := make([]dnsTarget, 0, len(cfg.Servers))
 	for _, s := range cfg.Servers {
-		out = append(out, DNSServerInput{
+		out = append(out, systemDNSTarget(DNSServerInput{
 			Proto: DNSProtoUDP,
 			Addr:  net.JoinHostPort(s, cfg.Port),
-		})
+		}))
 	}
 	return out, nil
 }

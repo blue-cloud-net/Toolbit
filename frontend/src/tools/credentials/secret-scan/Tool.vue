@@ -150,16 +150,6 @@ const rows = computed<DataTableRow[]>(() =>
   })),
 )
 
-/** 结果文本：逐条给出位置与遮罩，便于复制核对。 */
-const resultText = computed(() =>
-  visibleFindings.value
-    .map(
-      (finding) =>
-        `${finding.line}:${finding.column}\t${finding.category}\t${finding.severity}\t${finding.mask}`,
-    )
-    .join('\n'),
-)
-
 /** 截断提示。 */
 const truncatedNote = computed(() => {
   if (!data.value?.truncated) {
@@ -178,8 +168,19 @@ const entropyNote = computed(() => {
     : t('tools.secret-scan.hints.highEntropyOff')
 })
 
+/**
+ * 必填项是否缺失。
+ *
+ * 空白输入不该打到后端。
+ */
+const missingInput = computed(() => content.value.trim() === '')
+
 /** 运行当前输入。 */
 function run(): void {
+  // 代码编辑器自带「运行」入口，它绕过 RunBar 的 disabled，因此这里再守一道。
+  if (content.value.trim() === '') {
+    return
+  }
   void execute({ content: content.value, highEntropy: highEntropy.value })
 }
 
@@ -241,6 +242,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="missingInput"
             :examples="EXAMPLES"
             slug="secret-scan"
             @run="run"
@@ -255,11 +257,11 @@ function fillExample(index: number): void {
       <ResultPanel
         v-model:active-view="activeView"
         :state="state"
-        :text="resultText"
         :meta="meta"
         :error="error"
         :title="t('tools.secret-scan.results.title')"
         :views="views"
+        :copyable="false"
         @retry="run"
       >
         <template #view="{ viewId }">
