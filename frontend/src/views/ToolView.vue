@@ -40,10 +40,11 @@ const displayName = computed(() => toolName(props.slug, locale.value))
 
 /** 目录数据就绪后同步页面标题。 */
 watch(
-  displayName,
-  (name) => {
-    if (meta.value) {
-      setDocumentTitle(name)
+  [() => props.slug, () => catalog.loaded, known, displayName, locale],
+  () => {
+    const title = known.value ? displayName.value : catalog.loaded ? t('common.states.notFound') : ''
+    if (title) {
+      setDocumentTitle(title)
     }
   },
   { immediate: true },

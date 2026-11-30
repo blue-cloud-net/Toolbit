@@ -497,6 +497,7 @@ onBeforeUnmount(() => {
 
 .tool-page__title {
   margin: 0;
+  text-wrap: balance;
   font-size: var(--tb-font-2xl);
   font-weight: 700;
 }

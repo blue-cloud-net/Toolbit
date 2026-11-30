@@ -383,6 +383,7 @@ onBeforeUnmount(() => {
 
 <template>
   <nav
+    id="app-sidebar"
     class="sidebar"
     :class="{
       'sidebar--collapsed': isCollapsed,

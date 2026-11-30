@@ -490,8 +490,9 @@ watch(lineCount, (count) => {
 
 .code-editor__status {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--tb-space-3);
+  gap: var(--tb-space-1) var(--tb-space-3);
   padding: 0 var(--tb-space-1);
   font-family: var(--tb-font-mono);
   font-size: var(--tb-font-2xs);

@@ -192,22 +192,22 @@ function fillExample(index: number): void {
               :aria-label="t('tools.data-mask.fields.types')"
             >
               <ElCheckbox value="phone">
-                phone
+                {{ t('tools.data-mask.types.phone') }}
               </ElCheckbox>
               <ElCheckbox value="idCard">
-                idCard
+                {{ t('tools.data-mask.types.idCard') }}
               </ElCheckbox>
               <ElCheckbox value="bankCard">
-                bankCard
+                {{ t('tools.data-mask.types.bankCard') }}
               </ElCheckbox>
               <ElCheckbox value="email">
-                email
+                {{ t('tools.data-mask.types.email') }}
               </ElCheckbox>
               <ElCheckbox value="name">
-                name
+                {{ t('tools.data-mask.types.name') }}
               </ElCheckbox>
               <ElCheckbox value="ip">
-                ip
+                {{ t('tools.data-mask.types.ip') }}
               </ElCheckbox>
             </ElCheckboxGroup>
           </div>
