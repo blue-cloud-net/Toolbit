@@ -84,7 +84,7 @@ func (r *DNSPTRRequest) Validate() error {
 	}
 	if hasIP {
 		if _, err := netip.ParseAddr(strings.TrimSpace(r.IP)); err != nil {
-			return tools.InvalidField("ip", "IPv4 或 IPv6 地址", r.IP)
+			return toolerr.Newf(toolerr.CodeInvalidField, map[string]any{"field": "ip", "expected": "IPv4 / IPv6"})
 		}
 	}
 	return nil
@@ -115,7 +115,7 @@ func checkPTR(ctx context.Context, g *netguard.Guard, domain, ip string, timeout
 
 	addr, err := netip.ParseAddr(target)
 	if err != nil {
-		return nil, tools.InvalidField("ip", "IPv4 或 IPv6 地址", target)
+		return nil, toolerr.Newf(toolerr.CodeInvalidField, map[string]any{"field": "ip", "expected": "IPv4 / IPv6"})
 	}
 	reverse, err := dns.ReverseAddr(addr.String())
 	if err != nil {

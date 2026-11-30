@@ -42,7 +42,7 @@
     }
   ],
   "hints": {
-    "input": "No external resource is loaded: the target of `@import` is neither read nor downloaded.",
+    "input": "No external resource is loaded: the target of `{'@'}import` is neither read nor downloaded.",
     "action": "“Validate” only checks whether the syntax is valid; it does not rewrite the content.",
     "indent": "Indent width is measured in spaces; 2, 4 and 8 are available.",
     "keepComments": "Unchecking drops comments; when minifying only `/*!` comments are kept.",

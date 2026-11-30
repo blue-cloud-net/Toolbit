@@ -148,6 +148,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="text === ''"
             :examples="EXAMPLES"
             :slug="'text-stats'"
             @run="run"

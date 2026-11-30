@@ -130,11 +130,10 @@ func (s *Server) handleToolStream(c *gin.Context) {
 	}
 
 	key := c.ClientIP()
-	if !s.streams.acquire(key) {
-		httpx.Fail(c, toolerr.New(toolerr.CodeRateLimited))
-		return
+	acquired := s.streams.acquire(key)
+	if acquired {
+		defer s.streams.release(key)
 	}
-	defer s.streams.release(key)
 
 	conn, err := websocket.Accept(c.Writer, c.Request, &websocket.AcceptOptions{
 		InsecureSkipVerify: false,
@@ -145,6 +144,14 @@ func (s *Server) handleToolStream(c *gin.Context) {
 		return
 	}
 	defer func() { _ = conn.CloseNow() }()
+
+	if !acquired {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), streamIdleTimeout)
+		defer cancel()
+		s.writeErrorFrame(ctx, conn, toolerr.New(toolerr.CodeRateLimited))
+		_ = conn.Close(websocket.StatusTryAgainLater, "rate limited")
+		return
+	}
 
 	ctx, cancel := context.WithTimeout(c.Request.Context(), streamBudget)
 	defer cancel()

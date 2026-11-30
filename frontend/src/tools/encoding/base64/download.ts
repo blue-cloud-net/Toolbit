@@ -54,12 +54,16 @@ export function base64DownloadPayload(result: Base64Result | undefined | null): 
   if (!result) {
     return { content: '', base64: '', binary: false, filename: '', mime: '' }
   }
-  return buildDownloadPayload(
+  const payload = buildDownloadPayload(
     result.output ?? '',
     result.encoding ?? '',
     result.binary,
     result.binaryBase64,
   )
+  if (payload.filename === 'decoded.b64') {
+    payload.filename = 'result.b64'
+  }
+  return payload
 }
 
 /** 逐项支持说明：当前选项哪些可用、哪些不可用、为什么。 */

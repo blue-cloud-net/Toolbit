@@ -216,6 +216,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="projectName.trim() === ''"
             :examples="EXAMPLES"
             :slug="'docker-compose-gen'"
             @run="run"

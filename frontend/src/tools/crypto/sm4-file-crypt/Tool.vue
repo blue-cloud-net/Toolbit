@@ -136,7 +136,7 @@ function fillExample(): void {
   nonce.value = ''
   nonceEncoding.value = 'hex'
   chunkSize.value = ''
-  file.value = null
+  file.value = new File(['Toolbit SM4 test\n'], 'toolbit-example.txt', { type: 'text/plain' })
   resetRun()
 }
 </script>

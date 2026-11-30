@@ -165,6 +165,7 @@ function fillExample(index: number): void {
         <template #footer>
           <RunBar
             :running="running"
+            :disabled="!file"
             :examples="EXAMPLES"
             :slug="'file-analyze'"
             @run="run"

@@ -59,6 +59,30 @@ func readUntilTerminal(t *testing.T, conn *websocket.Conn) streamFrame {
 	return streamFrame{}
 }
 
+// TestSSLStreamRateLimitFrame 保证浏览器能读取并发限流错误。
+func TestSSLStreamRateLimitFrame(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(newTestServer(t))
+	defer srv.Close()
+
+	first := dialStream(t, srv.URL)
+	defer func() { _ = first.CloseNow() }()
+
+	// 直接连接的首帧尚未发送，连接会持续占用扫描槽。
+	second := dialStream(t, srv.URL)
+	defer func() { _ = second.CloseNow() }()
+
+	frame := readFrame(t, second)
+	if frame.Type != "error" || frame.Error == nil || frame.Error.Code != "RATE_LIMITED" {
+		t.Fatalf("期望 RATE_LIMITED 错误帧，实际 %+v", frame)
+	}
+	_, _, err := second.Read(context.Background())
+	if got := websocket.CloseStatus(err); got != websocket.StatusTryAgainLater {
+		t.Fatalf("关闭码 = %d，期望 %d", got, websocket.StatusTryAgainLater)
+	}
+}
+
 // TestSSLStreamInvalidFirstFrame 断言非法首帧以 1008 关闭。
 func TestSSLStreamInvalidFirstFrame(t *testing.T) {
 	t.Parallel()

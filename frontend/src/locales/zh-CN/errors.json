@@ -1,7 +1,7 @@
 {
   "INVALID_REQUEST": "请求体结构非法。",
   "MISSING_FIELD": "缺少必填字段：{field}",
-  "INVALID_FIELD": "字段 {field} 取值非法（期望 {expected}，实际 {actual}）。",
+  "INVALID_FIELD": "字段 {field} 取值非法（期望 {expected}）。",
   "INVALID_ENCODING": "不支持的编码：{encoding}。",
   "INVALID_HEX": "十六进制串非法。",
   "INVALID_BASE64": "Base64 串非法。",
@@ -24,7 +24,7 @@
   "INVALID_CRON": "Crontab 表达式非法：{field}",
   "INVALID_CHMOD": "权限值非法：{value}",
   "INVALID_TIME": "时间无法解析：{value}",
-  "INVALID_DOMAIN": "域名格式非法：{value}",
+  "INVALID_DOMAIN": "请输入有效的域名，例如 example.com。",
   "INVALID_PROTOBUF": "Protobuf 数据或描述文件非法。",
   "UNSUPPORTED_ALGORITHM": "不支持的算法：{algorithm}。",
   "UNSUPPORTED_MODE": "不支持的模式：{mode}。",
