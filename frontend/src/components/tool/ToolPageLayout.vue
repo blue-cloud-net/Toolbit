@@ -135,7 +135,7 @@ function saveSplit(): void {
     return
   }
   try {
-    localStorage.setItem(SPLIT_STORAGE_KEY, String(split.value))
+    localStorage.setItem(SPLIT_STORAGE_KEY, String(Number(split.value.toFixed(4))))
   } catch {
     // 存储不可用时忽略，不影响布局。
   }

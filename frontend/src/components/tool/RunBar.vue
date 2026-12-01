@@ -16,7 +16,7 @@ import {
   ElDropdownMenu,
 } from 'element-plus/es/components/dropdown/index'
 import 'element-plus/es/components/dropdown/style/css'
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const props = withDefaults(
@@ -25,6 +25,8 @@ const props = withDefaults(
     running?: boolean
     /** 是否可运行。 */
     disabled?: boolean
+    /** 当前缺失的必填字段名称。 */
+    missingFields?: string
     /** 是否显示示例按钮。 */
     showExample?: boolean
     /**
@@ -42,7 +44,7 @@ const props = withDefaults(
      */
     slug?: string
   }>(),
-  { running: false, disabled: false, showExample: true, examples: () => [], slug: undefined },
+  { running: false, disabled: false, missingFields: undefined, showExample: true, examples: () => [], slug: undefined },
 )
 
 const emit = defineEmits<{
@@ -57,6 +59,10 @@ const emit = defineEmits<{
 }>()
 
 const { t, tm } = useI18n()
+const disabledHintId = useId()
+const disabledHint = computed(() => props.missingFields
+  ? t('tools.common.run.requiredFields', { fields: props.missingFields })
+  : t('tools.common.run.required'))
 
 /** 是否用下拉菜单形式展示示例。 */
 const hasMenu = computed(() => props.examples.length > 1)
@@ -136,7 +142,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
 
 <template>
   <div class="run-bar">
-    <div class="run-bar__hint">
+    <div
+      v-if="disabled && !running"
+      :id="disabledHintId"
+      class="run-bar__disabled-hint"
+      role="status"
+    >
+      {{ disabledHint }}
+    </div>
+    <div
+      v-else
+      class="run-bar__hint"
+    >
       {{ t('tools.common.run.hint') }}
     </div>
 
@@ -179,6 +196,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
         size="default"
         :loading="running"
         :disabled="disabled"
+        :aria-describedby="disabled && !running ? disabledHintId : undefined"
         @click="emit('run')"
       >
         {{ running ? t('tools.common.run.running') : t('common.actions.run') }}
@@ -198,7 +216,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
   border-top: 1px solid var(--tb-border);
 }
 
-.run-bar__hint {
+.run-bar__hint,
+.run-bar__disabled-hint {
   font-size: var(--tb-font-xs);
   color: var(--tb-text-tertiary);
 }

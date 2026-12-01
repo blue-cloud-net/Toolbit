@@ -293,6 +293,9 @@
     "tabCapture": "Tab 缩进（关闭后可用 Tab 离开）"
   },
   "run": {
+    "fieldSeparator": "、",
+    "required": "请先补全必填输入。",
+    "requiredFields": "请先填写：{fields}。",
     "hint": "快捷键：Ctrl / ⌘ + Enter",
     "running": "运行中"
   },

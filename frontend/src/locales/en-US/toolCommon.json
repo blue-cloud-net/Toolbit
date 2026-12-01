@@ -293,6 +293,9 @@
     "tabCapture": "Tab indents (turn off to leave with Tab)"
   },
   "run": {
+    "fieldSeparator": ", ",
+    "required": "Complete the required inputs to run.",
+    "requiredFields": "Required: {fields}.",
     "hint": "Shortcut: Ctrl / ⌘ + Enter",
     "running": "Running"
   },

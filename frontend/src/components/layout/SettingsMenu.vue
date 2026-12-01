@@ -20,7 +20,8 @@ const prefs = usePrefsStore()
 
 const open = ref(false)
 const trigger = ref<HTMLButtonElement | null>(null)
-const panel = ref<HTMLElement | null>(null)
+const panel = ref<HTMLDialogElement | null>(null)
+const clearButton = ref<HTMLButtonElement | null>(null)
 /** 二次确认区；展开后把焦点移进来，避免键盘用户丢失位置。 */
 const confirmBox = ref<HTMLElement | null>(null)
 
@@ -55,14 +56,12 @@ const currentTheme = computed<ThemeMode>(() => prefs.theme)
 const currentAccent = computed<AccentKey>(() => prefs.accent)
 const currentLocale = computed<Locale>(() => prefs.locale)
 
-function toggle(): void {
-  open.value = !open.value
-  if (!open.value) {
-    confirmingClear.value = false
-  }
+function showSettings(): void {
+  open.value = true
 }
 
 function close(): void {
+  panel.value?.close()
   open.value = false
   confirmingClear.value = false
   trigger.value?.focus()
@@ -95,6 +94,7 @@ function askClear(): void {
 /** 收起二次确认。 */
 function cancelClear(): void {
   confirmingClear.value = false
+  void nextTick(() => clearButton.value?.focus())
 }
 
 /** 确认清理：重置全部本地偏好后重新加载页面。 */
@@ -123,46 +123,22 @@ function reloadPage(): void {
   window.location.reload()
 }
 
-/** 点击面板外部时关闭。 */
-function onDocumentPointerDown(event: PointerEvent): void {
-  const target = event.target as Node | null
-  if (!target) {
-    return
-  }
-  if (panel.value?.contains(target) || trigger.value?.contains(target)) {
-    return
-  }
-  open.value = false
-}
-
-/** Esc 关闭。 */
-function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') {
-    event.stopPropagation()
+function onBackdropClick(event: MouseEvent): void {
+  const rect = panel.value?.getBoundingClientRect()
+  if (event.target === panel.value && rect &&
+      (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom)) {
     close()
   }
 }
 
 watch(open, (next) => {
-  if (typeof document === 'undefined') {
-    return
-  }
   if (next) {
-    document.addEventListener('pointerdown', onDocumentPointerDown)
-    document.addEventListener('keydown', onKeydown)
-  } else {
-    document.removeEventListener('pointerdown', onDocumentPointerDown)
-    document.removeEventListener('keydown', onKeydown)
+    panel.value?.showModal()
   }
-})
+}, { flush: 'post' })
 
-onBeforeUnmount(() => {
-  if (typeof document === 'undefined') {
-    return
-  }
-  document.removeEventListener('pointerdown', onDocumentPointerDown)
-  document.removeEventListener('keydown', onKeydown)
-})
+onBeforeUnmount(() => panel.value?.close())
 </script>
 
 <template>
@@ -174,17 +150,19 @@ onBeforeUnmount(() => {
       :aria-label="t('common.settings.open')"
       aria-haspopup="dialog"
       :aria-expanded="open"
-      @click="toggle"
+      @click="showSettings"
     >
       <AppIcon name="lucide:settings" />
     </button>
 
-    <div
+    <dialog
       v-if="open"
       ref="panel"
       class="settings__panel"
-      role="dialog"
+      aria-modal="true"
       :aria-label="t('common.settings.title')"
+      @cancel.prevent="close"
+      @click="onBackdropClick"
     >
       <div class="settings__head">
         <strong class="settings__title">{{ t('common.settings.title') }}</strong>
@@ -284,6 +262,7 @@ onBeforeUnmount(() => {
         </p>
         <button
           v-if="!confirmingClear"
+          ref="clearButton"
           type="button"
           class="settings__option settings__option--danger"
           @click="askClear"
@@ -342,7 +321,7 @@ onBeforeUnmount(() => {
           <span>{{ t('common.about.title') }}</span>
         </button>
       </fieldset>
-    </div>
+    </dialog>
   </div>
 </template>
 
@@ -372,11 +351,12 @@ onBeforeUnmount(() => {
 }
 
 .settings__panel {
-  position: absolute;
-  top: calc(100% + var(--tb-space-2));
-  right: 0;
-  z-index: 30;
-  width: 260px;
+  position: fixed;
+  inset: calc(var(--tb-header-h) + env(safe-area-inset-top, 0px) + var(--tb-space-2)) var(--tb-space-4) auto auto;
+  margin: 0;
+  width: min(260px, calc(100% - 2 * var(--tb-space-4)));
+  max-height: calc(100dvh - var(--tb-header-h) - env(safe-area-inset-top, 0px) - var(--tb-space-4));
+  color: inherit;
   padding: var(--tb-space-3);
   background: var(--tb-bg-elevated);
   border: 1px solid var(--tb-border);
