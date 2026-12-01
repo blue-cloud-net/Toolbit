@@ -109,6 +109,10 @@ runtime   →  拷贝二进制 + dist + Tongsuo 运行库 + CA 证书
 
 ## 5. Docker Compose
 
+本地验收使用 `make docker-smoke` 核对运行中服务在 `/api/v1/meta` 返回的
+`commit` 与当前 `HEAD` 是否一致。有未提交的源代码改动时，验收前运行
+`make docker-up` 重新构建。
+
 编排文件为 [`deployments/docker-compose.yml`](../../deployments/docker-compose.yml)，构建上下文为仓库根；运行命令见 [部署指南 §1](../deploy.md#1-方式一docker推荐)。
 
 **必须**
