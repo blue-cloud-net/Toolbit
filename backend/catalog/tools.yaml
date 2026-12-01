@@ -270,7 +270,7 @@ tools:
     timeoutMs: 20000
     sensitive: true
     autoRun: false
-    wide: true
+    wide: false
 
   - slug: csr-parse
     category: certificates

@@ -620,10 +620,7 @@ function fillExample(): void {
 </script>
 
 <template>
-  <ToolPageLayout
-    slug="csr-gen"
-    wide
-  >
+  <ToolPageLayout slug="csr-gen">
     <template #panel>
       <ToolPanel>
         <template #input>
