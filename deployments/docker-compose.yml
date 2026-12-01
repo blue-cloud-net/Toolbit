@@ -26,7 +26,7 @@ services:
       dockerfile: deployments/Dockerfile
       args:
         # 版本信息注入 buildinfo：/api/v1/meta 与 /api/health 会回显
-        VERSION: ${TAG:-local}
+        VERSION: ${VERSION:-0.0.0-dev}
         COMMIT: ${COMMIT:-unknown}
         BUILD_TIME: ${BUILD_TIME:-unknown}
     image: bluecloud/toolbit:${TAG:-local}

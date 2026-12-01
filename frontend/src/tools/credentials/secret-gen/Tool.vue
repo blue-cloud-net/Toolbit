@@ -124,7 +124,11 @@ const stats = computed(() =>
   buildSummary(
     data.value as unknown as Record<string, unknown> | null,
     [
-      { key: 'entropyBits', label: t('tools.secret-gen.results.entropyBits') },
+      {
+        key: 'entropyBits',
+        label: t('tools.secret-gen.results.entropyBits'),
+        format: (value) => typeof value === 'number' ? value.toFixed(1) : '—',
+      },
       {
         key: 'mode',
         label: t('tools.secret-gen.results.mode'),

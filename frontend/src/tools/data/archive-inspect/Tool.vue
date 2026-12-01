@@ -151,7 +151,10 @@ function fillExample(index: number): void {
   if (!example) {
     return
   }
-  format.value = example.data
+  // ZIP 存储了一个 readme.txt，供首次运行时查看归档条目。
+  const bytes = Uint8Array.from(atob(example.data), (char) => char.charCodeAt(0))
+  file.value = new File([bytes], 'toolbit-example.zip', { type: 'application/zip' })
+  format.value = ''
   resetRun()
 }
 </script>
@@ -221,6 +224,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :disabled="!file"
+            :missing-fields="t('tools.archive-inspect.fields.data')"
             :examples="EXAMPLES"
             :slug="'archive-inspect'"
             @run="run"

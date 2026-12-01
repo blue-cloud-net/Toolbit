@@ -253,6 +253,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :disabled="missingInput"
+            :missing-fields="t('tools.password-strength.fields.password')"
             :examples="EXAMPLES"
             slug="password-strength"
             @run="run"

@@ -106,6 +106,9 @@
     "mustStaple": "证书声明 must-staple"
   },
   "results": {
+    "runningElapsed": "已用时 {seconds} 秒",
+    "connectionError": "与检测服务的连接已中断，请重试。",
+    "waiting": "正在连接并检测服务器，完整扫描可能需要数十秒。",
     "output": "检测结果",
     "progress": "探测进度",
     "grade": "安全评级 {grade}",

@@ -10,6 +10,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import DataTable, { type DataTableColumn, type DataTableRow } from '@/components/tool/DataTable.vue'
+import { categoryName, toolName } from '@/tools/meta'
 import type { StatsPopularItem } from '@/types/stats'
 
 const props = defineProps<{
@@ -17,11 +18,11 @@ const props = defineProps<{
   items: StatsPopularItem[]
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 /** 表格列定义。 */
 const columns = computed<DataTableColumn[]>(() => [
-  { key: 'slug', label: t('stats.columns.tool'), mono: true, nowrap: true },
+  { key: 'slug', label: t('stats.columns.tool') },
   { key: 'category', label: t('stats.columns.category') },
   { key: 'calls', label: t('stats.columns.calls'), align: 'right' },
   { key: 'viewers', label: t('stats.columns.viewers'), align: 'right' },
@@ -33,8 +34,8 @@ const rows = computed<DataTableRow[]>(() =>
   props.items.map((item) => ({
     key: item.slug,
     cells: {
-      slug: item.slug,
-      category: item.category,
+      slug: toolName(item.slug, locale.value),
+      category: categoryName(item.category, locale.value),
       calls: item.calls.toLocaleString(),
       viewers: item.viewers.toLocaleString(),
       successRate: `${(item.successRate * 100).toFixed(2)}%`,

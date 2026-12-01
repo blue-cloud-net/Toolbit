@@ -200,6 +200,7 @@ function fillExampleAt(index: number): void {
           <RunBar
             :running="running"
             :disabled="key.trim() === ''"
+            :missing-fields="t('tools.key-convert.fields.key')"
             :examples="EXAMPLES"
             :slug="'key-convert'"
             @run="run"

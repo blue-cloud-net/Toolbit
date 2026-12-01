@@ -83,12 +83,16 @@ const charsetNote = computed(() => {
  *
  * 空白输入不该打到后端：编码要用户名与密码，解码要 Authorization 头。
  */
-const missingInput = computed(() => {
+const missingFields = computed(() => {
   if (operation.value === 'decode') {
-    return header.value.trim() === ''
+    return header.value.trim() === '' ? t('tools.basic-auth.fields.header') : ''
   }
-  return username.value.trim() === '' || password.value.trim() === ''
+  return [
+    username.value.trim() === '' ? t('tools.basic-auth.fields.username') : '',
+    password.value.trim() === '' ? t('tools.basic-auth.fields.password') : '',
+  ].filter(Boolean).join(t('tools.common.run.fieldSeparator'))
 })
+const missingInput = computed(() => missingFields.value !== '')
 
 /** 运行当前输入。 */
 function run(): void {
@@ -206,6 +210,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :disabled="missingInput"
+            :missing-fields="missingFields"
             :examples="EXAMPLES"
             slug="basic-auth"
             @run="run"

@@ -15,7 +15,7 @@ export interface FileAnalyzeExample {
 /** 默认示例。 */
 export const DEFAULT_EXAMPLE: FileAnalyzeExample = {
   label: 'file-analyze 示例',
-  data: '',
+  data: 'Toolbit file analysis example.\n',
 }
 
 /** 全部示例。 */

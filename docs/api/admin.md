@@ -368,6 +368,10 @@ GET /readyz
 
 ### 9.1 GET /internal/version
 
+本地验收使用 `make docker-smoke` 核对运行中服务在 `/api/v1/meta` 返回的
+`commit` 与当前 `HEAD` 是否一致。有未提交的源代码改动时，验收前运行
+`make docker-up` 重新构建。
+
 ```json
 {
   "version": "0.1.0",

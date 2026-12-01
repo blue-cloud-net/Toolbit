@@ -192,7 +192,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           build-args: |
-            VERSION=ci
+            VERSION=0.0.0-ci
             COMMIT=${{ github.sha }}
             BUILD_TIME=${{ github.event.repository.updated_at }}
             GOPROXY=https://proxy.golang.org,direct

@@ -14,7 +14,8 @@ import { useI18n } from 'vue-i18n'
 
 import { fetchMeta } from '@/api/client'
 import AppIcon from '@/components/common/AppIcon.vue'
-import { APP_VERSION, RELEASES_URL, REPO_URL } from '@/config/site'
+import { displayVersion, setServerVersion } from '@/composables/useAboutDialog'
+import { RELEASES_URL, REPO_URL } from '@/config/site'
 import type { MetaResponse } from '@/types/api'
 
 const props = defineProps<{
@@ -40,9 +41,6 @@ const visible = computed({
   set: (value: boolean) => emit('update:modelValue', value),
 })
 
-/** 应用版本：优先用服务端的，前端构建期版本作为兜底。 */
-const appVersion = computed(() => meta.value?.version || APP_VERSION)
-
 /** 目录来源的可读描述。 */
 const catalogSource = computed(() => {
   const source = meta.value?.catalog.source
@@ -67,6 +65,7 @@ async function load(): Promise<void> {
   try {
     const result = await fetchMeta()
     meta.value = result.data
+    setServerVersion(result.data.version)
     failed.value = false
   } catch {
     failed.value = true
@@ -79,7 +78,7 @@ async function load(): Promise<void> {
 watch(
   () => props.modelValue,
   (open) => {
-    if (open) {
+    if (open || !loaded.value) {
       void load()
     }
   },
@@ -110,7 +109,7 @@ watch(
             {{ t('common.about.appName') }}
           </p>
           <p class="about__version">
-            v{{ appVersion }}
+            {{ displayVersion }}
           </p>
         </div>
       </div>

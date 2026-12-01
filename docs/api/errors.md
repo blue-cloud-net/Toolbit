@@ -98,7 +98,7 @@
 | `TLS_ERROR` | 502 | TLS 握手失败 | `host`, `reason` |
 | `HOST_UNREACHABLE` | 502 | 目标不可达 | `host` |
 | `UPSTREAM_TIMEOUT` | 504 | 上游超时 | `host`, `timeoutMs` |
-| `UPSTREAM_ERROR` | 502 | 上游返回异常 | `host`, `status` |
+| `UPSTREAM_ERROR` | 502 | 外部服务暂时无法完成请求，可稍后重试 | `host`, `status` |
 | `REDIRECT_LIMIT` | 502 | 重定向次数超限 | `maxRedirects` |
 
 ---

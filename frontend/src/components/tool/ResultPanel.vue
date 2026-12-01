@@ -31,7 +31,7 @@ import ErrorAlert from '@/components/tool/ErrorAlert.vue'
 import LoadingSkeleton from '@/components/tool/LoadingSkeleton.vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import { localizeWarning, type LocalizedError } from '@/i18n/errors'
-import type { Meta } from '@/types/api'
+import type { Meta, Warning } from '@/types/api'
 import type { RunState } from '@/composables/useToolRun'
 
 /** 结论徽章。 */
@@ -106,10 +106,10 @@ const props = withDefaults(
     title?: string
     /** 执行元信息。 */
     meta?: Meta | null
+    /** 流式端点单独返回的警告。 */
+    streamWarnings?: Warning[]
     /** 错误。 */
     error?: LocalizedError | null
-    /** 是否显示警告区。 */
-    showWarnings?: boolean
     /** 是否隐藏原始文本块；只影响展示，复制 / 下载仍使用 `text`。 */
     hideText?: boolean
     /** 结论徽章；由可验证类工具传入。 */
@@ -142,8 +142,8 @@ const props = withDefaults(
     copyable: true,
     title: undefined,
     meta: null,
+    streamWarnings: () => [],
     error: null,
-    showWarnings: true,
     hideText: false,
     verdict: null,
     useAsInput: null,
@@ -181,7 +181,7 @@ const announcement = computed(() => {
 })
 
 const warnings = computed(() =>
-  (props.meta?.warnings ?? []).map((w) => localizeWarning(w.code, w.params ?? {})),
+  (props.meta?.warnings ?? props.streamWarnings).map((w) => localizeWarning(w.code, w.params ?? {})),
 )
 
 const durationText = computed(() => {
@@ -294,6 +294,22 @@ watch(
       {{ announcement }}
     </p>
 
+    <ElAlert
+      v-if="state === 'success' && warnings.length > 0"
+      type="warning"
+      :closable="false"
+      show-icon
+    >
+      <ul class="result__warnings">
+        <li
+          v-for="(w, i) in warnings"
+          :key="i"
+        >
+          {{ w }}
+        </li>
+      </ul>
+    </ElAlert>
+
     <div
       v-if="verdict && state === 'success'"
       class="result__verdict"
@@ -321,11 +337,13 @@ watch(
       icon="lucide:file-text"
     />
 
-    <LoadingSkeleton
-      v-else-if="state === 'loading'"
-      :rows="4"
-      variant="block"
-    />
+    <template v-else-if="state === 'loading'">
+      <slot name="loading" />
+      <LoadingSkeleton
+        :rows="4"
+        variant="block"
+      />
+    </template>
 
     <ErrorAlert
       v-else-if="state === 'error'"
@@ -334,22 +352,6 @@ watch(
     />
 
     <template v-else>
-      <ElAlert
-        v-if="showWarnings && warnings.length > 0"
-        type="warning"
-        :closable="false"
-        show-icon
-      >
-        <ul class="result__warnings">
-          <li
-            v-for="(w, i) in warnings"
-            :key="i"
-          >
-            {{ w }}
-          </li>
-        </ul>
-      </ElAlert>
-
       <!--
         没有分区：直接给文本结果。
       -->

@@ -66,7 +66,7 @@ docker run -d --name toolbit \
 ### 1.4 验证
 
 ```bash
-make docker-smoke        # 容器状态 + healthz / readyz / 目录 / 前端首页
+make docker-smoke        # 构建提交 / 容器状态 / healthz / readyz / 目录 / 前端首页
 docker exec toolbit /app/toolbit healthcheck; echo $?   # 0 = 就绪
 ```
 
@@ -76,7 +76,8 @@ docker exec toolbit /app/toolbit healthcheck; echo $?   # 0 = 就绪
 
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
-| `TAG` | `local` | 镜像标签，同时注入 `buildinfo.Version` |
+| `TAG` | `local` | 镜像标签 |
+| `VERSION` | `0.0.0-dev` | Compose 直接构建的版本值。通过 Make 构建时默认取变更日志中最新的版本并注入 `buildinfo.Version` |
 | `COMMIT` | `unknown` | 短 commit，注入 `buildinfo.Commit` |
 | `BUILD_TIME` | `unknown` | 构建时间（RFC3339 UTC），注入 `buildinfo.BuildTime` |
 | `HTTP_PORT` | `30234` | 宿主机对外端口 |

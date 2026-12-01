@@ -15,7 +15,7 @@ export interface ArchiveInspectExample {
 /** 默认示例。 */
 export const DEFAULT_EXAMPLE: ArchiveInspectExample = {
   label: 'archive-inspect 示例',
-  data: '',
+  data: 'UEsDBBQAAAAAAAAAIQC0cHUxGQAAABkAAAAKAAAAcmVhZG1lLnR4dFRvb2xiaXQgYXJjaGl2ZSBleGFtcGxlLgpQSwECFAMUAAAAAAAAACEAtHB1MRkAAAAZAAAACgAAAAAAAAAAAAAAgAEAAAAAcmVhZG1lLnR4dFBLBQYAAAAAAQABADgAAABBAAAAAAA=',
 }
 
 /** 全部示例。 */

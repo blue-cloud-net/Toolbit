@@ -10,16 +10,13 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import AppIcon from '@/components/common/AppIcon.vue'
-import { APP_VERSION, COPYRIGHT_YEAR, REPO_URL } from '@/config/site'
-import { openAbout } from '@/composables/useAboutDialog'
+import { COPYRIGHT_YEAR, REPO_URL } from '@/config/site'
+import { displayVersion, openAbout } from '@/composables/useAboutDialog'
 
 const { t } = useI18n()
 
 /** 当前年份，用于版权行。 */
 const year = computed(() => COPYRIGHT_YEAR)
-
-/** 版本号。 */
-const version = APP_VERSION
 </script>
 
 <template>
@@ -46,7 +43,7 @@ const version = APP_VERSION
           :title="t('common.about.title')"
           @click="openAbout"
         >
-          v{{ version }}
+          {{ displayVersion }}
         </button>
         <span
           class="footer__sep"

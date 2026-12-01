@@ -151,7 +151,7 @@ RUN pnpm build
 # ---------- 阶段 3：后端 ----------
 FROM ${GO_IMAGE} AS backend
 
-ARG VERSION=dev
+ARG VERSION=0.0.0-dev
 ARG COMMIT=unknown
 ARG BUILD_TIME=unknown
 ARG GOPROXY

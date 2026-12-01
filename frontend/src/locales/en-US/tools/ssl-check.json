@@ -106,6 +106,9 @@
     "mustStaple": "Certificate must-staple"
   },
   "results": {
+    "runningElapsed": "Elapsed: {seconds} s",
+    "connectionError": "The connection to the check service was interrupted. Try again.",
+    "waiting": "Connecting and checking the server. A full scan can take several seconds.",
     "output": "Scan result",
     "progress": "Progress",
     "grade": "Grade {grade}",

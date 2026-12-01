@@ -12,7 +12,7 @@ export const REPO_URL = 'https://github.com/blue-cloud-net/Toolbit'
 export const RELEASES_URL = `${REPO_URL}/releases`
 
 /** 前端版本号，构建期可由 `VITE_APP_VERSION` 覆盖。 */
-export const APP_VERSION: string = import.meta.env.VITE_APP_VERSION ?? '0.2.1'
+export const APP_VERSION: string = import.meta.env.VITE_APP_VERSION ?? '0.0.0-dev'
 
 /** 版权年份（运行时取当年）。 */
 export const COPYRIGHT_YEAR = new Date().getFullYear()

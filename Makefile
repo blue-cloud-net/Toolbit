@@ -133,6 +133,7 @@ COMPOSE_FILE ?= deployments/docker-compose.yml
 ENV_FILE     ?= deployments/.env
 IMAGE        ?= bluecloud/toolbit
 TAG          ?= local
+VERSION      ?= $(shell sed -n 's/^## \[\([0-9][^]]*\)\].*/\1/p' CHANGELOG.md | head -n 1)
 HTTP_PORT    ?= 30234
 
 .PHONY: docker-build
@@ -141,7 +142,7 @@ docker-build: ## 构建镜像（不启动容器；缺 .env 时用模板生成一
 		cp $(ENV_FILE).example $(ENV_FILE); \
 		echo "已生成 $(ENV_FILE)（所有变量都有默认值，可直接使用）"; \
 	fi
-	TAG=$(TAG) COMMIT=$(shell git rev-parse --short HEAD 2>/dev/null || echo unknown) \
+	TAG=$(TAG) VERSION=$(VERSION) COMMIT=$(shell git rev-parse --short HEAD) \
 	BUILD_TIME=$(shell date -u +%Y-%m-%dT%H:%M:%SZ) \
 	$(COMPOSE) -f $(COMPOSE_FILE) build
 	@echo "已构建镜像：$(IMAGE):$(TAG)"
@@ -152,18 +153,30 @@ docker-up: ## 构建并后台启动（缺 .env 时用模板生成一份）
 		cp $(ENV_FILE).example $(ENV_FILE); \
 		echo "已生成 $(ENV_FILE)（所有变量都有默认值，可直接使用）"; \
 	fi
-	TAG=$(TAG) COMMIT=$(shell git rev-parse --short HEAD 2>/dev/null || echo unknown) \
+	TAG=$(TAG) VERSION=$(VERSION) COMMIT=$(shell git rev-parse --short HEAD) \
 	BUILD_TIME=$(shell date -u +%Y-%m-%dT%H:%M:%SZ) \
 	$(COMPOSE) -f $(COMPOSE_FILE) up -d --build
 	@echo "已启动：http://localhost:$(HTTP_PORT)"
 
 .PHONY: docker-smoke
-docker-smoke: ## 冒烟检查（容器状态 / 探针 / 目录 / 前端首页）
+docker-smoke: docker-check-build ## 冒烟检查（容器状态 / 探针 / 目录 / 前端首页）
 	@$(COMPOSE) -f $(COMPOSE_FILE) ps
 	@curl -fsS "http://127.0.0.1:$(HTTP_PORT)/healthz" >/dev/null && echo "healthz: ok"
 	@curl -fsS "http://127.0.0.1:$(HTTP_PORT)/readyz" >/dev/null && echo "readyz: ok"
 	@curl -fsS "http://127.0.0.1:$(HTTP_PORT)/api/v1/tools" >/dev/null && echo "catalog: ok"
 	@curl -fsS "http://127.0.0.1:$(HTTP_PORT)/" >/dev/null && echo "webui: ok"
+
+.PHONY: docker-check-build
+docker-check-build: ## 确认运行中镜像的提交与当前 HEAD 一致
+	@set -e; \
+	expected=$$(git rev-parse --short HEAD); \
+	meta=$$(curl -fsS "http://127.0.0.1:$(HTTP_PORT)/api/v1/meta"); \
+	actual=$$(printf '%s' "$$meta" | $(NODE) -p 'JSON.parse(require("node:fs").readFileSync(0, "utf8")).data.commit'); \
+	if [ "$$actual" != "$$expected" ]; then \
+		echo "运行中的镜像提交为 $$actual，当前 HEAD 为 $$expected。请先运行 make docker-up。" >&2; \
+		exit 1; \
+	fi; \
+	echo "build commit: $$actual"
 
 .PHONY: docker-logs
 docker-logs: ## 跟踪容器日志
