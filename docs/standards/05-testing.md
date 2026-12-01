@@ -140,7 +140,8 @@ Fuzz 目标**不得** panic、**不得**超内存、**不得**死循环。
 - 组合式函数（`useTheme` / `useAccent` / `useLocale` / `useFavorites` / `useRecent` / `useToolRun` / `useDownload`）；
 - API client（信封拆包、错误码映射、超时、取消）；
 - 共享组件（`EncodingSelect` / `SensitiveInput` / `ResultPanel` / `ErrorAlert` 等）；
-- 每个工具组件的**基本渲染**与**错误态**。
+- 每个工具组件的**基本渲染**与**错误态**；
+- 双语显示词条可由运行时的 `vue-i18n` 编译。示例数据 `examples[].value` 由 `tm()` 读取原文。
 
 **禁止**
 

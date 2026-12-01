@@ -364,7 +364,7 @@
       "invalidNamedCapture": "命名捕获组语法非法。",
       "invalidPerlOp": "使用了 RE2 不支持的 Perl 语法（前后向断言、回溯引用、原子分组等）。",
       "invalidRepeatOp": "重复运算符重复出现或位置不对。",
-      "invalidRepeatSize": "重复次数非法（例如 {2,1} 或超过上限的次数）。",
+      "invalidRepeatSize": "重复次数非法（例如 {'{2,1}'} 或超过上限的次数）。",
       "invalidUTF8": "表达式包含非法的 UTF-8 字节。",
       "missingBracket": "缺少右方括号 ]。",
       "missingParen": "缺少右括号 )。",
@@ -393,7 +393,7 @@
       "inlineFlags": "内联标志（如 (?i)）只对其后的表达式生效，各语言写法可能不同。",
       "ungreedy": "RE2 用 (?U) 反转贪婪模式，其他语言多写成量词后缀 ?。",
       "absoluteAnchor": "RE2 用 \\A 与 \\z 表示文本首尾锚点，其他语言写法不同。",
-      "unicodeProperty": "RE2 支持 \\p{...} 形式的 Unicode 属性（如 \\p{Han}）；目标语言可能不支持或名称不同。",
+      "unicodeProperty": "RE2 支持 \\p{'{...}'} 形式的 Unicode 属性（如 \\p{'{Han}'}）；目标语言可能不支持或名称不同。",
       "quoteEscape": "\\Q…\\E 之间的内容按字面量处理，部分目标语言不支持该语法。",
       "dollarEnd": "无 m 标志时 $ 只匹配文本末尾；部分目标语言还会匹配结尾换行之前的位置。",
       "unknown": "存在未识别的方言差异。"

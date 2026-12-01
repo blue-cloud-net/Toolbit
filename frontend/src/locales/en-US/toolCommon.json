@@ -364,7 +364,7 @@
       "invalidNamedCapture": "Named capture group syntax is invalid.",
       "invalidPerlOp": "The pattern uses Perl syntax that RE2 does not support (lookaround, backreferences, atomic groups, and so on).",
       "invalidRepeatOp": "A repetition operator is duplicated or misplaced.",
-      "invalidRepeatSize": "The repeat count is invalid (for example {2,1} or a count above the limit).",
+      "invalidRepeatSize": "The repeat count is invalid (for example {'{2,1}'} or a count above the limit).",
       "invalidUTF8": "The pattern contains invalid UTF-8 bytes.",
       "missingBracket": "A closing bracket ] is missing.",
       "missingParen": "A closing parenthesis ) is missing.",
@@ -393,7 +393,7 @@
       "inlineFlags": "Inline flags such as (?i) apply only to the rest of the pattern, and the syntax differs between languages.",
       "ungreedy": "RE2 uses (?U) to invert greediness, while other languages usually append a ? suffix to the quantifier.",
       "absoluteAnchor": "RE2 uses \\A and \\z for absolute text anchors; other languages spell them differently.",
-      "unicodeProperty": "RE2 supports Unicode properties such as \\p{Han} in \\p{...} form; the target language may not support them or may use different names.",
+      "unicodeProperty": "RE2 supports Unicode properties such as \\p{'{Han}'} in \\p{'{...}'} form; the target language may not support them or may use different names.",
       "quoteEscape": "Text between \\Q and \\E is treated literally; some target languages do not support that syntax.",
       "dollarEnd": "Without the m flag, $ matches only the end of the text; some target languages also match just before a trailing newline.",
       "unknown": "An unrecognised dialect difference is present."

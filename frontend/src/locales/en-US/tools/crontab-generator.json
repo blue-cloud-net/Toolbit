@@ -74,7 +74,7 @@
     "timezone": "Use an IANA name such as Asia/Shanghai; an empty value means UTC.",
     "output": "Trigger times are listed in the selected timezone, in RFC 3339 format.",
     "expressionPlaceholder": "for example 30 4 * * * /usr/bin/backup.sh",
-    "macros": "The @hourly, @daily, @weekly, @monthly, @yearly and @reboot macros are accepted; blank lines and # comments are skipped.",
+    "macros": "The {'@'}hourly, {'@'}daily, {'@'}weekly, {'@'}monthly, {'@'}yearly and {'@'}reboot macros are accepted; blank lines and # comments are skipped.",
     "command": "The command part is only passed through and displayed; the tool never runs or evaluates it."
   },
   "faq": [

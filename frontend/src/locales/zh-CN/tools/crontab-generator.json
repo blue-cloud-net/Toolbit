@@ -74,7 +74,7 @@
     "timezone": "时区用 IANA 名称（如 Asia/Shanghai）；留空按 UTC 计算。",
     "output": "触发时刻按所选时区给出，RFC 3339 格式。",
     "expressionPlaceholder": "如 30 4 * * * /usr/bin/backup.sh",
-    "macros": "可粘贴 @hourly、@daily、@weekly、@monthly、@yearly、@reboot 宏；空行与 # 注释会被跳过。",
+    "macros": "可粘贴 {'@'}hourly、{'@'}daily、{'@'}weekly、{'@'}monthly、{'@'}yearly、{'@'}reboot 宏；空行与 # 注释会被跳过。",
     "command": "命令部分只做原样透传与展示，工具不会执行、也不会评估其中的内容。"
   },
   "faq": [
