@@ -350,6 +350,7 @@ function useResultAsInput(text: string): boolean {
           <RunBar
             :running="running"
             :disabled="input.trim() === ''"
+            :missing-fields="t('tools.docker-run-convert.fields.input')"
             :examples="EXAMPLES"
             :slug="'docker-run-convert'"
             @run="run"

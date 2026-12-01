@@ -121,7 +121,8 @@ function fillExample(index: number): void {
   if (!example) {
     return
   }
-  fileName.value = example.data
+  file.value = new File([example.data], 'toolbit-example.txt', { type: 'text/plain' })
+  fileName.value = ''
   resetRun()
 }
 </script>
@@ -166,6 +167,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :disabled="!file"
+            :missing-fields="t('tools.file-analyze.fields.data')"
             :examples="EXAMPLES"
             :slug="'file-analyze'"
             @run="run"

@@ -149,6 +149,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :disabled="text === ''"
+            :missing-fields="t('tools.text-stats.fields.text')"
             :examples="EXAMPLES"
             :slug="'text-stats'"
             @run="run"

@@ -17,7 +17,7 @@ import { ElInputNumber } from 'element-plus/es/components/input-number/index'
 import 'element-plus/es/components/input-number/style/css'
 import { ElOption, ElSelect } from 'element-plus/es/components/select/index'
 import 'element-plus/es/components/select/style/css'
-import { computed, onScopeDispose, ref, shallowRef } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { ApiError, streamURL } from '@/api/client'
@@ -35,7 +35,7 @@ import ToolPageLayout from '@/components/tool/ToolPageLayout.vue'
 import ToolPanel from '@/components/tool/ToolPanel.vue'
 import { localizeError, type LocalizedError } from '@/i18n/errors'
 import type { ChainCertificate } from '@/types/certificate'
-import type { Meta } from '@/types/api'
+import type { Warning } from '@/types/api'
 import { toolName } from '@/tools/meta'
 import {
   handoffCandidates,
@@ -281,7 +281,7 @@ interface CheckStatus {
 /** 服务端帧。 */
 type StreamFrame =
   | { type: 'progress'; phase: string; done: number; total: number; item?: string }
-  | { type: 'result'; data: ScanResult; warnings?: unknown[] }
+  | { type: 'result'; data: ScanResult; warnings?: Warning[] }
   | { type: 'error'; error: { code: string; message: string; params?: Record<string, unknown> } }
 
 interface FaqItem {
@@ -336,11 +336,22 @@ const platform = ref('nginx')
 const controlState = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
 
 const running = ref(false)
+const elapsedSeconds = ref(0)
+watch(running, (active, _, onCleanup) => {
+  if (!active) {
+    return
+  }
+  const startedAt = performance.now()
+  elapsedSeconds.value = 0
+  const timer = window.setInterval(() => {
+    elapsedSeconds.value = Math.floor((performance.now() - startedAt) / 1000)
+  }, 250)
+  onCleanup(() => window.clearInterval(timer))
+})
 const data = shallowRef<ScanResult | null>(null)
-const meta = shallowRef<Meta | null>(null)
 const error = shallowRef<LocalizedError | null>(null)
 const progress = ref<{ phase: string; done: number; total: number; item?: string } | null>(null)
-const warnings = shallowRef<unknown[]>([])
+const warnings = shallowRef<Warning[]>([])
 
 let socket: WebSocket | null = null
 
@@ -800,7 +811,6 @@ function run(): void {
   controlState.value = 'loading'
   data.value = null
   error.value = null
-  meta.value = null
   warnings.value = []
   progress.value = null
 
@@ -854,7 +864,7 @@ function run(): void {
 
   opened.onerror = () => {
     if (controlState.value === 'loading') {
-      error.value = frameError({ code: 'UPSTREAM_ERROR', message: '' })
+      error.value = frameError({ code: 'NETWORK_ERROR', message: t('tools.ssl-check.results.connectionError') })
       controlState.value = 'error'
     }
     running.value = false
@@ -862,7 +872,7 @@ function run(): void {
 
   opened.onclose = () => {
     if (controlState.value === 'loading') {
-      error.value = frameError({ code: 'UPSTREAM_ERROR', message: '' })
+      error.value = frameError({ code: 'NETWORK_ERROR', message: t('tools.ssl-check.results.connectionError') })
       controlState.value = 'error'
     }
     running.value = false
@@ -883,7 +893,6 @@ function reset(): void {
   controlState.value = 'idle'
   data.value = null
   error.value = null
-  meta.value = null
   warnings.value = []
   progress.value = null
 }
@@ -989,19 +998,13 @@ function reset(): void {
               />
             </div>
           </div>
-
-          <p
-            v-if="progressText !== ''"
-            class="prose"
-          >
-            {{ t('tools.ssl-check.results.progress') }}: {{ progressText }}
-          </p>
         </template>
 
         <template #footer>
           <RunBar
             :running="running"
             :disabled="host.trim() === ''"
+            :missing-fields="t('tools.ssl-check.fields.host')"
             @run="run"
             @reset="reset"
             @example="reset"
@@ -1015,7 +1018,7 @@ function reset(): void {
         v-model:active-view="activeView"
         :state="controlState"
         :text="resultText"
-        :meta="meta"
+        :stream-warnings="warnings"
         :error="error"
         :verdict="verdict"
         :title="t('tools.ssl-check.results.output')"
@@ -1023,6 +1026,17 @@ function reset(): void {
         download-filename="ssl-scan.txt"
         @retry="run"
       >
+        <template #loading>
+          <p class="prose">
+            {{ t('tools.ssl-check.results.runningElapsed', { seconds: elapsedSeconds }) }}
+          </p>
+          <p
+            class="prose"
+            role="status"
+          >
+            {{ progressText || t('tools.ssl-check.results.waiting') }}
+          </p>
+        </template>
         <template #view="{ viewId }">
           <template v-if="viewId === 'summary' && data">
             <StatGrid :items="sessionStats" />

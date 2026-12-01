@@ -217,6 +217,7 @@ function fillExample(index: number): void {
           <RunBar
             :running="running"
             :disabled="projectName.trim() === ''"
+            :missing-fields="t('tools.docker-compose-gen.fields.projectName')"
             :examples="EXAMPLES"
             :slug="'docker-compose-gen'"
             @run="run"

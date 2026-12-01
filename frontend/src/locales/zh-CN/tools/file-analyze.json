@@ -20,8 +20,8 @@
   },
   "examples": [
     {
-      "label": "识别 PNG 文件",
-      "value": "{\"fileName\":\"a.png\",\"digestAlgorithm\":\"SHA256\"}"
+      "label": "识别文本文件",
+      "value": "{\"fileName\":\"toolbit-example.txt\",\"digestAlgorithm\":\"SHA256\"}"
     }
   ],
   "hints": {

@@ -65,7 +65,7 @@ const stats = computed(() =>
     data.value as unknown as Record<string, unknown> | null,
     [
       { key: 'algorithm', label: t('tools.ssh-keygen.results.algorithm') },
-      { key: 'bits', label: t('tools.ssh-keygen.results.bits') },
+      ...(data.value?.algorithm === 'RSA' ? [{ key: 'bits', label: t('tools.ssh-keygen.results.bits') }] : []),
       { key: 'comment', label: t('tools.ssh-keygen.results.comment') },
       { key: 'fingerprint', label: t('tools.ssh-keygen.results.fingerprint'), wide: true },
     ],

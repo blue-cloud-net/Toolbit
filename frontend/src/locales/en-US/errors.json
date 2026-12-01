@@ -61,7 +61,7 @@
   "TLS_ERROR": "The TLS handshake failed.",
   "HOST_UNREACHABLE": "The target host is unreachable.",
   "UPSTREAM_TIMEOUT": "The upstream request timed out.",
-  "UPSTREAM_ERROR": "The upstream returned an error.",
+  "UPSTREAM_ERROR": "An external service could not complete the request. Try again later.",
   "REDIRECT_LIMIT": "Too many redirects.",
   "INTERNAL_ERROR": "Internal server error. Please try again later.",
   "CRYPTO_OPERATION_FAILED": "The cryptographic operation failed.",

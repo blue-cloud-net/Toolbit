@@ -61,7 +61,7 @@
   "TLS_ERROR": "TLS 握手失败。",
   "HOST_UNREACHABLE": "目标不可达。",
   "UPSTREAM_TIMEOUT": "上游超时。",
-  "UPSTREAM_ERROR": "上游返回异常。",
+  "UPSTREAM_ERROR": "外部服务暂时无法完成请求，请稍后重试。",
   "REDIRECT_LIMIT": "重定向次数超限。",
   "INTERNAL_ERROR": "服务端内部错误，请稍后重试。",
   "CRYPTO_OPERATION_FAILED": "密码学操作失败。",
